@@ -19,6 +19,7 @@ vi.mock('@cockpit-app/shared-utils', () => ({
     actualUrl: 'http://actual.test',
     cvUrl: 'http://cv.test',
     storeUrl: 'http://store.test',
+    habitsUrl: 'http://habits.test',
     storybookUrl: 'http://storybook.test',
   },
 }));
@@ -70,6 +71,19 @@ describe('AppsPage', () => {
     expect(titles).toContain('Twodo');
     expect(titles).not.toContain('Storybook');
     expect(titles).not.toContain('CV');
+  });
+
+  it('renders Habits for a user with habits read permission', () => {
+    mockUsePermissions.mockReturnValue({
+      data: [{ feature: { name: 'habits' }, action: { name: 'read' } }],
+      isLoading: false,
+    });
+    mockUseIsAdmin.mockReturnValue({ isAdmin: false, isLoading: false });
+
+    render(<AppsPage />);
+
+    const titles = screen.getAllByTestId('app-card').map((c) => c.textContent);
+    expect(titles).toEqual(['Habits']);
   });
 
   it('renders admin-only apps when user is admin', () => {
