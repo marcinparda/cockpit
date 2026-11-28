@@ -17,6 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
   TabBar,
+  TabPanel,
   type TabBarItem,
 } from '@cockpit-app/habits-ui';
 import {
@@ -155,8 +156,17 @@ export function HabitCreationSheet({
           <SheetTitle>{editHabit ? 'Edit Habit' : 'Add Habit'}</SheetTitle>
         </SheetHeader>
 
-        <TabBar tabs={TABS} value={activeTab} onChange={setActiveTab} />
-        <div className="flex-1 overflow-y-auto px-4 py-4">
+        <TabBar
+          idBase="habit-creation"
+          tabs={TABS}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
+        <TabPanel
+          idBase="habit-creation"
+          value={activeTab}
+          className="flex-1 overflow-y-auto px-4 py-4"
+        >
           {activeTab === 'quick-add' ? (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
@@ -322,7 +332,7 @@ export function HabitCreationSheet({
               ))}
             </div>
           )}
-        </div>
+        </TabPanel>
         {activeTab === 'quick-add' && (
           <SheetFooter className="border-t px-4 py-3">
             <Button
