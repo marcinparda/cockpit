@@ -4,7 +4,7 @@ import {
   useSettings,
   useUpdateSettings,
 } from '@cockpit-app/habits-data-access';
-import { PageHeader, Switch } from '@cockpit-app/habits-ui';
+import { PageHeader, SectionHeading, Switch } from '@cockpit-app/habits-ui';
 import { Button, Input } from '@cockpit-app/shared-react-ui';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -62,10 +62,11 @@ export function SettingsPage() {
 
       const vapidPublicKey = await fetchVapidPublicKey();
       const serviceWorkerRegistration = await navigator.serviceWorker.ready;
-      const subscription = await serviceWorkerRegistration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-      });
+      const subscription =
+        await serviceWorkerRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        });
 
       const subscriptionJson = subscription.toJSON();
       updateSettings({
@@ -74,7 +75,9 @@ export function SettingsPage() {
       });
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Failed to enable push notifications';
+        error instanceof Error
+          ? error.message
+          : 'Failed to enable push notifications';
       setPushError(message);
     } finally {
       setIsSubscribing(false);
@@ -93,17 +96,17 @@ export function SettingsPage() {
   const notificationsEnabled = settings?.notifications_enabled ?? false;
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
+    <div className="container mx-auto space-y-6 px-4 py-6">
       <PageHeader title="Settings" />
 
       <section aria-labelledby="notifications-heading">
-        <h2 id="notifications-heading" className="text-lg font-semibold mb-4">
+        <SectionHeading id="notifications-heading" className="mb-4">
           Notifications
-        </h2>
+        </SectionHeading>
         <div className="flex items-center justify-between rounded-lg border p-4">
           <div>
             <p className="font-medium">Push Notifications</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               Receive reminders to log your habits
             </p>
           </div>
@@ -117,18 +120,18 @@ export function SettingsPage() {
         </div>
 
         {pushError && (
-          <p role="alert" className="mt-2 text-sm text-destructive">
+          <p role="alert" className="text-destructive mt-2 text-sm">
             {pushError}
           </p>
         )}
       </section>
 
       <section aria-labelledby="reminder-heading">
-        <h2 id="reminder-heading" className="text-lg font-semibold mb-4">
+        <SectionHeading id="reminder-heading" className="mb-4">
           Daily reminder
-        </h2>
-        <div className="rounded-lg border p-4 space-y-3">
-          <p className="text-sm text-muted-foreground">
+        </SectionHeading>
+        <div className="space-y-3 rounded-lg border p-4">
+          <p className="text-muted-foreground text-sm">
             One reminder a day, sent only if some habits are still not logged.
           </p>
           <div className="flex items-center gap-3">
@@ -155,8 +158,11 @@ export function SettingsPage() {
               </Button>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Timezone: <span className="font-medium text-foreground">{settings?.timezone ?? browserTimezone}</span>
+          <p className="text-muted-foreground text-sm">
+            Timezone:{' '}
+            <span className="text-foreground font-medium">
+              {settings?.timezone ?? browserTimezone}
+            </span>
           </p>
         </div>
       </section>

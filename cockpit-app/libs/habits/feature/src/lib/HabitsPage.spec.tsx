@@ -89,7 +89,7 @@ describe('HabitsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Manage categories' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Manage categories' }),
+      screen.getByRole('dialog', { name: 'Manage Categories' }),
     ).toBeInTheDocument();
   });
 

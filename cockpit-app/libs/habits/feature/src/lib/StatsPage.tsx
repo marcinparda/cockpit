@@ -13,7 +13,7 @@ import {
   useStatsToday,
   useStatsWeekly,
 } from '@cockpit-app/habits-data-access';
-import { PageHeader } from '@cockpit-app/habits-ui';
+import { PageHeader, SectionHeading } from '@cockpit-app/habits-ui';
 
 export function StatsPage() {
   const { data: todayStats, isLoading: todayLoading } = useStatsToday();
@@ -22,19 +22,19 @@ export function StatsPage() {
   const { data: monthly } = useStatsMonthly();
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-8">
+    <div className="container mx-auto space-y-8 px-4 py-6">
       <PageHeader title="Stats" />
 
       <section aria-labelledby="today-heading">
-        <h2 id="today-heading" className="text-lg font-semibold mb-2">
+        <SectionHeading id="today-heading" className="mb-2">
           Today
-        </h2>
+        </SectionHeading>
         {todayLoading ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : (
           <div
             data-testid="today-completion"
-            className="text-6xl font-bold text-primary"
+            className="text-primary text-6xl font-bold"
           >
             {todayStats ? `${Math.round(todayStats.completion_pct)}%` : '—'}
           </div>
@@ -42,9 +42,9 @@ export function StatsPage() {
       </section>
 
       <section aria-labelledby="weekly-heading">
-        <h2 id="weekly-heading" className="text-lg font-semibold mb-4">
+        <SectionHeading id="weekly-heading" className="mb-4">
           This Week
-        </h2>
+        </SectionHeading>
         {weeklyLoading ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : (
@@ -54,16 +54,20 @@ export function StatsPage() {
               <XAxis dataKey="date" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} />
               <Tooltip formatter={(value) => [String(value), 'Completions']} />
-              <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="count"
+                fill="hsl(var(--primary))"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         )}
       </section>
 
       <section aria-labelledby="streaks-heading">
-        <h2 id="streaks-heading" className="text-lg font-semibold mb-4">
+        <SectionHeading id="streaks-heading" className="mb-4">
           Streak Ranking
-        </h2>
+        </SectionHeading>
         {streaksLoading ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : (
@@ -77,13 +81,15 @@ export function StatsPage() {
                   className="flex items-center justify-between rounded-lg border p-3"
                 >
                   <span className="font-medium">{item.name}</span>
-                  <span className="flex items-center gap-1 text-orange-500 font-semibold">
+                  <span className="flex items-center gap-1 font-semibold text-orange-500">
                     🔥 {item.current_streak}
                   </span>
                 </li>
               ))}
             {(streaks ?? []).length === 0 && (
-              <li className="text-muted-foreground text-sm">No streak data yet.</li>
+              <li className="text-muted-foreground text-sm">
+                No streak data yet.
+              </li>
             )}
           </ol>
         )}
@@ -91,24 +97,24 @@ export function StatsPage() {
 
       {monthly && (
         <section aria-labelledby="highlights-heading">
-          <h2 id="highlights-heading" className="text-lg font-semibold mb-4">
+          <SectionHeading id="highlights-heading" className="mb-4">
             Monthly Highlights
-          </h2>
+          </SectionHeading>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {monthly.longest_streak_habit && (
               <div className="rounded-lg border p-4">
-                <p className="text-sm text-muted-foreground">Longest Streak</p>
+                <p className="text-muted-foreground text-sm">Longest Streak</p>
                 <p className="font-semibold">{monthly.longest_streak_habit}</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-primary text-2xl font-bold">
                   {monthly.longest_streak} days
                 </p>
               </div>
             )}
             {monthly.most_consistent_habit && (
               <div className="rounded-lg border p-4">
-                <p className="text-sm text-muted-foreground">Most Consistent</p>
+                <p className="text-muted-foreground text-sm">Most Consistent</p>
                 <p className="font-semibold">{monthly.most_consistent_habit}</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-primary text-2xl font-bold">
                   {monthly.consistency_rate != null
                     ? `${Math.round(monthly.consistency_rate)}%`
                     : '—'}

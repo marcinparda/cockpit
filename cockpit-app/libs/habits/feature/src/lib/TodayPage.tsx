@@ -16,6 +16,7 @@ import {
   HABIT_ICONS,
   PageHeader,
   parseDateKey,
+  SectionHeading,
   StreakBadge,
   toDateKey,
   truncateName,
@@ -33,7 +34,8 @@ function isDone(habit: Habit, entry: EntryLike | undefined): boolean {
   if (habit.type === 'boolean') return entry.boolean_value === true;
   if (habit.type === 'numeric') {
     if (entry.numeric_value == null) return false;
-    if (habit.target_value != null) return entry.numeric_value >= habit.target_value;
+    if (habit.target_value != null)
+      return entry.numeric_value >= habit.target_value;
     return true; // no target set: any logged value counts
   }
   return !!entry.text_value?.trim();
@@ -51,7 +53,8 @@ interface CategoryGroup {
   habits: Habit[];
 }
 
-function groupByCategory(habits: Habit[]): CategoryGroup[] {
+/** Groups by category id, named categories alphabetically, Uncategorized last. */
+function groupAlphabetically(habits: Habit[]): CategoryGroup[] {
   const grouped = new Map<string, CategoryGroup>();
 
   for (const habit of habits) {
@@ -66,7 +69,6 @@ function groupByCategory(habits: Habit[]): CategoryGroup[] {
     grouped.get(key)!.habits.push(habit);
   }
 
-  // Sort: named categories first (alphabetically), uncategorized last
   return Array.from(grouped.values()).sort((a, b) => {
     if (a.categoryId === null && b.categoryId !== null) return 1;
     if (a.categoryId !== null && b.categoryId === null) return -1;
@@ -96,7 +98,8 @@ export function TodayPage() {
   // habitId -> date -> entry
   const entryIndex = useMemo(() => {
     const idx = new Map<string, EntryLike & { id: string }>();
-    for (const e of weekEntries ?? []) idx.set(`${e.habit_id}|${e.logged_at}`, e);
+    for (const e of weekEntries ?? [])
+      idx.set(`${e.habit_id}|${e.logged_at}`, e);
     return idx;
   }, [weekEntries]);
 
@@ -121,8 +124,9 @@ export function TodayPage() {
 
   const completedCount = useMemo(
     () =>
-      activeHabits.filter((h) => isDone(h, entryIndex.get(`${h.id}|${selected}`)))
-        .length,
+      activeHabits.filter((h) =>
+        isDone(h, entryIndex.get(`${h.id}|${selected}`)),
+      ).length,
     [activeHabits, entryIndex, selected],
   );
 
@@ -137,7 +141,10 @@ export function TodayPage() {
     }
   }, [allDone, confettiFor, selected]);
 
-  const groups = useMemo(() => groupByCategory(activeHabits), [activeHabits]);
+  const groups = useMemo(
+    () => groupAlphabetically(activeHabits),
+    [activeHabits],
+  );
 
   const isToday = selected === today;
   const dateLabel = parseDateKey(selected).toLocaleDateString('en-US', {
@@ -193,7 +200,7 @@ export function TodayPage() {
       )}
 
       {/* Sticky header */}
-      <div className="sticky top-0 z-10 flex flex-col gap-2 bg-background pb-2 pt-0">
+      <div className="bg-background sticky top-0 z-10 flex flex-col gap-2 pt-0 pb-2">
         <DayStrip
           selected={selected}
           today={today}
@@ -205,13 +212,15 @@ export function TodayPage() {
           title={isToday ? 'Today' : dateLabel}
           actions={
             activeHabits.length > 0 ? (
-              <span className="text-sm font-medium text-muted-foreground">
+              <span className="text-muted-foreground text-sm font-medium">
                 {completedCount}/{activeHabits.length}
               </span>
             ) : undefined
           }
         />
-        {isToday && <p className="text-sm text-muted-foreground">{dateLabel}</p>}
+        {isToday && (
+          <p className="text-muted-foreground text-sm">{dateLabel}</p>
+        )}
       </div>
 
       {/* Empty state */}
@@ -221,7 +230,7 @@ export function TodayPage() {
           className="flex flex-col items-center justify-center py-16 text-center"
         >
           <p className="text-lg font-medium">No habits yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-muted-foreground mt-1 text-sm">
             Add some habits to start tracking your day.
           </p>
         </div>
@@ -245,9 +254,9 @@ export function TodayPage() {
       {/* Rows grouped by category */}
       {groups.map((group) => (
         <section key={group.categoryId ?? '__uncategorized__'} className="mb-6">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <SectionHeading variant="group" className="mb-3">
             {group.categoryName}
-          </h2>
+          </SectionHeading>
           <div className="flex flex-col gap-2">
             {group.habits.map((habit) => {
               const entry = entryFor(habit, selected);

@@ -14,6 +14,7 @@ export * from './lib/Checkbox';
 export * from './lib/ColorSwatchPicker';
 export * from './lib/PageHeader';
 export * from './lib/ProgressBar';
+export * from './lib/SectionHeading';
 export * from './lib/SegmentedControl';
 export * from './lib/Spinner';
 export * from './lib/Switch';

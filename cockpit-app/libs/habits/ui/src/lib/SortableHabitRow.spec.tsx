@@ -1,53 +1,55 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { MemoryRouter } from 'react-router-dom';
 import { SortableHabitRow, type SortableHabit } from './SortableHabitRow';
 
-const baseHabit: SortableHabit = {
-  id: 'habit-1',
-  name: 'Morning Run',
-  icon: 'Running',
-  color: '#ff6b6b',
-  category_name: undefined,
-  is_archived: false,
-  sort_order: 0,
-};
+// ui specs can't import the data-access factories, so build the narrow prop shape here.
+function createSortableHabit(
+  overrides: Partial<SortableHabit> = {},
+): SortableHabit {
+  return {
+    id: crypto.randomUUID(),
+    name: 'Morning Run',
+    icon: 'Running',
+    color: '#ff6b6b',
+    category_name: undefined,
+    is_archived: false,
+    sort_order: 0,
+    ...overrides,
+  };
+}
 
-function withRouter(ui: React.ReactElement) {
-  return <MemoryRouter>{ui}</MemoryRouter>;
+function renderRow(habit: SortableHabit, onView = vi.fn()) {
+  render(
+    <SortableHabitRow
+      habit={habit}
+      onView={onView}
+      onEdit={vi.fn()}
+      onArchive={vi.fn()}
+    />,
+  );
 }
 
 describe('SortableHabitRow', () => {
   it('renders drag handle and habit name', () => {
-    render(
-      withRouter(
-        <SortableHabitRow habit={baseHabit} onEdit={vi.fn()} onArchive={vi.fn()} />,
-      ),
-    );
+    renderRow(createSortableHabit());
     expect(screen.getByTestId('drag-handle')).toBeInTheDocument();
-    expect(screen.getByText('Morning Run')).toBeInTheDocument();
-  });
-
-  it('renders short names unchanged', () => {
-    render(
-      withRouter(
-        <SortableHabitRow habit={baseHabit} onEdit={vi.fn()} onArchive={vi.fn()} />,
-      ),
-    );
     expect(screen.getByText('Morning Run')).toBeInTheDocument();
   });
 
   it('truncates names over 50 chars and keeps full name in title attribute', () => {
     const longName = 'b'.repeat(60);
-    const longHabit = { ...baseHabit, name: longName };
-    render(
-      withRouter(
-        <SortableHabitRow habit={longHabit} onEdit={vi.fn()} onArchive={vi.fn()} />,
-      ),
-    );
+    renderRow(createSortableHabit({ name: longName }));
     const expected = `${'b'.repeat(50)}…`;
     expect(screen.getByText(expected)).toBeInTheDocument();
     expect(screen.getByText(expected)).toHaveAttribute('title', longName);
+  });
+
+  it('calls onView with the habit when the name is tapped', () => {
+    const habit = createSortableHabit();
+    const onView = vi.fn();
+    renderRow(habit, onView);
+    fireEvent.click(screen.getByLabelText('View stats for Morning Run'));
+    expect(onView).toHaveBeenCalledWith(habit);
   });
 });

@@ -1,6 +1,6 @@
 import { cn } from '@cockpit-app/shared-utils';
 
-interface TabBarItem<T extends string> {
+export interface TabBarItem<T extends string> {
   id: T;
   label: string;
 }
@@ -31,10 +31,10 @@ export function TabBar<T extends string>({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              '-mb-px flex-1 border-b-2 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-visible:ring-ring -mb-px flex-1 border-b-2 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
               active
                 ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {tab.label}

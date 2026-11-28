@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Tag } from 'lucide-react';
 import {
   Habit,
@@ -20,7 +21,8 @@ interface CategoryGroup {
   habits: Habit[];
 }
 
-function groupByCategory(habits: Habit[]): CategoryGroup[] {
+/** Groups by category name in list (sort_order) order, Uncategorized last. */
+function groupInListOrder(habits: Habit[]): CategoryGroup[] {
   const map = new Map<string, Habit[]>();
 
   for (const habit of habits) {
@@ -44,6 +46,7 @@ function groupByCategory(habits: Habit[]): CategoryGroup[] {
 }
 
 export function HabitsPage() {
+  const navigate = useNavigate();
   const [showArchived, setShowArchived] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editHabit, setEditHabit] = useState<Habit | undefined>(undefined);
@@ -52,11 +55,9 @@ export function HabitsPage() {
   const { data: habits = [], isLoading } = useHabits();
   const { archiveHabit, updateSortOrder } = useHabitMutations();
 
-  const filtered = habits.filter((h) =>
-    showArchived ? true : !h.is_archived,
-  );
+  const filtered = habits.filter((h) => (showArchived ? true : !h.is_archived));
 
-  const groups = groupByCategory(filtered);
+  const groups = groupInListOrder(filtered);
 
   function handleEdit(habit: Habit) {
     setEditHabit(habit);
@@ -109,7 +110,7 @@ export function HabitsPage() {
       ) : filtered.length === 0 ? (
         <div
           data-testid="empty-habits"
-          className="flex flex-col items-center gap-3 py-16 text-muted-foreground"
+          className="text-muted-foreground flex flex-col items-center gap-3 py-16"
         >
           <p className="text-lg">No habits yet</p>
           <p className="text-sm">Tap + to add your first habit</p>
@@ -121,6 +122,7 @@ export function HabitsPage() {
               key={group.name}
               categoryName={group.name}
               habits={group.habits}
+              onView={(habit) => void navigate(`/habits/${habit.id}`)}
               onEdit={handleEdit}
               onArchive={handleArchive}
               onReorder={handleReorder}
@@ -138,7 +140,7 @@ export function HabitsPage() {
           setSheetOpen(true);
         }}
         aria-label="Add habit"
-        className="fixed bottom-20 right-4 size-14 rounded-full shadow-lg"
+        className="fixed right-4 bottom-20 size-14 rounded-full shadow-lg"
       >
         <Plus className="size-6" aria-hidden="true" />
       </Button>

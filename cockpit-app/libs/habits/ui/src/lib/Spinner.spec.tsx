@@ -4,13 +4,8 @@ import '@testing-library/jest-dom';
 import { Spinner } from './Spinner';
 
 describe('Spinner', () => {
-  it('announces loading with a default label', () => {
+  it('announces loading', () => {
     render(<Spinner />);
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
-  });
-
-  it('accepts a custom label', () => {
-    render(<Spinner label="Saving" />);
-    expect(screen.getByRole('status', { name: 'Saving' })).toBeInTheDocument();
   });
 });

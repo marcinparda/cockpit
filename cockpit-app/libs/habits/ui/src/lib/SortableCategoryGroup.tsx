@@ -10,11 +10,13 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { SectionHeading } from './SectionHeading';
 import { SortableHabitRow, type SortableHabit } from './SortableHabitRow';
 
 interface SortableCategoryGroupProps<T extends SortableHabit> {
   categoryName: string;
   habits: T[];
+  onView: (habit: T) => void;
   onEdit: (habit: T) => void;
   onArchive: (habit: T) => void;
   onReorder: (id: string, newSortOrder: number) => void;
@@ -23,6 +25,7 @@ interface SortableCategoryGroupProps<T extends SortableHabit> {
 export function SortableCategoryGroup<T extends SortableHabit>({
   categoryName,
   habits,
+  onView,
   onEdit,
   onArchive,
   onReorder,
@@ -42,7 +45,7 @@ export function SortableCategoryGroup<T extends SortableHabit>({
     const [moved] = reordered.splice(oldIndex, 1);
     reordered.splice(newIndex, 0, moved);
 
-    // PATCH each item individually with its new index as sort_order
+    // Report every habit whose position changed, with its new index
     reordered.forEach((habit, index) => {
       if (habit.sort_order !== index) {
         onReorder(habit.id, index);
@@ -52,9 +55,9 @@ export function SortableCategoryGroup<T extends SortableHabit>({
 
   return (
     <section aria-label={categoryName}>
-      <h2 className="mb-2 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <SectionHeading variant="group" className="mb-2 px-1">
         {categoryName}
-      </h2>
+      </SectionHeading>
 
       <DndContext
         sensors={sensors}
@@ -70,6 +73,7 @@ export function SortableCategoryGroup<T extends SortableHabit>({
               <SortableHabitRow
                 key={habit.id}
                 habit={habit}
+                onView={onView}
                 onEdit={onEdit}
                 onArchive={onArchive}
               />

@@ -1,17 +1,16 @@
 import { cn } from '@cockpit-app/shared-utils';
 
 interface SpinnerProps {
-  label?: string;
   className?: string;
 }
 
-export function Spinner({ label = 'Loading', className }: SpinnerProps) {
+export function Spinner({ className }: SpinnerProps) {
   return (
     <div
       role="status"
-      aria-label={label}
+      aria-label="Loading"
       className={cn(
-        'h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent',
+        'border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent',
         className,
       )}
     />

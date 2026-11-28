@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { X, Pencil, Trash2, Check, Plus } from 'lucide-react';
-import { ColorSwatchPicker } from '@cockpit-app/habits-ui';
+import {
+  CATEGORY_COLORS,
+  ColorSwatchPicker,
+  DEFAULT_HABIT_COLOR,
+  SectionHeading,
+} from '@cockpit-app/habits-ui';
 import {
   Button,
   Input,
@@ -16,17 +21,6 @@ import {
   useCategoryMutations,
 } from '@cockpit-app/habits-data-access';
 
-const COLORS = [
-  '#ef4444',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#3b82f6',
-  '#8b5cf6',
-  '#ec4899',
-  '#6b7280',
-];
-
 interface ManageCategoriesSheetProps {
   onClose: () => void;
 }
@@ -39,15 +33,20 @@ interface EditState {
 
 export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
   const { data: categories = [] } = useCategories();
-  const { createCategory, updateCategory, deleteCategory } = useCategoryMutations();
+  const { createCategory, updateCategory, deleteCategory } =
+    useCategoryMutations();
 
   const [editing, setEditing] = useState<EditState | null>(null);
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState('#3b82f6');
+  const [newColor, setNewColor] = useState(DEFAULT_HABIT_COLOR);
   const [createError, setCreateError] = useState('');
 
   function startEdit(cat: HabitCategory) {
-    setEditing({ id: cat.id, name: cat.name, color: cat.color ?? '#3b82f6' });
+    setEditing({
+      id: cat.id,
+      name: cat.name,
+      color: cat.color ?? DEFAULT_HABIT_COLOR,
+    });
   }
 
   function saveEdit() {
@@ -73,7 +72,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
       {
         onSuccess: () => {
           setNewName('');
-          setNewColor('#3b82f6');
+          setNewColor(DEFAULT_HABIT_COLOR);
         },
       },
     );
@@ -81,7 +80,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent aria-label="Manage categories" className="h-[80vh] gap-0">
+      <SheetContent className="h-[80vh] gap-0">
         <SheetHeader className="border-b px-4 py-3">
           <SheetTitle>Manage Categories</SheetTitle>
         </SheetHeader>
@@ -89,7 +88,9 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
         {/* Category list */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {categories.length === 0 && (
-            <p className="text-center text-sm text-muted-foreground">No categories yet</p>
+            <p className="text-muted-foreground text-center text-sm">
+              No categories yet
+            </p>
           )}
 
           <ul className="flex flex-col gap-2">
@@ -101,17 +102,20 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
                   className="flex items-center gap-2 rounded-xl border p-2"
                 >
                   <ColorSwatchPicker
-                    colors={COLORS}
+                    colors={CATEGORY_COLORS}
                     value={editing.color}
                     onChange={(c) => setEditing((e) => e && { ...e, color: c })}
                     size="sm"
+                    aria-label="Category color"
                     className="flex-nowrap"
                   />
                   <Input
                     type="text"
                     value={editing.name}
                     onChange={(e) =>
-                      setEditing((prev) => prev && { ...prev, name: e.target.value })
+                      setEditing(
+                        (prev) => prev && { ...prev, name: e.target.value },
+                      )
                     }
                     onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
                     autoFocus
@@ -168,7 +172,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
                     onClick={() => handleDelete(cat)}
                     aria-label={`Delete ${cat.name}`}
                     disabled={deleteCategory.isPending}
-                    className="size-8 rounded-full text-destructive"
+                    className="text-destructive size-8 rounded-full"
                   >
                     <Trash2 size={14} />
                   </Button>
@@ -181,13 +185,16 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
 
           {/* Create new category */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">Add New Category</h3>
+            <SectionHeading as="h3" variant="subsection">
+              Add New Category
+            </SectionHeading>
 
             <ColorSwatchPicker
-              colors={COLORS}
+              colors={CATEGORY_COLORS}
               value={newColor}
               onChange={setNewColor}
               size="md"
+              aria-label="New category color"
             />
 
             {/* Name input */}
@@ -218,7 +225,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
             </div>
 
             {createError && (
-              <p id="create-error" className="text-sm text-destructive">
+              <p id="create-error" className="text-destructive text-sm">
                 {createError}
               </p>
             )}

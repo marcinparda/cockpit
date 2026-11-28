@@ -8,9 +8,11 @@ import {
 } from '@cockpit-app/habits-data-access';
 import {
   ColorSwatchPicker,
+  DEFAULT_HABIT_COLOR,
   HABIT_COLORS,
   IconPicker,
   TabBar,
+  type TabBarItem,
 } from '@cockpit-app/habits-ui';
 import {
   Badge,
@@ -31,7 +33,7 @@ import {
 
 type CreationTab = 'quick-add' | 'browse';
 
-const TABS: readonly { id: CreationTab; label: string }[] = [
+const TABS: readonly TabBarItem<CreationTab>[] = [
   { id: 'quick-add', label: 'Quick Add' },
   { id: 'browse', label: 'Browse Templates' },
 ];
@@ -64,7 +66,7 @@ const DEFAULT_FORM: FormState = {
   name: '',
   type: '',
   icon: 'Star',
-  color: '#3b82f6',
+  color: DEFAULT_HABIT_COLOR,
   category_id: '',
   frequency: 'daily',
   target_value: '',
@@ -76,7 +78,7 @@ function formFromHabit(habit: Habit): FormState {
     name: habit.name,
     type: habit.type,
     icon: habit.icon,
-    color: habit.color ?? '#3b82f6',
+    color: habit.color ?? DEFAULT_HABIT_COLOR,
     category_id: habit.category_id ?? '',
     frequency: habit.frequency,
     target_value: habit.target_value?.toString() ?? '',
@@ -84,7 +86,10 @@ function formFromHabit(habit: Habit): FormState {
   };
 }
 
-export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetProps) {
+export function HabitCreationSheet({
+  onClose,
+  editHabit,
+}: HabitCreationSheetProps) {
   const [activeTab, setActiveTab] = useState<CreationTab>('quick-add');
   const [form, setForm] = useState<FormState>(
     editHabit ? formFromHabit(editHabit) : DEFAULT_FORM,
@@ -113,12 +118,17 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
       color: form.color,
       category_id: form.category_id || null,
       frequency: form.frequency,
-      target_value: form.target_value ? parseFloat(form.target_value) : undefined,
+      target_value: form.target_value
+        ? parseFloat(form.target_value)
+        : undefined,
       streak_mode: form.streak_mode,
     };
 
     if (editHabit) {
-      updateHabit.mutate({ id: editHabit.id, ...payload }, { onSuccess: onClose });
+      updateHabit.mutate(
+        { id: editHabit.id, ...payload },
+        { onSuccess: onClose },
+      );
     } else {
       createHabit.mutate(payload, { onSuccess: onClose });
     }
@@ -136,10 +146,7 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        aria-label={editHabit ? 'Edit habit' : 'Add habit'}
-        className="h-[85vh] gap-0"
-      >
+      <SheetContent className="h-[85vh] gap-0">
         <SheetHeader className="border-b px-4 py-3">
           <SheetTitle>{editHabit ? 'Edit Habit' : 'Add Habit'}</SheetTitle>
         </SheetHeader>
@@ -166,7 +173,7 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
                   aria-describedby={errors.name ? 'name-error' : undefined}
                 />
                 {errors.name && (
-                  <p id="name-error" className="text-sm text-destructive">
+                  <p id="name-error" className="text-destructive text-sm">
                     {errors.name}
                   </p>
                 )}
@@ -195,7 +202,7 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
                   </SelectContent>
                 </Select>
                 {errors.type && (
-                  <p id="type-error" className="text-sm text-destructive">
+                  <p id="type-error" className="text-destructive text-sm">
                     {errors.type}
                   </p>
                 )}
@@ -217,6 +224,7 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
                   colors={HABIT_COLORS}
                   value={form.color}
                   onChange={(c) => setForm((p) => ({ ...p, color: c }))}
+                  aria-label="Color"
                 />
               </div>
 
@@ -314,10 +322,13 @@ export function HabitCreationSheet({ onClose, editHabit }: HabitCreationSheetPro
                   type="button"
                   variant="outline"
                   onClick={() => handlePresetClick(preset)}
-                  className="h-auto flex-col items-start gap-1 whitespace-normal rounded-xl p-3 text-left"
+                  className="h-auto flex-col items-start gap-1 rounded-xl p-3 text-left whitespace-normal"
                 >
                   <span className="font-medium">{preset.name}</span>
-                  <Badge variant="secondary" className="mt-1 rounded-full capitalize">
+                  <Badge
+                    variant="secondary"
+                    className="mt-1 rounded-full capitalize"
+                  >
                     {preset.category_key.replace(/_/g, ' ')}
                   </Badge>
                 </Button>

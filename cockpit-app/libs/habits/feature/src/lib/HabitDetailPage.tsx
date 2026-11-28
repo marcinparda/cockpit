@@ -17,6 +17,7 @@ import {
   PageHeader,
   SegmentedControl,
   heatmapRange,
+  SectionHeading,
   toDateKey,
   type HeatmapState,
 } from '@cockpit-app/habits-ui';
@@ -37,16 +38,21 @@ const MAX_FREEZES_PER_MONTH = 2;
 
 function heatmapState(habit: Habit, entry: HabitEntry): HeatmapState {
   if (entry.boolean_value === false) return 'notDone';
-  if (habit.type === 'boolean') return entry.boolean_value === true ? 'done' : 'unlogged';
+  if (habit.type === 'boolean')
+    return entry.boolean_value === true ? 'done' : 'unlogged';
   if (habit.type === 'numeric') {
     if (entry.numeric_value == null) return 'unlogged';
-    if (habit.target_value != null && entry.numeric_value < habit.target_value) return 'unlogged';
+    if (habit.target_value != null && entry.numeric_value < habit.target_value)
+      return 'unlogged';
     return 'done';
   }
   return entry.text_value?.trim() ? 'done' : 'unlogged';
 }
 
-function buildHeatmapEntries(habit: Habit, entries: HabitEntry[]): Record<string, HeatmapState> {
+function buildHeatmapEntries(
+  habit: Habit,
+  entries: HabitEntry[],
+): Record<string, HeatmapState> {
   const map: Record<string, HeatmapState> = {};
   for (const entry of entries) {
     map[entry.logged_at] = heatmapState(habit, entry);
@@ -55,7 +61,9 @@ function buildHeatmapEntries(habit: Habit, entries: HabitEntry[]): Record<string
 }
 
 function buildChartData(entries: HabitEntry[]) {
-  const sorted = [...entries].sort((a, b) => a.logged_at.localeCompare(b.logged_at));
+  const sorted = [...entries].sort((a, b) =>
+    a.logged_at.localeCompare(b.logged_at),
+  );
   return sorted.map((entry, idx) => {
     const windowStart = Math.max(0, idx - 6);
     const window = sorted.slice(windowStart, idx + 1);
@@ -86,7 +94,10 @@ export function HabitDetailPage() {
   const dateRange = heatmapRange(weeks);
 
   const { data: habit, isLoading: habitLoading } = useHabit(habitId);
-  const { data: entries = [], isLoading: entriesLoading } = useHabitEntries(habitId, dateRange);
+  const { data: entries = [], isLoading: entriesLoading } = useHabitEntries(
+    habitId,
+    dateRange,
+  );
   const { upsertEntry, deleteEntry } = useEntryMutations();
   const { data: streak } = useHabitStreak(habitId);
   const { createFreeze, freezesThisMonth } = useFreezeMutations();
@@ -120,9 +131,17 @@ export function HabitDetailPage() {
     }
     // unlogged -> done -> not done -> unlogged
     if (state === 'unlogged') {
-      upsertEntry.mutate({ habitId: habit!.id, logged_at: date, boolean_value: true });
+      upsertEntry.mutate({
+        habitId: habit!.id,
+        logged_at: date,
+        boolean_value: true,
+      });
     } else if (state === 'done') {
-      upsertEntry.mutate({ habitId: habit!.id, logged_at: date, boolean_value: false });
+      upsertEntry.mutate({
+        habitId: habit!.id,
+        logged_at: date,
+        boolean_value: false,
+      });
     } else {
       const entry = entries.find((e) => e.logged_at === date);
       if (entry) deleteEntry.mutate({ habitId: habit!.id, entryId: entry.id });
@@ -164,21 +183,25 @@ export function HabitDetailPage() {
       {/* Streak section */}
       <div className="grid grid-cols-3 gap-3 rounded-xl border p-4">
         <div className="flex flex-col items-center">
-          <span className="text-2xl font-bold">{streak?.current_streak ?? habit.current_streak}</span>
-          <span className="text-xs text-muted-foreground">Current streak</span>
+          <span className="text-2xl font-bold">
+            {streak?.current_streak ?? habit.current_streak}
+          </span>
+          <span className="text-muted-foreground text-xs">Current streak</span>
         </div>
         <div className="flex flex-col items-center">
-          <span className="text-2xl font-bold">{streak?.best_streak ?? habit.best_streak}</span>
-          <span className="text-xs text-muted-foreground">Best streak</span>
+          <span className="text-2xl font-bold">
+            {streak?.best_streak ?? habit.best_streak}
+          </span>
+          <span className="text-muted-foreground text-xs">Best streak</span>
         </div>
         <div className="flex flex-col items-center">
           <Badge
-            className="rounded-full px-2 py-1 capitalize text-white"
+            className="rounded-full px-2 py-1 text-white capitalize"
             style={{ backgroundColor: habit.color ?? '#3b82f6' }}
           >
             {habit.streak_mode}
           </Badge>
-          <span className="text-xs text-muted-foreground">Mode</span>
+          <span className="text-muted-foreground text-xs">Mode</span>
         </div>
       </div>
 
@@ -196,7 +219,7 @@ export function HabitDetailPage() {
         <Badge variant="secondary" className="rounded-full font-bold">
           {remainingFreezes}
         </Badge>
-        <span className="text-xs text-muted-foreground">remaining</span>
+        <span className="text-muted-foreground text-xs">remaining</span>
       </Button>
 
       <SegmentedControl
@@ -209,7 +232,7 @@ export function HabitDetailPage() {
       {/* Graph */}
       {entriesLoading ? (
         <div className="flex h-32 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading data...</p>
+          <p className="text-muted-foreground text-sm">Loading data...</p>
         </div>
       ) : (
         <>
@@ -232,16 +255,23 @@ export function HabitDetailPage() {
           )}
           {habit.type === 'text' && (
             <div className="flex flex-col gap-2 rounded-xl border p-4">
-              <h2 className="text-sm font-semibold">Journal entries</h2>
+              <SectionHeading variant="subsection">
+                Journal entries
+              </SectionHeading>
               {entries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No entries yet</p>
+                <p className="text-muted-foreground text-sm">No entries yet</p>
               ) : (
                 [...entries]
                   .sort((a, b) => b.logged_at.localeCompare(a.logged_at))
                   .slice(0, 20)
                   .map((entry) => (
-                    <div key={entry.id} className="flex items-start gap-2 text-sm">
-                      <span className="w-24 shrink-0 text-muted-foreground">{entry.logged_at}</span>
+                    <div
+                      key={entry.id}
+                      className="flex items-start gap-2 text-sm"
+                    >
+                      <span className="text-muted-foreground w-24 shrink-0">
+                        {entry.logged_at}
+                      </span>
                       <span>{entry.text_value ?? '—'}</span>
                     </div>
                   ))
@@ -254,9 +284,9 @@ export function HabitDetailPage() {
       {/* Entry log (boolean/numeric habits) */}
       {habit.type !== 'text' && (
         <div className="flex flex-col gap-2 rounded-xl border p-4">
-          <h2 className="text-sm font-semibold">Recent entries</h2>
+          <SectionHeading variant="subsection">Recent entries</SectionHeading>
           {entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No entries yet</p>
+            <p className="text-muted-foreground text-sm">No entries yet</p>
           ) : (
             [...entries]
               .sort((a, b) => b.logged_at.localeCompare(a.logged_at))
@@ -266,7 +296,9 @@ export function HabitDetailPage() {
                   key={entry.id}
                   className="flex items-center justify-between text-sm"
                 >
-                  <span className="text-muted-foreground">{entry.logged_at}</span>
+                  <span className="text-muted-foreground">
+                    {entry.logged_at}
+                  </span>
                   <span className="font-medium">{entryDisplay(entry)}</span>
                 </div>
               ))
