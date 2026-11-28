@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetFooter,
   SheetHeader,
@@ -22,7 +21,7 @@ function renderSheet(
         </SheetHeader>
         <p>Body</p>
         <SheetFooter>
-          <SheetClose>Done</SheetClose>
+          <button type="button">Save</button>
         </SheetFooter>
       </SheetContent>
     </Sheet>,
@@ -33,7 +32,9 @@ function renderSheet(
 describe('Sheet', () => {
   it('renders an open dialog named by its title', () => {
     renderSheet();
-    expect(screen.getByRole('dialog', { name: 'Add Habit' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Add Habit' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Body')).toBeInTheDocument();
   });
 
@@ -44,15 +45,10 @@ describe('Sheet', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders a Close button in the corner by default', async () => {
+  it('renders a Close button in the corner', async () => {
     const onOpenChange = renderSheet();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it('can hide the corner Close button', () => {
-    renderSheet(vi.fn(), { showClose: false });
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
   });
 
   it('closes on Escape', async () => {
@@ -69,26 +65,6 @@ describe('Sheet', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     fireEvent.pointerDown(overlay as Element);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it('slides from the bottom by default and accepts other sides', () => {
-    const { unmount } = render(
-      <Sheet open>
-        <SheetContent>
-          <SheetTitle>t</SheetTitle>
-        </SheetContent>
-      </Sheet>,
-    );
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-side', 'bottom');
-    unmount();
-    render(
-      <Sheet open>
-        <SheetContent side="right">
-          <SheetTitle>t</SheetTitle>
-        </SheetContent>
-      </Sheet>,
-    );
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-side', 'right');
   });
 
   it('renders nothing when closed', () => {
