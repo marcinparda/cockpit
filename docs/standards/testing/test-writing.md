@@ -17,7 +17,7 @@ Build entity mock data with `createXMock(overrides)` factory functions, not hand
 - Use a random default id (`crypto.randomUUID()` in TS, `uuid4()` in Python) where an id field exists; everything else gets a sensible fixed default. Everything is overridable.
 - Call inline at point of use: `createHabitMock({ type: 'boolean' })`.
 - Python equivalent: a `make_x(**overrides)` function in `tests/factories.py`, same rules — fresh object per call, overrides win.
-- Existing factories: `cockpit-api/src/tests/factories.py`; `cockpit-app/apps/{habits,cv,store}/src/mocks/`.
+- Existing factories: `cockpit-api/src/tests/factories.py`; `cockpit-app/apps/{cv,store}/src/mocks/`; Habits exports `createHabitMock` / `createCategoryMock` from the test-only entry point `@cockpit-app/habits-data-access/testing` (a `src/testing.ts` with its own `tsconfig.base.json` path), which keeps fixtures out of the production barrel and unaffected by `vi.mock` of the main barrel. A ui lib spec can't import data-access, so it builds its own fixtures for the narrow prop shape the component takes.
 - For a one-off single-field override with no reuse, a plain object literal is fine — don't force a factory for it.
 
 ### Fast Execution
@@ -38,10 +38,10 @@ Match edge case testing to the risk profile of the code.
 ## Project Test Setup
 
 ### Vitest with jsdom for React/Vite Apps
-React and Vite-based apps use Vitest with `environment: 'jsdom'`. Source: `nx.json`, `vite.config.mts`.
+React and Vite-based apps use Vitest with `environment: 'jsdom'`. Source: `nx.json`, each package's `vite.config.mts` (apps) or `vite.config.ts` (libs).
 
 ### Coverage via V8 Provider
-`@vitest/coverage-v8`. Source: `vite.config.mts`, `package.json`.
+`@vitest/coverage-v8`. Source: `vite.config.mts` / `vite.config.ts`, `package.json`.
 
 ### `.spec.ts(x)` Suffix Dominant
 Frontend test files use `.spec.tsx` or `.spec.ts` suffix (8 of 10 sampled). One `.test.tsx` found in cockpit app. Prefer `.spec.*`.
@@ -76,10 +76,10 @@ End-to-end tests use Playwright (`@playwright/test ^1.36.0`). Source: `nx.json` 
 ### 80% Minimum Coverage Required
 Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. Coverage below 80% fails CI.
 
-- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` under `test.coverage.thresholds`. CI runs `nx affected --targets=test -- --coverage` which enforces thresholds via Vitest.
+- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` (apps) or `vite.config.ts` (libs) under `test.coverage.thresholds`. CI runs `nx affected --targets=test -- --coverage` which enforces thresholds via Vitest.
 - **cockpit-api**: Threshold set in `pyproject.toml` under `[tool.coverage.report] fail_under = 80`. Coverage runs automatically via `addopts = "--cov=src"` in `[tool.pytest.ini_options]`.
 
-When adding a new `cockpit-app` package, include coverage thresholds in `vite.config.mts`:
+When adding a new `cockpit-app` package, include coverage thresholds in its Vite config:
 
 ```ts
 coverage: {
@@ -89,3 +89,9 @@ coverage: {
   reporter: ['text-summary', 'lcov'],
 }
 ```
+
+### Mocking a lib barrel
+When a component imports hooks from a lib barrel (e.g. `@cockpit-app/habits-data-access`), mock the barrel once and keep the real exports: `vi.mock('<lib>', async (importOriginal) => ({ ...(await importOriginal<object>()), useX: vi.fn() }))`, then `import * as dataAccess from '<lib>'` and `vi.mocked(dataAccess.useX)`. Don't `await import('<lib>')` in tests: Nx lint treats it as lazy-loading the lib. Lib ESLint configs enforce `import/first`, so put imports above `vi.mock` (it is hoisted anyway).
+
+### Driving Radix components in jsdom
+Shared `Select` (Radix) needs `hasPointerCapture`, `setPointerCapture`, `releasePointerCapture` and `scrollIntoView` stubs in the project's `setupTests.ts` (see `libs/habits/feature/setupTests.ts`). Open it with `userEvent.click(trigger)` then `userEvent.click(findByRole('option', { name }))`; `fireEvent.change` does nothing. `Sheet` (`habits-ui`, Radix Dialog) closes on Escape (`userEvent.keyboard('{Escape}')`); overlay clicks are covered in the `Sheet` spec, not per sheet.
