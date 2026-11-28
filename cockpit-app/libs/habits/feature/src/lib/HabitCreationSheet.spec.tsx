@@ -150,12 +150,12 @@ describe('HabitCreationSheet form interactions', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('is a dialog named Add Habit, or Edit Habit when editing', () => {
+  it('is a dialog named Add habit, or Edit habit when editing', () => {
     const { unmount } = render(
       withProviders(<HabitCreationSheet onClose={vi.fn()} />),
     );
     expect(
-      screen.getByRole('dialog', { name: 'Add Habit' }),
+      screen.getByRole('dialog', { name: 'Add habit' }),
     ).toBeInTheDocument();
     unmount();
     render(
@@ -164,7 +164,7 @@ describe('HabitCreationSheet form interactions', () => {
       ),
     );
     expect(
-      screen.getByRole('dialog', { name: 'Edit Habit' }),
+      screen.getByRole('dialog', { name: 'Edit habit' }),
     ).toBeInTheDocument();
   });
 

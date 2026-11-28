@@ -179,6 +179,57 @@ describe('HabitSheet', () => {
     );
   });
 
+  it('saves typed diary text when Escape closes the sheet, once', async () => {
+    const textHabit = createDrinkWater({ id: 'habit-text-1', type: 'text' });
+    const onClose = vi.fn();
+    render(
+      withQueryClient(
+        <HabitSheet
+          habit={textHabit}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
+      ),
+    );
+
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /Diary entry/i }),
+      'Long walk',
+    );
+    await userEvent.keyboard('{Escape}');
+
+    expect(mockUpsertMutate).toHaveBeenCalledTimes(1);
+    expect(mockUpsertMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        habitId: 'habit-text-1',
+        text_value: 'Long walk',
+      }),
+    );
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not save the diary again on close when the text is unchanged since blur', () => {
+    const textHabit = createDrinkWater({ id: 'habit-text-1', type: 'text' });
+    render(
+      withQueryClient(
+        <HabitSheet
+          habit={textHabit}
+          date="2026-11-18"
+          entry={null}
+          onClose={vi.fn()}
+        />,
+      ),
+    );
+
+    const textarea = screen.getByRole('textbox', { name: /Diary entry/i });
+    fireEvent.change(textarea, { target: { value: 'Great day today' } });
+    fireEvent.blur(textarea);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(mockUpsertMutate).toHaveBeenCalledTimes(1);
+  });
+
   it('is a dialog named after the check-in', () => {
     render(
       withQueryClient(

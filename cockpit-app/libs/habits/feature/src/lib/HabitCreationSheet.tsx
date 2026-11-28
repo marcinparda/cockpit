@@ -8,9 +8,14 @@ import {
 } from '@cockpit-app/habits-data-access';
 import {
   ColorSwatchPicker,
-  DEFAULT_HABIT_COLOR,
+  DEFAULT_SWATCH_COLOR,
   HABIT_COLORS,
   IconPicker,
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   TabBar,
   type TabBarItem,
 } from '@cockpit-app/habits-ui';
@@ -24,11 +29,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
 } from '@cockpit-app/shared-react-ui';
 
 type CreationTab = 'quick-add' | 'browse';
@@ -66,7 +66,7 @@ const DEFAULT_FORM: FormState = {
   name: '',
   type: '',
   icon: 'Star',
-  color: DEFAULT_HABIT_COLOR,
+  color: DEFAULT_SWATCH_COLOR,
   category_id: '',
   frequency: 'daily',
   target_value: '',
@@ -78,7 +78,7 @@ function formFromHabit(habit: Habit): FormState {
     name: habit.name,
     type: habit.type,
     icon: habit.icon,
-    color: habit.color ?? DEFAULT_HABIT_COLOR,
+    color: habit.color ?? DEFAULT_SWATCH_COLOR,
     category_id: habit.category_id ?? '',
     frequency: habit.frequency,
     target_value: habit.target_value?.toString() ?? '',
@@ -109,11 +109,12 @@ export function HabitCreationSheet({
   }
 
   function handleSubmit() {
-    if (!validate()) return;
+    const { type } = form;
+    if (!validate() || !type) return;
 
     const payload = {
       name: form.name.trim(),
-      type: form.type as Habit['type'],
+      type,
       icon: form.icon,
       color: form.color,
       category_id: form.category_id || null,
@@ -146,18 +147,18 @@ export function HabitCreationSheet({
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="h-[85vh] gap-0">
+      <SheetContent
+        aria-label={editHabit ? 'Edit habit' : 'Add habit'}
+        className="h-[85vh] gap-0"
+      >
         <SheetHeader className="border-b px-4 py-3">
           <SheetTitle>{editHabit ? 'Edit Habit' : 'Add Habit'}</SheetTitle>
         </SheetHeader>
 
         <TabBar tabs={TABS} value={activeTab} onChange={setActiveTab} />
-
-        {/* Content */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {activeTab === 'quick-add' ? (
             <div className="flex flex-col gap-4">
-              {/* Name */}
               <div className="flex flex-col gap-1">
                 <Label htmlFor="habit-name">Habit Name</Label>
                 <Input
@@ -178,8 +179,6 @@ export function HabitCreationSheet({
                   </p>
                 )}
               </div>
-
-              {/* Type */}
               <div className="flex flex-col gap-1">
                 <Label htmlFor="habit-type">Type</Label>
                 <Select
@@ -207,8 +206,6 @@ export function HabitCreationSheet({
                   </p>
                 )}
               </div>
-
-              {/* Icon */}
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-medium">Icon</span>
                 <IconPicker
@@ -216,8 +213,6 @@ export function HabitCreationSheet({
                   onSelect={(key) => setForm((p) => ({ ...p, icon: key }))}
                 />
               </div>
-
-              {/* Color */}
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-medium">Color</span>
                 <ColorSwatchPicker
@@ -227,8 +222,6 @@ export function HabitCreationSheet({
                   aria-label="Color"
                 />
               </div>
-
-              {/* Category */}
               <div className="flex flex-col gap-1">
                 <Label htmlFor="habit-category">Category</Label>
                 <Select
@@ -253,8 +246,6 @@ export function HabitCreationSheet({
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* Frequency */}
               <div className="flex flex-col gap-1">
                 <Label htmlFor="habit-frequency">Frequency</Label>
                 <Select
@@ -273,8 +264,6 @@ export function HabitCreationSheet({
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* Target */}
               {form.type === 'numeric' && (
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="habit-target">Target</Label>
@@ -290,8 +279,6 @@ export function HabitCreationSheet({
                   />
                 </div>
               )}
-
-              {/* Streak mode */}
               <div className="flex flex-col gap-1">
                 <Label htmlFor="habit-streak">Streak Mode</Label>
                 <Select
@@ -336,8 +323,6 @@ export function HabitCreationSheet({
             </div>
           )}
         </div>
-
-        {/* Footer */}
         {activeTab === 'quick-add' && (
           <SheetFooter className="border-t px-4 py-3">
             <Button

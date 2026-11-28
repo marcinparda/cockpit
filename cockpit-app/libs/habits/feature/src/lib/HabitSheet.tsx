@@ -4,18 +4,16 @@ import {
   type Habit,
   type HabitEntry,
 } from '@cockpit-app/habits-data-access';
-import { ProgressBar } from '@cockpit-app/habits-ui';
 import {
-  Button,
-  Input,
-  Label,
+  ProgressBar,
   Sheet,
   SheetContent,
   SheetFooter,
   SheetHeader,
   SheetTitle,
   Textarea,
-} from '@cockpit-app/shared-react-ui';
+} from '@cockpit-app/habits-ui';
+import { Button, Input, Label } from '@cockpit-app/shared-react-ui';
 
 interface HabitSheetProps {
   habit: Habit;
@@ -39,6 +37,8 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
   );
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Diary text last sent, so blur followed by close saves once. */
+  const savedTextRef = useRef(entry?.text_value ?? '');
 
   useEffect(() => {
     if (isText && textareaRef.current) {
@@ -59,20 +59,26 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
     onClose();
   };
 
-  const handleTextBlur = () => {
-    if (textValue.trim()) {
-      upsertEntry.mutate({
-        habitId: habit.id,
-        logged_at: date,
-        text_value: textValue,
-      });
-    }
+  const saveText = () => {
+    if (!textValue.trim() || textValue === savedTextRef.current) return;
+    savedTextRef.current = textValue;
+    upsertEntry.mutate({
+      habitId: habit.id,
+      logged_at: date,
+      text_value: textValue,
+    });
+  };
+
+  // Escape, overlay and Close unmount the sheet before the textarea blurs.
+  const handleClose = () => {
+    if (isText) saveText();
+    onClose();
   };
 
   const sheetHeight = isText ? 'h-[90vh]' : 'h-[50vh]';
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && handleClose()}>
       <SheetContent
         aria-label={`Check in for ${habit.name}`}
         className={`p-6 ${sheetHeight}`}
@@ -125,7 +131,7 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
             ref={textareaRef}
             value={textValue}
             onChange={(e) => setTextValue(e.target.value)}
-            onBlur={handleTextBlur}
+            onBlur={saveText}
             className="flex-1 resize-none"
             placeholder="Write your diary entry..."
             aria-label={`Diary entry for ${habit.name}`}

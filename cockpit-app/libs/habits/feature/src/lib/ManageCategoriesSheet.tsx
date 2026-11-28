@@ -3,18 +3,14 @@ import { X, Pencil, Trash2, Check, Plus } from 'lucide-react';
 import {
   CATEGORY_COLORS,
   ColorSwatchPicker,
-  DEFAULT_HABIT_COLOR,
+  DEFAULT_SWATCH_COLOR,
   SectionHeading,
-} from '@cockpit-app/habits-ui';
-import {
-  Button,
-  Input,
-  Separator,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from '@cockpit-app/shared-react-ui';
+} from '@cockpit-app/habits-ui';
+import { Button, Input, Separator } from '@cockpit-app/shared-react-ui';
 import {
   HabitCategory,
   useCategories,
@@ -38,14 +34,14 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
 
   const [editing, setEditing] = useState<EditState | null>(null);
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState(DEFAULT_HABIT_COLOR);
+  const [newColor, setNewColor] = useState(DEFAULT_SWATCH_COLOR);
   const [createError, setCreateError] = useState('');
 
   function startEdit(cat: HabitCategory) {
     setEditing({
       id: cat.id,
       name: cat.name,
-      color: cat.color ?? DEFAULT_HABIT_COLOR,
+      color: cat.color ?? DEFAULT_SWATCH_COLOR,
     });
   }
 
@@ -72,7 +68,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
       {
         onSuccess: () => {
           setNewName('');
-          setNewColor(DEFAULT_HABIT_COLOR);
+          setNewColor(DEFAULT_SWATCH_COLOR);
         },
       },
     );
@@ -80,12 +76,10 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="h-[80vh] gap-0">
+      <SheetContent aria-label="Manage categories" className="h-[80vh] gap-0">
         <SheetHeader className="border-b px-4 py-3">
           <SheetTitle>Manage Categories</SheetTitle>
         </SheetHeader>
-
-        {/* Category list */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {categories.length === 0 && (
             <p className="text-muted-foreground text-center text-sm">
@@ -96,7 +90,6 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
           <ul className="flex flex-col gap-2">
             {categories.map((cat) =>
               editing?.id === cat.id ? (
-                /* Inline edit row */
                 <li
                   key={cat.id}
                   className="flex items-center gap-2 rounded-xl border p-2"
@@ -145,7 +138,6 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
                   </Button>
                 </li>
               ) : (
-                /* Display row */
                 <li
                   key={cat.id}
                   className="flex items-center gap-3 rounded-xl border px-3 py-2"
@@ -182,8 +174,6 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
           </ul>
 
           <Separator className="my-4" />
-
-          {/* Create new category */}
           <div className="flex flex-col gap-3">
             <SectionHeading as="h3" variant="subsection">
               Add New Category
@@ -196,8 +186,6 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
               size="md"
               aria-label="New category color"
             />
-
-            {/* Name input */}
             <div className="flex gap-2">
               <Input
                 type="text"

@@ -64,10 +64,10 @@ describe('ManageCategoriesSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('is a dialog named after its title', () => {
+  it('is a dialog named Manage categories', () => {
     render(<ManageCategoriesSheet onClose={vi.fn()} />);
     expect(
-      screen.getByRole('dialog', { name: 'Manage Categories' }),
+      screen.getByRole('dialog', { name: 'Manage categories' }),
     ).toBeInTheDocument();
   });
 

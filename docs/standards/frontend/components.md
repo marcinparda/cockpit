@@ -60,7 +60,7 @@ export const AUTHENTICATION_ENDPOINTS = {
 ## UI Design System
 
 ### Primitives
-Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-style, Radix UI + Tailwind + CVA) — see `libs/shared/ui/react/README.md` for the add-component process. A primitive goes there once two Apps need it (the promotion rule in [architecture.md](architecture.md)); until then it lives in that App's UI lib (e.g. `Switch`, `Spinner` in `habits-ui`). Never copy a primitive between Apps: promote it.
+Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-style, Radix UI + Tailwind + CVA) — see `libs/shared/ui/react/README.md` for the add-component process. A primitive goes there once two Apps need it (the promotion rule in [architecture.md](architecture.md)); until then it lives in that App's UI lib (e.g. `Switch`, `Spinner`, `Sheet`, `Textarea` in `habits-ui`). Never copy a primitive between Apps: promote it.
 
 ### Page-Level Blocks
 Source page-level blocks from [shadcnui-blocks](https://www.shadcnui-blocks.com/blocks): inspect the preview HTML (Playwright or devtools), then adapt using primitives from the shared lib — never hand-roll a block that already exists there.
