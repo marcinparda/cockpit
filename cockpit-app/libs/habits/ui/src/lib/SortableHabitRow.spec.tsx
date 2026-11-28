@@ -52,4 +52,12 @@ describe('SortableHabitRow', () => {
     fireEvent.click(screen.getByLabelText('View stats for Morning Run'));
     expect(onView).toHaveBeenCalledWith(habit);
   });
+
+  it('renders the view-stats control as a shared Button', () => {
+    renderRow(createSortableHabit());
+    expect(screen.getByLabelText('View stats for Morning Run')).toHaveAttribute(
+      'data-slot',
+      'button',
+    );
+  });
 });

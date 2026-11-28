@@ -5,6 +5,13 @@ import { IconPicker } from './IconPicker';
 import { HABIT_ICONS } from './icons';
 
 describe('IconPicker', () => {
+  it('renders each icon as a shared Button', () => {
+    render(<IconPicker selected="Star" onSelect={vi.fn()} />);
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toHaveAttribute('data-slot', 'button');
+    }
+  });
+
   it('renders a button for every available icon', () => {
     render(<IconPicker selected="Star" onSelect={vi.fn()} />);
     expect(screen.getAllByRole('button')).toHaveLength(

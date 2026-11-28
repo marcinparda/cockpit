@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@cockpit-app/shared-react-ui';
+import { cn } from '@cockpit-app/shared-utils';
 import { addDays, parseDateKey, weekOf } from './utils/date';
 
 export type DayCompletion = 'full' | 'partial' | 'empty';
@@ -12,9 +13,11 @@ interface DayStripProps {
   onToday: () => void;
 }
 
+/** Hover keeps the completion colour so the state stays readable. */
 const COMPLETION_STYLE: Record<DayCompletion, string> = {
-  full: 'bg-green-600 text-white border-green-600',
-  partial: 'bg-green-200 text-green-900 border-green-300 dark:bg-green-900/40 dark:text-green-200',
+  full: 'bg-green-600 text-white border-green-600 hover:bg-green-600 hover:text-white dark:hover:bg-green-600',
+  partial:
+    'bg-green-200 text-green-900 border-green-300 hover:bg-green-200 hover:text-green-900 dark:bg-green-900/40 dark:text-green-200 dark:hover:bg-green-900/40 dark:hover:text-green-200',
   empty: 'bg-background text-foreground',
 };
 
@@ -48,9 +51,10 @@ export function DayStrip({
             const state = completion[day] ?? 'empty';
             const isSelected = day === selected;
             return (
-              <button
+              <Button
                 key={day}
                 type="button"
+                variant="ghost"
                 disabled={future}
                 data-completion={state}
                 aria-pressed={isSelected}
@@ -60,15 +64,18 @@ export function DayStrip({
                   day: 'numeric',
                 })}
                 onClick={() => onSelect(day)}
-                className={`flex flex-col items-center rounded-lg border py-1 text-xs transition-colors disabled:opacity-40 ${COMPLETION_STYLE[state]} ${
-                  isSelected ? 'ring-2 ring-blue-500' : ''
-                } ${day === today ? 'font-bold underline underline-offset-2' : ''}`}
+                className={cn(
+                  'h-auto flex-col gap-0 rounded-lg border px-0 py-1 text-xs font-normal disabled:opacity-40',
+                  COMPLETION_STYLE[state],
+                  isSelected && 'ring-primary ring-2',
+                  day === today && 'font-bold underline underline-offset-2',
+                )}
               >
                 <span>
                   {d.toLocaleDateString('en-US', { weekday: 'short' })}
                 </span>
                 <span className="text-sm">{d.getDate()}</span>
-              </button>
+              </Button>
             );
           })}
         </div>

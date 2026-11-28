@@ -76,10 +76,11 @@ export function SortableHabitRow<T extends SortableHabit>({
       >
         <Icon size={16} className="text-white" />
       </div>
-      <button
+      <Button
         type="button"
+        variant="link"
         onClick={() => onView(habit)}
-        className="flex min-w-0 flex-1 flex-col text-left hover:underline"
+        className="text-card-foreground h-auto min-w-0 flex-1 flex-col items-start gap-0 p-0 text-left text-base font-normal"
         aria-label={`View stats for ${habit.name}`}
       >
         <span className="truncate font-medium" title={habit.name}>
@@ -90,7 +91,7 @@ export function SortableHabitRow<T extends SortableHabit>({
             {habit.category_name}
           </span>
         )}
-      </button>
+      </Button>
       {habit.category_name && (
         <Badge
           variant="secondary"

@@ -1,3 +1,5 @@
+import { Button } from '@cockpit-app/shared-react-ui';
+import { cn } from '@cockpit-app/shared-utils';
 import { HABIT_ICONS } from './icons';
 
 interface IconPickerProps {
@@ -13,20 +15,23 @@ export function IconPicker({ selected, onSelect }: IconPickerProps) {
       aria-label="Select habit icon"
     >
       {Object.entries(HABIT_ICONS).map(([key, Icon]) => (
-        <button
+        <Button
           key={key}
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label={key}
           aria-pressed={selected === key}
           onClick={() => onSelect(key)}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
+          className={cn(
+            'size-10 rounded-lg border-2',
             selected === key
-              ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
-              : 'border-transparent bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
-          }`}
+              ? 'border-primary bg-primary/10 hover:bg-primary/15'
+              : 'bg-muted border-transparent',
+          )}
         >
-          <Icon size={20} aria-hidden="true" />
-        </button>
+          <Icon className="size-5" aria-hidden="true" />
+        </Button>
       ))}
     </div>
   );

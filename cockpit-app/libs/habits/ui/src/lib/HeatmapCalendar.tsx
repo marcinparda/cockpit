@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { toDateKey } from './utils/date';
+import { Button } from '@cockpit-app/shared-react-ui';
 
 export type HeatmapState = 'done' | 'notDone' | 'unlogged';
 
@@ -37,7 +38,10 @@ function buildCells(weeks: number): Date[] {
 }
 
 /** First and last day (local `YYYY-MM-DD`) covered by the heatmap grid. */
-export function heatmapRange(weeks = 12): { startDate: string; endDate: string } {
+export function heatmapRange(weeks = 12): {
+  startDate: string;
+  endDate: string;
+} {
   const cells = buildCells(weeks);
   return {
     startDate: toDateKey(cells[0]),
@@ -82,37 +86,38 @@ export function HeatmapCalendar({
 
   return (
     <div ref={scrollRef} className="overflow-x-auto">
-    <div
-      role="grid"
-      aria-label="Habit completion heatmap"
-      className="ml-auto w-max"
-      style={{
-        display: 'grid',
-        gap: `${GAP_PX}px`,
-        gridTemplateColumns: `repeat(${weeks}, ${CELL_PX}px)`,
-        gridTemplateRows: `repeat(7, ${CELL_PX}px)`,
-        gridAutoFlow: 'column',
-      }}
-    >
-      {cells.map((date) => {
-        const key = toDateKey(date);
-        const state = entries[key] ?? 'unlogged';
-        const future = key > todayKey;
-        // Days later this week: keep the grid slot, show nothing
-        if (future) return <div key={key} aria-hidden="true" />;
-        return (
-          <button
-            key={key}
-            type="button"
-            role="gridcell"
-            aria-label={`${key}: ${STATE_LABEL[state]}`}
-            onClick={() => onCellClick?.(key, state)}
-            className="rounded-[3px] p-0"
-            style={cellStyle(state, color)}
-          />
-        );
-      })}
-    </div>
+      <div
+        role="grid"
+        aria-label="Habit completion heatmap"
+        className="ml-auto w-max"
+        style={{
+          display: 'grid',
+          gap: `${GAP_PX}px`,
+          gridTemplateColumns: `repeat(${weeks}, ${CELL_PX}px)`,
+          gridTemplateRows: `repeat(7, ${CELL_PX}px)`,
+          gridAutoFlow: 'column',
+        }}
+      >
+        {cells.map((date) => {
+          const key = toDateKey(date);
+          const state = entries[key] ?? 'unlogged';
+          const future = key > todayKey;
+          // Days later this week: keep the grid slot, show nothing
+          if (future) return <div key={key} aria-hidden="true" />;
+          return (
+            <Button
+              key={key}
+              type="button"
+              variant="ghost"
+              role="gridcell"
+              aria-label={`${key}: ${STATE_LABEL[state]}`}
+              onClick={() => onCellClick?.(key, state)}
+              className="size-auto rounded-[3px] p-0"
+              style={cellStyle(state, color)}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

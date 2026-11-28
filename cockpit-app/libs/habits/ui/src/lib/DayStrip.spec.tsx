@@ -7,6 +7,12 @@ import { DayStrip } from './DayStrip';
 describe('DayStrip', () => {
   const base = { today: '2026-11-18', onSelect: vi.fn(), onToday: vi.fn() };
 
+  it('renders each day as a shared Button', () => {
+    render(<DayStrip {...base} selected="2026-11-18" completion={{}} />);
+    const days = screen.getAllByRole('button').filter((b) => b.hasAttribute('data-completion'));
+    for (const day of days) expect(day).toHaveAttribute('data-slot', 'button');
+  });
+
   it('renders Mon–Sun, disables future days, marks completion', () => {
     render(
       <DayStrip

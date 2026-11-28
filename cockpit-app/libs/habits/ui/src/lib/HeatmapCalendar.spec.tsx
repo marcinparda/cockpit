@@ -25,6 +25,13 @@ describe('HeatmapCalendar', () => {
     // 12 weeks × 7 days = 84 cells
     expect(gridCells()).toHaveLength(84 - FUTURE_DAYS_THIS_WEEK);
   });
+
+  it('renders each cell as a shared Button', () => {
+    render(<HeatmapCalendar entries={{}} color="#22c55e" weeks={1} />);
+    for (const cell of gridCells()) {
+      expect(cell).toHaveAttribute('data-slot', 'button');
+    }
+  });
 });
 
 describe('HeatmapCalendar states', () => {
