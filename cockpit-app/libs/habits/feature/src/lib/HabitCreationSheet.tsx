@@ -16,13 +16,13 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  TabBar,
-  TabPanel,
-  type TabBarItem,
 } from '@cockpit-app/habits-ui';
 import {
   Badge,
   Button,
+  TabBar,
+  TabPanel,
+  type TabBarItem,
   Input,
   Label,
   Select,

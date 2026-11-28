@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
-import { Button } from '@cockpit-app/shared-react-ui';
+import {
+  Button,
+  TabBar,
+  TabPanel,
+  type TabBarItem,
+} from '@cockpit-app/shared-react-ui';
 import type { CVData, SectionKey, Preset } from '@cockpit-app/cv-util';
 import { PresetDropdown } from '../presets/PresetDropdown';
 import { PanelHeader } from './PanelHeader';
@@ -28,7 +33,7 @@ export interface CVEditorPanelProps {
   onArchivePreset: (id: string) => void;
 }
 
-const TABS: { id: SectionKey; label: string }[] = [
+const TABS: readonly TabBarItem<SectionKey>[] = [
   { id: 'header', label: 'Header' },
   { id: 'summary', label: 'Summary' },
   { id: 'skills', label: 'Skills' },
@@ -90,30 +95,19 @@ export function CVEditorPanel({
         }
       />
 
-      <div
-        role="tablist"
-        aria-label="CV sections"
-        className="border-border flex overflow-x-auto border-b"
-      >
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`border-b-2 px-6 py-3 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'border-primary text-foreground'
-                : 'text-muted-foreground hover:text-foreground border-transparent'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <TabBar
+        idBase="cv-sections"
+        tabs={TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        className="overflow-x-auto"
+      />
 
-      <div role="tabpanel" className="flex-1 overflow-y-auto p-6">
+      <TabPanel
+        idBase="cv-sections"
+        value={activeTab}
+        className="flex-1 overflow-y-auto p-6"
+      >
         {activeTab === 'header' && (
           <HeaderEditor cvData={cvData} setCVData={sectionSetter('header')} />
         )}
@@ -150,7 +144,7 @@ export function CVEditorPanel({
         {activeTab === 'courses' && (
           <CoursesEditor cvData={cvData} setCVData={sectionSetter('courses')} />
         )}
-      </div>
+      </TabPanel>
     </div>
   );
 }

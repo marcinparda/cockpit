@@ -16,3 +16,4 @@ export * from './lib/Toaster/Toaster';
 export * from './lib/LogRow/LogRow';
 export * from './lib/AppShell/AppShell';
 export * from './lib/Textarea/Textarea';
+export * from './lib/TabBar/TabBar';
