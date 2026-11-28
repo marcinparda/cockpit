@@ -13,7 +13,7 @@ export interface AppShellNavItem {
 
 export interface AppShellProps {
   appName: string;
-  /** Leave out for an App with one page: no header or bottom nav is drawn. */
+  /** Leave out for an App with one page: no header nav or bottom nav is drawn. */
   navItems?: AppShellNavItem[];
   /** Right side of the header, e.g. the user menu. */
   userArea?: ReactNode;

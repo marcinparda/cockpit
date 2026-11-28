@@ -42,16 +42,23 @@ vi.mock('@cockpit-app/store-data-access', () => ({
   getStoreEntry: mockGetStoreEntry,
 }));
 
-const sampleEnvelope: StoreEnvelope = createStoreEnvelopeMock({
-  meta: createStoreMetaMock({ key: 'pfx:cat:mykey', tags: [] }),
-  data: {},
-});
+function createSampleEnvelope(): StoreEnvelope {
+  return createStoreEnvelopeMock({
+    meta: createStoreMetaMock({ key: 'pfx:cat:mykey', tags: [] }),
+    data: {},
+  });
+}
 
 describe('StoreBrowserPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     capturedKeyListProps = {};
     capturedEntryPanelProps = {};
+  });
+
+  it('names the page with a level-1 heading', () => {
+    render(<StoreBrowserPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Store' })).toBeInTheDocument();
   });
 
   it('renders KeyList and no EntryPanel at first', () => {
@@ -82,7 +89,7 @@ describe('StoreBrowserPage', () => {
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();
 
     await act(async () => {
-      (capturedEntryPanelProps.onSaved as (e: StoreEnvelope) => void)(sampleEnvelope);
+      (capturedEntryPanelProps.onSaved as (e: StoreEnvelope) => void)(createSampleEnvelope());
     });
 
     // After onSaved, createdKey is set then cleared via setTimeout(0)
@@ -138,7 +145,7 @@ describe('StoreBrowserPage', () => {
   });
 
   it('onKeySelected: fetches entry and shows EntryPanel in view mode', async () => {
-    mockGetStoreEntry.mockResolvedValue(sampleEnvelope);
+    mockGetStoreEntry.mockResolvedValue(createSampleEnvelope());
     render(<StoreBrowserPage />);
 
     await act(async () => {

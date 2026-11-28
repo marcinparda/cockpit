@@ -67,6 +67,7 @@ export function StoreBrowserPage() {
   return (
     <>
       <Toaster />
+      <h1 className="sr-only">Store</h1>
       <PermissionGuard feature="redis_store" action="read">
         <div className="flex flex-col md:flex-row">
           <section

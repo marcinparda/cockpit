@@ -36,6 +36,9 @@ interface EntryPanelProps {
   onDeleted: (key: string) => void;
 }
 
+/** 44px tall on phones (touch target), default height from `md:` up. */
+const TAP_TARGET = 'h-11 md:h-9';
+
 const TYPE_OPTIONS = ['object', 'string', 'number', 'boolean', 'array', 'cv_section'];
 
 export function EntryPanel({
@@ -195,7 +198,13 @@ export function EntryPanel({
       <div className="flex flex-col gap-4 p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Create Entry</h2>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={TAP_TARGET}
+            onClick={onClose}
+            aria-label="Close"
+          >
             Close
           </Button>
         </div>
@@ -251,10 +260,10 @@ export function EntryPanel({
         </div>
 
         <div className="flex gap-2">
-          <Button onClick={handleCreate} disabled={saving}>
+          <Button className={TAP_TARGET} onClick={handleCreate} disabled={saving}>
             {saving ? 'Creating...' : 'Create'}
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          <Button className={TAP_TARGET} variant="ghost" onClick={onClose}>
             Cancel
           </Button>
         </div>
@@ -271,7 +280,13 @@ export function EntryPanel({
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{keyName}</h2>
-        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
+        <Button
+            variant="ghost"
+            size="sm"
+            className={TAP_TARGET}
+            onClick={onClose}
+            aria-label="Close"
+          >
           Close
         </Button>
       </div>
@@ -326,22 +341,22 @@ export function EntryPanel({
       <div className="flex gap-2">
         {editMode ? (
           <>
-            <Button onClick={handleSave} disabled={saving} aria-label="Save">
+            <Button className={TAP_TARGET} onClick={handleSave} disabled={saving} aria-label="Save">
               {saving ? 'Saving...' : 'Save'}
             </Button>
-            <Button variant="ghost" onClick={() => setEditMode(false)}>
+            <Button className={TAP_TARGET} variant="ghost" onClick={() => setEditMode(false)}>
               Cancel
             </Button>
           </>
         ) : (
-          <Button onClick={() => setEditMode(true)} aria-label="Edit">
+          <Button className={TAP_TARGET} onClick={() => setEditMode(true)} aria-label="Edit">
             Edit
           </Button>
         )}
 
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" aria-label="Delete">
+            <Button className={TAP_TARGET} variant="destructive" aria-label="Delete">
               Delete
             </Button>
           </AlertDialogTrigger>
