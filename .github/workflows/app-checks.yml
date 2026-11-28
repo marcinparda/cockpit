@@ -83,4 +83,6 @@ jobs:
       - name: Run affected checks
         run: npx nx affected --targets=lint,typecheck,build --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=8
       - name: Run affected tests with coverage
-        run: npx nx affected --targets=test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=8 -- --coverage
+        # Each vitest run spawns a worker per core; more parallel projects than
+        # runner cores starves jsdom tests past their 5s timeout.
+        run: npx nx affected --targets=test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=4 -- --coverage
