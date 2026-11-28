@@ -17,7 +17,7 @@ Build entity mock data with `createXMock(overrides)` factory functions, not hand
 - Use a random default id (`crypto.randomUUID()` in TS, `uuid4()` in Python) where an id field exists; everything else gets a sensible fixed default. Everything is overridable.
 - Call inline at point of use: `createHabitMock({ type: 'boolean' })`.
 - Python equivalent: a `make_x(**overrides)` function in `tests/factories.py`, same rules — fresh object per call, overrides win.
-- Existing factories: `cockpit-api/src/tests/factories.py`; `cockpit-app/apps/{habits,cv,store}/src/mocks/`.
+- Existing factories: `cockpit-api/src/tests/factories.py`; `cockpit-app/apps/{habits,cv}/src/mocks/`; `cockpit-app/libs/store/data-access/src/lib/mocks/` (imported via `@cockpit-app/store-data-access/testing`).
 - For a one-off single-field override with no reuse, a plain object literal is fine — don't force a factory for it.
 
 ### Fast Execution
