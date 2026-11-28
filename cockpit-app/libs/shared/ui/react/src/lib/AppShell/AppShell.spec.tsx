@@ -65,6 +65,33 @@ describe('AppShell', () => {
     }
   });
 
+  it('renders no navigation for an App without nav items, outside a router', () => {
+    render(
+      <AppShell appName="CV">
+        <p>Editor</p>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.getByText('Editor')).toBeInTheDocument();
+  });
+
+  it('by default lets the page grow with its content', () => {
+    const { container } = renderShell();
+    expect(container.firstChild).toHaveClass('min-h-screen');
+  });
+
+  it('with fillViewport, sizes content to the viewport below the header', () => {
+    render(
+      <AppShell appName="CV" fillViewport>
+        <p>Editor</p>
+      </AppShell>,
+    );
+    expect(screen.getByText('Editor').parentElement).toHaveClass(
+      'min-h-0',
+      'flex-1',
+    );
+  });
+
   it('includes the theme toggle', () => {
     renderShell();
     expect(

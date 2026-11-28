@@ -37,3 +37,16 @@ export const WithActions: Story = {
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };
+/** Single-screen App (CV editor): no nav, content fills the viewport. */
+export const SingleScreen: Story = {
+  args: {
+    appName: 'CV',
+    navItems: undefined,
+    fillViewport: true,
+    children: (
+      <div className="bg-muted flex-1 overflow-y-auto p-4">
+        Editor with its own scroll area
+      </div>
+    ),
+  },
+};
