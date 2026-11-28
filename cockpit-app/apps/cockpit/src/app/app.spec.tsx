@@ -1,0 +1,62 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { vi, describe, it, afterEach, expect } from 'vitest';
+import '@testing-library/jest-dom';
+import * as useUserModule from '@cockpit-app/shared-react-data-access';
+import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
+import App from './app';
+
+vi.mock('@cockpit-app/common-shared-data-access', () => ({
+  logoutAndRedirect: vi.fn(),
+}));
+
+vi.mock('./apps/apps', () => ({
+  default: () => <div data-testid="apps-page">AppsPage</div>,
+}));
+
+function mockUser(data: { email: string } | undefined, isLoading = false) {
+  vi.spyOn(useUserModule, 'useUser').mockReturnValue({
+    isLoading,
+    data,
+  } as unknown as ReturnType<typeof useUserModule.useUser>);
+}
+
+describe('App', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders nothing while the user is loading', () => {
+    mockUser(undefined, true);
+    render(<App />);
+    expect(screen.queryByTestId('apps-page')).not.toBeInTheDocument();
+  });
+
+  it('redirects to Login when there is no session', () => {
+    mockUser(undefined);
+    render(<App />);
+    expect(logoutAndRedirect).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId('apps-page')).not.toBeInTheDocument();
+  });
+
+  it('renders the App launcher inside the shared shell', () => {
+    mockUser({ email: 'test@example.com' });
+    render(<App />);
+    expect(screen.getByRole('link', { name: /cockpit/i })).toBeInTheDocument();
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByTestId('apps-page')).toBeInTheDocument();
+  });
+
+  it('shows the user exactly once, with one Logout', () => {
+    mockUser({ email: 'test@example.com' });
+    render(<App />);
+    expect(screen.getAllByText(/test@example\.com/)).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Logout' })).toHaveLength(1);
+  });
+
+  it('logs out and redirects to Login on Logout click', () => {
+    mockUser({ email: 'test@example.com' });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+    expect(logoutAndRedirect).toHaveBeenCalledOnce();
+  });
+});

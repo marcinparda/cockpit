@@ -65,6 +65,18 @@ describe('AppShell', () => {
     }
   });
 
+  it('renders no navigation when the App has no nav items', () => {
+    render(
+      <MemoryRouter>
+        <AppShell appName="Dashboard">
+          <p>Page content</p>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    expect(screen.queryAllByRole('navigation')).toHaveLength(0);
+    expect(screen.getByText('Page content')).toBeInTheDocument();
+  });
+
   it('includes the theme toggle', () => {
     renderShell();
     expect(
