@@ -59,7 +59,6 @@ export const StreakResponseSchema = z.object({
   last_period_completed: z.boolean(),
 });
 
-
 export const PresetHabitSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
@@ -81,6 +80,8 @@ export const UserHabitSettingsSchema = z.object({
   reminder_time: z.string().nullable().optional(),
   timezone: z.string().nullable().optional(),
 });
+
+export const VapidPublicKeySchema = z.object({ public_key: z.string() });
 
 export type Habit = z.infer<typeof HabitSchema>;
 export type HabitType = Habit['type'];
