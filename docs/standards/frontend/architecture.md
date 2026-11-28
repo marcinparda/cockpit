@@ -31,7 +31,7 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 |---------|------|-------|
 | Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside |
 | Shared feature (`shared-react-feature`) | `scope:shared`, `type:feature` | Data-connected components used by two or more Apps: `PermissionGuard`, `RequireUser`, `UserMenu` |
-| App data-access (`libs/<app>/data-access`) | `scope:<app>`, `type:data-access` | One App's API layer: zod schemas, endpoints, TanStack Query hooks, `createXMock` factories |
+| App data-access (`libs/<app>/data-access`) | `scope:<app>`, `type:data-access` | One App's API layer: zod schemas, endpoints, TanStack Query hooks; `createXMock` factories in a test-only `/testing` entry point |
 | App UI (`libs/<app>/ui`) | `scope:<app>`, `type:ui` | Presentational components used by one App |
 | App feature (`libs/<app>/feature`) | `scope:<app>`, `type:feature` | Data-connected containers: use data-access hooks, compose UI |
 | App (`apps/<app>`) | `scope:<app>`, `type:app` | Routing and providers only |
@@ -73,7 +73,7 @@ cockpit-app/
 │   └── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
 └── libs/
     ├── cockpit/ui/                    # Cockpit App UI (scope:cockpit, type:ui)
-    ├── habits/data-access/            # Habits API hooks, schemas, endpoints, mock factories
+    ├── habits/data-access/            # Habits API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
     ├── <app>/{data-access,ui,feature} # App libs, created only when the App needs them
