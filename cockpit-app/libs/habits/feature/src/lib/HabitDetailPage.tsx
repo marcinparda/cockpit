@@ -11,6 +11,7 @@ import {
   type HabitEntry,
 } from '@cockpit-app/habits-data-access';
 import {
+  DEFAULT_SWATCH_COLOR,
   HABIT_ICONS,
   HeatmapCalendar,
   LineBarChart,
@@ -161,7 +162,7 @@ export function HabitDetailPage() {
         leading={
           <div
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: habit.color ?? '#3b82f6' }}
+            style={{ backgroundColor: habit.color ?? DEFAULT_SWATCH_COLOR }}
           >
             <IconComponent size={22} color="white" aria-hidden="true" />
           </div>
@@ -179,8 +180,6 @@ export function HabitDetailPage() {
           </Button>
         }
       />
-
-      {/* Streak section */}
       <div className="grid grid-cols-3 gap-3 rounded-xl border p-4">
         <div className="flex flex-col items-center">
           <span className="text-2xl font-bold">
@@ -197,15 +196,13 @@ export function HabitDetailPage() {
         <div className="flex flex-col items-center">
           <Badge
             className="rounded-full px-2 py-1 text-white capitalize"
-            style={{ backgroundColor: habit.color ?? '#3b82f6' }}
+            style={{ backgroundColor: habit.color ?? DEFAULT_SWATCH_COLOR }}
           >
             {habit.streak_mode}
           </Badge>
           <span className="text-muted-foreground text-xs">Mode</span>
         </div>
       </div>
-
-      {/* Freeze button */}
       <Button
         type="button"
         variant="outline"
@@ -228,8 +225,6 @@ export function HabitDetailPage() {
         onChange={setTimeRange}
         aria-label="Time range"
       />
-
-      {/* Graph */}
       {entriesLoading ? (
         <div className="flex h-32 items-center justify-center">
           <p className="text-muted-foreground text-sm">Loading data...</p>
@@ -239,7 +234,7 @@ export function HabitDetailPage() {
           <div className="rounded-xl border p-4">
             <HeatmapCalendar
               entries={heatmapEntries}
-              color={habit.color ?? '#3b82f6'}
+              color={habit.color ?? DEFAULT_SWATCH_COLOR}
               weeks={weeks}
               onCellClick={handleCellClick}
             />
@@ -249,7 +244,7 @@ export function HabitDetailPage() {
               <LineBarChart
                 data={chartData}
                 targetValue={habit.target_value ?? undefined}
-                color={habit.color ?? '#3b82f6'}
+                color={habit.color ?? DEFAULT_SWATCH_COLOR}
               />
             </div>
           )}
@@ -280,8 +275,6 @@ export function HabitDetailPage() {
           )}
         </>
       )}
-
-      {/* Entry log (boolean/numeric habits) */}
       {habit.type !== 'text' && (
         <div className="flex flex-col gap-2 rounded-xl border p-4">
           <SectionHeading variant="subsection">Recent entries</SectionHeading>
@@ -305,8 +298,6 @@ export function HabitDetailPage() {
           )}
         </div>
       )}
-
-      {/* Past-day check-in sheet (numeric/text) */}
       {sheetDate && (
         <HabitSheet
           habit={habit}
@@ -315,8 +306,6 @@ export function HabitDetailPage() {
           onClose={() => setSheetDate(null)}
         />
       )}
-
-      {/* Edit sheet */}
       {editOpen && (
         <HabitCreationSheet
           onClose={() => setEditOpen(false)}

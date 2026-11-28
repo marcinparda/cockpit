@@ -59,10 +59,8 @@ export default defineConfig(() => ({
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/index.ts',
-        // Drag-and-drop wrapper components: dnd-kit context callbacks
-        // cannot be meaningfully unit tested without a full DnD simulator
+        // dnd-kit sensors and drop callbacks need a full drag simulator.
         'src/lib/SortableCategoryGroup.tsx',
-        'src/lib/SortableHabitRow.tsx',
         'src/lib/ConfettiAnimation.tsx',
       ],
       reporter: ['text-summary', 'lcov'],

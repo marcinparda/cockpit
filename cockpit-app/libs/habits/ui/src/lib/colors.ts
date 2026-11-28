@@ -1,5 +1,5 @@
-/** Colour a new habit or category starts with. */
-export const DEFAULT_HABIT_COLOR = '#3b82f6';
+/** Colour a new habit or category starts with, and the fallback when one has none. */
+export const DEFAULT_SWATCH_COLOR = '#3b82f6';
 
 export const HABIT_COLORS = [
   '#ef4444',

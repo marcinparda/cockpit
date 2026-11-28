@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Archive, Pencil, MoreVertical } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
+import { DEFAULT_SWATCH_COLOR } from './colors';
 import { HABIT_ICONS } from './icons';
 import { truncateName } from './utils/text';
 
@@ -56,7 +57,6 @@ export function SortableHabitRow<T extends SortableHabit>({
       style={style}
       className="bg-card text-card-foreground flex items-center gap-3 rounded-xl border px-3 py-3"
     >
-      {/* Drag handle */}
       <Button
         type="button"
         variant="ghost"
@@ -69,17 +69,13 @@ export function SortableHabitRow<T extends SortableHabit>({
       >
         <GripVertical size={18} aria-hidden="true" />
       </Button>
-
-      {/* Icon */}
       <div
         className="flex h-8 w-8 items-center justify-center rounded-lg"
-        style={{ backgroundColor: habit.color ?? '#3b82f6' }}
+        style={{ backgroundColor: habit.color ?? DEFAULT_SWATCH_COLOR }}
         aria-hidden="true"
       >
         <Icon size={16} className="text-white" />
       </div>
-
-      {/* Name + category — tap to view stats */}
       <button
         type="button"
         onClick={() => onView(habit)}
@@ -95,8 +91,6 @@ export function SortableHabitRow<T extends SortableHabit>({
           </span>
         )}
       </button>
-
-      {/* Category badge */}
       {habit.category_name && (
         <Badge
           variant="secondary"
@@ -105,8 +99,6 @@ export function SortableHabitRow<T extends SortableHabit>({
           {habit.category_name}
         </Badge>
       )}
-
-      {/* Action menu */}
       <div className="relative">
         <Button
           type="button"

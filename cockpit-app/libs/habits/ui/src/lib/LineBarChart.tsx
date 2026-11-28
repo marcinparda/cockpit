@@ -9,6 +9,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
+import { DEFAULT_SWATCH_COLOR } from './colors';
 
 interface ChartEntry {
   date: string;
@@ -22,7 +23,7 @@ interface LineBarChartProps {
   color?: string;
 }
 
-export function LineBarChart({ data, targetValue, color = '#3b82f6' }: LineBarChartProps) {
+export function LineBarChart({ data, targetValue, color = DEFAULT_SWATCH_COLOR }: LineBarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <ComposedChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
