@@ -1,0 +1,9 @@
+{
+  "name": "store-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/store/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:store", "type:data-access"],
+  "// targets": "to see all targets run: nx show project store-data-access --web",
+  "targets": {}
+}
