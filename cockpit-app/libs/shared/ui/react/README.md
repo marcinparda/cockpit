@@ -40,6 +40,7 @@ import { Button, Input, Label, Card } from '@cockpit-app/shared-react-ui';
 |-----------|-----------|-------|
 | Button | `@radix-ui/react-slot` | CVA variants: default, destructive, outline, secondary, ghost, link |
 | Input | — | Standard input with shadcn styling |
+| Textarea | — | Multi-line input, same styling as Input |
 | Label | `@radix-ui/react-label` | Form label |
 | Card | — | Card, CardHeader, CardContent, CardFooter, CardTitle, CardDescription, CardAction |
 | Badge | — | Inline badge/tag |

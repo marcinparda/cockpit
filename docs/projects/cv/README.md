@@ -5,5 +5,7 @@ React 19 CV/portfolio site. Part of the `cockpit-app` Nx monorepo (`apps/cv/`).
 - **Port**: 4204 (prod container `cv`, image `ghcr.io/marcinparda/cockpit-cv:latest`)
 - **Framework**: React 19, TanStack Query for server state
 - **Deployment**: independent Docker container (`nginx:alpine`, SPA fallback), `linux/arm64`, rebuilt on `nx affected` when changed
+- **Layout**: `App` loads the user with `useUser` (no `RequireUser`, since an anonymous visitor must not land on Login). Logged in: the editor renders inside the shared **App shell** (`AppShell` with App name "CV", `UserMenu` in the user area, no nav items, `fillViewport` so the editor and preview panels scroll on their own). Anonymous: redirect to the public CV `https://parda.me/cv.pdf`, no shell.
+- **Code layout**: the App folder holds only providers (`main.tsx`) and composition (`app/`). `CVEditor` lives in `cv-feature`, presentational panels, dialogs, CV sections and section editors in `cv-ui` (pure), hooks and store calls in `cv-data-access`, and the types and slug helpers both of those need in `cv-util` (mock factories in its test-only `/testing` entry point). Buttons, inputs, labels, textareas and dialogs come from `shared-react-ui`.
 
 All apps in the monorepo (`cockpit`, `login`, `cv`, `store`, `habits`) are React 19. See [`../cockpit/architecture.md`](../cockpit/architecture.md) for the full monorepo layout and [`docs/standards/frontend/architecture.md`](../../standards/frontend/architecture.md) for cross-app conventions.
