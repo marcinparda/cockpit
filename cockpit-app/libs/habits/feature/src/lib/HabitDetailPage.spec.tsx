@@ -6,7 +6,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import * as dataAccess from '@cockpit-app/habits-data-access';
 import { addDays, heatmapRange, toDateKey } from '@cockpit-app/habits-ui';
 import { HabitDetailPage } from './HabitDetailPage';
-import { createHabitMock } from '@cockpit-app/habits-data-access';
+import type { Habit } from '@cockpit-app/habits-data-access';
+import { createHabitMock } from '@cockpit-app/habits-data-access/testing';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -18,7 +19,9 @@ vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
 }));
 
 vi.mock('./HabitSheet', () => ({
-  HabitSheet: ({ date }: { date: string }) => <div data-testid="habit-sheet">{date}</div>,
+  HabitSheet: ({ date }: { date: string }) => (
+    <div data-testid="habit-sheet">{date}</div>
+  ),
 }));
 
 vi.mock('./HabitCreationSheet', () => ({
@@ -43,7 +46,9 @@ vi.mock('recharts', () => ({
 
 /** Cheap whole-heatmap cell query; role queries are slow in jsdom. */
 const gridCells = () =>
-  document.querySelectorAll('[role="grid"][aria-label="Habit completion heatmap"] [role="gridcell"]');
+  document.querySelectorAll(
+    '[role="grid"][aria-label="Habit completion heatmap"] [role="gridcell"]',
+  );
 
 /** Days after today in the current Sun–Sat week are not rendered. */
 const FUTURE_DAYS_THIS_WEEK = 6 - new Date().getDay();
@@ -64,25 +69,17 @@ function withProviders(ui: React.ReactElement, habitId = 'habit-1') {
   );
 }
 
-const mockBooleanHabit = createHabitMock({
-  id: 'habit-1',
-  color: '#22c55e',
-  current_streak: 5,
-  best_streak: 10,
-});
+const createBooleanHabit = (overrides: Partial<Habit> = {}) =>
+  createHabitMock({
+    id: 'habit-1',
+    color: '#22c55e',
+    current_streak: 5,
+    best_streak: 10,
+    ...overrides,
+  });
 
-const mockNumericHabit = createHabitMock({
-  ...mockBooleanHabit,
-  id: 'habit-2',
-  type: 'numeric',
-  target_value: 30,
-});
-
-const mockTextHabit = createHabitMock({
-  ...mockBooleanHabit,
-  id: 'habit-3',
-  type: 'text',
-});
+const createNumericHabit = () =>
+  createBooleanHabit({ id: 'habit-2', type: 'numeric', target_value: 30 });
 
 describe('HabitDetailPage', () => {
   const mockMutate = vi.fn();
@@ -117,7 +114,7 @@ describe('HabitDetailPage', () => {
   it('shows freeze button with correct remaining count', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
-      data: mockBooleanHabit,
+      data: createBooleanHabit(),
     } as any);
 
     render(withProviders(<HabitDetailPage />));
@@ -131,7 +128,7 @@ describe('HabitDetailPage', () => {
   it('renders HeatmapCalendar for boolean habit', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
-      data: mockBooleanHabit,
+      data: createBooleanHabit(),
     } as any);
 
     render(withProviders(<HabitDetailPage />));
@@ -143,7 +140,7 @@ describe('HabitDetailPage', () => {
   it('renders LineBarChart for numeric habit', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
-      data: mockNumericHabit,
+      data: createNumericHabit(),
     } as any);
 
     render(withProviders(<HabitDetailPage />, 'habit-2'));
@@ -166,7 +163,7 @@ describe('HabitDetailPage', () => {
   it('calls createFreeze mutate when freeze button is clicked', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
-      data: mockBooleanHabit,
+      data: createBooleanHabit(),
     } as any);
 
     render(withProviders(<HabitDetailPage />));
@@ -180,40 +177,67 @@ describe('HabitDetailPage', () => {
   });
 
   it('offers the periods 6M, 1Y, defaulting to 1Y', () => {
-    vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockBooleanHabit } as any);
+    vi.mocked(dataAccess.useHabit).mockReturnValue({
+      isLoading: false,
+      data: createBooleanHabit(),
+    } as any);
     render(withProviders(<HabitDetailPage />));
     const labels = within(screen.getByRole('group', { name: 'Time range' }))
       .getAllByRole('button')
       .map((b) => b.textContent);
     expect(labels).toEqual(['6M', '1Y']);
-    expect(screen.getByRole('button', { name: '1Y' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '1Y' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(gridCells()).toHaveLength(52 * 7 - FUTURE_DAYS_THIS_WEEK);
   });
 
   it.each([
     ['6M', 26],
     ['1Y', 52],
-  ] as const)('period %s shows %i weeks of cells and fetches that range', (label, weeks) => {
-    vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockBooleanHabit } as any);
-    render(withProviders(<HabitDetailPage />));
+  ] as const)(
+    'period %s shows %i weeks of cells and fetches that range',
+    (label, weeks) => {
+      vi.mocked(dataAccess.useHabit).mockReturnValue({
+        isLoading: false,
+        data: createBooleanHabit(),
+      } as any);
+      render(withProviders(<HabitDetailPage />));
 
-    fireEvent.click(screen.getByRole('button', { name: label }));
+      fireEvent.click(screen.getByRole('button', { name: label }));
 
-    expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
-    expect(gridCells()).toHaveLength(weeks * 7 - FUTURE_DAYS_THIS_WEEK);
-    const range = heatmapRange(weeks);
-    expect(dataAccess.useHabitEntries).toHaveBeenLastCalledWith('habit-1', range);
-  });
+      expect(screen.getByRole('button', { name: label })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(gridCells()).toHaveLength(weeks * 7 - FUTURE_DAYS_THIS_WEEK);
+      const range = heatmapRange(weeks);
+      expect(dataAccess.useHabitEntries).toHaveBeenLastCalledWith(
+        'habit-1',
+        range,
+      );
+    },
+  );
 
   it('renders heatmap entries from real entry data', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
-      data: mockBooleanHabit,
+      data: createBooleanHabit(),
     } as any);
     vi.mocked(dataAccess.useHabitEntries).mockReturnValue({
       isLoading: false,
       data: [
-        { id: 'e1', habit_id: 'habit-1', date: '2026-05-01', value: null, boolean_value: true, numeric_value: null, text_value: null, logged_at: '2026-05-01' },
+        {
+          id: 'e1',
+          habit_id: 'habit-1',
+          date: '2026-05-01',
+          value: null,
+          boolean_value: true,
+          numeric_value: null,
+          text_value: null,
+          logged_at: '2026-05-01',
+        },
       ],
     } as any);
 
@@ -239,39 +263,79 @@ describe('HabitDetailPage', () => {
 
     function entry(boolean_value: boolean | null) {
       return {
-        id: 'e1', habit_id: 'habit-1', user_id: 'u', logged_at: day,
-        boolean_value, numeric_value: null, text_value: null,
+        id: 'e1',
+        habit_id: 'habit-1',
+        user_id: 'u',
+        logged_at: day,
+        boolean_value,
+        numeric_value: null,
+        text_value: null,
       };
     }
 
     it('cycles boolean cell: unlogged -> done', () => {
-      vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockBooleanHabit } as any);
+      vi.mocked(dataAccess.useHabit).mockReturnValue({
+        isLoading: false,
+        data: createBooleanHabit(),
+      } as any);
       render(withProviders(<HabitDetailPage />));
-      fireEvent.click(screen.getByRole('gridcell', { name: `${day}: unlogged` }));
-      expect(upsert).toHaveBeenCalledWith({ habitId: 'habit-1', logged_at: day, boolean_value: true });
+      fireEvent.click(
+        screen.getByRole('gridcell', { name: `${day}: unlogged` }),
+      );
+      expect(upsert).toHaveBeenCalledWith({
+        habitId: 'habit-1',
+        logged_at: day,
+        boolean_value: true,
+      });
     });
 
     it('cycles boolean cell: done -> not done', () => {
-      vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockBooleanHabit } as any);
-      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({ isLoading: false, data: [entry(true)] } as any);
+      vi.mocked(dataAccess.useHabit).mockReturnValue({
+        isLoading: false,
+        data: createBooleanHabit(),
+      } as any);
+      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({
+        isLoading: false,
+        data: [entry(true)],
+      } as any);
       render(withProviders(<HabitDetailPage />));
       fireEvent.click(screen.getByRole('gridcell', { name: `${day}: done` }));
-      expect(upsert).toHaveBeenCalledWith({ habitId: 'habit-1', logged_at: day, boolean_value: false });
+      expect(upsert).toHaveBeenCalledWith({
+        habitId: 'habit-1',
+        logged_at: day,
+        boolean_value: false,
+      });
     });
 
     it('cycles boolean cell: not done -> deleted', () => {
-      vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockBooleanHabit } as any);
-      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({ isLoading: false, data: [entry(false)] } as any);
+      vi.mocked(dataAccess.useHabit).mockReturnValue({
+        isLoading: false,
+        data: createBooleanHabit(),
+      } as any);
+      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({
+        isLoading: false,
+        data: [entry(false)],
+      } as any);
       render(withProviders(<HabitDetailPage />));
-      fireEvent.click(screen.getByRole('gridcell', { name: `${day}: not done` }));
+      fireEvent.click(
+        screen.getByRole('gridcell', { name: `${day}: not done` }),
+      );
       expect(del).toHaveBeenCalledWith({ habitId: 'habit-1', entryId: 'e1' });
     });
 
     it('opens the sheet for that date on numeric habit cell click', () => {
-      vi.mocked(dataAccess.useHabit).mockReturnValue({ isLoading: false, data: mockNumericHabit } as any);
-      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({ isLoading: false, data: [] } as any);
+      vi.mocked(dataAccess.useHabit).mockReturnValue({
+        isLoading: false,
+        data: createNumericHabit(),
+      } as any);
+      vi.mocked(dataAccess.useHabitEntries).mockReturnValue({
+        isLoading: false,
+        data: [],
+      } as any);
       render(withProviders(<HabitDetailPage />, 'habit-2'));
-      fireEvent.click(screen.getByRole('gridcell', { name: `${day}: unlogged` }));
+      fireEvent.click(
+        screen.getByRole('gridcell', { name: `${day}: unlogged` }),
+      );
       expect(screen.getByTestId('habit-sheet')).toHaveTextContent(day);
       expect(upsert).not.toHaveBeenCalled();
     });

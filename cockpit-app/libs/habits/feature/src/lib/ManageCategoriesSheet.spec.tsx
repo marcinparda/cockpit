@@ -4,7 +4,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import * as dataAccess from '@cockpit-app/habits-data-access';
 import { ManageCategoriesSheet } from './ManageCategoriesSheet';
-import { createCategoryMock } from '@cockpit-app/habits-data-access';
+import { createCategoryMock } from '@cockpit-app/habits-data-access/testing';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -66,7 +66,9 @@ describe('ManageCategoriesSheet', () => {
 
   it('is a dialog named Manage categories', () => {
     render(<ManageCategoriesSheet onClose={vi.fn()} />);
-    expect(screen.getByRole('dialog', { name: 'Manage categories' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Manage categories' }),
+    ).toBeInTheDocument();
   });
 
   it('shows validation error when creating with an empty name', () => {
@@ -120,7 +122,9 @@ describe('ManageCategoriesSheet', () => {
   });
 
   it('clears the create form when creation succeeds', () => {
-    mockCreateMutate.mockImplementation((_payload, { onSuccess }) => onSuccess());
+    mockCreateMutate.mockImplementation((_payload, { onSuccess }) =>
+      onSuccess(),
+    );
     render(<ManageCategoriesSheet onClose={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText('New category name'), {
@@ -132,7 +136,9 @@ describe('ManageCategoriesSheet', () => {
   });
 
   it('exits edit mode when the update succeeds', () => {
-    mockUpdateMutate.mockImplementation((_payload, { onSuccess }) => onSuccess());
+    mockUpdateMutate.mockImplementation((_payload, { onSuccess }) =>
+      onSuccess(),
+    );
     render(<ManageCategoriesSheet onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByLabelText('Edit Health'));
@@ -153,7 +159,9 @@ describe('ManageCategoriesSheet', () => {
     fireEvent.change(screen.getByLabelText('New category name'), {
       target: { value: 'Fitness' },
     });
-    fireEvent.keyDown(screen.getByLabelText('New category name'), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByLabelText('New category name'), {
+      key: 'Enter',
+    });
     expect(mockCreateMutate).toHaveBeenCalled();
   });
 });

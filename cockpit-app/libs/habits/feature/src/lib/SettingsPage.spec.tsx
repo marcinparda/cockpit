@@ -1,7 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { z } from 'zod';
 import * as dataAccess from '@cockpit-app/habits-data-access';
 import { SettingsPage } from './SettingsPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -61,7 +60,9 @@ describe('SettingsPage', () => {
 
   it('setting a reminder time saves it with the browser timezone by default', () => {
     render(withProviders(<SettingsPage />));
-    fireEvent.change(screen.getByTestId('reminder-time'), { target: { value: '08:30' } });
+    fireEvent.change(screen.getByTestId('reminder-time'), {
+      target: { value: '08:30' },
+    });
     expect(mockMutate).toHaveBeenCalledWith({
       reminder_time: '08:30',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -81,8 +82,12 @@ describe('SettingsPage', () => {
       error: null,
     } as any);
     render(withProviders(<SettingsPage />));
-    expect((screen.getByTestId('reminder-time') as HTMLInputElement).value).toBe('08:30');
-    fireEvent.change(screen.getByTestId('reminder-time'), { target: { value: '09:00' } });
+    expect(
+      (screen.getByTestId('reminder-time') as HTMLInputElement).value,
+    ).toBe('08:30');
+    fireEvent.change(screen.getByTestId('reminder-time'), {
+      target: { value: '09:00' },
+    });
     expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '09:00' });
   });
 
@@ -133,7 +138,9 @@ describe('SettingsPage', () => {
         ready: Promise.resolve({
           pushManager: {
             subscribe: vi.fn().mockResolvedValue({
-              toJSON: vi.fn().mockReturnValue({ endpoint: 'https://test.push', keys: {} }),
+              toJSON: vi
+                .fn()
+                .mockReturnValue({ endpoint: 'https://test.push', keys: {} }),
             }),
           },
         }),
@@ -189,30 +196,5 @@ describe('SettingsPage', () => {
     // Wait for async permission check
     await screen.findByRole('alert');
     expect(screen.getByRole('alert')).toHaveTextContent(/denied/i);
-  });
-
-  it('useSettings hook parses response with UserHabitSettingsSchema', () => {
-    // Define schema inline to verify shape — matches the real UserHabitSettingsSchema
-    const UserHabitSettingsSchema = z.object({
-      id: z.string().uuid(),
-      user_id: z.string().uuid(),
-      notification_enabled: z.boolean(),
-      notification_time: z.string().optional(),
-      week_start_day: z.number(),
-      created_at: z.string().datetime().optional(),
-      updated_at: z.string().datetime().optional(),
-    });
-
-    const validData = {
-      id: '123e4567-e89b-12d3-a456-426614174000',
-      user_id: '123e4567-e89b-12d3-a456-426614174001',
-      notification_enabled: true,
-      week_start_day: 1,
-    };
-    const result = UserHabitSettingsSchema.safeParse(validData);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.notification_enabled).toBe(true);
-    }
   });
 });

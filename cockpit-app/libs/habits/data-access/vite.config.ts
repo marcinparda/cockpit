@@ -59,6 +59,7 @@ export default defineConfig(() => ({
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/index.ts',
+        'src/testing.ts',
         // Thin TanStack Query wrappers over fetcher, covered via feature tests
         'src/lib/hooks/**',
         'src/lib/endpoints.ts',

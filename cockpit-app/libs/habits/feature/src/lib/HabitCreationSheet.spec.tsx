@@ -6,6 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { HabitCreationSheet } from './HabitCreationSheet';
 import * as dataAccess from '@cockpit-app/habits-data-access';
+import {
+  createCategoryMock,
+  createHabitMock,
+} from '@cockpit-app/habits-data-access/testing';
 
 // Mock hooks before imports
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
@@ -26,8 +30,6 @@ vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   usePresets: vi.fn(() => ({ data: [], isLoading: false })),
   useHabits: vi.fn(() => ({ data: [], isLoading: false })),
 }));
-
-const { createCategoryMock, createHabitMock } = dataAccess;
 
 /** Open the shared (Radix) Select labelled `label` and pick `option`. */
 async function chooseOption(label: RegExp, option: string) {
@@ -131,7 +133,9 @@ describe('HabitCreationSheet form interactions', () => {
 
     await chooseOption(/^Type$/i, 'Numeric');
 
-    const targetInput = document.getElementById('habit-target') as HTMLInputElement;
+    const targetInput = document.getElementById(
+      'habit-target',
+    ) as HTMLInputElement;
     expect(targetInput).toBeInTheDocument();
     fireEvent.change(targetInput, { target: { value: '30' } });
     expect(targetInput.value).toBe('30');
@@ -147,15 +151,21 @@ describe('HabitCreationSheet form interactions', () => {
   });
 
   it('is a dialog named Add habit, or Edit habit when editing', () => {
-    const { unmount } = render(withProviders(<HabitCreationSheet onClose={vi.fn()} />));
-    expect(screen.getByRole('dialog', { name: 'Add habit' })).toBeInTheDocument();
+    const { unmount } = render(
+      withProviders(<HabitCreationSheet onClose={vi.fn()} />),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Add habit' }),
+    ).toBeInTheDocument();
     unmount();
     render(
       withProviders(
         <HabitCreationSheet onClose={vi.fn()} editHabit={createHabitMock()} />,
       ),
     );
-    expect(screen.getByRole('dialog', { name: 'Edit habit' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Edit habit' }),
+    ).toBeInTheDocument();
   });
 
   it('changes category and icon fields', () => {
@@ -169,7 +179,9 @@ describe('HabitCreationSheet form interactions', () => {
     // Change icon via IconPicker — click the first icon button in the picker
     const allButtons = screen.getAllByRole('button');
     // Icon buttons are those that don't have specific text roles
-    const iconButtons = allButtons.filter((b) => !b.textContent?.match(/Add Habit|Browse|Quick|Close/));
+    const iconButtons = allButtons.filter(
+      (b) => !b.textContent?.match(/Add Habit|Browse|Quick|Close/),
+    );
     if (iconButtons.length > 0) {
       fireEvent.click(iconButtons[0]);
     }
@@ -193,10 +205,14 @@ describe('HabitCreationSheet form interactions', () => {
       updateHabit: { mutate: vi.fn(), isPending: false },
     } as any);
     const health = createCategoryMock({ name: 'Health' });
-    vi.mocked(dataAccess.useCategories).mockReturnValue({ data: [health] } as any);
+    vi.mocked(dataAccess.useCategories).mockReturnValue({
+      data: [health],
+    } as any);
     render(withProviders(<HabitCreationSheet onClose={vi.fn()} />));
 
-    fireEvent.change(screen.getByLabelText(/habit name/i), { target: { value: 'Run' } });
+    fireEvent.change(screen.getByLabelText(/habit name/i), {
+      target: { value: 'Run' },
+    });
     await chooseOption(/^Type$/i, 'Boolean (yes/no)');
     await chooseOption(/Category/i, 'Health');
     fireEvent.click(screen.getByRole('button', { name: /add habit/i }));
@@ -235,7 +251,11 @@ describe('HabitCreationSheet edit mode', () => {
       unit: undefined,
     });
     const onClose = vi.fn();
-    render(withProviders(<HabitCreationSheet onClose={onClose} editHabit={editHabit} />));
+    render(
+      withProviders(
+        <HabitCreationSheet onClose={onClose} editHabit={editHabit} />,
+      ),
+    );
 
     // Verify name is pre-filled
     const nameInput = screen.getByLabelText(/habit name/i);

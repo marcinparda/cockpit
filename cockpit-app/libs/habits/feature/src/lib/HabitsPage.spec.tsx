@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { HabitsPage } from './HabitsPage';
 import * as dataAccess from '@cockpit-app/habits-data-access';
+import { createHabitMock } from '@cockpit-app/habits-data-access/testing';
 
-// Mock hooks before imports
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useCategories: vi.fn(() => ({ data: [], isLoading: false })),
@@ -26,8 +26,6 @@ vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   useHabits: vi.fn(() => ({ data: [], isLoading: false })),
 }));
 
-const { createHabitMock } = dataAccess;
-
 function makeQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
@@ -40,15 +38,16 @@ function withProviders(ui: React.ReactElement) {
   );
 }
 
-const baseHabit = createHabitMock({ id: 'habit-1' });
-
-// Test 1: HabitCreationSheet Quick Add form validation
 describe('HabitsPage', () => {
   beforeEach(() => {
     vi.mocked(dataAccess.useHabits).mockReturnValue({
       data: [
-        { ...baseHabit, id: 'h1', name: 'Active Habit', is_archived: false },
-        { ...baseHabit, id: 'h2', name: 'Archived Habit', is_archived: true },
+        createHabitMock({ id: 'h1', name: 'Active Habit', is_archived: false }),
+        createHabitMock({
+          id: 'h2',
+          name: 'Archived Habit',
+          is_archived: true,
+        }),
       ],
       isLoading: false,
     } as any);
@@ -89,7 +88,9 @@ describe('HabitsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage categories' }));
 
-    expect(screen.getByRole('dialog', { name: 'Manage categories' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Manage categories' }),
+    ).toBeInTheDocument();
   });
 
   it('shows empty state when no habits exist', () => {

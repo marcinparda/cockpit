@@ -12,5 +12,3 @@ export * from './lib/hooks/useHabits';
 export * from './lib/hooks/usePresets';
 export * from './lib/hooks/useSettings';
 export * from './lib/hooks/useStats';
-export * from './lib/mocks/habit';
-export * from './lib/mocks/category';

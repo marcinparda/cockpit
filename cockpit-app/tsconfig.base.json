@@ -28,6 +28,9 @@
       "@cockpit-app/habits-data-access": [
         "libs/habits/data-access/src/index.ts"
       ],
+      "@cockpit-app/habits-data-access/testing": [
+        "libs/habits/data-access/src/testing.ts"
+      ],
       "@cockpit-app/habits-feature": ["libs/habits/feature/src/index.ts"],
       "@cockpit-app/habits-ui": ["libs/habits/ui/src/index.ts"],
       "@cockpit-app/shared-react-data-access": [

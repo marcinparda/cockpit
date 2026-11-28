@@ -5,7 +5,8 @@ import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as dataAccess from '@cockpit-app/habits-data-access';
 import { HabitSheet } from './HabitSheet';
-import { createHabitMock } from '@cockpit-app/habits-data-access';
+import type { Habit } from '@cockpit-app/habits-data-access';
+import { createHabitMock } from '@cockpit-app/habits-data-access/testing';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -17,22 +18,26 @@ function makeQueryClient() {
 }
 
 function withQueryClient(ui: React.ReactElement) {
-  return <QueryClientProvider client={makeQueryClient()}>{ui}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={makeQueryClient()}>{ui}</QueryClientProvider>
+  );
 }
 
 const mockUpsertMutate = vi.fn();
 
-const baseHabit = createHabitMock({
-  id: 'habit-numeric-1',
-  name: 'Drink Water',
-  icon: 'droplet',
-  color: '#0ea5e9',
-  type: 'numeric',
-  current_streak: 0,
-  best_streak: 0,
-  target_value: 8,
-  unit: 'glasses',
-});
+const createDrinkWater = (overrides: Partial<Habit> = {}) =>
+  createHabitMock({
+    id: 'habit-numeric-1',
+    name: 'Drink Water',
+    icon: 'droplet',
+    color: '#0ea5e9',
+    type: 'numeric',
+    current_streak: 0,
+    best_streak: 0,
+    target_value: 8,
+    unit: 'glasses',
+    ...overrides,
+  });
 
 describe('HabitSheet', () => {
   beforeEach(() => {
@@ -47,19 +52,31 @@ describe('HabitSheet', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
     expect(screen.getByLabelText(/Value/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Confirm/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Confirm/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows progress bar when numeric value is entered and target_value is set', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
@@ -75,7 +92,12 @@ describe('HabitSheet', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
@@ -96,7 +118,12 @@ describe('HabitSheet', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
@@ -108,23 +135,35 @@ describe('HabitSheet', () => {
   });
 
   it('renders textarea for text type habit', () => {
-    const textHabit = { ...baseHabit, id: 'habit-text-1', type: 'text' as const };
+    const textHabit = createDrinkWater({ id: 'habit-text-1', type: 'text' });
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={textHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={textHabit}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
-    expect(screen.getByRole('textbox', { name: /Diary entry/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: /Diary entry/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls upsertEntry with text_value on textarea blur', () => {
-    const textHabit = { ...baseHabit, id: 'habit-text-1', type: 'text' as const };
+    const textHabit = createDrinkWater({ id: 'habit-text-1', type: 'text' });
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={textHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={textHabit}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
@@ -143,11 +182,16 @@ describe('HabitSheet', () => {
   it('is a dialog named after the check-in', () => {
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={vi.fn()} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={vi.fn()}
+        />,
       ),
     );
     expect(
-      screen.getByRole('dialog', { name: `Check in for ${baseHabit.name}` }),
+      screen.getByRole('dialog', { name: 'Check in for Drink Water' }),
     ).toBeInTheDocument();
   });
 
@@ -155,7 +199,12 @@ describe('HabitSheet', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
@@ -168,7 +217,12 @@ describe('HabitSheet', () => {
     const onClose = vi.fn();
     render(
       withQueryClient(
-        <HabitSheet habit={baseHabit} date="2026-11-18" entry={null} onClose={onClose} />,
+        <HabitSheet
+          habit={createDrinkWater()}
+          date="2026-11-18"
+          entry={null}
+          onClose={onClose}
+        />,
       ),
     );
 
