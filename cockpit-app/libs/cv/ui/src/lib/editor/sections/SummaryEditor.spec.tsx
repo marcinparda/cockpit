@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { SummaryEditor } from './SummaryEditor';
-import { createCVDataMock } from '../../../mocks/cvData';
+import { createCVDataMock } from '@cockpit-app/cv-util/testing';
 
 const baseCVData = createCVDataMock({
   summary: ['First paragraph.', 'Second paragraph.'],

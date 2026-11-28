@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { PresetDropdown } from './PresetDropdown';
-import type { Preset } from '../types/preset.types';
-import { createPresetMock } from '../mocks/preset';
+import type { Preset } from '@cockpit-app/cv-util';
+import { createPresetMock } from '@cockpit-app/cv-util/testing';
 
 const presets: Preset[] = [
   createPresetMock({ id: 'senior-fe', label: 'Senior Frontend' }),
@@ -53,16 +53,23 @@ describe('PresetDropdown', () => {
 
   it('calls onArchive when archive button is clicked on a preset', () => {
     const onArchive = vi.fn();
-    render(<PresetDropdown {...defaultProps} onArchive={onArchive} />);
+    const onSelect = vi.fn();
+    render(
+      <PresetDropdown
+        {...defaultProps}
+        onArchive={onArchive}
+        onSelect={onSelect}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: /base/i }));
-    // Hover over the Senior Frontend item to reveal the archive button
-    const seniorFe = screen.getByText('Senior Frontend').closest('button') ?? screen.getByText('Senior Frontend');
-    fireEvent.mouseEnter(seniorFe);
-    const archiveBtns = screen.queryAllByRole('button', { name: /archive/i });
-    if (archiveBtns.length > 0) {
-      fireEvent.click(archiveBtns[0]);
-      expect(onArchive).toHaveBeenCalled();
-    }
+    fireEvent.mouseEnter(
+      screen.getByRole('option', { name: /senior frontend/i }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Archive Senior Frontend' }),
+    );
+    expect(onArchive).toHaveBeenCalledWith('senior-fe');
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('closes dropdown when clicking outside', () => {

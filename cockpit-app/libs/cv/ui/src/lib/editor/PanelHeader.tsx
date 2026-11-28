@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react';
+
+export interface PanelHeaderProps {
+  title: string;
+  /** Controls next to the title, e.g. the preset picker. */
+  titleAddon?: ReactNode;
+  /** Right-aligned actions. */
+  actions?: ReactNode;
+}
+
+/** Sticky title bar at the top of an editor panel. */
+export function PanelHeader({ title, titleAddon, actions }: PanelHeaderProps) {
+  return (
+    <div className="border-border bg-background sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-6 py-4">
+      <div className="flex items-center gap-3">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {titleAddon}
+      </div>
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </div>
+  );
+}

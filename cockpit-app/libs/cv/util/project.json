@@ -1,0 +1,9 @@
+{
+  "name": "cv-util",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/cv/util/src",
+  "projectType": "library",
+  "tags": ["scope:cv", "type:util"],
+  "// targets": "to see all targets run: nx show project cv-util --web",
+  "targets": {}
+}

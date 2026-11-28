@@ -1,0 +1,9 @@
+{
+  "name": "cv-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/cv/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:cv", "type:data-access"],
+  "// targets": "to see all targets run: nx show project cv-data-access --web",
+  "targets": {}
+}

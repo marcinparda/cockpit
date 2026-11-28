@@ -1,17 +1,6 @@
 import { TypographyH1 } from '@cockpit-app/shared-react-ui';
 import { Phone, Mail, Linkedin, MapPin } from 'lucide-react';
-
-export interface HeaderData {
-  name: string;
-  title: string;
-  phone: string;
-  email: string;
-  linkedin: {
-    url: string;
-    text?: string;
-  };
-  location: string;
-}
+import type { HeaderData } from '@cockpit-app/cv-util';
 
 export interface HeaderProps {
   headerData: HeaderData;

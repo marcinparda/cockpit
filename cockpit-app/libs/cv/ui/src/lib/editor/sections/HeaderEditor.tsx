@@ -1,12 +1,22 @@
-import { CVData } from '../../../types/cv.types';
+import type { CVData } from '@cockpit-app/cv-util';
+import { TextField } from './controls';
 
 interface HeaderEditorProps {
   cvData: CVData;
   setCVData: (data: CVData) => void;
 }
 
+type HeaderTextField = Exclude<keyof CVData['header'], 'linkedin'>;
+
+const FIELDS: { field: HeaderTextField; label: string; type?: 'email' }[] = [
+  { field: 'name', label: 'Name' },
+  { field: 'title', label: 'Title' },
+  { field: 'phone', label: 'Phone' },
+  { field: 'email', label: 'Email', type: 'email' },
+];
+
 export function HeaderEditor({ cvData, setCVData }: HeaderEditorProps) {
-  function updateField(field: keyof CVData['header'], value: string) {
+  function updateField(field: HeaderTextField, value: string) {
     setCVData({
       ...cvData,
       header: {
@@ -31,89 +41,30 @@ export function HeaderEditor({ cvData, setCVData }: HeaderEditorProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Name
-        </label>
-        <input
-          type="text"
-          value={cvData.header.name}
-          onChange={(e) => updateField('name', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+      {FIELDS.map(({ field, label, type }) => (
+        <TextField
+          key={field}
+          label={label}
+          type={type}
+          value={cvData.header[field]}
+          onChange={(value) => updateField(field, value)}
         />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Title
-        </label>
-        <input
-          type="text"
-          value={cvData.header.title}
-          onChange={(e) => updateField('title', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Phone
-        </label>
-        <input
-          type="text"
-          value={cvData.header.phone}
-          onChange={(e) => updateField('phone', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Email
-        </label>
-        <input
-          type="email"
-          value={cvData.header.email}
-          onChange={(e) => updateField('email', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          LinkedIn URL
-        </label>
-        <input
-          type="text"
-          value={cvData.header.linkedin?.url || ''}
-          onChange={(e) => updateLinkedin('url', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          LinkedIn Display Text
-        </label>
-        <input
-          type="text"
-          value={cvData.header.linkedin?.text || ''}
-          onChange={(e) => updateLinkedin('text', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Location
-        </label>
-        <input
-          type="text"
-          value={cvData.header.location}
-          onChange={(e) => updateField('location', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-        />
-      </div>
+      ))}
+      <TextField
+        label="LinkedIn URL"
+        value={cvData.header.linkedin?.url || ''}
+        onChange={(value) => updateLinkedin('url', value)}
+      />
+      <TextField
+        label="LinkedIn Display Text"
+        value={cvData.header.linkedin?.text || ''}
+        onChange={(value) => updateLinkedin('text', value)}
+      />
+      <TextField
+        label="Location"
+        value={cvData.header.location}
+        onChange={(value) => updateField('location', value)}
+      />
     </div>
   );
 }

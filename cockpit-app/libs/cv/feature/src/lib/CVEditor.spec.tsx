@@ -1,107 +1,149 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as dataAccess from '@cockpit-app/cv-data-access';
+import { createCVDataMock, createPresetMock } from '@cockpit-app/cv-util/testing';
 import { CVEditor } from './CVEditor';
-import { createCVDataMock } from '../../mocks/cvData';
 
-const mockSelectPreset = vi.fn();
-const mockClearDirty = vi.fn();
-const mockCreatePreset = vi.fn();
-const mockArchivePreset = vi.fn();
+vi.mock('@cockpit-app/cv-data-access', () => ({
+  useCVData: vi.fn(),
+  usePresets: vi.fn(),
+}));
 
-let mockIsDirty = false;
-let mockIsLoading = false;
-let mockPresetsLoading = false;
+vi.mock('react-resizable-panels', () => ({
+  Panel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Group: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Separator: () => <div />,
+}));
 
-const mockCVData = createCVDataMock({
-  header: { name: 'Test User', title: 'Dev', phone: '', email: '', linkedin: { url: '' }, location: '' },
-});
+vi.mock('react-to-print', () => ({ useReactToPrint: () => vi.fn() }));
 
-vi.mock('../../hooks/useCVData', () => ({
-  useCVData: () => ({
-    cvData: mockCVData,
+const selectPreset = vi.fn();
+const createPreset = vi.fn();
+const clearDirty = vi.fn();
+
+function setup({
+  isDirty = false,
+  isLoading = false,
+  presetsLoading = false,
+} = {}) {
+  vi.mocked(dataAccess.usePresets).mockReturnValue({
+    presets: [createPresetMock({ id: 'preset1', label: 'Preset One' })],
+    selectedPresetId: 'base',
+    isLoading: presetsLoading,
+    selectPreset,
+    createPreset,
+    archivePreset: vi.fn(),
+  });
+  vi.mocked(dataAccess.useCVData).mockReturnValue({
+    cvData: createCVDataMock({
+      header: {
+        name: 'Test User',
+        title: 'Dev',
+        phone: '',
+        email: '',
+        linkedin: { url: '' },
+        location: '',
+      },
+    }),
     setCVData: vi.fn(),
     resetToDefault: vi.fn(),
     saveToApi: vi.fn(),
     isSaving: false,
-    isLoading: mockIsLoading,
+    isLoading,
+    dirtySet: new Set(),
     markDirty: vi.fn(),
-    isDirty: mockIsDirty,
-    clearDirty: mockClearDirty,
-  }),
-}));
+    isDirty,
+    clearDirty,
+  });
+  render(<CVEditor />);
+}
 
-vi.mock('../../hooks/usePresets', () => ({
-  usePresets: () => ({
-    presets: [{ id: 'preset1', label: 'Preset One' }],
-    selectedPresetId: 'base',
-    isLoading: mockPresetsLoading,
-    selectPreset: mockSelectPreset,
-    createPreset: mockCreatePreset,
-    archivePreset: mockArchivePreset,
-  }),
-}));
-
-vi.mock('react-resizable-panels', () => ({
-  Panel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Group: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Separator: () => <div />,
-}));
+function pickPreset(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: /base/i }));
+  fireEvent.click(screen.getByRole('option', { name: label }));
+}
 
 describe('CVEditor', () => {
-  it('renders without crashing', () => {
-    mockIsLoading = false;
-    mockPresetsLoading = false;
-    render(<CVEditor />);
-    expect(screen.getByText('CV Editor')).toBeInTheDocument();
+  beforeEach(() => {
+    selectPreset.mockReset();
+    createPreset.mockReset();
+    clearDirty.mockReset();
   });
 
-  it('renders the Preview panel heading', () => {
-    render(<CVEditor />);
-    expect(screen.getByText('Preview')).toBeInTheDocument();
-  });
-
-  it('renders Save button', () => {
-    render(<CVEditor />);
+  it('renders the editor and preview panels', () => {
+    setup();
+    expect(
+      screen.getByRole('heading', { name: 'CV Editor' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Preview' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
   });
 
-  it('calls selectPreset when preset is switched without dirty state', () => {
-    mockIsDirty = false;
-    render(<CVEditor />);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  it('does not render its own theme toggle (the App shell has it)', () => {
+    setup();
+    expect(
+      screen.queryByRole('button', { name: 'Toggle dark mode' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('shows unsaved changes dialog when switching preset with dirty state', () => {
-    mockIsDirty = true;
-    render(<CVEditor />);
-    // Open the PresetDropdown
-    const dropdownBtn = screen.getByRole('button', { name: /base/i });
-    fireEvent.click(dropdownBtn);
-    // Select Preset One from the dropdown
-    const presetOption = screen.queryByText('Preset One');
-    if (presetOption) {
-      fireEvent.click(presetOption);
-      // After selecting with dirty, the unsaved changes dialog should appear
-      expect(screen.getAllByText(/unsaved/i).length).toBeGreaterThan(0);
-    }
-    mockIsDirty = false;
+  it('switches preset straight away when there are no unsaved changes', () => {
+    setup();
+    pickPreset('Preset One');
+    expect(selectPreset).toHaveBeenCalledWith('preset1');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
-});
 
-describe('CVEditor - loading state', () => {
-  it('renders loading message when data is loading', () => {
-    mockIsLoading = true;
-    mockPresetsLoading = false;
-    render(<CVEditor />);
+  it('asks before discarding unsaved changes, then switches', () => {
+    setup({ isDirty: true });
+    pickPreset('Preset One');
+    expect(selectPreset).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('alertdialog', { name: 'Unsaved changes' }),
+    ).toHaveTextContent('Preset One');
+
+    fireEvent.click(screen.getByRole('button', { name: /discard changes/i }));
+    expect(clearDirty).toHaveBeenCalledOnce();
+    expect(selectPreset).toHaveBeenCalledWith('preset1');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('stays on the current preset when the switch is cancelled', () => {
+    setup({ isDirty: true });
+    pickPreset('Preset One');
+    fireEvent.click(screen.getByRole('button', { name: /stay here/i }));
+    expect(selectPreset).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('creates a preset and selects it', async () => {
+    createPreset.mockResolvedValue(createPresetMock({ id: 'senior-fe' }));
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: /base/i }));
+    fireEvent.click(screen.getByRole('button', { name: /new preset/i }));
+    const dialog = screen.getByRole('alertdialog', { name: 'New Preset' });
+    fireEvent.change(within(dialog).getByLabelText(/name/i), {
+      target: { value: 'Senior FE' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    await waitFor(() => expect(selectPreset).toHaveBeenCalledWith('senior-fe'));
+    expect(createPreset).toHaveBeenCalledWith('Senior FE', undefined);
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    ['CV data', { isLoading: true }],
+    ['presets', { presetsLoading: true }],
+  ])('shows a loading message while %s load', (_what, state) => {
+    setup(state);
     expect(screen.getByText('Loading...')).toBeInTheDocument();
-    mockIsLoading = false;
-  });
-
-  it('renders loading message when presets are loading', () => {
-    mockIsLoading = false;
-    mockPresetsLoading = true;
-    render(<CVEditor />);
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
-    mockPresetsLoading = false;
   });
 });

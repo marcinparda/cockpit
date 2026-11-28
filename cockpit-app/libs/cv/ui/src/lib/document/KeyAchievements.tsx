@@ -1,11 +1,7 @@
 import { Diamond } from 'lucide-react';
 import { TypographySmall } from '@cockpit-app/shared-react-ui';
+import type { Achievement } from '@cockpit-app/cv-util';
 import { SectionTitle } from './SectionTitle';
-
-export interface Achievement {
-  title: string;
-  description: string;
-}
 
 export interface KeyAchievementsProps {
   achievements: Achievement[];

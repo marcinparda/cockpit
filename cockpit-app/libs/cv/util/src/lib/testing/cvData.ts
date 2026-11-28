@@ -1,4 +1,4 @@
-import type { CVData, HeaderData } from '../types/cv.types';
+import type { CVData, HeaderData } from '../cv.types';
 
 export function createHeaderDataMock(overrides: Partial<HeaderData> = {}): HeaderData {
   return {

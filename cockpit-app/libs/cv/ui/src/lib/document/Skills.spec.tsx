@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { Skills } from './Skills';
-import type { Skill } from '../../../types/cv.types';
+import type { Skill } from '@cockpit-app/cv-util';
 
 const skills: Skill[] = [
   { name: 'TypeScript', years: 4, description: '' },

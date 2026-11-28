@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { Experience } from './Experience';
-import type { ExperienceItem } from './Experience';
+import type { Experience as ExperienceItem } from '@cockpit-app/cv-util';
 
 const item: ExperienceItem = {
   title: 'Frontend Developer',

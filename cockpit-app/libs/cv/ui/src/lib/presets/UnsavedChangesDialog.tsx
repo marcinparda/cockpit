@@ -1,4 +1,15 @@
-interface UnsavedChangesDialogProps {
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+} from '@cockpit-app/shared-react-ui';
+
+export interface UnsavedChangesDialogProps {
   isOpen: boolean;
   targetPresetLabel: string;
   onConfirm: () => void;
@@ -11,40 +22,33 @@ export function UnsavedChangesDialog({
   onConfirm,
   onCancel,
 }: UnsavedChangesDialogProps) {
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/40"
-        onClick={onCancel}
-      />
-      <div className="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-        <h2 className="text-lg font-semibold text-slate-800">Unsaved changes</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          You have unsaved changes. Switching to{' '}
-          <span className="font-medium text-slate-800">{targetPresetLabel}</span> will discard
-          them.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            Stay here
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="rounded-lg border border-red-600 bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
-          >
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
+          <AlertDialogDescription>
+            You have unsaved changes. Switching to{' '}
+            <span className="text-foreground font-medium">
+              {targetPresetLabel}
+            </span>{' '}
+            will discard them.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Stay here</AlertDialogCancel>
+          {/* A plain Button, not AlertDialogAction: the parent closes the
+              dialog, so confirming never also fires onCancel. */}
+          <Button variant="destructive" onClick={onConfirm}>
             Discard changes
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

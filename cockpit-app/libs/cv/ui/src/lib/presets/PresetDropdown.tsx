@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Plus, Archive } from 'lucide-react';
-import { Preset } from '../types/preset.types';
+import { Button } from '@cockpit-app/shared-react-ui';
+import type { Preset } from '@cockpit-app/cv-util';
 
-interface PresetDropdownProps {
+export interface PresetDropdownProps {
   presets: Preset[];
   selectedPresetId: string;
   isDirty: boolean;
@@ -13,6 +14,16 @@ interface PresetDropdownProps {
 
 const BASE_PRESET_ID = 'base';
 const BASE_PRESET_LABEL = 'Base';
+
+function DirtyDot() {
+  return (
+    <span
+      className="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-500"
+      title="Unsaved changes"
+      aria-label="Unsaved changes"
+    />
+  );
+}
 
 export function PresetDropdown({
   presets,
@@ -28,7 +39,10 @@ export function PresetDropdown({
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     }
@@ -46,7 +60,9 @@ export function PresetDropdown({
     if (selectedPresetId === BASE_PRESET_ID) {
       return BASE_PRESET_LABEL;
     }
-    return presets.find((p) => p.id === selectedPresetId)?.label ?? selectedPresetId;
+    return (
+      presets.find((p) => p.id === selectedPresetId)?.label ?? selectedPresetId
+    );
   }
 
   function handleSelect(id: string) {
@@ -66,93 +82,82 @@ export function PresetDropdown({
 
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex min-w-[160px] items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+        className="min-w-[160px] justify-between"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <span className="flex items-center gap-1.5 truncate">
           {getSelectedLabel()}
-          {isDirty && (
-            <span
-              className="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-500"
-              title="Unsaved changes"
-              aria-label="Unsaved changes"
-            />
-          )}
+          {isDirty && <DirtyDot />}
         </span>
         <ChevronDown
-          className={`h-4 w-4 flex-shrink-0 text-slate-500 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          aria-hidden
+          className={`text-muted-foreground transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
         />
-      </button>
+      </Button>
 
       {isOpen && (
-        <div
-          role="listbox"
-          aria-label="Select preset"
-          className="absolute left-0 z-50 mt-1 min-w-[200px] rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
-        >
-          {allOptions.map((option) => {
-            const isSelected = option.id === selectedPresetId;
-            const isHovered = hoveredId === option.id;
+        <div className="border-border bg-popover text-popover-foreground absolute left-0 z-50 mt-1 min-w-[200px] rounded-md border py-1 shadow-lg">
+          <div role="listbox" aria-label="Select preset">
+            {allOptions.map((option) => {
+              const isSelected = option.id === selectedPresetId;
+              const isHovered = hoveredId === option.id;
 
-            return (
-              <div
-                key={option.id}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelect(option.id)}
-                onMouseEnter={() => setHoveredId(option.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                className={`group flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
-                  isSelected
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span className="flex items-center gap-1.5 truncate">
-                  <span className="truncate font-medium">{option.label}</span>
-                  {isSelected && isDirty && (
-                    <span
-                      className="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-500"
-                      title="Unsaved changes"
-                    />
+              return (
+                <div
+                  key={option.id}
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelect(option.id)}
+                  onMouseEnter={() => setHoveredId(option.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
+                    isSelected
+                      ? 'bg-accent text-accent-foreground'
+                      : 'hover:bg-accent/50'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <span className="truncate font-medium">{option.label}</span>
+                    {isSelected && isDirty && <DirtyDot />}
+                  </span>
+
+                  {!option.isBase && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => handleArchive(e, option.id)}
+                      title={`Archive "${option.label}"`}
+                      className={`size-6 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
+                      tabIndex={isHovered ? 0 : -1}
+                      aria-label={`Archive ${option.label}`}
+                    >
+                      <Archive aria-hidden className="size-3.5" />
+                    </Button>
                   )}
-                </span>
+                </div>
+              );
+            })}
+          </div>
 
-                {!option.isBase && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleArchive(e, option.id)}
-                    title={`Archive "${option.label}"`}
-                    className={`flex-shrink-0 rounded p-0.5 text-slate-400 transition-all hover:bg-slate-200 hover:text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 ${
-                      isHovered ? 'opacity-100' : 'opacity-0'
-                    }`}
-                    tabIndex={isHovered ? 0 : -1}
-                    aria-label={`Archive ${option.label}`}
-                  >
-                    <Archive className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <div className="border-border mx-2 my-1 border-t" />
 
-          <div className="mx-2 my-1 border-t border-slate-100" />
-
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               onCreateNew();
               setIsOpen(false);
             }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            className="w-full justify-start rounded-none px-3"
           >
-            <Plus className="h-4 w-4" />
+            <Plus aria-hidden />
             New Preset
-          </button>
+          </Button>
         </div>
       )}
     </div>

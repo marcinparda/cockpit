@@ -1,10 +1,5 @@
+import type { Education as EducationItem } from '@cockpit-app/cv-util';
 import { SectionTitle } from './SectionTitle';
-
-export interface EducationItem {
-  degree: string;
-  university: string;
-  years: string;
-}
 
 export interface EducationProps {
   education: EducationItem[];

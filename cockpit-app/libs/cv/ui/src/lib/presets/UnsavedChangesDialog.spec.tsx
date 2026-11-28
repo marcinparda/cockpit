@@ -20,17 +20,39 @@ describe('UnsavedChangesDialog', () => {
     expect(screen.getByText('Senior Frontend')).toBeInTheDocument();
   });
 
-  it('calls onConfirm when Discard changes button is clicked', () => {
+  it('renders as an alert dialog', () => {
+    render(<UnsavedChangesDialog {...defaultProps} />);
+    expect(
+      screen.getByRole('alertdialog', { name: 'Unsaved changes' }),
+    ).toBeInTheDocument();
+  });
+
+  it('calls only onConfirm when Discard changes button is clicked', () => {
     const onConfirm = vi.fn();
-    render(<UnsavedChangesDialog {...defaultProps} onConfirm={onConfirm} />);
+    const onCancel = vi.fn();
+    render(
+      <UnsavedChangesDialog
+        {...defaultProps}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: /discard changes/i }));
     expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('calls onCancel when Stay here button is clicked', () => {
     const onCancel = vi.fn();
     render(<UnsavedChangesDialog {...defaultProps} onCancel={onCancel} />);
     fireEvent.click(screen.getByRole('button', { name: /stay here/i }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('calls onCancel on Escape', () => {
+    const onCancel = vi.fn();
+    render(<UnsavedChangesDialog {...defaultProps} onCancel={onCancel} />);
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledOnce();
   });
 

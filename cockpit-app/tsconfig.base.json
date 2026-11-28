@@ -25,6 +25,11 @@
       "@cockpit-app/common-shared-data-access": [
         "libs/shared/data-access/common/src/index.ts"
       ],
+      "@cockpit-app/cv-data-access": ["libs/cv/data-access/src/index.ts"],
+      "@cockpit-app/cv-feature": ["libs/cv/feature/src/index.ts"],
+      "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
+      "@cockpit-app/cv-util": ["libs/cv/util/src/index.ts"],
+      "@cockpit-app/cv-util/testing": ["libs/cv/util/src/testing.ts"],
       "@cockpit-app/habits-data-access": [
         "libs/habits/data-access/src/index.ts"
       ],

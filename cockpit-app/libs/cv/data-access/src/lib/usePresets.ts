@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Preset, PresetRegistry, CV_SECTIONS } from '../types/preset.types';
-import { fetchRegistry, saveRegistry, clonePresetSections } from '../services/presetApi';
-import { generateUniqueSlug } from '../utils/slug';
+import { Preset, PresetRegistry, CV_SECTIONS } from '@cockpit-app/cv-util';
+import { fetchRegistry, saveRegistry, clonePresetSections } from './presetApi';
+import { generateUniqueSlug } from '@cockpit-app/cv-util';
 
 const QUERY_KEY = ['cv-presets-registry'] as const;
 const DEFAULT_PRESET_ID = 'base';

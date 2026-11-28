@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Panel, Group, Separator } from 'react-resizable-panels';
 import { GripVertical } from 'lucide-react';
-import { useCVData } from '../../hooks/useCVData';
-import { usePresets } from '../../hooks/usePresets';
-import { CVPreview } from './CVPreview';
-import { CVEditorPanel } from './CVEditorPanel';
-import { NewPresetModal } from '../NewPresetModal';
-import { UnsavedChangesDialog } from '../UnsavedChangesDialog';
-import { Preset } from '../../types/preset.types';
-import { ThemeToggle } from '@cockpit-app/shared-react-ui';
+import { useCVData, usePresets } from '@cockpit-app/cv-data-access';
+import {
+  CVEditorPanel,
+  CVPreview,
+  NewPresetModal,
+  UnsavedChangesDialog,
+} from '@cockpit-app/cv-ui';
+import type { Preset } from '@cockpit-app/cv-util';
 
+/** CV editor: section editors and live preview side by side. Fills its parent. */
 export function CVEditor() {
   const {
     presets,
@@ -20,8 +21,17 @@ export function CVEditor() {
     archivePreset,
   } = usePresets();
 
-  const { cvData, setCVData, resetToDefault, saveToApi, isSaving, isLoading, markDirty, isDirty, clearDirty } =
-    useCVData(selectedPresetId);
+  const {
+    cvData,
+    setCVData,
+    resetToDefault,
+    saveToApi,
+    isSaving,
+    isLoading,
+    markDirty,
+    isDirty,
+    clearDirty,
+  } = useCVData(selectedPresetId);
 
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null);
   const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
@@ -59,21 +69,20 @@ export function CVEditor() {
   const pendingPresetLabel =
     pendingPresetId === 'base'
       ? 'Base'
-      : (presets.find((p) => p.id === pendingPresetId)?.label ?? pendingPresetId ?? '');
+      : (presets.find((p) => p.id === pendingPresetId)?.label ??
+        pendingPresetId ??
+        '');
 
   if (isLoading || presetsLoading) {
     return (
-      <div className="h-screen w-full bg-background flex items-center justify-center">
+      <div className="bg-background flex h-full w-full items-center justify-center">
         <div className="text-muted-foreground text-sm">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-full bg-background">
-      <div className="fixed top-2 right-2 z-10 print:hidden">
-        <ThemeToggle />
-      </div>
+    <div className="bg-background h-full w-full">
       <Group orientation="horizontal">
         <Panel defaultSize={50} minSize={30} className="print:hidden">
           <CVEditorPanel
@@ -91,9 +100,9 @@ export function CVEditor() {
             onArchivePreset={archivePreset}
           />
         </Panel>
-        <Separator className="group relative w-2 bg-slate-200 transition-colors hover:bg-blue-400 print:hidden">
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-300 p-1 opacity-0 transition-opacity group-hover:opacity-100">
-            <GripVertical className="h-4 w-4 text-slate-600" />
+        <Separator className="group bg-border hover:bg-primary/40 relative w-2 transition-colors print:hidden">
+          <div className="bg-muted absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full p-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <GripVertical className="text-muted-foreground h-4 w-4" />
           </div>
         </Separator>
         <Panel defaultSize={50} minSize={30} className="print:w-full">

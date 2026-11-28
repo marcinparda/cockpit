@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { Header } from './Header';
-import type { HeaderData } from './Header';
+import type { HeaderData } from '@cockpit-app/cv-util';
 
 const headerData: HeaderData = {
   name: 'John Doe',

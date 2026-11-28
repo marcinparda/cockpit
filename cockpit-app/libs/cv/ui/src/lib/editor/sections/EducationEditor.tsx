@@ -1,16 +1,22 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { CVData, Education } from '../../../types/cv.types';
+import type { CVData, Education } from '@cockpit-app/cv-util';
+import { AddButton, ITEM_CARD_CLASS, RemoveButton, TextField } from './controls';
 
 interface EducationEditorProps {
   cvData: CVData;
   setCVData: (data: CVData) => void;
 }
 
+const FIELDS: { field: keyof Education; label: string }[] = [
+  { field: 'degree', label: 'Degree' },
+  { field: 'university', label: 'University' },
+  { field: 'years', label: 'Years' },
+];
+
 export function EducationEditor({ cvData, setCVData }: EducationEditorProps) {
   function updateEducation(
     index: number,
     field: keyof Education,
-    value: string
+    value: string,
   ) {
     const newEducation = [...cvData.education];
     newEducation[index] = {
@@ -38,65 +44,25 @@ export function EducationEditor({ cvData, setCVData }: EducationEditorProps) {
   return (
     <div className="space-y-4">
       {cvData.education.map((edu, index) => (
-        <div
-          key={index}
-          className="space-y-3 rounded-lg border border-slate-300 bg-white p-4"
-        >
+        <div key={index} className={`${ITEM_CARD_CLASS} space-y-3 p-4`}>
           <div className="flex items-start justify-between">
-            <h3 className="text-sm font-medium text-slate-700">
-              Education {index + 1}
-            </h3>
-            <button
+            <h3 className="text-sm font-medium">Education {index + 1}</h3>
+            <RemoveButton
+              label={`Remove education ${index + 1}`}
               onClick={() => removeEducation(index)}
-              className="text-red-600 hover:text-red-700"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Degree
-            </label>
-            <input
-              type="text"
-              value={edu.degree}
-              onChange={(e) => updateEducation(index, 'degree', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              University
-            </label>
-            <input
-              type="text"
-              value={edu.university}
-              onChange={(e) =>
-                updateEducation(index, 'university', e.target.value)
-              }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          {FIELDS.map(({ field, label }) => (
+            <TextField
+              key={field}
+              label={label}
+              value={edu[field]}
+              onChange={(value) => updateEducation(index, field, value)}
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Years
-            </label>
-            <input
-              type="text"
-              value={edu.years}
-              onChange={(e) => updateEducation(index, 'years', e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
+          ))}
         </div>
       ))}
-      <button
-        onClick={addEducation}
-        className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-      >
-        <Plus className="h-4 w-4" />
-        Add Education
-      </button>
+      <AddButton onClick={addEducation}>Add Education</AddButton>
     </div>
   );
 }

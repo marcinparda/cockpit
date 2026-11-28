@@ -1,4 +1,4 @@
-import type { Preset } from '../types/preset.types';
+import type { Preset } from '../preset.types';
 
 export function createPresetMock(overrides: Partial<Preset> = {}): Preset {
   return {

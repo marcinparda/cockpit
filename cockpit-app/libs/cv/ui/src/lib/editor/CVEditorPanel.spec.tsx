@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { CVEditorPanel } from './CVEditorPanel';
-import type { Preset } from '../../types/preset.types';
-import { createCVDataMock } from '../../mocks/cvData';
+import type { Preset } from '@cockpit-app/cv-util';
+import { createCVDataMock } from '@cockpit-app/cv-util/testing';
 
 const mockCVData = createCVDataMock({
   header: { name: 'Test', title: 'Dev', phone: '', email: '', linkedin: { url: '' }, location: '' },
@@ -29,11 +29,13 @@ describe('CVEditorPanel', () => {
     expect(screen.getByText('CV Editor')).toBeInTheDocument();
   });
 
-  it('renders all section tabs', () => {
+  it('renders all section tabs, Header selected', () => {
     render(<CVEditorPanel {...defaultProps} />);
-    expect(screen.getByRole('button', { name: 'Header' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Experience' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Skills' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(8);
+    expect(screen.getByRole('tab', { name: 'Header' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('renders Save and Reset buttons', () => {
@@ -59,21 +61,37 @@ describe('CVEditorPanel', () => {
   it('calls onCreatePreset when new preset button is clicked', () => {
     const onCreatePreset = vi.fn();
     render(<CVEditorPanel {...defaultProps} onCreatePreset={onCreatePreset} />);
-    // Open the preset dropdown first
-    const dropdownBtn = screen.getByRole('button', { name: /base/i });
-    fireEvent.click(dropdownBtn);
-    // Click the create new preset button (Plus icon)
-    const createBtn = screen.queryByRole('button', { name: /new preset/i });
-    if (createBtn) {
-      fireEvent.click(createBtn);
-      expect(onCreatePreset).toHaveBeenCalledOnce();
-    }
+    fireEvent.click(screen.getByRole('button', { name: /base/i }));
+    fireEvent.click(screen.getByRole('button', { name: /new preset/i }));
+    expect(onCreatePreset).toHaveBeenCalledOnce();
   });
 
-  it('switches active section tab when clicked', () => {
+  it('switches to the clicked section tab and shows its editor', () => {
     render(<CVEditorPanel {...defaultProps} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
-    // After clicking Skills tab, it should be active — verify by absence of crash
-    expect(screen.getByRole('button', { name: 'Skills' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }));
+    expect(screen.getByRole('tab', { name: 'Skills' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(
+      screen.getByRole('button', { name: /add skill/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('marks the edited section dirty', () => {
+    const setCVData = vi.fn();
+    const markDirty = vi.fn();
+    render(
+      <CVEditorPanel
+        {...defaultProps}
+        setCVData={setCVData}
+        markDirty={markDirty}
+      />,
+    );
+    fireEvent.change(screen.getByDisplayValue('Test'), {
+      target: { value: 'New name' },
+    });
+    expect(setCVData).toHaveBeenCalledOnce();
+    expect(markDirty).toHaveBeenCalledWith('header');
   });
 });

@@ -1,14 +1,6 @@
 import { SectionTitle } from './SectionTitle';
 import { TypographySmall } from '@cockpit-app/shared-react-ui';
-
-export interface ExperienceItem {
-  title: string;
-  company: string;
-  description: string[];
-  details?: string;
-  date: string;
-  location: string;
-}
+import type { Experience as ExperienceItem } from '@cockpit-app/cv-util';
 
 export interface ExperienceProps {
   experience: ExperienceItem[];

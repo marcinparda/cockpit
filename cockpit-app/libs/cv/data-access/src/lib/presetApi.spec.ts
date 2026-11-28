@@ -1,7 +1,13 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { fetchRegistry, saveRegistry, fetchPresetSection, savePresetSection } from './presetApi';
-import { createEnvelopeMock } from '../mocks/envelope';
-import { createPresetMock } from '../mocks/preset';
+import {
+  fetchRegistry,
+  saveRegistry,
+  fetchPresetSection,
+  savePresetSection,
+  clonePresetSections,
+} from './presetApi';
+import { createEnvelopeMock } from './envelope.mock';
+import { createPresetMock } from '@cockpit-app/cv-util/testing';
 
 const { mockGetRequest, mockPutRequest } = vi.hoisted(() => ({
   mockGetRequest: vi.fn(),
@@ -65,6 +71,42 @@ describe('presetApi', () => {
       '/api/v1/store/my-preset/cv/skills',
       expect.anything(),
       expect.anything(),
+    );
+  });
+
+  it('rethrows registry errors other than 404', async () => {
+    mockGetRequest.mockRejectedValue(new Error('HTTP 500: Server Error'));
+    await expect(fetchRegistry()).rejects.toThrow('HTTP 500');
+  });
+
+  it('returns null for a preset section that is not stored (404)', async () => {
+    mockGetRequest.mockRejectedValue(new Error('HTTP 404: Not Found'));
+    await expect(fetchPresetSection('my-preset', 'header')).resolves.toBeNull();
+  });
+
+  it('rethrows preset section errors other than 404', async () => {
+    mockGetRequest.mockRejectedValue(new Error('HTTP 500: Server Error'));
+    await expect(fetchPresetSection('my-preset', 'header')).rejects.toThrow(
+      'HTTP 500',
+    );
+  });
+
+  it('clones only the sections the source preset stores', async () => {
+    mockGetRequest.mockImplementation(async (endpoint: string) => {
+      if (endpoint.endsWith('/header')) {
+        return createEnvelopeMock({ data: { name: 'Me' } });
+      }
+      throw new Error('HTTP 404: Not Found');
+    });
+    mockPutRequest.mockResolvedValue(mockEnvelope);
+
+    await clonePresetSections('source', 'target', ['header', 'skills']);
+
+    expect(mockPutRequest).toHaveBeenCalledOnce();
+    expect(mockPutRequest).toHaveBeenCalledWith(
+      '/api/v1/store/target/cv/header',
+      expect.anything(),
+      expect.objectContaining({ data: { name: 'Me' } }),
     );
   });
 });

@@ -1,13 +1,6 @@
 import React from 'react';
+import type { PersonalProject } from '@cockpit-app/cv-util';
 import { SectionTitle } from './SectionTitle';
-
-export interface PersonalProject {
-  name: string;
-  liveUrl: string;
-  code: string;
-  date: string;
-  description: string[];
-}
 
 export interface PersonalProjectsProps {
   projects: PersonalProject[];

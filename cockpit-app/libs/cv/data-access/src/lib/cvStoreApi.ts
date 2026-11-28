@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { baseApi } from '@cockpit-app/common-shared-data-access';
-import { CVData } from '../types/cv.types';
+import { CVData } from '@cockpit-app/cv-util';
 
 const storeEnvelopeSchema = z.object({
   meta: z.object({

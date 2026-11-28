@@ -3,14 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useCVData } from './useCVData';
-import { getCVData, putCVData } from '../services/cvStoreApi';
+import { getCVData, putCVData } from './cvStoreApi';
+import { fetchPresetSection, savePresetSection } from './presetApi';
+import { headerData } from './defaultCVData';
 
-vi.mock('../services/cvStoreApi', () => ({
+vi.mock('./cvStoreApi', () => ({
   getCVData: vi.fn(),
   putCVData: vi.fn(),
 }));
 
-vi.mock('../services/presetApi', () => ({
+vi.mock('./presetApi', () => ({
   fetchPresetSection: vi.fn(),
   savePresetSection: vi.fn(),
   fetchRegistry: vi.fn(),
@@ -72,6 +74,86 @@ describe('useCVData', () => {
 
     expect(result.current.isDirty).toBe(true);
     expect(result.current.dirtySet.has('header')).toBe(true);
+  });
+
+  it('loads a preset section by section, falling back to base', async () => {
+    vi.mocked(fetchPresetSection).mockImplementation(
+      async (presetId, section) => {
+        if (presetId === 'my-preset' && section === 'summary') {
+          return ['Preset summary'];
+        }
+        if (presetId === 'base') return section === 'summary' ? [] : null;
+        return null;
+      },
+    );
+    const { result } = renderHook(() => useCVData('my-preset'), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() =>
+      expect(result.current.cvData.summary).toEqual(['Preset summary']),
+    );
+    expect(fetchPresetSection).toHaveBeenCalledWith('base', 'header');
+    expect(fetchPresetSection).not.toHaveBeenCalledWith('base', 'summary');
+  });
+
+  it('saves only the dirty sections of a preset, then clears dirty', async () => {
+    vi.mocked(fetchPresetSection).mockResolvedValue(null);
+    vi.mocked(savePresetSection).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useCVData('my-preset'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.markDirty('projects'));
+    act(() => result.current.saveToApi());
+
+    await waitFor(() => expect(result.current.isDirty).toBe(false));
+    expect(savePresetSection).toHaveBeenCalledOnce();
+    expect(savePresetSection).toHaveBeenCalledWith(
+      'my-preset',
+      'projects',
+      result.current.cvData.personalProjects,
+    );
+    expect(putCVData).not.toHaveBeenCalled();
+  });
+
+  it('does not track dirty sections on the base preset', async () => {
+    vi.mocked(getCVData).mockResolvedValue(null);
+    const { result } = renderHook(() => useCVData('base'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.markDirty('header'));
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('clearDirty drops unsaved-change tracking', async () => {
+    vi.mocked(fetchPresetSection).mockResolvedValue(null);
+    const { result } = renderHook(() => useCVData('my-preset'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.markDirty('header'));
+    act(() => result.current.clearDirty());
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('resetToDefault restores the built-in CV content', async () => {
+    vi.mocked(getCVData).mockResolvedValue({
+      header: { name: 'Stored' },
+    } as never);
+    const { result } = renderHook(() => useCVData('base'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() =>
+      expect(result.current.cvData.header.name).toBe('Stored'),
+    );
+
+    act(() => result.current.resetToDefault());
+    expect(result.current.cvData.header).toEqual(headerData);
   });
 
   it('should call putCVData on saveToApi for base preset', async () => {

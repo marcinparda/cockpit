@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { AchievementsEditor } from './AchievementsEditor';
-import { createCVDataMock } from '../../../mocks/cvData';
+import { createCVDataMock } from '@cockpit-app/cv-util/testing';
 
 const baseCVData = createCVDataMock({
   achievements: [{ title: 'Shipped v2', description: 'Full rewrite in 3 months.' }],

@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { CVPreview } from './CVPreview';
-import { createCVDataMock } from '../../mocks/cvData';
+import { createCVDataMock } from '@cockpit-app/cv-util/testing';
+
+const mockPrint = vi.fn();
 
 vi.mock('react-to-print', () => ({
-  useReactToPrint: () => vi.fn(),
+  useReactToPrint: () => mockPrint,
 }));
 
 const mockCVData = createCVDataMock({
@@ -34,5 +36,11 @@ describe('CVPreview', () => {
   it('renders Export PDF button', () => {
     render(<CVPreview cvData={mockCVData} presetId='base' />);
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
+  });
+
+  it('prints the CV when Export PDF is clicked', () => {
+    render(<CVPreview cvData={mockCVData} presetId='base' />);
+    fireEvent.click(screen.getByRole('button', { name: /export pdf/i }));
+    expect(mockPrint).toHaveBeenCalledOnce();
   });
 });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CVData } from '../types/cv.types';
-import { CV_SECTIONS, SectionKey, DirtySet } from '../types/preset.types';
+import { CVData } from '@cockpit-app/cv-util';
+import { CV_SECTIONS, SectionKey, DirtySet } from '@cockpit-app/cv-util';
 import {
   headerData,
   summaryData,
@@ -11,9 +11,9 @@ import {
   educationData,
   personalProjectsData,
   coursesData,
-} from '../data/cvData';
-import { getCVData, putCVData } from '../services/cvStoreApi';
-import { fetchPresetSection, savePresetSection } from '../services/presetApi';
+} from './defaultCVData';
+import { getCVData, putCVData } from './cvStoreApi';
+import { fetchPresetSection, savePresetSection } from './presetApi';
 
 const defaultCVData: CVData = {
   header: headerData,

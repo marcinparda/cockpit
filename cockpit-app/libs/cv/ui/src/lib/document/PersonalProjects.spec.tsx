@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { PersonalProjects } from './PersonalProjects';
-import type { PersonalProject } from './PersonalProjects';
+import type { PersonalProject } from '@cockpit-app/cv-util';
 
 const project: PersonalProject = {
   name: 'My App',

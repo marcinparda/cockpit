@@ -1,74 +1,100 @@
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { useUser } from '@cockpit-app/shared-react-data-access';
+import { environments } from '@cockpit-app/shared-utils';
 import App from './app';
-import * as useUserModule from '@cockpit-app/shared-react-data-access';
 
 vi.mock('@cockpit-app/shared-react-data-access', () => ({
   useUser: vi.fn(),
 }));
 
-vi.mock('../components/editor/CVEditor', () => ({
+vi.mock('@cockpit-app/cv-feature', () => ({
   CVEditor: () => <div data-testid="cv-editor" />,
 }));
 
-vi.mock('./skeleton', () => ({
-  AppSkeleton: () => <div data-testid="app-skeleton" />,
-}));
+type UseUserResult = ReturnType<typeof useUser>;
+
+function mockUser(state: Partial<UseUserResult>) {
+  vi.mocked(useUser).mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: undefined,
+    ...state,
+  } as UseUserResult);
+}
 
 describe('App', () => {
-  it('should render successfully', () => {
-    vi.spyOn(useUserModule, 'useUser').mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: { id: 'test-user', name: 'Test User' },
-    } as any);
-    const { baseElement } = render(<App />);
-    expect(baseElement).toBeTruthy();
+  let location: { href: string };
+
+  beforeEach(() => {
+    location = { href: '' };
+    vi.spyOn(window, 'location', 'get').mockReturnValue(
+      location as unknown as Location,
+    );
   });
 
-  it('renders CVEditor when user is loaded', () => {
-    vi.spyOn(useUserModule, 'useUser').mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: { id: 'test-user', email: 'test@test.com' },
-    } as any);
-    render(<App />);
-    expect(screen.getByTestId('cv-editor')).toBeInTheDocument();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('renders AppSkeleton while loading', () => {
-    vi.spyOn(useUserModule, 'useUser').mockReturnValue({
-      isLoading: true,
-      isError: false,
-      data: undefined,
-    } as any);
-    render(<App />);
-    expect(screen.getByTestId('app-skeleton')).toBeInTheDocument();
+  describe('logged in', () => {
+    beforeEach(() => {
+      mockUser({
+        data: { email: 'me@example.com' } as UseUserResult['data'],
+      });
+      render(<App />);
+    });
+
+    it('renders the editor inside the App shell named "CV"', () => {
+      expect(screen.getByText('CV')).toBeInTheDocument();
+      expect(screen.getByTestId('cv-editor')).toBeInTheDocument();
+    });
+
+    it('links the logo to the Dashboard', () => {
+      expect(screen.getByRole('link', { name: /cockpit/i })).toHaveAttribute(
+        'href',
+        environments.cockpitUrl,
+      );
+    });
+
+    it('shows the user menu and the theme toggle in the header', () => {
+      expect(screen.getByText('me@example.com')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /logout/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Toggle dark mode' }),
+      ).toBeInTheDocument();
+    });
+
+    it('does not redirect', () => {
+      expect(location.href).toBe('');
+    });
   });
 
-  it('renders AppSkeleton and redirects on isError', () => {
-    const mockHref = vi.spyOn(window, 'location', 'get').mockReturnValue({
-      ...window.location,
-      href: '',
-    } as any);
-    vi.spyOn(useUserModule, 'useUser').mockReturnValue({
-      isLoading: false,
-      isError: true,
-      data: undefined,
-    } as any);
+  it('shows the skeleton, not the shell, while the user loads', () => {
+    mockUser({ isLoading: true });
     render(<App />);
-    expect(screen.getByTestId('app-skeleton')).toBeInTheDocument();
-    mockHref.mockRestore();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cv-editor')).not.toBeInTheDocument();
+    expect(location.href).toBe('');
   });
 
-  it('renders AppSkeleton and redirects when userInfo is null', () => {
-    vi.spyOn(useUserModule, 'useUser').mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: null,
-    } as any);
-    render(<App />);
-    expect(screen.getByTestId('app-skeleton')).toBeInTheDocument();
-  });
+  it.each([
+    ['there is no session', { data: null }],
+    ['the user request fails', { isError: true }],
+  ] as const)(
+    'sends anonymous visitors to the public CV without the shell when %s',
+    (_case, state) => {
+      mockUser(state as Partial<UseUserResult>);
+      render(<App />);
+      expect(location.href).toBe('https://parda.me/cv.pdf');
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /cockpit/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId('cv-editor')).not.toBeInTheDocument();
+    },
+  );
 });

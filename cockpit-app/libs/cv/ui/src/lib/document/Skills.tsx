@@ -1,5 +1,5 @@
 import { Badge } from '@cockpit-app/shared-react-ui';
-import { Skill } from '../../../types/cv.types';
+import type { Skill } from '@cockpit-app/cv-util';
 import { SectionTitle } from './SectionTitle';
 
 export interface SkillsProps {

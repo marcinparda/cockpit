@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { getCVData, putCVData } from './cvStoreApi';
-import { createEnvelopeMock } from '../mocks/envelope';
+import { createEnvelopeMock } from './envelope.mock';
 
 const { mockGetRequest, mockPutRequest } = vi.hoisted(() => ({
   mockGetRequest: vi.fn(),

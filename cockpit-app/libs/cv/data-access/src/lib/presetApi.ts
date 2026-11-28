@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { baseApi } from '@cockpit-app/common-shared-data-access';
-import { PresetRegistry, SectionKey } from '../types/preset.types';
+import { PresetRegistry, SectionKey } from '@cockpit-app/cv-util';
 
 const storeEnvelopeSchema = z.object({
   meta: z.object({

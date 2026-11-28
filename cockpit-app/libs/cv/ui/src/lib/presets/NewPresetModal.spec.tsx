@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { NewPresetModal } from './NewPresetModal';
 
@@ -10,9 +10,11 @@ const defaultProps = {
 };
 
 describe('NewPresetModal', () => {
-  it('renders the modal when isOpen is true', () => {
+  it('renders the dialog when isOpen is true', () => {
     render(<NewPresetModal {...defaultProps} />);
-    expect(screen.getByText('New Preset')).toBeInTheDocument();
+    expect(
+      screen.getByRole('alertdialog', { name: 'New Preset' }),
+    ).toBeInTheDocument();
   });
 
   it('renders a Name input', () => {
@@ -38,35 +40,73 @@ describe('NewPresetModal', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('calls onClose when X button is clicked', () => {
+  it('calls onClose on Escape', () => {
     const onClose = vi.fn();
     render(<NewPresetModal {...defaultProps} onClose={onClose} />);
-    const buttons = screen.getAllByRole('button');
-    fireEvent.click(buttons[0]);
-    expect(onClose).toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('calls onConfirm when Create is clicked with a label', async () => {
+  it('disables Create until a name is typed', () => {
+    render(<NewPresetModal {...defaultProps} />);
+    expect(screen.getByRole('button', { name: /create/i })).toBeDisabled();
+  });
+
+  it('shows the slug and warns when it collides', () => {
+    render(<NewPresetModal {...defaultProps} existingSlugs={['my-preset']} />);
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: 'My Preset' },
+    });
+    expect(screen.getByText('my-preset')).toBeInTheDocument();
+    expect(screen.getByText(/already exists/i)).toBeInTheDocument();
+  });
+
+  it('confirms with label and description, then closes', async () => {
     const onConfirm = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
-    render(<NewPresetModal {...defaultProps} onConfirm={onConfirm} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'My Preset' } });
+    render(
+      <NewPresetModal
+        {...defaultProps}
+        onConfirm={onConfirm}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: 'My Preset' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/short description/i), {
+      target: { value: 'A description' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    expect(onConfirm).toHaveBeenCalledWith('My Preset', 'A description');
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it('confirms without description as undefined', () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(<NewPresetModal {...defaultProps} onConfirm={onConfirm} />);
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: 'My Preset' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
     expect(onConfirm).toHaveBeenCalledWith('My Preset', undefined);
   });
 
-  it('calls onClose when backdrop is clicked', () => {
+  it('ignores Escape while the preset is being created', () => {
     const onClose = vi.fn();
-    const { container } = render(<NewPresetModal {...defaultProps} onClose={onClose} />);
-    const backdrop = container.firstChild as HTMLElement;
-    fireEvent.click(backdrop, { target: backdrop });
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('changes description field', () => {
-    render(<NewPresetModal {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText(/short description/i);
-    fireEvent.change(textarea, { target: { value: 'A description' } });
-    expect(textarea).toHaveValue('A description');
+    render(
+      <NewPresetModal
+        {...defaultProps}
+        onClose={onClose}
+        onConfirm={() => new Promise(() => undefined)}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: 'My Preset' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    expect(screen.getByRole('button', { name: /creating/i })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

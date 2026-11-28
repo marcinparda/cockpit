@@ -1,5 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { CVData } from '../../../types/cv.types';
+import type { CVData } from '@cockpit-app/cv-util';
+import { AddButton, RemoveButton, TextField } from './controls';
 
 interface SummaryEditorProps {
   cvData: CVData;
@@ -25,33 +25,21 @@ export function SummaryEditor({ cvData, setCVData }: SummaryEditorProps) {
   return (
     <div className="space-y-4">
       {cvData.summary.map((paragraph, index) => (
-        <div key={index} className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-700">
-              Paragraph {index + 1}
-            </label>
-            <button
+        <TextField
+          key={index}
+          label={`Paragraph ${index + 1}`}
+          rows={3}
+          value={paragraph}
+          onChange={(value) => updateParagraph(index, value)}
+          labelAction={
+            <RemoveButton
+              label={`Remove paragraph ${index + 1}`}
               onClick={() => removeParagraph(index)}
-              className="text-red-600 hover:text-red-700"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-          <textarea
-            value={paragraph}
-            onChange={(e) => updateParagraph(index, e.target.value)}
-            rows={3}
-            className="w-full rounded-lg border border-slate-300 px-4 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
+            />
+          }
+        />
       ))}
-      <button
-        onClick={addParagraph}
-        className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-      >
-        <Plus className="h-4 w-4" />
-        Add Paragraph
-      </button>
+      <AddButton onClick={addParagraph}>Add Paragraph</AddButton>
     </div>
   );
 }
