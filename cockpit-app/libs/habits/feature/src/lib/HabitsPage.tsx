@@ -15,35 +15,7 @@ import {
 import { Button } from '@cockpit-app/shared-react-ui';
 import { HabitCreationSheet } from './HabitCreationSheet';
 import { ManageCategoriesSheet } from './ManageCategoriesSheet';
-
-interface CategoryGroup {
-  name: string;
-  habits: Habit[];
-}
-
-/** Groups by category name in list (sort_order) order, Uncategorized last. */
-function groupInListOrder(habits: Habit[]): CategoryGroup[] {
-  const map = new Map<string, Habit[]>();
-
-  for (const habit of habits) {
-    const key = habit.category_name ?? 'Uncategorized';
-    if (!map.has(key)) map.set(key, []);
-    map.get(key)!.push(habit);
-  }
-
-  // Named categories first, then Uncategorized
-  const groups: CategoryGroup[] = [];
-  for (const [name, group] of map.entries()) {
-    if (name !== 'Uncategorized') {
-      groups.push({ name, habits: group });
-    }
-  }
-  const uncategorized = map.get('Uncategorized');
-  if (uncategorized) {
-    groups.push({ name: 'Uncategorized', habits: uncategorized });
-  }
-  return groups;
-}
+import { groupByCategory } from './groupByCategory';
 
 export function HabitsPage() {
   const navigate = useNavigate();
@@ -57,7 +29,7 @@ export function HabitsPage() {
 
   const filtered = habits.filter((h) => (showArchived ? true : !h.is_archived));
 
-  const groups = groupInListOrder(filtered);
+  const groups = groupByCategory(filtered, 'list');
 
   function handleEdit(habit: Habit) {
     setEditHabit(habit);
@@ -119,8 +91,8 @@ export function HabitsPage() {
         <div className="flex flex-col gap-6">
           {groups.map((group) => (
             <SortableCategoryGroup
-              key={group.name}
-              categoryName={group.name}
+              key={group.categoryId ?? 'uncategorized'}
+              categoryName={group.categoryName}
               habits={group.habits}
               onView={(habit) => void navigate(`/habits/${habit.id}`)}
               onEdit={handleEdit}

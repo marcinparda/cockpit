@@ -10,6 +10,8 @@ import {
   useHabits,
 } from '@cockpit-app/habits-data-access';
 import { HabitSheet } from './HabitSheet';
+import { entryStatus } from './entryStatus';
+import { groupByCategory } from './groupByCategory';
 import {
   ConfettiAnimation,
   DayStrip,
@@ -29,51 +31,11 @@ type EntryLike = Pick<
   'boolean_value' | 'numeric_value' | 'text_value'
 >;
 
-function isDone(habit: Habit, entry: EntryLike | undefined): boolean {
-  if (!entry || entry.boolean_value === false) return false;
-  if (habit.type === 'boolean') return entry.boolean_value === true;
-  if (habit.type === 'numeric') {
-    if (entry.numeric_value == null) return false;
-    if (habit.target_value != null)
-      return entry.numeric_value >= habit.target_value;
-    return true; // no target set: any logged value counts
-  }
-  return !!entry.text_value?.trim();
-}
+const entryKey = (habitId: string, date: string) => `${habitId}|${date}`;
 
 function rowValue(habit: Habit, entry: EntryLike | undefined): LogRowValue {
-  if (isDone(habit, entry)) return 'done';
-  if (entry?.boolean_value === false) return 'notDone';
-  return 'unset';
-}
-
-interface CategoryGroup {
-  categoryName: string;
-  categoryId: string | null;
-  habits: Habit[];
-}
-
-/** Groups by category id, named categories alphabetically, Uncategorized last. */
-function groupAlphabetically(habits: Habit[]): CategoryGroup[] {
-  const grouped = new Map<string, CategoryGroup>();
-
-  for (const habit of habits) {
-    const key = habit.category_id ?? '__uncategorized__';
-    if (!grouped.has(key)) {
-      grouped.set(key, {
-        categoryName: habit.category_name ?? 'Uncategorized',
-        categoryId: habit.category_id ?? null,
-        habits: [],
-      });
-    }
-    grouped.get(key)!.habits.push(habit);
-  }
-
-  return Array.from(grouped.values()).sort((a, b) => {
-    if (a.categoryId === null && b.categoryId !== null) return 1;
-    if (a.categoryId !== null && b.categoryId === null) return -1;
-    return a.categoryName.localeCompare(b.categoryName);
-  });
+  const status = entryStatus(habit, entry);
+  return status === 'unlogged' ? 'unset' : status;
 }
 
 export function TodayPage() {
@@ -99,18 +61,18 @@ export function TodayPage() {
   const entryIndex = useMemo(() => {
     const idx = new Map<string, EntryLike & { id: string }>();
     for (const e of weekEntries ?? [])
-      idx.set(`${e.habit_id}|${e.logged_at}`, e);
+      idx.set(entryKey(e.habit_id, e.logged_at), e);
     return idx;
   }, [weekEntries]);
 
   const entryFor = (habit: Habit, date: string) =>
-    entryIndex.get(`${habit.id}|${date}`);
+    entryIndex.get(entryKey(habit.id, date));
 
   const completion = useMemo(() => {
     const out: Record<string, DayCompletion> = {};
     for (const day of week) {
-      const done = activeHabits.filter((h) =>
-        isDone(h, entryIndex.get(`${h.id}|${day}`)),
+      const done = activeHabits.filter(
+        (h) => entryStatus(h, entryIndex.get(entryKey(h.id, day))) === 'done',
       ).length;
       out[day] =
         activeHabits.length > 0 && done === activeHabits.length
@@ -124,8 +86,9 @@ export function TodayPage() {
 
   const completedCount = useMemo(
     () =>
-      activeHabits.filter((h) =>
-        isDone(h, entryIndex.get(`${h.id}|${selected}`)),
+      activeHabits.filter(
+        (h) =>
+          entryStatus(h, entryIndex.get(entryKey(h.id, selected))) === 'done',
       ).length,
     [activeHabits, entryIndex, selected],
   );
@@ -142,7 +105,7 @@ export function TodayPage() {
   }, [allDone, confettiFor, selected]);
 
   const groups = useMemo(
-    () => groupAlphabetically(activeHabits),
+    () => groupByCategory(activeHabits, 'alphabetical'),
     [activeHabits],
   );
 

@@ -25,6 +25,7 @@ import {
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { HabitSheet } from './HabitSheet';
 import { HabitCreationSheet } from './HabitCreationSheet';
+import { entryStatus } from './entryStatus';
 
 const TIME_RANGES = ['6M', '1Y'] as const;
 type TimeRange = (typeof TIME_RANGES)[number];
@@ -37,26 +38,13 @@ const RANGE_WEEKS: Record<TimeRange, number> = {
 
 const MAX_FREEZES_PER_MONTH = 2;
 
-function heatmapState(habit: Habit, entry: HabitEntry): HeatmapState {
-  if (entry.boolean_value === false) return 'notDone';
-  if (habit.type === 'boolean')
-    return entry.boolean_value === true ? 'done' : 'unlogged';
-  if (habit.type === 'numeric') {
-    if (entry.numeric_value == null) return 'unlogged';
-    if (habit.target_value != null && entry.numeric_value < habit.target_value)
-      return 'unlogged';
-    return 'done';
-  }
-  return entry.text_value?.trim() ? 'done' : 'unlogged';
-}
-
 function buildHeatmapEntries(
   habit: Habit,
   entries: HabitEntry[],
 ): Record<string, HeatmapState> {
   const map: Record<string, HeatmapState> = {};
   for (const entry of entries) {
-    map[entry.logged_at] = heatmapState(habit, entry);
+    map[entry.logged_at] = entryStatus(habit, entry);
   }
   return map;
 }
