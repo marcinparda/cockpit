@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { VapidPublicKeyResponse } from '@cockpit-app/api-types';
 
 export const HabitCategorySchema = z.object({
   id: z.string().uuid(),
@@ -81,7 +82,9 @@ export const UserHabitSettingsSchema = z.object({
   timezone: z.string().nullable().optional(),
 });
 
-export const VapidPublicKeySchema = z.object({ public_key: z.string() });
+export const VapidPublicKeySchema = z.object({
+  public_key: z.string(),
+}) satisfies z.ZodType<VapidPublicKeyResponse>;
 
 export type Habit = z.infer<typeof HabitSchema>;
 export type HabitType = Habit['type'];

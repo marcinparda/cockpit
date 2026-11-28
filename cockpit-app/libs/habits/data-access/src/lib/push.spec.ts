@@ -30,15 +30,20 @@ describe('fetchVapidPublicKey', () => {
     );
   });
 
-  it('rejects a response without a public key', async () => {
+  it('rejects a response without a public key with the user-facing message', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(mockResponse({}));
-    await expect(fetchVapidPublicKey()).rejects.toThrow('[ZOD ERROR]');
+    await expect(fetchVapidPublicKey()).rejects.toThrow(
+      /^Failed to fetch VAPID public key$/,
+    );
   });
 
-  it('throws when the API responds with an error', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue(
-      mockResponse(null, { status: 500 }),
+  it('rejects an error status with the user-facing message, without retrying', async () => {
+    const fetchSpy = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(mockResponse(null, { status: 401 }));
+    await expect(fetchVapidPublicKey()).rejects.toThrow(
+      /^Failed to fetch VAPID public key$/,
     );
-    await expect(fetchVapidPublicKey()).rejects.toThrow('HTTP 500');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
