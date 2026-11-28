@@ -43,7 +43,7 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   - `ui/react/` — Shared React component library (`@cockpit-app/shared-react-ui`): shadcn/ui-style primitives (Select, AlertDialog, Toaster, etc.) using Radix UI + CVA + Tailwind
   - `feature/` — Shared feature modules
   - `utils/` — Pure utility functions
-- **App-specific** (`libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds only the Dashboard's App launcher cards (`AppCard`), and `libs/store/` holds the Store's data-access, ui and feature libs
+- **App-specific** (`libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds only the Dashboard's App launcher cards (`AppCard`), and `libs/habits/` and `libs/store/` each hold all three for their App
 - **App shell**: the Dashboard, Habits and Store render inside the shared `AppShell` (Shared UI) with `RequireUser` and `UserMenu` (Shared feature); the Dashboard and Store pass no nav items
 
 ### Deployment — `deployment-scripts/`

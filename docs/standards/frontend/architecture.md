@@ -14,9 +14,9 @@ Layer 4 — apps          (can import: anything)     → type:app
 | Layer | Nx tag | Libs |
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` |
-| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/store-data-access` and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
-| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/store-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
-| feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
+| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access` and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
+| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/store-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
+| feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/habits-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
 
 ### Nx Library Tags Required
@@ -36,7 +36,8 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 | App feature (`libs/<app>/feature`) | `scope:<app>`, `type:feature` | Data-connected containers: use data-access hooks, compose UI |
 | App (`apps/<app>`) | `scope:<app>`, `type:app` | Routing and providers only |
 
-- **Creation:** App data-access, App UI and App feature libs are created only when an App needs them, not up front. `store` shows the split: `apps/store` keeps `main.tsx` (providers) and `app/app.tsx` (`RequireUser`, `AppShell` + `UserMenu`, routes); everything else lives in `libs/store/{data-access,ui,feature}`.
+- **Creation:** App data-access, App UI and App feature libs are created only when an App needs them, not up front. `habits` is the reference split: `apps/habits` keeps `main.tsx` (providers) and `app/` (`RequireUser`, router, `AppLayout` + nav items); everything else lives in `libs/habits/{data-access,ui,feature}`. `store` is the same split for a one-page App: `app/app.tsx` holds `RequireUser`, `AppShell` + `UserMenu` (no nav items) and the routes.
+- **Types across the ui boundary:** an App UI component cannot import API types from data-access. It declares the narrow prop shape it reads (e.g. `SortableHabit` in `habits-ui`) and, when it hands the object back through callbacks, is generic over it (`<T extends SortableHabit>`), so feature code passes the full API type unchanged.
 - **Tailwind sources:** each App's `styles.css` must `@source` every lib it renders from (`libs/shared/ui/**`, `libs/shared/feature/**`, `libs/<app>/**`), or classes used only in those libs are dropped from the build.
 - **Discovery and promotion:** before creating a component, search Shared UI and every App UI lib. A component belongs in Shared UI as soon as two Apps use it: if it exists in another App's lib, move it to Shared UI and reuse it there. Never copy it.
 - **ui purity:** a ui component may hold local UI state (open/closed, active tab). It must not import data-access, call the API or hold domain rules. This holds in every scope and is lint-enforced (`type:ui` may depend only on `type:ui` and `type:util`). Why: [ADR 0005](../../adr/0005-ui-libs-are-pure-in-every-scope.md).
@@ -72,6 +73,9 @@ cockpit-app/
 │   └── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
 └── libs/
     ├── cockpit/ui/                    # Dashboard App UI: App launcher cards (scope:cockpit, type:ui)
+    ├── habits/data-access/            # Habits API hooks, schemas, endpoints (+ /testing mock factories)
+    ├── habits/ui/                     # Habits App UI (presentational, pure)
+    ├── habits/feature/                # Habits pages and data-connected sheets
     ├── store/data-access/             # Store API, hooks, schemas, endpoints (+ /testing mock factories)
     ├── store/ui/                      # Store App UI (MonacoEditor; pure)
     ├── store/feature/                 # Store browser page, key tree, entry panel

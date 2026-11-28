@@ -30,3 +30,4 @@ export type UserRoleModel =
   ApiTypes['src__services__authorization__roles__models__UserRole'];
 export type UserRoleSchema =
   ApiTypes['src__services__authorization__roles__schemas__UserRole'];
+export type VapidPublicKeyResponse = ApiTypes['VapidPublicKeyResponse'];
