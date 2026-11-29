@@ -41,7 +41,7 @@ The lib `shared-react-ui` holding generic components used by two or more Apps. P
 _Avoid_: component library, design system
 
 **App shell**:
-The shared frame around every App's pages: header (logo to the Dashboard, App name, nav, user area, theme toggle) plus a bottom nav on phones. `AppShell` is pure and lives in Shared UI; it takes the App name, nav items and user-area and actions slots. `RequireUser` and `UserMenu` (Shared feature) fill the user area.
+The shared frame around every App's pages: header (logo to the Dashboard, App name, nav, user area, theme toggle) plus a bottom nav on phones. `AppShell` is pure and lives in Shared UI; it takes the App name, nav items and user-area and actions slots. An App with one page (Dashboard, Store) passes no nav items and gets no nav. `RequireUser` and `UserMenu` (Shared feature) fill the user area.
 _Avoid_: layout (per-App), navbar
 
 **App data-access**:

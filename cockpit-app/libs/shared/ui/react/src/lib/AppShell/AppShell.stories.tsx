@@ -34,6 +34,9 @@ export const Default: Story = {};
 export const WithActions: Story = {
   args: { actions: <Button size="sm">New</Button> },
 };
+export const WithoutNav: Story = {
+  args: { appName: 'Dashboard', navItems: undefined },
+};
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };

@@ -16,13 +16,11 @@ A React-based dashboard application providing a central hub for accessing and ma
 ## Current Features
 
 ### Core Components
-- 🏠 **App Layout** - Centralized layout with navigation and branding
-- 🧭 **Top Navigation** - Responsive navigation bar with brand integration
-- 👤 **User Management** - Authentication state and user information display
-- 📱 **Apps Overview** - Central hub for accessing different applications
+- 🏠 **App shell** - Shared `AppShell` (`@cockpit-app/shared-react-ui`) with `appName="Dashboard"` and no nav items
+- 👤 **User** - `RequireUser` redirects to Login without a session; `UserMenu` shows the email and Logout once, in the shell
+- 📱 **Apps Overview** - App launcher cards (`AppCard` from `@cockpit-app/cockpit-ui`), filtered by Permission
 
 ### Architecture Patterns
-- **Custom Hooks** - `useUser` for authentication state management
 - **Provider Pattern** - Centralized providers for React Query and routing
 - **Shared Components** - Leverages `@cockpit-app/cockpit-ui` library
 - **Type-safe API** - Integration with `@cockpit-app/api-types`
@@ -32,9 +30,8 @@ A React-based dashboard application providing a central hub for accessing and ma
 ```
 apps/cockpit/src/
 ├── app/
-│   ├── app.tsx              # Main application component
+│   ├── app.tsx              # RequireUser + AppShell + UserMenu around the launcher
 │   ├── providers.tsx        # React Query and other providers
-│   ├── skeleton.tsx         # Loading state component
 │   └── apps/
 │       └── apps.tsx         # Apps overview page
 ├── main.tsx                 # Application entry point
@@ -69,7 +66,7 @@ nx preview cockpit
 
 ## Integration with Shared Libraries
 
-- **UI Components** - Uses `@cockpit-app/cockpit-ui` for dashboard-specific components
+- **UI Components** - `@cockpit-app/cockpit-ui` holds only the Dashboard's `AppCard`; the frame comes from `AppShell` (`@cockpit-app/shared-react-ui`) and `RequireUser` / `UserMenu` (`@cockpit-app/shared-react-feature`)
 - **Data Access** - Leverages `@cockpit-app/shared-react-data-access` for user management
 - **API Types** - Type-safe integration via `@cockpit-app/api-types`
 - **Common Utilities** - Shared authentication logic from `@cockpit-app/common-shared-data-access`
