@@ -49,7 +49,7 @@ Developer pushes to master
 **Trigger:** push to `master` with changes in `cockpit-api/`
 
 **Step 1 — `api-deploy.yml` (Deploy API)**
-1. Runs `api-checks.yml` (linting/tests) as a prerequisite job
+1. Runs `api-checks.yml` (tests, plus a smoke test of the `production` image) as a prerequisite job
 2. Builds `ghcr.io/marcinparda/cockpit:latest` targeting the `production` stage in `cockpit-api/Dockerfile`
 3. Pushes to GitHub Container Registry (GHCR) for `linux/arm64` (Pi's architecture)
 4. Tags: `latest`, `master`, `sha-<commit>`
@@ -166,7 +166,7 @@ Deploys the full API stack. Steps:
 9. Starts PostgreSQL 15, waits for health check to pass
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
-    - The image runs as its non-root app user ([`containers.md`](../standards/global/containers.md)), so `$BRAIN_NOTES_PATH` must be owned by that user's UID/GID. If the app can't write the search index there, startup fails and the health check below fails the deploy.
+    - The image runs as its non-root app user ([`containers.md`](../standards/global/containers.md)), so `$BRAIN_NOTES_PATH` must be owned by that user's UID/GID. If any folder or Note the Brain writes isn't writable, startup fails with `vault_not_writable` (listing the paths in `docker logs`) and the health check below fails the deploy.
 11. Connects `cockpit_api_prod` to `vikunja_default` and `actual_network` (cross-network service discovery)
 12. Polls `http://localhost:8000/health` up to 30 times (3s intervals)
 13. Verifies all three containers are running

@@ -10,7 +10,7 @@ docker compose -f docker-compose.dev.yml up
 docker compose -f docker-compose.dev.yml run --rm cockpit_api <command>
 ```
 
-The API container runs as its non-root app user (UID/GID in [`containers.md`](../standards/global/containers.md)). The bind-mounted Vault (`/data/notes`) must be owned by that user, or startup fails on the search index. To hand root-owned Vault files to it:
+The API container runs as its non-root app user (UID/GID in [`containers.md`](../standards/global/containers.md)). The bind-mounted Vault (`/data/notes`) must be owned by that user, or startup fails with `vault_not_writable`. To hand root-owned Vault files to it:
 
 ```bash
 sudo chown -R 1000:1003 /data/notes

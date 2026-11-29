@@ -46,3 +46,15 @@ jobs:
 
       - name: Run tests with coverage
         run: poetry run pytest src/tests/ -v
+
+  image-smoke-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cockpit-api
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Smoke test production image (non-root user, Vault writes)
+        run: scripts/smoke-test-image.sh
