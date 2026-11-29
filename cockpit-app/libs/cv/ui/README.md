@@ -11,7 +11,7 @@ Presentational CV components.
 | `UnsavedChangesDialog` | Confirm discarding unsaved changes on preset switch (shared `AlertDialog`)       |
 | `CVSkeleton`           | CV-shaped placeholder while the user loads                                       |
 
-Internal building blocks (not exported): `document/` (the CV sections and `CVDocument`), `editor/sections/` (one editor per section, plus `SectionControls.tsx` and the dnd-kit `SortableList.tsx`), `presets/PresetDropdown`, `editor/PanelHeader`.
+Internal building blocks (not exported): `document/` (the CV sections and `CVDocument`), `editor/sections/` (one editor per section, plus `SectionControls.tsx` and the dnd-kit `SortableList.tsx`), `presets/PresetDropdown`, `editor/PanelHeader`, and `touch.ts` (44px tap-target class constants).
 
 Phones: below `md` every editor control is a 44px tap target (`h-11 md:h-8` and similar). The CV document changes only below `sm` (`max-sm:` variants: stacked title/date rows, larger list text, wrapping links), so print and Export PDF on an A4 page, which is wider than `sm`, look the same as before.
 

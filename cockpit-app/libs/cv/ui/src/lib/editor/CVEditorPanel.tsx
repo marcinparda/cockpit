@@ -8,7 +8,8 @@ import {
 } from '@cockpit-app/shared-react-ui';
 import type { CVData, SectionKey, Preset } from '@cockpit-app/cv-util';
 import { PresetDropdown } from '../presets/PresetDropdown';
-import { PanelHeader, TOUCH_BUTTON } from './PanelHeader';
+import { TOUCH_BUTTON_CLASS, TOUCH_TABS_CLASS } from '../touch';
+import { PanelHeader } from './PanelHeader';
 import { HeaderEditor } from './sections/HeaderEditor';
 import { SummaryEditor } from './sections/SummaryEditor';
 import { SkillsEditor } from './sections/SkillsEditor';
@@ -87,7 +88,7 @@ export function CVEditorPanel({
               size="sm"
               onClick={saveToApi}
               disabled={isSaving}
-              className={TOUCH_BUTTON}
+              className={TOUCH_BUTTON_CLASS}
             >
               <Save aria-hidden />
               {isSaving ? 'Saving...' : 'Save'}
@@ -96,7 +97,7 @@ export function CVEditorPanel({
               variant="outline"
               size="sm"
               onClick={resetToDefault}
-              className={TOUCH_BUTTON}
+              className={TOUCH_BUTTON_CLASS}
             >
               <RotateCcw aria-hidden />
               Reset
@@ -110,7 +111,7 @@ export function CVEditorPanel({
         tabs={TABS}
         value={activeTab}
         onChange={setActiveTab}
-        className="overflow-x-auto [&>button]:min-h-11 [&>button]:px-3 [&>button]:whitespace-nowrap md:[&>button]:min-h-0"
+        className={`overflow-x-auto [&>button]:px-3 [&>button]:whitespace-nowrap ${TOUCH_TABS_CLASS}`}
       />
 
       <TabPanel

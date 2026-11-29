@@ -6,6 +6,7 @@ import {
   TabPanel,
   type TabBarItem,
 } from '@cockpit-app/shared-react-ui';
+import { TOUCH_TABS_CLASS } from '../touch';
 
 export interface EditorLayoutProps {
   editor: ReactNode;
@@ -67,13 +68,14 @@ export function EditorLayout({ editor, preview }: EditorLayoutProps) {
         tabs={VIEWS}
         value={view}
         onChange={setView}
-        className="print:hidden [&>button]:min-h-11"
+        className={`print:hidden ${TOUCH_TABS_CLASS}`}
       />
       <TabPanel idBase="cv-view" value={view} className="min-h-0 flex-1">
         <div hidden={view !== 'edit'} className="h-full print:hidden">
           {editor}
         </div>
-        <div hidden={view !== 'preview'} className="h-full">
+        {/* Shown in print even from the Edit tab, as on a desktop. */}
+        <div hidden={view !== 'preview'} className="h-full print:block">
           {preview}
         </div>
       </TabPanel>

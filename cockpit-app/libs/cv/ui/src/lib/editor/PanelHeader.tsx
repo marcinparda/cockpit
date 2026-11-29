@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Small header button grown to a 44px tap target below md. */
-export const TOUCH_BUTTON = 'h-11 md:h-8';
-
 export interface PanelHeaderProps {
   title: string;
   /** Controls next to the title, e.g. the preset picker. */

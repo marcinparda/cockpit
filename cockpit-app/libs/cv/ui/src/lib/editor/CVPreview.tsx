@@ -4,7 +4,8 @@ import { useReactToPrint } from 'react-to-print';
 import { Button } from '@cockpit-app/shared-react-ui';
 import type { CVData } from '@cockpit-app/cv-util';
 import { CVDocument } from '../document/CVDocument';
-import { PanelHeader, TOUCH_BUTTON } from './PanelHeader';
+import { TOUCH_BUTTON_CLASS } from '../touch';
+import { PanelHeader } from './PanelHeader';
 
 export interface CVPreviewProps {
   cvData: CVData;
@@ -27,7 +28,7 @@ export function CVPreview({ cvData, presetId }: CVPreviewProps) {
           <Button
             size="sm"
             onClick={() => handlePrint()}
-            className={TOUCH_BUTTON}
+            className={TOUCH_BUTTON_CLASS}
           >
             <Download aria-hidden />
             Export PDF

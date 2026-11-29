@@ -1,10 +1,7 @@
 import { Input } from '@cockpit-app/shared-react-ui';
 import type { CVData } from '@cockpit-app/cv-util';
-import {
-  AddButton,
-  RemoveButton,
-  TOUCH_INPUT_CLASS,
-} from './SectionControls';
+import { TOUCH_INPUT_CLASS } from '../../touch';
+import { AddButton, RemoveButton } from './SectionControls';
 import { SortableItem, SortableList } from './SortableList';
 
 interface CoursesEditorProps {

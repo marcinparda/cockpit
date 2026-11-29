@@ -1,12 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@cockpit-app/shared-react-ui';
+import { TOUCH_BUTTON_CLASS, TOUCH_INPUT_CLASS } from '../../touch';
 
 /** Border + background of one entry in a section list. */
 export const ITEM_CARD_CLASS = 'border-border bg-card rounded-lg border';
-
-/** Input height grown to a 44px tap target below md. */
-export const TOUCH_INPUT_CLASS = 'h-11 md:h-9';
 
 interface TextFieldProps {
   label: string;
@@ -88,7 +86,7 @@ export function PointsField({ points, onChange }: PointsFieldProps) {
       <Button
         variant="link"
         size="sm"
-        className="h-11 px-0 md:h-8"
+        className={`px-0 ${TOUCH_BUTTON_CLASS}`}
         onClick={() => onChange([...points, ''])}
       >
         + Add point
@@ -123,7 +121,7 @@ interface AddButtonProps {
 
 export function AddButton({ children, onClick }: AddButtonProps) {
   return (
-    <Button variant="outline" onClick={onClick} className="h-11 md:h-9">
+    <Button variant="outline" onClick={onClick} className={TOUCH_INPUT_CLASS}>
       <Plus aria-hidden />
       {children}
     </Button>
