@@ -133,6 +133,7 @@ class TestVisibility:
             "description": "Tile description",
             "icon": "star",
             "url": "https://twodo.example",
+            "sort_order": 1,
             "is_favorite": False,
         }
 

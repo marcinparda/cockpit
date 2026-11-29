@@ -10,8 +10,8 @@ vi.mock('@cockpit-app/common-shared-data-access', () => ({
   logoutAndRedirect: vi.fn(),
 }));
 
-vi.mock('./apps/apps', () => ({
-  default: () => <div data-testid="apps-page">AppsPage</div>,
+vi.mock('./tiles/tiles', () => ({
+  default: () => <div data-testid="tiles-page">TilesPage</div>,
 }));
 
 function mockUser(data: { email: string } | undefined, isLoading = false) {
@@ -28,22 +28,22 @@ describe('App', () => {
   it('renders nothing while the user is loading', () => {
     mockUser(undefined, true);
     render(<App />);
-    expect(screen.queryByTestId('apps-page')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tiles-page')).not.toBeInTheDocument();
   });
 
   it('redirects to Login when there is no session', () => {
     mockUser(undefined);
     render(<App />);
     expect(logoutAndRedirect).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId('apps-page')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tiles-page')).not.toBeInTheDocument();
   });
 
-  it('renders the App launcher inside the shared shell', () => {
+  it('renders the Tiles page inside the shared shell', () => {
     mockUser({ email: 'test@example.com' });
     render(<App />);
     expect(screen.getByRole('link', { name: /cockpit/i })).toBeInTheDocument();
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByTestId('apps-page')).toBeInTheDocument();
+    expect(screen.getByTestId('tiles-page')).toBeInTheDocument();
   });
 
   it('shows the user exactly once, with one Logout', () => {

@@ -11,4 +11,6 @@ class TileResponse(BaseModel):
     description: str
     icon: str
     url: str
+    # Catalog order, so a client can re-sort after toggling a favorite without a refetch.
+    sort_order: int
     is_favorite: bool

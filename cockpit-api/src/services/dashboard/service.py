@@ -44,6 +44,7 @@ async def list_tiles(db: AsyncSession, user: User) -> list[TileResponse]:
             description=t.description,
             icon=t.icon,
             url=tile_url(t.key),
+            sort_order=t.sort_order,
             is_favorite=t.key in favorite_keys,
         )
         for t in ordered
