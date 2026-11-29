@@ -10,7 +10,7 @@ vi.mock('@cockpit-app/common-shared-data-access', () => ({
   logoutAndRedirect: vi.fn(),
 }));
 
-vi.mock('./tiles/tiles', () => ({
+vi.mock('./tiles/TilesPage', () => ({
   default: () => <div data-testid="tiles-page">TilesPage</div>,
 }));
 

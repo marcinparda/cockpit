@@ -70,15 +70,17 @@ class Settings(BaseSettings):
     VAPID_PUBLIC_KEY: str = ""
     VAPID_CONTACT: str = "mailto:admin@parda.me"
 
-    # Dashboard Tile URLs, one per Tile key (`actual-budget` → TILE_URL_ACTUAL_BUDGET).
-    # Defaults are dev URLs; prod values are set in deployment-scripts/deploy-api.sh.
-    TILE_URL_SYNCTHING: str = "http://localhost:8384/"
-    TILE_URL_TWODO: str = "https://twodo.parda.me"
-    TILE_URL_ACTUAL_BUDGET: str = "https://budget.parda.me"
-    TILE_URL_CV: str = "http://localhost:4204"
-    TILE_URL_REDIS_STORE: str = "http://localhost:4205"
-    TILE_URL_HABITS: str = "http://localhost:4208"
-    TILE_URL_STORYBOOK: str = "https://storybook.parda.me"
+    # Dashboard Tile URLs by Tile key. Defaults are dev URLs; prod sets the whole map as
+    # JSON in the TILE_URLS env var (see deployment-scripts/deploy-api.sh).
+    TILE_URLS: dict[str, str] = {
+        "syncthing": "http://localhost:8384/",
+        "twodo": "https://twodo.parda.me",
+        "actual-budget": "https://budget.parda.me",
+        "cv": "http://localhost:4204",
+        "redis-store": "http://localhost:4205",
+        "habits": "http://localhost:4208",
+        "storybook": "https://storybook.parda.me",
+    }
 
     # Environment Detection
     ENVIRONMENT: str = "development"  # production, development, test

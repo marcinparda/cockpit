@@ -5,16 +5,14 @@ import {
   CardContent,
   CardDescription,
 } from '@cockpit-app/shared-react-ui';
-import { LucideProps, Star } from 'lucide-react';
-import { ForwardRefExoticComponent, MouseEvent, RefAttributes } from 'react';
+import { LucideIcon, Star } from 'lucide-react';
+import { MouseEvent } from 'react';
 
 interface TileProps {
   name: string;
   description: string;
   url: string;
-  Icon: ForwardRefExoticComponent<
-    Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>
-  >;
+  Icon: LucideIcon;
   isFavorite: boolean;
   onToggleFavorite: () => void;
 }

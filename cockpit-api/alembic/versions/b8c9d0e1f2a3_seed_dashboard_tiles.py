@@ -17,10 +17,10 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 # Access: `feature` = the User needs that Feature's `read` Permission; `role` = the User needs that Role.
-# Every key needs a matching TILE_URL_<KEY> setting in src/core/config.py.
+# Every key needs a matching entry in the TILE_URLS setting in src/core/config.py.
 TILES = [
     {"key": "syncthing", "name": "Syncthing", "icon": "brain", "feature": "brain", "role": None,
-     "description": "Personal knowledge base synchronization tool. Synchroning: Notes, reviews, summaries, projects."},
+     "description": "Personal knowledge base synchronization tool. Syncing: Notes, reviews, summaries, projects."},
     {"key": "twodo", "name": "Twodo", "icon": "check-square", "feature": "vikunja", "role": None,
      "description": "Track your todo tasks in a collaborative mode. Powered by Vikunja"},
     {"key": "actual-budget", "name": "Actual budget", "icon": "dollar-sign", "feature": None, "role": "Admin",

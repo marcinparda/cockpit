@@ -3,12 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import { getTiles, setTileFavorite } from './api';
-import {
-  sortTiles,
-  tilesQueryKey,
-  useSetTileFavorite,
-  useTiles,
-} from './hooks';
+import { sortTiles, useSetTileFavorite } from './useSetTileFavorite';
+import { tilesQueryKey } from './useTiles';
 import { createTileMock } from './mocks/tile';
 import type { Tile } from './schemas';
 
@@ -50,20 +46,6 @@ describe('sortTiles', () => {
   });
 });
 
-describe('useTiles', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('returns the Tiles from the API', async () => {
-    mockGetTiles.mockResolvedValue(catalog());
-    const { wrapper } = setup();
-
-    const { result } = renderHook(() => useTiles(), { wrapper });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(keys(result.current.data)).toEqual(['a', 'b', 'c']);
-  });
-});
-
 describe('useSetTileFavorite', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -97,5 +79,54 @@ describe('useSetTileFavorite', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps a later toggle when an earlier overlapping one fails', async () => {
+    let failFirst: (e: Error) => void = () => undefined;
+    mockSetTileFavorite
+      .mockReturnValueOnce(
+        new Promise<void>((_resolve, reject) => (failFirst = reject)),
+      )
+      .mockResolvedValueOnce(undefined);
+    mockGetTiles.mockReturnValue(new Promise(() => undefined));
+    const { client, wrapper } = setup();
+    client.setQueryData(tilesQueryKey, catalog());
+
+    const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
+    act(() => {
+      result.current.mutate({ key: 'b', isFavorite: true });
+      result.current.mutate({ key: 'c', isFavorite: true });
+    });
+    await waitFor(() =>
+      expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['b', 'c', 'a']),
+    );
+    act(() => failFirst(new Error('boom')));
+
+    await waitFor(() => expect(mockSetTileFavorite).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['c', 'a', 'b']),
+    );
+  });
+
+  it('saves overlapping toggles one at a time, in click order', async () => {
+    let resolveFirst: () => void = () => undefined;
+    mockSetTileFavorite
+      .mockReturnValueOnce(new Promise<void>((r) => (resolveFirst = r)))
+      .mockResolvedValueOnce(undefined);
+    mockGetTiles.mockResolvedValue(catalog());
+    const { client, wrapper } = setup();
+    client.setQueryData(tilesQueryKey, catalog());
+
+    const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
+    act(() => {
+      result.current.mutate({ key: 'c', isFavorite: true });
+      result.current.mutate({ key: 'c', isFavorite: false });
+    });
+
+    await waitFor(() => expect(mockSetTileFavorite).toHaveBeenCalledTimes(1));
+    expect(mockSetTileFavorite).toHaveBeenLastCalledWith('c', true);
+    act(() => resolveFirst());
+    await waitFor(() => expect(mockSetTileFavorite).toHaveBeenCalledTimes(2));
+    expect(mockSetTileFavorite).toHaveBeenLastCalledWith('c', false);
   });
 });

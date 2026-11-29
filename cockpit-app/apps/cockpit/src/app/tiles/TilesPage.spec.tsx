@@ -5,7 +5,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import type { Tile } from '@cockpit-app/cockpit-data-access';
 import { createTileMock } from '@cockpit-app/cockpit-data-access/testing';
-import TilesPage from './tiles';
+import TilesPage from './TilesPage';
 
 // The HTTP boundary is mocked; the real Tiles hooks (cache, optimistic update, rollback) run.
 const { mockBaseApi } = vi.hoisted(() => ({
@@ -100,10 +100,12 @@ describe('TilesPage', () => {
       name: 'Remove Twodo from favorites',
     });
     expect(favorite).toHaveAttribute('aria-pressed', 'true');
+    expect(favorite.querySelector('svg')).toHaveClass('fill-current');
     const other = screen.getByRole('button', {
       name: 'Add Syncthing to favorites',
     });
     expect(other).toHaveAttribute('aria-pressed', 'false');
+    expect(other.querySelector('svg')).not.toHaveClass('fill-current');
   });
 
   it('starring a Tile moves it to the top at once and does not follow its link', async () => {

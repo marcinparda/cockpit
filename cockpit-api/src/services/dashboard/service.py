@@ -14,8 +14,11 @@ from src.services.users.models import User
 
 
 def tile_url(key: str) -> str:
-    """The Tile's URL from its `TILE_URL_<KEY>` setting (`actual-budget` → `TILE_URL_ACTUAL_BUDGET`)."""
-    return str(getattr(settings, f"TILE_URL_{key.upper().replace('-', '_')}"))
+    """The Tile's URL from the `TILE_URLS` setting."""
+    try:
+        return settings.TILE_URLS[key]
+    except KeyError:
+        raise RuntimeError(f"Tile '{key}' has no URL in the TILE_URLS setting") from None
 
 
 def _is_visible(tile: Tile, role_id: UUID, permission_ids: set[UUID]) -> bool:

@@ -1,14 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Tile } from './Tile';
-import { ForwardRefExoticComponent, RefAttributes } from 'react';
-import { LucideProps } from 'lucide-react';
+import { forwardRef } from 'react';
+import { LucideIcon } from 'lucide-react';
 import '@testing-library/jest-dom';
 
-// @ts-expect-error: Dummy icon for testing
-const DummyIcon: ForwardRefExoticComponent<
-  Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>
-> = (props) => <svg data-testid="dummy-icon" {...props} />;
+const DummyIcon: LucideIcon = forwardRef((props, ref) => (
+  <svg ref={ref} data-testid="dummy-icon" {...props} />
+));
 
 function renderTile(isFavorite = false, onToggleFavorite = vi.fn()) {
   render(

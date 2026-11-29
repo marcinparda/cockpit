@@ -1,6 +1,6 @@
 import { AppShell } from '@cockpit-app/shared-react-ui';
 import { RequireUser, UserMenu } from '@cockpit-app/shared-react-feature';
-import TilesPage from './tiles/tiles';
+import TilesPage from './tiles/TilesPage';
 
 export default function App() {
   return (

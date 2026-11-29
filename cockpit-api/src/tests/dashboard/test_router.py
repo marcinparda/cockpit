@@ -122,7 +122,7 @@ class TestVisibility:
         assert await tile_keys(client) == ["twodo", "cv", "habits"]
 
     async def test_response_carries_tile_fields_and_url_from_settings(self, client, monkeypatch):
-        monkeypatch.setattr(settings, "TILE_URL_TWODO", "https://twodo.example")
+        monkeypatch.setitem(settings.TILE_URLS, "twodo", "https://twodo.example")
 
         response = await client.get("/api/v1/dashboard/tiles")
 

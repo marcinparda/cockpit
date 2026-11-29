@@ -14,7 +14,7 @@ class Tile(BaseModel):
     """A Dashboard Tile. Seeded and changed only by Alembic migrations.
 
     The URL is not stored here: dev and prod share migrations but need different
-    URLs, so it comes from the `TILE_URL_<KEY>` setting.
+    URLs, so it comes from the `TILE_URLS` setting.
     """
 
     __tablename__ = "tiles"
