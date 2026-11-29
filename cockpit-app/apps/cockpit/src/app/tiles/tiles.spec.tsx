@@ -178,6 +178,23 @@ describe('TilesPage', () => {
     ).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('keeps the grid when the refetch after a toggle fails', async () => {
+    mockBaseApi.getRequest.mockResolvedValueOnce(catalog());
+    mockBaseApi.getRequest.mockRejectedValue(new Error('down'));
+    mockBaseApi.putRequest.mockResolvedValue(undefined);
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add Habits to favorites' }),
+    );
+
+    await waitFor(() =>
+      expect(mockBaseApi.getRequest).toHaveBeenCalledTimes(2),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')[0]).toHaveTextContent('Habits');
+  });
+
   it('shows an error with Retry when Tiles fail to load, and Retry refetches', async () => {
     mockBaseApi.getRequest.mockRejectedValueOnce(new Error('down'));
     mockBaseApi.getRequest.mockResolvedValueOnce(catalog());

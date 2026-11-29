@@ -1,15 +1,20 @@
 import { Tile } from '@cockpit-app/cockpit-ui';
-import { useSetTileFavorite, useTiles } from '@cockpit-app/cockpit-data-access';
+import {
+  useSetTileFavorite,
+  useTiles,
+  type Tile as TileData,
+} from '@cockpit-app/cockpit-data-access';
 import { Button, toast, Toaster } from '@cockpit-app/shared-react-ui';
 import { tileIcon } from './tileIcon';
 
 export default function TilesPage() {
-  const { data: tiles, isLoading, isError, refetch } = useTiles();
+  const { data: tiles, isLoading, refetch } = useTiles();
   const setFavorite = useSetTileFavorite();
 
   if (isLoading) return null;
 
-  if (isError || !tiles) {
+  // Only a failed first load shows the error: a failed background refetch keeps the cached grid.
+  if (!tiles) {
     return (
       <div role="alert" className="space-y-4">
         <p className="text-muted-foreground">Could not load your Tiles.</p>
@@ -20,18 +25,20 @@ export default function TilesPage() {
     );
   }
 
-  const toggleFavorite = (key: string, name: string, isFavorite: boolean) =>
+  const toggleFavorite = (tile: TileData) => {
+    const makeFavorite = !tile.is_favorite;
     setFavorite.mutate(
-      { key, isFavorite },
+      { key: tile.key, isFavorite: makeFavorite },
       {
         onError: () =>
           toast.error(
-            isFavorite
-              ? `Could not add ${name} to favorites`
-              : `Could not remove ${name} from favorites`,
+            makeFavorite
+              ? `Could not add ${tile.name} to favorites`
+              : `Could not remove ${tile.name} from favorites`,
           ),
       },
     );
+  };
 
   return (
     <>
@@ -44,9 +51,7 @@ export default function TilesPage() {
             url={tile.url}
             Icon={tileIcon(tile.icon)}
             isFavorite={tile.is_favorite}
-            onToggleFavorite={() =>
-              toggleFavorite(tile.key, tile.name, !tile.is_favorite)
-            }
+            onToggleFavorite={() => toggleFavorite(tile)}
           />
         ))}
       </div>
