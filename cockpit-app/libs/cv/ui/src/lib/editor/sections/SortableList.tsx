@@ -88,7 +88,7 @@ export function SortableItem({ id, className, children }: SortableItemProps) {
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}
-        className="text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
+        className="text-muted-foreground hover:text-foreground flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:min-h-0 md:min-w-0"
       >
         <GripVertical aria-hidden className="h-5 w-5" />
       </button>

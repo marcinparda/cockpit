@@ -4,7 +4,7 @@ import { useReactToPrint } from 'react-to-print';
 import { Button } from '@cockpit-app/shared-react-ui';
 import type { CVData } from '@cockpit-app/cv-util';
 import { CVDocument } from '../document/CVDocument';
-import { PanelHeader } from './PanelHeader';
+import { PanelHeader, TOUCH_BUTTON } from './PanelHeader';
 
 export interface CVPreviewProps {
   cvData: CVData;
@@ -24,13 +24,17 @@ export function CVPreview({ cvData, presetId }: CVPreviewProps) {
       <PanelHeader
         title="Preview"
         actions={
-          <Button size="sm" onClick={() => handlePrint()}>
+          <Button
+            size="sm"
+            onClick={() => handlePrint()}
+            className={TOUCH_BUTTON}
+          >
             <Download aria-hidden />
             Export PDF
           </Button>
         }
       />
-      <div className="flex justify-center bg-white p-8">
+      <div className="flex justify-center bg-white p-8 max-sm:p-4">
         <div
           id="cv-preview-content"
           ref={previewRef}

@@ -5,6 +5,9 @@ import { Button, Input, Label, Textarea } from '@cockpit-app/shared-react-ui';
 /** Border + background of one entry in a section list. */
 export const ITEM_CARD_CLASS = 'border-border bg-card rounded-lg border';
 
+/** Input height grown to a 44px tap target below md. */
+export const TOUCH_INPUT_CLASS = 'h-11 md:h-9';
+
 interface TextFieldProps {
   label: string;
   value: string;
@@ -43,6 +46,7 @@ export function TextField({
         <Input
           id={id}
           type={type}
+          className={TOUCH_INPUT_CLASS}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -84,7 +88,7 @@ export function PointsField({ points, onChange }: PointsFieldProps) {
       <Button
         variant="link"
         size="sm"
-        className="px-0"
+        className="h-11 px-0 md:h-8"
         onClick={() => onChange([...points, ''])}
       >
         + Add point
@@ -105,7 +109,7 @@ export function RemoveButton({ label, onClick }: RemoveButtonProps) {
       size="icon"
       aria-label={label}
       onClick={onClick}
-      className="text-destructive hover:text-destructive size-8"
+      className="text-destructive hover:text-destructive size-11 shrink-0 md:size-8"
     >
       <Trash2 aria-hidden />
     </Button>
@@ -119,7 +123,7 @@ interface AddButtonProps {
 
 export function AddButton({ children, onClick }: AddButtonProps) {
   return (
-    <Button variant="outline" onClick={onClick}>
+    <Button variant="outline" onClick={onClick} className="h-11 md:h-9">
       <Plus aria-hidden />
       {children}
     </Button>

@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as dataAccess from '@cockpit-app/cv-data-access';
 import { createCVDataMock, createPresetMock } from '@cockpit-app/cv-util/testing';
 import { CVEditor } from './CVEditor';
@@ -66,6 +66,16 @@ function setup({
   render(<CVEditor />);
 }
 
+/** Stubs `matchMedia` so the editor lays out as on a phone (below md). */
+function onPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
 function pickPreset(label: string) {
   fireEvent.click(screen.getByRole('button', { name: /base/i }));
   fireEvent.click(screen.getByRole('option', { name: label }));
@@ -78,6 +88,10 @@ describe('CVEditor', () => {
     clearDirty.mockReset();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('renders the editor and preview panels', () => {
     setup();
     expect(
@@ -85,6 +99,36 @@ describe('CVEditor', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Preview' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
+  });
+
+  it('shows the editor and preview side by side on a desktop', () => {
+    setup();
+    expect(screen.queryByRole('tab', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
+
+  it('on a phone, switches between Edit and Preview tabs and keeps the open section', () => {
+    onPhone();
+    setup();
+    expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'Preview' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Skills' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    expect(screen.getByRole('heading', { name: 'Preview' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /export pdf/i })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'CV Editor' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Edit' }));
+    expect(screen.getByRole('tab', { name: 'Skills' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('does not render its own theme toggle (the App shell has it)', () => {

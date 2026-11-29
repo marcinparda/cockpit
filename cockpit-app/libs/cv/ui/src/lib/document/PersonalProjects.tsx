@@ -16,7 +16,7 @@ function renderCodeLinks(code: string) {
       <React.Fragment key={index}>
         {index > 0 && ' & '}
         {isUrl ? (
-          <a href={part} className="text-sm text-blue-600 underline">
+          <a href={part} className="text-sm wrap-break-word text-blue-600 underline">
             {part.replace('https://github.com/marcinparda/', '')}
           </a>
         ) : (
@@ -33,9 +33,9 @@ export function PersonalProjects({ projects }: PersonalProjectsProps) {
       <SectionTitle>PERSONAL PROJECTS</SectionTitle>
       {projects.map((project, idx) => (
         <div className="mb-4" key={idx}>
-          <div className="mb-2 flex items-start justify-between">
+          <div className="mb-2 flex items-start justify-between gap-x-4 max-sm:flex-col">
             <h4 className="text-base font-bold">{project.name}</h4>
-            <div className="text-right text-sm text-gray-600">
+            <div className="text-right text-sm text-gray-600 max-sm:text-left">
               {project.date}
             </div>
           </div>
@@ -43,7 +43,7 @@ export function PersonalProjects({ projects }: PersonalProjectsProps) {
             <span className="text-sm">Live - </span>
             <a
               href={project.liveUrl}
-              className="text-sm text-blue-600 underline"
+              className="text-sm wrap-break-word text-blue-600 underline"
             >
               {project.liveUrl}
             </a>
@@ -52,7 +52,7 @@ export function PersonalProjects({ projects }: PersonalProjectsProps) {
             <span className="text-sm">Code - </span>
             {renderCodeLinks(project.code)}
           </div>
-          <ul className="ml-4 list-disc space-y-1 text-xs">
+          <ul className="ml-4 list-disc space-y-1 text-xs max-sm:text-sm">
             {project.description.map((desc, i) => (
               <li key={i}>{desc}</li>
             ))}

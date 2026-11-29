@@ -86,7 +86,7 @@ export function PresetDropdown({
         variant="outline"
         size="sm"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="min-w-[160px] justify-between"
+        className="h-11 min-w-[160px] justify-between md:h-8"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
@@ -115,7 +115,7 @@ export function PresetDropdown({
                   onClick={() => handleSelect(option.id)}
                   onMouseEnter={() => setHoveredId(option.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors md:min-h-0 ${
                     isSelected
                       ? 'bg-accent text-accent-foreground'
                       : 'hover:bg-accent/50'
@@ -132,7 +132,8 @@ export function PresetDropdown({
                       size="icon"
                       onClick={(e) => handleArchive(e, option.id)}
                       title={`Archive "${option.label}"`}
-                      className={`size-6 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
+                      // No hover on a touch screen: below md the button is always shown.
+                      className={`size-11 md:size-6 ${isHovered ? 'opacity-100' : 'md:opacity-0'}`}
                       tabIndex={isHovered ? 0 : -1}
                       aria-label={`Archive ${option.label}`}
                     >
@@ -153,7 +154,7 @@ export function PresetDropdown({
               onCreateNew();
               setIsOpen(false);
             }}
-            className="w-full justify-start rounded-none px-3"
+            className="h-11 w-full justify-start rounded-none px-3 md:h-8"
           >
             <Plus aria-hidden />
             New Preset
