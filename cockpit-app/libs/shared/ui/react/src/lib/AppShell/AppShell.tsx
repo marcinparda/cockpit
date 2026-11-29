@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Gauge } from 'lucide-react';
-import { environments } from '@cockpit-app/shared-utils';
+import { cn, environments } from '@cockpit-app/shared-utils';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 
 export interface AppShellNavItem {
@@ -13,12 +13,17 @@ export interface AppShellNavItem {
 
 export interface AppShellProps {
   appName: string;
-  /** Leave out for an App with one page: no header nav or bottom nav is drawn. */
+  /** Omit for an App with a single screen: no nav is rendered (and no router is needed). */
   navItems?: AppShellNavItem[];
   /** Right side of the header, e.g. the user menu. */
   userArea?: ReactNode;
   /** Right side of the header, App-specific actions. */
   actions?: ReactNode;
+  /**
+   * Content takes exactly the viewport height below the header instead of
+   * growing the page, for screens with their own scroll areas (e.g. editors).
+   */
+  fillViewport?: boolean;
   children: ReactNode;
 }
 
@@ -52,13 +57,19 @@ export function AppShell({
   navItems = [],
   userArea,
   actions,
+  fillViewport = false,
   children,
 }: AppShellProps) {
   const hasNav = navItems.length > 0;
 
   return (
-    <div className={`min-h-screen ${hasNav ? 'pb-16 md:pb-0' : ''}`}>
-      <header className="border-border bg-background border-b">
+    <div
+      className={cn(
+        fillViewport ? 'flex h-dvh flex-col' : 'min-h-screen',
+        hasNav && 'pb-16 md:pb-0',
+      )}
+    >
+      <header className="border-border bg-background border-b print:hidden">
         <div className="mx-auto flex w-full max-w-[1920px] items-center gap-2 px-4 py-2">
           <a
             href={environments.cockpitUrl}
@@ -91,7 +102,14 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[1920px]">{children}</div>
+      <div
+        className={cn(
+          'mx-auto w-full max-w-[1920px]',
+          fillViewport && 'flex min-h-0 flex-1 flex-col',
+        )}
+      >
+        {children}
+      </div>
       {hasNav && (
         <nav
           aria-label={`${appName} bottom navigation`}

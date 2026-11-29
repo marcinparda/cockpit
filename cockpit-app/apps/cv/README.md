@@ -10,7 +10,8 @@ Data is stored per-section in the Cockpit API Redis store (`base:cv:{section}`, 
 - **CV presets** — create named variants (e.g. "Google", "Netflix") that inherit from base and only store sections you explicitly override
 - **Preset dropdown** — switch between presets with unsaved-change warnings; selected preset reflected in `?preset=` URL param
 - **PDF export** — prints current preset as `{preset-id}-cv.pdf` via `react-to-print`
-- **Authentication gate** — redirects unauthenticated users to `parda.me/cv.pdf`
+- **App shell** — logged-in users see the editor inside the shared `AppShell` (App name "CV", logo to the Dashboard, `UserMenu`, theme toggle; no nav items, `fillViewport` so the panels scroll on their own)
+- **Authentication gate** — redirects unauthenticated users to `parda.me/cv.pdf` (no shell)
 
 ## Preset inheritance model
 
@@ -22,34 +23,20 @@ Data is stored per-section in the Cockpit API Redis store (`base:cv:{section}`, 
 
 ## Project structure
 
+The App folder holds only providers and composition; everything else lives in the CV libs.
+
 ```
 apps/cv/src/
-├── app/
-│   ├── app.tsx                     # Auth gate + routing
-│   └── skeleton.tsx                # Loading state
-├── components/
-│   ├── editor/
-│   │   ├── CVEditor.tsx            # Main container — wires hooks + dialogs
-│   │   ├── CVEditorPanel.tsx       # Tabbed section editors + preset dropdown
-│   │   ├── CVPreview.tsx           # Live preview + PDF export
-│   │   └── sections/               # Per-section form editors
-│   ├── cv/                         # CV display components (Header, Skills, etc.)
-│   ├── PresetDropdown.tsx          # Preset switcher UI
-│   ├── NewPresetModal.tsx          # Create preset modal
-│   └── UnsavedChangesDialog.tsx    # Discard-changes confirmation
-├── hooks/
-│   ├── useCVData.ts                # Fetch/save CV sections with inheritance + dirty tracking
-│   └── usePresets.ts               # Preset registry, URL sync, create/archive
-├── services/
-│   ├── cvStoreApi.ts               # base:cv:* CRUD (prefix-parameterised)
-│   └── presetApi.ts                # Preset section CRUD + registry + clone
-├── types/
-│   ├── cv.types.ts                 # CVData, Skill, Experience, etc.
-│   └── preset.types.ts             # Preset, PresetRegistry, CV_SECTIONS, SectionKey
-├── utils/
-│   └── slug.ts                     # generateSlug / generateUniqueSlug
-└── data/
-    └── cvData.ts                   # Default fallback data (used when Redis is empty)
+├── main.tsx                        # Providers
+└── app/
+    ├── app.tsx                     # Auth gate: AppShell + CVEditor, or redirect to the PDF
+    └── providers.tsx               # QueryClientProvider
+
+libs/cv/
+├── util/          # cv-util: CVData/Preset types, CV_SECTIONS, slug helpers; /testing mock factories
+├── data-access/   # cv-data-access: useCVData, usePresets, store API calls, default CV content
+├── ui/            # cv-ui: CVEditorPanel, CVPreview, preset dialogs, CV document sections, section editors
+└── feature/       # cv-feature: CVEditor (wires the hooks to the ui panels and dialogs)
 ```
 
 ## Redis key conventions

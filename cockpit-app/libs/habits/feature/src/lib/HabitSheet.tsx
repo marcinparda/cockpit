@@ -11,9 +11,13 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  Textarea,
 } from '@cockpit-app/habits-ui';
-import { Button, Input, Label } from '@cockpit-app/shared-react-ui';
+import {
+  Button,
+  Input,
+  Label,
+  Textarea,
+} from '@cockpit-app/shared-react-ui';
 
 interface HabitSheetProps {
   habit: Habit;

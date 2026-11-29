@@ -1,0 +1,44 @@
+import { useRef } from 'react';
+import { Download } from 'lucide-react';
+import { useReactToPrint } from 'react-to-print';
+import { Button } from '@cockpit-app/shared-react-ui';
+import type { CVData } from '@cockpit-app/cv-util';
+import { CVDocument } from '../document/CVDocument';
+import { PanelHeader } from './PanelHeader';
+
+export interface CVPreviewProps {
+  cvData: CVData;
+  presetId: string;
+}
+
+export function CVPreview({ cvData, presetId }: CVPreviewProps) {
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = useReactToPrint({
+    contentRef: previewRef,
+    documentTitle: `${presetId}-cv`,
+  });
+
+  return (
+    <div className="bg-muted relative h-full overflow-y-auto">
+      <PanelHeader
+        title="Preview"
+        actions={
+          <Button size="sm" onClick={() => handlePrint()}>
+            <Download aria-hidden />
+            Export PDF
+          </Button>
+        }
+      />
+      <div className="flex justify-center bg-white p-8">
+        <div
+          id="cv-preview-content"
+          ref={previewRef}
+          className="mx-auto w-full max-w-4xl bg-white"
+        >
+          <CVDocument cvData={cvData} />
+        </div>
+      </div>
+    </div>
+  );
+}
