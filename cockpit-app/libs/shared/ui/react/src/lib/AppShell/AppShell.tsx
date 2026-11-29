@@ -73,7 +73,7 @@ export function AppShell({
         <div className="mx-auto flex w-full max-w-[1920px] items-center gap-2 px-4 py-2">
           <a
             href={environments.cockpitUrl}
-            className="flex items-center gap-2 font-semibold"
+            className="flex min-h-11 items-center gap-2 font-semibold md:min-h-0"
           >
             <Gauge className="text-primary h-5 w-5" aria-hidden />
             <span>Cockpit</span>

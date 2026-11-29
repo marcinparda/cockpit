@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Panel, Group, Separator } from 'react-resizable-panels';
-import { GripVertical } from 'lucide-react';
 import { useCVData, usePresets } from '@cockpit-app/cv-data-access';
 import {
   CVEditorPanel,
   CVPreview,
+  EditorLayout,
   NewPresetModal,
   UnsavedChangesDialog,
 } from '@cockpit-app/cv-ui';
 import type { Preset } from '@cockpit-app/cv-util';
 
-/** CV editor: section editors and live preview side by side. Fills its parent. */
+/**
+ * CV editor: section editors and live preview, side by side on a desktop and
+ * as Edit / Preview tabs on a phone. Fills its parent.
+ */
 export function CVEditor() {
   const {
     presets,
@@ -83,8 +85,8 @@ export function CVEditor() {
 
   return (
     <div className="bg-background h-full w-full">
-      <Group orientation="horizontal">
-        <Panel defaultSize={50} minSize={30} className="print:hidden">
+      <EditorLayout
+        editor={
           <CVEditorPanel
             cvData={cvData}
             setCVData={setCVData}
@@ -99,16 +101,9 @@ export function CVEditor() {
             onCreatePreset={() => setIsNewPresetModalOpen(true)}
             onArchivePreset={archivePreset}
           />
-        </Panel>
-        <Separator className="group bg-border hover:bg-primary/40 relative w-2 transition-colors print:hidden">
-          <div className="bg-muted absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full p-1 opacity-0 transition-opacity group-hover:opacity-100">
-            <GripVertical className="text-muted-foreground h-4 w-4" />
-          </div>
-        </Separator>
-        <Panel defaultSize={50} minSize={30} className="print:w-full">
-          <CVPreview cvData={cvData} presetId={selectedPresetId} />
-        </Panel>
-      </Group>
+        }
+        preview={<CVPreview cvData={cvData} presetId={selectedPresetId} />}
+      />
 
       <UnsavedChangesDialog
         isOpen={isUnsavedDialogOpen}

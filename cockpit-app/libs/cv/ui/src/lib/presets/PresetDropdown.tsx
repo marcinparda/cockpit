@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Plus, Archive } from 'lucide-react';
 import { Button } from '@cockpit-app/shared-react-ui';
 import type { Preset } from '@cockpit-app/cv-util';
+import { TOUCH_BUTTON_CLASS, TOUCH_ROW_CLASS } from '../touch';
 
 export interface PresetDropdownProps {
   presets: Preset[];
@@ -86,7 +87,7 @@ export function PresetDropdown({
         variant="outline"
         size="sm"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="min-w-[160px] justify-between"
+        className={`min-w-[160px] justify-between ${TOUCH_BUTTON_CLASS}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
@@ -115,7 +116,7 @@ export function PresetDropdown({
                   onClick={() => handleSelect(option.id)}
                   onMouseEnter={() => setHoveredId(option.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
+                  className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${TOUCH_ROW_CLASS} ${
                     isSelected
                       ? 'bg-accent text-accent-foreground'
                       : 'hover:bg-accent/50'
@@ -132,8 +133,9 @@ export function PresetDropdown({
                       size="icon"
                       onClick={(e) => handleArchive(e, option.id)}
                       title={`Archive "${option.label}"`}
-                      className={`size-6 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
-                      tabIndex={isHovered ? 0 : -1}
+                      // No hover on a touch screen: below md the button is always shown;
+                      // from md up it appears on hover or keyboard focus.
+                      className={`size-11 focus-visible:opacity-100 md:size-6 ${isHovered ? 'opacity-100' : 'md:opacity-0'}`}
                       aria-label={`Archive ${option.label}`}
                     >
                       <Archive aria-hidden className="size-3.5" />
@@ -153,7 +155,7 @@ export function PresetDropdown({
               onCreateNew();
               setIsOpen(false);
             }}
-            className="w-full justify-start rounded-none px-3"
+            className={`w-full justify-start rounded-none px-3 ${TOUCH_BUTTON_CLASS}`}
           >
             <Plus aria-hidden />
             New Preset

@@ -17,7 +17,7 @@ function renderTextWithLinks(text: string) {
           href={part}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-600 hover:underline"
+          className="wrap-break-word text-blue-600 hover:underline"
         >
           {part}
         </a>

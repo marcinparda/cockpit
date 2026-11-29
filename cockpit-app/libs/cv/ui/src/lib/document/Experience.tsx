@@ -12,15 +12,15 @@ export function Experience({ experience }: ExperienceProps) {
       <SectionTitle>EXPERIENCE</SectionTitle>
       {experience.map((item, idx) => (
         <div className="mb-6" key={idx}>
-          <div className="mb-2 flex items-start justify-between">
+          <div className="mb-2 flex items-start justify-between gap-x-4 max-sm:flex-col">
             <h4 className="text-base font-bold">{item.title}</h4>
-            <div className="text-right text-sm text-gray-600">
+            <div className="text-right text-sm text-gray-600 max-sm:text-left">
               {`${item.date}; ${item.location}`}
             </div>
           </div>
           <div className="mb-2 text-sm font-semibold">{item.company}</div>
           {item.details && <TypographySmall>{item.details}</TypographySmall>}
-          <ul className="ml-4 list-disc space-y-1 text-xs">
+          <ul className="ml-4 list-disc space-y-1 text-xs max-sm:text-sm">
             {item.description.map((desc, i) => (
               <li key={i}>{desc}</li>
             ))}

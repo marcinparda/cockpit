@@ -64,12 +64,12 @@ export function ExperienceEditor({
           return (
             <SortableItem id={id} className="items-start p-4">
               <div className="flex-1 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {field('title', 'Title')}
                   {field('company', 'Company')}
                 </div>
                 {field('details', 'Details (optional)')}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {field('date', 'Date')}
                   {field('location', 'Location')}
                 </div>

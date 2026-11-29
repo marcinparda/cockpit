@@ -1,6 +1,11 @@
 import { useId, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Label, Textarea } from '@cockpit-app/shared-react-ui';
+import {
+  TOUCH_BUTTON_CLASS,
+  TOUCH_DEFAULT_CLASS,
+  TOUCH_ICON_CLASS,
+} from '../../touch';
 
 /** Border + background of one entry in a section list. */
 export const ITEM_CARD_CLASS = 'border-border bg-card rounded-lg border';
@@ -43,6 +48,7 @@ export function TextField({
         <Input
           id={id}
           type={type}
+          className={TOUCH_DEFAULT_CLASS}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -84,7 +90,7 @@ export function PointsField({ points, onChange }: PointsFieldProps) {
       <Button
         variant="link"
         size="sm"
-        className="px-0"
+        className={`px-0 ${TOUCH_BUTTON_CLASS}`}
         onClick={() => onChange([...points, ''])}
       >
         + Add point
@@ -105,7 +111,7 @@ export function RemoveButton({ label, onClick }: RemoveButtonProps) {
       size="icon"
       aria-label={label}
       onClick={onClick}
-      className="text-destructive hover:text-destructive size-8"
+      className={`text-destructive hover:text-destructive shrink-0 ${TOUCH_ICON_CLASS}`}
     >
       <Trash2 aria-hidden />
     </Button>
@@ -119,7 +125,7 @@ interface AddButtonProps {
 
 export function AddButton({ children, onClick }: AddButtonProps) {
   return (
-    <Button variant="outline" onClick={onClick}>
+    <Button variant="outline" onClick={onClick} className={TOUCH_DEFAULT_CLASS}>
       <Plus aria-hidden />
       {children}
     </Button>

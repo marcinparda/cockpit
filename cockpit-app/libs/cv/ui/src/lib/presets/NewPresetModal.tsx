@@ -13,6 +13,7 @@ import {
   Textarea,
 } from '@cockpit-app/shared-react-ui';
 import { generateSlug } from '@cockpit-app/cv-util';
+import { TOUCH_DEFAULT_CLASS } from '../touch';
 
 export interface NewPresetModalProps {
   isOpen: boolean;
@@ -85,6 +86,7 @@ export function NewPresetModal({
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. Senior Frontend"
               disabled={isSubmitting}
+              className={TOUCH_DEFAULT_CLASS}
             />
 
             {label.trim().length > 0 && (
@@ -124,12 +126,18 @@ export function NewPresetModal({
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel
+            disabled={isSubmitting}
+            className={TOUCH_DEFAULT_CLASS}
+          >
+            Cancel
+          </AlertDialogCancel>
           {/* A plain Button, not AlertDialogAction: the dialog must stay open
               while the preset is created. */}
           <Button
             onClick={handleConfirm}
             disabled={!label.trim() || isSubmitting}
+            className={TOUCH_DEFAULT_CLASS}
           >
             {isSubmitting ? 'Creating…' : 'Create'}
           </Button>

@@ -8,6 +8,7 @@ import {
 } from '@cockpit-app/shared-react-ui';
 import type { CVData, SectionKey, Preset } from '@cockpit-app/cv-util';
 import { PresetDropdown } from '../presets/PresetDropdown';
+import { TOUCH_BUTTON_CLASS, TOUCH_TABS_CLASS } from '../touch';
 import { PanelHeader } from './PanelHeader';
 import { HeaderEditor } from './sections/HeaderEditor';
 import { SummaryEditor } from './sections/SummaryEditor';
@@ -83,11 +84,21 @@ export function CVEditorPanel({
         }
         actions={
           <>
-            <Button size="sm" onClick={saveToApi} disabled={isSaving}>
+            <Button
+              size="sm"
+              onClick={saveToApi}
+              disabled={isSaving}
+              className={TOUCH_BUTTON_CLASS}
+            >
               <Save aria-hidden />
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
-            <Button variant="outline" size="sm" onClick={resetToDefault}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetToDefault}
+              className={TOUCH_BUTTON_CLASS}
+            >
               <RotateCcw aria-hidden />
               Reset
             </Button>
@@ -100,13 +111,13 @@ export function CVEditorPanel({
         tabs={TABS}
         value={activeTab}
         onChange={setActiveTab}
-        className="overflow-x-auto"
+        className={`overflow-x-auto [&>button]:px-3 [&>button]:whitespace-nowrap ${TOUCH_TABS_CLASS}`}
       />
 
       <TabPanel
         idBase="cv-sections"
         value={activeTab}
-        className="flex-1 overflow-y-auto p-6"
+        className="flex-1 overflow-y-auto p-4 md:p-6"
       >
         {activeTab === 'header' && (
           <HeaderEditor cvData={cvData} setCVData={sectionSetter('header')} />
