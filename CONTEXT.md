@@ -15,7 +15,7 @@ The App at `apps/cockpit`, the main entry point for tasks, budget, notes and the
 _Avoid_: cockpit app, main app
 
 **Tile**:
-One entry on the Dashboard that links to an App or an external service (e.g. Twodo, Actual budget). Shown only when the User has the Tile's Permission.
+One entry on the Dashboard that links to an App or an external service (e.g. Twodo, Actual budget). The API owns the catalog. Shown only when the User has the Tile's Permission or Role, if it requires one.
 _Avoid_: app card, app (for a Tile that links to an external service), shortcut
 
 **Favorite tile**:

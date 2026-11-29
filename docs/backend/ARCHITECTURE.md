@@ -39,6 +39,7 @@ Some services intentionally deviate from the standard 3-layer structure:
 | `health/` | No `repository.py`, no `models.py`. | Health checks only, no DB entities. |
 | `mcp/` | Flat `tools/` and `resources/` structure, no layers. | MCP protocol wrapper — calls other services' modules directly. |
 | `redis_store/` | No `models.py`. Has `repository.py` + `service.py` (Redis, not SQLAlchemy). | Redis-backed store, no ORM entities. |
+| `dashboard/` | `Tile` uses its string `key` as primary key; `FavoriteTile` has a composite (`user_id`, `tile_key`) key. Endpoints use `get_current_user`, not `require_permission`. | Tile keys are stable identifiers shared with `TILE_URL_*` settings; any authenticated User manages only their own favorites. |
 | `authentication/` | Top-level aggregator module with sub-modules (`sessions/`, `tokens/`, `passwords/`). Each sub-module follows the 3-layer structure. | Split to keep auth concerns separate. |
 
 ## Database Design
@@ -69,6 +70,23 @@ When adding new features:
 3. Create migration: `alembic revision --autogenerate -m "add_new_feature"`
 4. Update permissions by adding feature-action pairs to the permissions migration
 5. Apply migration: `alembic upgrade head`
+
+## Dashboard Tiles
+
+The `dashboard` service owns the Dashboard's Tile catalog and each User's Favorite tiles (terms in [`CONTEXT.md`](../../CONTEXT.md)). No MCP tool or resource exposes them.
+
+- **`tiles`** — seeded and changed only by Alembic migrations (no CRUD endpoints): `key`, `name`, `description`, `icon` (lucide icon name), `sort_order` (catalog order), `permission_id` (nullable FK: the User must hold that Permission), `required_role_id` (nullable FK: the User must hold that Role, e.g. Admin). Both null: visible to every authenticated User. Visibility checks the User's own `user_permissions` rows and `role_id`; there is no Admin bypass.
+- **`favorite_tiles`** — (`user_id`, `tile_key`), both FKs `ON DELETE CASCADE`, so removing a Tile in a migration removes its favorites. Rows survive lost access: the Tile is hidden and comes back as a favorite when access returns.
+- **URLs** are not in the DB (dev and prod share migrations). `service.tile_url(key)` reads the `TILE_URL_<KEY>` setting (`actual-budget` → `TILE_URL_ACTUAL_BUDGET`). Defaults in `src/core/config.py` are the dev URLs; prod values are literal `-e TILE_URL_*=...` lines in `deployment-scripts/deploy-api.sh`.
+- **Adding a Tile** is one PR: a data migration inserting the row, a `TILE_URL_<KEY>` setting with its dev default, the prod line in `deploy-api.sh`, and the icon in the Dashboard's `tileIcon.ts` if it is new. `src/tests/dashboard/test_seed.py` fails if a seeded Tile has no URL setting.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/v1/dashboard/tiles` | Tiles visible to the caller, `{ key, name, description, icon, url, sort_order, is_favorite }`, Favorite tiles first, then `sort_order` |
+| `PUT /api/v1/dashboard/tiles/{key}/favorite` | 204; idempotent |
+| `DELETE /api/v1/dashboard/tiles/{key}/favorite` | 204; idempotent |
+
+PUT and DELETE return 404 for an unknown Tile and for one not visible to the caller; all three return 401 without a session.
 
 ## Permission-Protected Endpoints
 

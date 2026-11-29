@@ -23,7 +23,7 @@ import { cn } from '../../shared/utils/src';
 Use `interface` for component props, hook return types, structured data. Use `type` for unions, simple aliases, and Zod-inferred types.
 
 ```ts
-interface AppCardProps { title: string; description: string; }
+interface TileProps { name: string; description: string; }
 export type UserRole = z.infer<typeof rolesResponseSchema>[number];
 ```
 
