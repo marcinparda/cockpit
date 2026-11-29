@@ -9,8 +9,20 @@ import {
 import { StoreBrowserPage } from './StoreBrowserPage';
 
 vi.mock('@cockpit-app/shared-react-feature', () => ({
-  PermissionGuard: ({ children, feature, action }: { children: React.ReactNode; feature: string; action: string }) => (
-    <div data-testid="permission-guard" data-feature={feature} data-action={action}>
+  PermissionGuard: ({
+    children,
+    feature,
+    action,
+  }: {
+    children: React.ReactNode;
+    feature: string;
+    action: string;
+  }) => (
+    <div
+      data-testid="permission-guard"
+      data-feature={feature}
+      data-action={action}
+    >
       {children}
     </div>
   ),
@@ -34,12 +46,13 @@ vi.mock('./EntryPanel', () => ({
   },
 }));
 
-const { mockGetStoreEntry } = vi.hoisted(() => ({
-  mockGetStoreEntry: vi.fn().mockResolvedValue(null),
+const { mockUseStoreEntry } = vi.hoisted(() => ({
+  mockUseStoreEntry: vi.fn(),
 }));
 
-vi.mock('@cockpit-app/store-data-access', () => ({
-  getStoreEntry: mockGetStoreEntry,
+vi.mock('@cockpit-app/store-data-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit-app/store-data-access')>()),
+  useStoreEntry: mockUseStoreEntry,
 }));
 
 function createSampleEnvelope(): StoreEnvelope {
@@ -52,13 +65,16 @@ function createSampleEnvelope(): StoreEnvelope {
 describe('StoreBrowserPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mockUseStoreEntry.mockReturnValue({ data: undefined });
     capturedKeyListProps = {};
     capturedEntryPanelProps = {};
   });
 
   it('names the page with a level-1 heading', () => {
     render(<StoreBrowserPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Store' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Store' }),
+    ).toBeInTheDocument();
   });
 
   it('renders KeyList and no EntryPanel at first', () => {
@@ -83,13 +99,20 @@ describe('StoreBrowserPage', () => {
     await act(async () => {
       // onSaved is passed to EntryPanel, but panel is only shown when panelVisible=true.
       // Trigger onCreate first so EntryPanel renders.
-      (capturedKeyListProps.onCreate as (ctx?: { prefix: string; category: string }) => void)();
+      (
+        capturedKeyListProps.onCreate as (ctx?: {
+          prefix: string;
+          category: string;
+        }) => void
+      )();
     });
 
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();
 
     await act(async () => {
-      (capturedEntryPanelProps.onSaved as (e: StoreEnvelope) => void)(createSampleEnvelope());
+      (capturedEntryPanelProps.onSaved as (e: StoreEnvelope) => void)(
+        createSampleEnvelope(),
+      );
     });
 
     // After onSaved, createdKey is set then cleared via setTimeout(0)
@@ -107,13 +130,20 @@ describe('StoreBrowserPage', () => {
 
     // Open the panel via onCreate
     await act(async () => {
-      (capturedKeyListProps.onCreate as (ctx?: { prefix: string; category: string }) => void)();
+      (
+        capturedKeyListProps.onCreate as (ctx?: {
+          prefix: string;
+          category: string;
+        }) => void
+      )();
     });
 
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();
 
     await act(async () => {
-      (capturedEntryPanelProps.onDeleted as (key: string) => void)('pfx:cat:mykey');
+      (capturedEntryPanelProps.onDeleted as (key: string) => void)(
+        'pfx:cat:mykey',
+      );
     });
 
     expect(screen.queryByTestId('entry-panel')).not.toBeInTheDocument();
@@ -123,7 +153,12 @@ describe('StoreBrowserPage', () => {
     render(<StoreBrowserPage />);
 
     await act(async () => {
-      (capturedKeyListProps.onCreate as (ctx?: { prefix: string; category: string }) => void)();
+      (
+        capturedKeyListProps.onCreate as (ctx?: {
+          prefix: string;
+          category: string;
+        }) => void
+      )();
     });
 
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();
@@ -133,7 +168,12 @@ describe('StoreBrowserPage', () => {
     render(<StoreBrowserPage />);
 
     await act(async () => {
-      (capturedKeyListProps.onCreate as (ctx?: { prefix: string; category: string }) => void)({
+      (
+        capturedKeyListProps.onCreate as (ctx?: {
+          prefix: string;
+          category: string;
+        }) => void
+      )({
         prefix: 'mypfx',
         category: 'mycat',
       });
@@ -144,19 +184,23 @@ describe('StoreBrowserPage', () => {
     expect(capturedEntryPanelProps.currentCategory).toBe('mycat');
   });
 
-  it('onKeySelected: fetches entry and shows EntryPanel in view mode', async () => {
-    mockGetStoreEntry.mockResolvedValue(createSampleEnvelope());
+  it('onKeySelected: reads the entry for that key and shows EntryPanel in view mode', async () => {
+    const envelope = createSampleEnvelope();
+    mockUseStoreEntry.mockImplementation((prefix: string) => ({
+      data: prefix ? envelope : undefined,
+    }));
     render(<StoreBrowserPage />);
 
     await act(async () => {
-      await (capturedKeyListProps.onKeySelected as (key: string) => Promise<void>)(
-        'pfx:cat:mykey'
+      (capturedKeyListProps.onKeySelected as (key: string) => void)(
+        'pfx:cat:mykey',
       );
     });
 
-    expect(mockGetStoreEntry).toHaveBeenCalledWith('pfx', 'cat', 'mykey');
+    expect(mockUseStoreEntry).toHaveBeenLastCalledWith('pfx', 'cat', 'mykey');
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();
     expect(capturedEntryPanelProps.mode).toBe('view');
+    expect(capturedEntryPanelProps.envelope).toBe(envelope);
   });
 
   it('onClose: hides EntryPanel when called', async () => {
@@ -164,7 +208,12 @@ describe('StoreBrowserPage', () => {
 
     // Open panel via onCreate
     await act(async () => {
-      (capturedKeyListProps.onCreate as (ctx?: { prefix: string; category: string }) => void)();
+      (
+        capturedKeyListProps.onCreate as (ctx?: {
+          prefix: string;
+          category: string;
+        }) => void
+      )();
     });
 
     expect(screen.getByTestId('entry-panel')).toBeInTheDocument();

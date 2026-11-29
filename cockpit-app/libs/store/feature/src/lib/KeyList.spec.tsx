@@ -1,17 +1,36 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { KeyList } from './KeyList';
-import { getStorePrefixes, getStoreCategories, getStoreKeys } from '@cockpit-app/store-data-access';
 
-vi.mock('@cockpit-app/store-data-access', () => ({
-  getStorePrefixes: vi.fn(),
-  getStoreCategories: vi.fn(),
-  getStoreKeys: vi.fn(),
+const { mockUseStorePrefixes, mockFetchCategories, mockFetchKeys } = vi.hoisted(
+  () => ({
+    mockUseStorePrefixes: vi.fn(),
+    mockFetchCategories: vi.fn(),
+    mockFetchKeys: vi.fn(),
+  }),
+);
+
+vi.mock('@cockpit-app/store-data-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit-app/store-data-access')>()),
+  useStorePrefixes: mockUseStorePrefixes,
+  useStoreTreeFetchers: () => ({
+    fetchCategories: mockFetchCategories,
+    fetchKeys: mockFetchKeys,
+  }),
 }));
 
-const mockGetStorePrefixes = getStorePrefixes as ReturnType<typeof vi.fn>;
-const mockGetStoreCategories = getStoreCategories as ReturnType<typeof vi.fn>;
-const mockGetStoreKeys = getStoreKeys as ReturnType<typeof vi.fn>;
+function mockPrefixes(prefixes: string[] | undefined) {
+  mockUseStorePrefixes.mockReturnValue({
+    data: prefixes,
+    isPending: prefixes === undefined,
+  });
+}
 
 function defaultProps() {
   return {
@@ -28,8 +47,8 @@ describe('KeyList', () => {
     vi.resetAllMocks();
   });
 
-  it('renders prefix list returned by mocked getStorePrefixes', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['alpha', 'beta']);
+  it('renders the prefix list from useStorePrefixes', async () => {
+    mockPrefixes(['alpha', 'beta']);
 
     render(<KeyList {...defaultProps()} />);
 
@@ -40,18 +59,20 @@ describe('KeyList', () => {
   });
 
   it('shows Skeleton while prefixes are loading', async () => {
-    mockGetStorePrefixes.mockReturnValue(new Promise(() => undefined));
+    mockPrefixes(undefined);
 
     render(<KeyList {...defaultProps()} />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-slot="skeleton"]')).toBeInTheDocument();
+      expect(
+        document.querySelector('[data-slot="skeleton"]'),
+      ).toBeInTheDocument();
     });
   });
 
   it('expands a prefix and shows categories after clicking its row', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA', 'catB']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA', 'catB']);
 
     render(<KeyList {...defaultProps()} />);
 
@@ -68,13 +89,16 @@ describe('KeyList', () => {
       expect(screen.getByText('catB')).toBeInTheDocument();
     });
 
-    expect(mockGetStoreCategories).toHaveBeenCalledWith('myprefix');
+    expect(mockFetchCategories).toHaveBeenCalledWith('myprefix');
   });
 
   it('expands a category and shows keys after clicking its row', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
-    mockGetStoreKeys.mockResolvedValue(['myprefix:catA:key1', 'myprefix:catA:key2']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
+    mockFetchKeys.mockResolvedValue([
+      'myprefix:catA:key1',
+      'myprefix:catA:key2',
+    ]);
 
     render(<KeyList {...defaultProps()} />);
 
@@ -99,18 +123,20 @@ describe('KeyList', () => {
       expect(screen.getByText('key2')).toBeInTheDocument();
     });
 
-    expect(mockGetStoreKeys).toHaveBeenCalledWith('myprefix', 'catA');
+    expect(mockFetchKeys).toHaveBeenCalledWith('myprefix', 'catA');
   });
 
   it('calls onKeySelected with the key string when a key row is clicked', async () => {
     const onKeySelected = vi.fn();
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
-    mockGetStoreKeys.mockResolvedValue(['myprefix:catA:key1']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
+    mockFetchKeys.mockResolvedValue(['myprefix:catA:key1']);
 
     render(<KeyList {...defaultProps()} onKeySelected={onKeySelected} />);
 
-    await waitFor(() => expect(screen.getByText('myprefix')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('myprefix')).toBeInTheDocument(),
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByText('myprefix'));
@@ -130,17 +156,18 @@ describe('KeyList', () => {
   });
 
   it('inline add prefix: Plus button shows input row; typing a name and pressing Enter adds a new prefix node', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['existing']);
+    mockPrefixes(['existing']);
 
     render(<KeyList {...defaultProps()} />);
 
-    await waitFor(() => expect(screen.getByText('existing')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('existing')).toBeInTheDocument(),
+    );
 
     const plusButton = screen.getByTestId('add-prefix-button');
     fireEvent.click(plusButton);
 
-    const input = screen.getByTestId('new-prefix-input');
-    expect(input).toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'New prefix name' });
 
     await act(async () => {
       fireEvent.change(input, { target: { value: 'newprefix' } });
@@ -153,17 +180,26 @@ describe('KeyList', () => {
   });
 
   it('deletedKey: key disappears from expanded category when deletedKey prop is set', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
-    mockGetStoreKeys.mockResolvedValue(['myprefix:catA:key1', 'myprefix:catA:key2']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
+    mockFetchKeys.mockResolvedValue([
+      'myprefix:catA:key1',
+      'myprefix:catA:key2',
+    ]);
 
     const { rerender } = render(<KeyList {...defaultProps()} />);
 
-    await waitFor(() => expect(screen.getByText('myprefix')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('myprefix')).toBeInTheDocument(),
+    );
 
-    await act(async () => { fireEvent.click(screen.getByText('myprefix')); });
+    await act(async () => {
+      fireEvent.click(screen.getByText('myprefix'));
+    });
     await waitFor(() => expect(screen.getByText('catA')).toBeInTheDocument());
-    await act(async () => { fireEvent.click(screen.getByText('catA')); });
+    await act(async () => {
+      fireEvent.click(screen.getByText('catA'));
+    });
     await waitFor(() => expect(screen.getByText('key1')).toBeInTheDocument());
 
     // Now pass deletedKey to remove key1
@@ -178,22 +214,30 @@ describe('KeyList', () => {
   });
 
   it('createdKey: key is added to expanded category node when createdKey prop is set', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
-    mockGetStoreKeys.mockResolvedValue(['myprefix:catA:key1']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
+    mockFetchKeys.mockResolvedValue(['myprefix:catA:key1']);
 
     const { rerender } = render(<KeyList {...defaultProps()} />);
 
-    await waitFor(() => expect(screen.getByText('myprefix')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('myprefix')).toBeInTheDocument(),
+    );
 
-    await act(async () => { fireEvent.click(screen.getByText('myprefix')); });
+    await act(async () => {
+      fireEvent.click(screen.getByText('myprefix'));
+    });
     await waitFor(() => expect(screen.getByText('catA')).toBeInTheDocument());
-    await act(async () => { fireEvent.click(screen.getByText('catA')); });
+    await act(async () => {
+      fireEvent.click(screen.getByText('catA'));
+    });
     await waitFor(() => expect(screen.getByText('key1')).toBeInTheDocument());
 
     // Pass createdKey to add newkey into expanded catA
     await act(async () => {
-      rerender(<KeyList {...defaultProps()} createdKey="myprefix:catA:newkey" />);
+      rerender(
+        <KeyList {...defaultProps()} createdKey="myprefix:catA:newkey" />,
+      );
     });
 
     await waitFor(() => {
@@ -202,8 +246,8 @@ describe('KeyList', () => {
   });
 
   it('tree rows are buttons that report their expanded state', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
 
     render(<KeyList {...defaultProps()} />);
 
@@ -222,9 +266,12 @@ describe('KeyList', () => {
   });
 
   it('marks the selected key row as current', async () => {
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
-    mockGetStoreKeys.mockResolvedValue(['myprefix:catA:key1', 'myprefix:catA:key2']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
+    mockFetchKeys.mockResolvedValue([
+      'myprefix:catA:key1',
+      'myprefix:catA:key2',
+    ]);
 
     render(<KeyList {...defaultProps()} selectedKey="myprefix:catA:key1" />);
 
@@ -248,8 +295,8 @@ describe('KeyList', () => {
 
   it('labelled New entry button creates an entry in its category without toggling it', async () => {
     const onCreate = vi.fn();
-    mockGetStorePrefixes.mockResolvedValue(['myprefix']);
-    mockGetStoreCategories.mockResolvedValue(['catA']);
+    mockPrefixes(['myprefix']);
+    mockFetchCategories.mockResolvedValue(['catA']);
 
     render(<KeyList {...defaultProps()} onCreate={onCreate} />);
 
@@ -261,7 +308,10 @@ describe('KeyList', () => {
       await screen.findByRole('button', { name: 'New entry in catA' }),
     );
 
-    expect(onCreate).toHaveBeenCalledWith({ prefix: 'myprefix', category: 'catA' });
-    expect(mockGetStoreKeys).not.toHaveBeenCalled();
+    expect(onCreate).toHaveBeenCalledWith({
+      prefix: 'myprefix',
+      category: 'catA',
+    });
+    expect(mockFetchKeys).not.toHaveBeenCalled();
   });
 });

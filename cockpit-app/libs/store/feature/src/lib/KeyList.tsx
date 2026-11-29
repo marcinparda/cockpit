@@ -1,11 +1,24 @@
 import { useReducer, useEffect, useRef } from 'react';
-import { Server, Folder, Key, ChevronRight, ChevronDown, Plus } from 'lucide-react';
-import { Button, Input, Separator, Skeleton } from '@cockpit-app/shared-react-ui';
 import {
-  getStorePrefixes,
-  getStoreCategories,
-  getStoreKeys,
+  Server,
+  Folder,
+  Key,
+  ChevronRight,
+  ChevronDown,
+  Plus,
+} from 'lucide-react';
+import {
+  Button,
+  Input,
+  Separator,
+  Skeleton,
+} from '@cockpit-app/shared-react-ui';
+import {
+  parseStoreKey,
+  useStorePrefixes,
+  useStoreTreeFetchers,
 } from '@cockpit-app/store-data-access';
+import { TAP_TARGET, TAP_TARGET_ICON } from './tapTarget';
 
 interface KeyListProps {
   selectedKey: string | null;
@@ -31,13 +44,11 @@ interface PrefixNode {
 
 interface TreeState {
   prefixNodes: PrefixNode[];
-  loadingPrefixes: boolean;
   addingPrefix: boolean;
   newPrefixInput: string;
 }
 
 type TreeAction =
-  | { type: 'SET_LOADING_PREFIXES'; loading: boolean }
   | { type: 'SET_PREFIXES'; prefixes: string[] }
   | { type: 'TOGGLE_PREFIX'; prefix: string }
   | { type: 'SET_CATEGORIES'; prefix: string; categories: string[] }
@@ -50,25 +61,20 @@ type TreeAction =
   | { type: 'REMOVE_KEY'; key: string }
   | { type: 'ADD_KEY'; key: string };
 
-/** Full-width tree row; 44px tall on phones, compact from `md:` up. */
-const TREE_ROW = 'h-11 w-full justify-start px-2 font-normal md:h-8';
+/** Full-width tree row at the shared tap-target height. */
+const TREE_ROW = `${TAP_TARGET} w-full justify-start px-2 font-normal`;
 
 const initialState: TreeState = {
   prefixNodes: [],
-  loadingPrefixes: true,
   addingPrefix: false,
   newPrefixInput: '',
 };
 
 function treeReducer(state: TreeState, action: TreeAction): TreeState {
   switch (action.type) {
-    case 'SET_LOADING_PREFIXES':
-      return { ...state, loadingPrefixes: action.loading };
-
     case 'SET_PREFIXES':
       return {
         ...state,
-        loadingPrefixes: false,
         prefixNodes: action.prefixes.map((name) => ({
           name,
           categories: [],
@@ -82,7 +88,11 @@ function treeReducer(state: TreeState, action: TreeAction): TreeState {
         ...state,
         prefixNodes: state.prefixNodes.map((p) =>
           p.name === action.prefix
-            ? { ...p, expanded: !p.expanded, loading: !p.expanded && p.categories.length === 0 }
+            ? {
+                ...p,
+                expanded: !p.expanded,
+                loading: !p.expanded && p.categories.length === 0,
+              }
             : p,
         ),
       };
@@ -148,7 +158,8 @@ function treeReducer(state: TreeState, action: TreeAction): TreeState {
       return { ...state, addingPrefix: true, newPrefixInput: '' };
 
     case 'CONFIRM_ADD_PREFIX':
-      if (!action.name.trim()) return { ...state, addingPrefix: false, newPrefixInput: '' };
+      if (!action.name.trim())
+        return { ...state, addingPrefix: false, newPrefixInput: '' };
       return {
         ...state,
         addingPrefix: false,
@@ -171,7 +182,9 @@ function treeReducer(state: TreeState, action: TreeAction): TreeState {
       return { ...state, newPrefixInput: action.value };
 
     case 'REMOVE_KEY': {
-      const [keyPrefix, keyCategory] = action.key.split(':');
+      const { prefix: keyPrefix, category: keyCategory } = parseStoreKey(
+        action.key,
+      );
       return {
         ...state,
         prefixNodes: state.prefixNodes.map((p) =>
@@ -190,7 +203,9 @@ function treeReducer(state: TreeState, action: TreeAction): TreeState {
     }
 
     case 'ADD_KEY': {
-      const [keyPrefix, keyCategory] = action.key.split(':');
+      const { prefix: keyPrefix, category: keyCategory } = parseStoreKey(
+        action.key,
+      );
       return {
         ...state,
         prefixNodes: state.prefixNodes.map((p) =>
@@ -213,16 +228,23 @@ function treeReducer(state: TreeState, action: TreeAction): TreeState {
   }
 }
 
-export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, onCreate }: KeyListProps) {
+export function KeyList({
+  selectedKey,
+  deletedKey,
+  createdKey,
+  onKeySelected,
+  onCreate,
+}: KeyListProps) {
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const newPrefixInputRef = useRef<HTMLInputElement>(null);
+  const { data: prefixes, isPending: loadingPrefixes } = useStorePrefixes();
+  const { fetchCategories, fetchKeys } = useStoreTreeFetchers();
 
   useEffect(() => {
-    dispatch({ type: 'SET_LOADING_PREFIXES', loading: true });
-    getStorePrefixes().then((prefixes) => {
+    if (prefixes) {
       dispatch({ type: 'SET_PREFIXES', prefixes });
-    });
-  }, []);
+    }
+  }, [prefixes]);
 
   useEffect(() => {
     if (deletedKey) {
@@ -241,7 +263,7 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
     if (!node) return;
     dispatch({ type: 'TOGGLE_PREFIX', prefix });
     if (!node.expanded && node.categories.length === 0) {
-      getStoreCategories(prefix).then((categories) => {
+      fetchCategories(prefix).then((categories) => {
         dispatch({ type: 'SET_CATEGORIES', prefix, categories });
       });
     }
@@ -253,7 +275,7 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
     if (!catNode) return;
     dispatch({ type: 'TOGGLE_CATEGORY', prefix, category });
     if (!catNode.expanded && catNode.keys.length === 0) {
-      getStoreKeys(prefix, category).then((keys) => {
+      fetchKeys(prefix, category).then((keys) => {
         dispatch({ type: 'SET_KEYS', prefix, category, keys });
       });
     }
@@ -275,7 +297,7 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
 
   return (
     <div className="flex flex-col gap-1 p-2">
-      {state.loadingPrefixes && (
+      {loadingPrefixes && (
         <div className="flex flex-col gap-2 p-2">
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-3/4" />
@@ -311,7 +333,9 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
                       variant="ghost"
                       className={`${TREE_ROW} min-w-0 flex-1`}
                       aria-expanded={catNode.expanded}
-                      onClick={() => toggleCategory(prefixNode.name, catNode.name)}
+                      onClick={() =>
+                        toggleCategory(prefixNode.name, catNode.name)
+                      }
                     >
                       {catNode.expanded ? (
                         <ChevronDown aria-hidden />
@@ -324,10 +348,13 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-11 md:size-8"
+                      className={TAP_TARGET_ICON}
                       aria-label={`New entry in ${catNode.name}`}
                       onClick={() =>
-                        onCreate({ prefix: prefixNode.name, category: catNode.name })
+                        onCreate({
+                          prefix: prefixNode.name,
+                          category: catNode.name,
+                        })
                       }
                     >
                       <Plus aria-hidden />
@@ -336,10 +363,13 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
 
                   {catNode.expanded && (
                     <div className="ml-4">
-                      {catNode.loading && <Skeleton className="m-2 h-4 w-1/2" />}
+                      {catNode.loading && (
+                        <Skeleton className="m-2 h-4 w-1/2" />
+                      )}
 
                       {catNode.keys.map((keyName) => {
-                        const displayName = keyName.split(':').pop() ?? keyName;
+                        const displayName =
+                          parseStoreKey(keyName).key || keyName;
                         return (
                           <Button
                             key={keyName}
@@ -371,6 +401,8 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
           <Input
             ref={newPrefixInputRef}
             data-testid="new-prefix-input"
+            aria-label="New prefix name"
+            className={TAP_TARGET}
             value={state.newPrefixInput}
             onChange={(e) =>
               dispatch({ type: 'SET_NEW_PREFIX_INPUT', value: e.target.value })
@@ -394,4 +426,3 @@ export function KeyList({ selectedKey, deletedKey, createdKey, onKeySelected, on
     </div>
   );
 }
-

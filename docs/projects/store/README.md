@@ -8,8 +8,8 @@ React 19 key-value store browser. Part of the `cockpit-app` Nx monorepo (`apps/s
 - **Deployment**: independent Docker container (`nginx:alpine`, SPA fallback), `linux/arm64`
 - **Layout**: `app/app.tsx` wraps everything in `RequireUser` (no session → redirect to Login) and renders the shared **App shell** (`AppShell`, `appName="Store"`, `UserMenu` in its user area, no nav items). `StoreBrowserPage` sits inside `PermissionGuard` (`redis_store:read`). From `md:` up the key tree (`w-72`) and the entry panel sit side by side; below `md:` the panel replaces the tree while it is open, and Close brings the tree back.
 - **Libs**:
-  - `libs/store/data-access` (`@cockpit-app/store-data-access`): API calls, endpoints, zod schemas, TanStack Query hooks. Mock factories via `@cockpit-app/store-data-access/testing`.
+  - `libs/store/data-access` (`@cockpit-app/store-data-access`): endpoints, zod schemas, TanStack Query hooks (`storeQueries` option factories; `useStoreTreeFetchers` for the key tree's on-expand loads; save and delete update the entry cache), and `parseStoreKey` for `prefix:category:key` strings. The raw API calls stay internal, so server state only goes through TanStack Query. Mock factories via `@cockpit-app/store-data-access/testing`.
   - `libs/store/ui` (`@cockpit-app/store-ui`): `MonacoEditor` (pure).
-  - `libs/store/feature` (`@cockpit-app/store-feature`): `StoreBrowserPage`, `KeyList`, `EntryPanel`.
+  - `libs/store/feature` (`@cockpit-app/store-feature`): `StoreBrowserPage`, `KeyList`, `EntryPanel`. Every control uses `TAP_TARGET` / `TAP_TARGET_ICON` from `tapTarget.ts` (44px on phones, `h-9` from `md:` up).
 
 Same pattern as `cockpit` (Vite + TanStack Query + shadcn/ui + Tailwind CSS v4). See [`../cockpit/architecture.md`](../cockpit/architecture.md) for the full monorepo layout.

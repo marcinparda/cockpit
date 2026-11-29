@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { toast, Toaster } from '@cockpit-app/shared-react-ui';
 import { PermissionGuard } from '@cockpit-app/shared-react-feature';
-import { getStoreEntry, type StoreEnvelope } from '@cockpit-app/store-data-access';
+import {
+  parseStoreKey,
+  useStoreEntry,
+  type StoreEnvelope,
+} from '@cockpit-app/store-data-access';
 import { KeyList } from './KeyList';
 import { EntryPanel } from './EntryPanel';
 
@@ -9,11 +13,21 @@ export function StoreBrowserPage() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [panelVisible, setPanelVisible] = useState(false);
   const [panelMode, setPanelMode] = useState<'view' | 'create'>('view');
-  const [currentEnvelope, setCurrentEnvelope] = useState<StoreEnvelope | null>(null);
-  const [currentPrefix, setCurrentPrefix] = useState<string | undefined>(undefined);
-  const [currentCategory, setCurrentCategory] = useState<string | undefined>(undefined);
+  const [currentPrefix, setCurrentPrefix] = useState<string | undefined>(
+    undefined,
+  );
+  const [currentCategory, setCurrentCategory] = useState<string | undefined>(
+    undefined,
+  );
   const [deletedKey, setDeletedKey] = useState<string | null>(null);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+
+  const selected = parseStoreKey(selectedKey ?? '');
+  const { data: selectedEnvelope } = useStoreEntry(
+    selected.prefix,
+    selected.category,
+    selected.key,
+  );
 
   useEffect(() => {
     if (deletedKey) {
@@ -31,11 +45,8 @@ export function StoreBrowserPage() {
     return undefined;
   }, [createdKey]);
 
-  async function onKeySelected(key: string) {
-    const [prefix, category, keyName] = key.split(':');
+  function onKeySelected(key: string) {
     setSelectedKey(key);
-    const envelope = await getStoreEntry(prefix, category, keyName);
-    setCurrentEnvelope(envelope);
     setPanelMode('view');
     setPanelVisible(true);
   }
@@ -45,7 +56,6 @@ export function StoreBrowserPage() {
     setCurrentPrefix(ctx?.prefix);
     setCurrentCategory(ctx?.category);
     setPanelVisible(true);
-    setCurrentEnvelope(null);
   }
 
   function onSaved(envelope: StoreEnvelope) {
@@ -89,7 +99,9 @@ export function StoreBrowserPage() {
               <EntryPanel
                 visible={panelVisible}
                 mode={panelMode}
-                envelope={currentEnvelope}
+                envelope={
+                  panelMode === 'view' ? (selectedEnvelope ?? null) : null
+                }
                 currentPrefix={currentPrefix}
                 currentCategory={currentCategory}
                 onClose={onClose}

@@ -1,6 +1,8 @@
 import type { StoreMeta } from '../schemas';
 
-export function createStoreMetaMock(overrides: Partial<StoreMeta> = {}): StoreMeta {
+export function createStoreMetaMock(
+  overrides: Partial<StoreMeta> = {},
+): StoreMeta {
   return {
     key: 'myprefix:mycategory:mykey',
     type: 'object',

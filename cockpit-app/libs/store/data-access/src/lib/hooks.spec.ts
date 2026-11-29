@@ -17,6 +17,8 @@ import {
   useStoreEntry,
   useCreateOrUpdateStoreEntry,
   useDeleteStoreEntry,
+  useStoreTreeFetchers,
+  storeQueries,
 } from './hooks';
 import { createStoreEnvelopeMock } from './mocks/storeEnvelope';
 import { createStoreMetaMock } from './mocks/storeMeta';
@@ -34,7 +36,9 @@ const mockGetStorePrefixes = getStorePrefixes as ReturnType<typeof vi.fn>;
 const mockGetStoreCategories = getStoreCategories as ReturnType<typeof vi.fn>;
 const mockGetStoreKeys = getStoreKeys as ReturnType<typeof vi.fn>;
 const mockGetStoreEntry = getStoreEntry as ReturnType<typeof vi.fn>;
-const mockCreateOrUpdateStoreEntry = createOrUpdateStoreEntry as ReturnType<typeof vi.fn>;
+const mockCreateOrUpdateStoreEntry = createOrUpdateStoreEntry as ReturnType<
+  typeof vi.fn
+>;
 const mockDeleteStoreEntry = deleteStoreEntry as ReturnType<typeof vi.fn>;
 
 function createWrapper() {
@@ -53,7 +57,9 @@ describe('store hooks', () => {
   it('useStorePrefixes: fetches and returns prefix list', async () => {
     mockGetStorePrefixes.mockResolvedValue(['a', 'b']);
 
-    const { result } = renderHook(() => useStorePrefixes(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useStorePrefixes(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(['a', 'b']);
@@ -122,7 +128,12 @@ describe('store hooks', () => {
     result.current.mutate({ prefix: 'p', category: 'c', key: 'k', body });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockCreateOrUpdateStoreEntry).toHaveBeenCalledWith('p', 'c', 'k', body);
+    expect(mockCreateOrUpdateStoreEntry).toHaveBeenCalledWith(
+      'p',
+      'c',
+      'k',
+      body,
+    );
   });
 
   it('useDeleteStoreEntry: calls deleteStoreEntry with correct args', async () => {
@@ -136,5 +147,66 @@ describe('store hooks', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockDeleteStoreEntry).toHaveBeenCalledWith('p', 'c', 'k');
+  });
+
+  it('useStoreTreeFetchers: fetches categories and keys on demand', async () => {
+    mockGetStoreCategories.mockResolvedValue(['cat1']);
+    mockGetStoreKeys.mockResolvedValue(['p:cat1:k']);
+
+    const { result } = renderHook(() => useStoreTreeFetchers(), {
+      wrapper: createWrapper(),
+    });
+
+    await expect(result.current.fetchCategories('p')).resolves.toEqual([
+      'cat1',
+    ]);
+    await expect(result.current.fetchKeys('p', 'cat1')).resolves.toEqual([
+      'p:cat1:k',
+    ]);
+    expect(mockGetStoreCategories).toHaveBeenCalledWith('p');
+    expect(mockGetStoreKeys).toHaveBeenCalledWith('p', 'cat1');
+  });
+
+  it('useCreateOrUpdateStoreEntry: puts the saved envelope in the entry cache', async () => {
+    const client = new QueryClient();
+    const envelope = createStoreEnvelopeMock({
+      meta: createStoreMetaMock({ key: 'p:c:k' }),
+      data: { val: 2 },
+    });
+    mockCreateOrUpdateStoreEntry.mockResolvedValue(envelope);
+
+    const { result } = renderHook(() => useCreateOrUpdateStoreEntry(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client }, children),
+    });
+
+    result.current.mutate({
+      prefix: 'p',
+      category: 'c',
+      key: 'k',
+      body: { type: 'object', tags: [], data: { val: 2 } },
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(
+      client.getQueryData(storeQueries.entry('p', 'c', 'k').queryKey),
+    ).toEqual(envelope);
+  });
+
+  it('useDeleteStoreEntry: drops the deleted entry from the cache', async () => {
+    const client = new QueryClient();
+    const entryKey = storeQueries.entry('p', 'c', 'k').queryKey;
+    client.setQueryData(entryKey, createStoreEnvelopeMock());
+    mockDeleteStoreEntry.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDeleteStoreEntry(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client }, children),
+    });
+
+    result.current.mutate({ prefix: 'p', category: 'c', key: 'k' });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.getQueryData(entryKey)).toBeUndefined();
   });
 });

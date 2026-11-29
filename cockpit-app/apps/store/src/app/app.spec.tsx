@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi, describe, it, expect, afterEach } from 'vitest';
 import * as userModule from '@cockpit-app/shared-react-data-access';
+import { createUseUserResultMock } from '@cockpit-app/shared-react-data-access/testing';
 import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
 import App from './app';
 
@@ -14,10 +15,9 @@ vi.mock('@cockpit-app/store-feature', () => ({
 }));
 
 function mockUser(data: { email: string } | undefined, isLoading = false) {
-  vi.spyOn(userModule, 'useUser').mockReturnValue({
-    isLoading,
-    data,
-  } as unknown as ReturnType<typeof userModule.useUser>);
+  vi.spyOn(userModule, 'useUser').mockReturnValue(
+    createUseUserResultMock(data, isLoading),
+  );
 }
 
 function renderApp() {

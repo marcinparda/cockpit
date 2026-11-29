@@ -9,7 +9,7 @@ vi.mock('@cockpit-app/store-ui', () => ({
   MonacoEditor: React.forwardRef(
     (
       { value, onChange }: { value: string; onChange?: (v: string) => void },
-      ref: React.Ref<{ getValue(): string }>
+      ref: React.Ref<{ getValue(): string }>,
     ) => {
       React.useImperativeHandle(ref, () => ({ getValue: () => value || '{}' }));
       return (
@@ -20,14 +20,15 @@ vi.mock('@cockpit-app/store-ui', () => ({
           readOnly
         />
       );
-    }
+    },
   ),
 }));
 
 const mockCreateOrUpdate = vi.fn();
 const mockDelete = vi.fn();
 
-vi.mock('@cockpit-app/store-data-access', () => ({
+vi.mock('@cockpit-app/store-data-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit-app/store-data-access')>()),
   useCreateOrUpdateStoreEntry: vi.fn(() => ({
     mutateAsync: mockCreateOrUpdate,
     isPending: false,
@@ -90,7 +91,7 @@ describe('EntryPanel', () => {
         onClose={vi.fn()}
         onSaved={vi.fn()}
         onDeleted={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByPlaceholderText(/prefix/i)).toBeInTheDocument();
@@ -118,7 +119,7 @@ describe('EntryPanel', () => {
           prefix: 'myprefix',
           category: 'mycategory',
           key: 'mykey',
-        })
+        }),
       );
     });
   });
@@ -133,7 +134,9 @@ describe('EntryPanel', () => {
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     });
 
-    const confirmButton = screen.getByRole('button', { name: /confirm|delete|yes/i });
+    const confirmButton = screen.getByRole('button', {
+      name: /confirm|delete|yes/i,
+    });
     fireEvent.click(confirmButton);
 
     await waitFor(() => {
@@ -184,7 +187,7 @@ describe('EntryPanel', () => {
         onClose={vi.fn()}
         onSaved={vi.fn()}
         onDeleted={vi.fn()}
-      />
+      />,
     );
 
     // Click Create with empty prefix/category/key
@@ -192,14 +195,18 @@ describe('EntryPanel', () => {
     fireEvent.click(createButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/prefix, category, and key are required/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/prefix, category, and key are required/i),
+      ).toBeInTheDocument();
     });
 
     expect(mockCreateOrUpdate).not.toHaveBeenCalled();
   });
 
   it('renders nothing when visible=false', () => {
-    const { container } = render(<EntryPanel {...defaultViewProps()} visible={false} />);
+    const { container } = render(
+      <EntryPanel {...defaultViewProps()} visible={false} />,
+    );
     expect(container.firstChild).toBeNull();
   });
 
@@ -212,7 +219,7 @@ describe('EntryPanel', () => {
         onClose={vi.fn()}
         onSaved={vi.fn()}
         onDeleted={vi.fn()}
-      />
+      />,
     );
     expect(container.firstChild).toBeNull();
   });
@@ -242,24 +249,32 @@ describe('EntryPanel', () => {
         onClose={onClose}
         onSaved={onSaved}
         onDeleted={vi.fn()}
-      />
+      />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText(/^key$/i), { target: { value: 'mykey' } });
+    fireEvent.change(screen.getByPlaceholderText(/^key$/i), {
+      target: { value: 'mykey' },
+    });
 
     const createButton = screen.getByRole('button', { name: /^create$/i });
     fireEvent.click(createButton);
 
     await waitFor(() => {
       expect(mockCreateOrUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({ prefix: 'pfx', category: 'cat', key: 'mykey' })
+        expect.objectContaining({
+          prefix: 'pfx',
+          category: 'cat',
+          key: 'mykey',
+        }),
       );
       expect(onSaved).toHaveBeenCalledWith(sampleEnvelope);
       expect(onClose).toHaveBeenCalled();
     });
   });
 
-  function renderCreate(overrides: Partial<React.ComponentProps<typeof EntryPanel>> = {}) {
+  function renderCreate(
+    overrides: Partial<React.ComponentProps<typeof EntryPanel>> = {},
+  ) {
     const props = {
       visible: true,
       mode: 'create' as const,
@@ -277,17 +292,34 @@ describe('EntryPanel', () => {
     renderCreate();
 
     for (const label of ['Prefix', 'Category', 'Key', 'Tags']) {
-      expect(screen.getByLabelText(label)).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: label })).toBeInTheDocument();
     }
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+  });
+
+  it('edit mode: the Type select and Tags input have accessible labels', () => {
+    render(<EntryPanel {...defaultViewProps()} />);
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Tags' })).toBeInTheDocument();
   });
 
   it('create mode: sends trimmed key parts, split tags and parsed JSON', async () => {
     renderCreate();
 
-    fireEvent.change(screen.getByLabelText('Prefix'), { target: { value: ' pfx ' } });
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: ' cat ' } });
-    fireEvent.change(screen.getByLabelText('Key'), { target: { value: ' k ' } });
-    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'a, b, ' } });
+    fireEvent.change(screen.getByLabelText('Prefix'), {
+      target: { value: ' pfx ' },
+    });
+    fireEvent.change(screen.getByLabelText('Category'), {
+      target: { value: ' cat ' },
+    });
+    fireEvent.change(screen.getByLabelText('Key'), {
+      target: { value: ' k ' },
+    });
+    fireEvent.change(screen.getByLabelText('Tags'), {
+      target: { value: 'a, b, ' },
+    });
     fireEvent.change(screen.getByTestId('monaco-editor'), {
       target: { value: '{"x":1}' },
     });
@@ -318,7 +350,10 @@ describe('EntryPanel', () => {
 
   it('create mode: shows the server error and keeps the panel open', async () => {
     mockCreateOrUpdate.mockRejectedValue(new Error('Key taken'));
-    const props = renderCreate({ currentPrefix: 'pfx', currentCategory: 'cat' });
+    const props = renderCreate({
+      currentPrefix: 'pfx',
+      currentCategory: 'cat',
+    });
 
     fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'k' } });
     fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
@@ -331,7 +366,9 @@ describe('EntryPanel', () => {
     render(<EntryPanel {...defaultViewProps()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /edit/i }));
-    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'x, y' } });
+    fireEvent.change(screen.getByLabelText('Tags'), {
+      target: { value: 'x, y' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => {

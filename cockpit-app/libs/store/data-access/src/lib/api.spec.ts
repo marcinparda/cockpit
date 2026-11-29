@@ -1,5 +1,9 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { getStorePrefixes, createOrUpdateStoreEntry, deleteStoreEntry } from './api';
+import {
+  getStorePrefixes,
+  createOrUpdateStoreEntry,
+  deleteStoreEntry,
+} from './api';
 import { storeEnvelopeSchema } from './schemas';
 import { STORE_ENDPOINTS } from './endpoints';
 import { createStoreEnvelopeMock } from './mocks/storeEnvelope';
@@ -31,7 +35,9 @@ describe('store api', () => {
     });
 
     it('throws on HTTP error response', async () => {
-      mockBaseApi.getRequest.mockRejectedValue(new Error('HTTP 500: Internal Server Error'));
+      mockBaseApi.getRequest.mockRejectedValue(
+        new Error('HTTP 500: Internal Server Error'),
+      );
       await expect(getStorePrefixes()).rejects.toThrow('HTTP 500');
     });
   });
@@ -39,7 +45,11 @@ describe('store api', () => {
   describe('storeEnvelopeSchema', () => {
     it('accepts valid envelope', () => {
       const validEnvelope = createStoreEnvelopeMock({
-        meta: createStoreMetaMock({ key: 'test-key', type: 'json', tags: ['tag1'] }),
+        meta: createStoreMetaMock({
+          key: 'test-key',
+          type: 'json',
+          tags: ['tag1'],
+        }),
         data: {},
       });
       expect(() => storeEnvelopeSchema.parse(validEnvelope)).not.toThrow();
@@ -57,7 +67,9 @@ describe('store api', () => {
         data: {},
       };
       const { ZodError } = require('zod');
-      expect(() => storeEnvelopeSchema.parse(invalidEnvelope)).toThrow(ZodError);
+      expect(() => storeEnvelopeSchema.parse(invalidEnvelope)).toThrow(
+        ZodError,
+      );
     });
   });
 

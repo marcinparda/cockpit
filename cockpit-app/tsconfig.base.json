@@ -36,6 +36,9 @@
       "@cockpit-app/shared-react-data-access": [
         "libs/shared/data-access/react/src/index.ts"
       ],
+      "@cockpit-app/shared-react-data-access/testing": [
+        "libs/shared/data-access/react/src/testing.ts"
+      ],
       "@cockpit-app/shared-react-feature": [
         "libs/shared/feature/react/src/index.ts"
       ],

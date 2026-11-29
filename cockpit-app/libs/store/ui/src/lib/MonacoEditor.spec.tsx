@@ -17,7 +17,8 @@ const { MockEditor } = vi.hoisted(() => ({
     onMount?.(mockEditorInstance);
     return React.createElement('textarea', {
       'data-testid': 'mock-editor',
-      onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange?.(e.target.value),
+      onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+        onChange?.(e.target.value),
     });
   }),
 }));
@@ -34,7 +35,8 @@ describe('MonacoEditor', () => {
       onMount?.(mockEditorInstance);
       return React.createElement('textarea', {
         'data-testid': 'mock-editor',
-        onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange?.(e.target.value),
+        onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+          onChange?.(e.target.value),
       });
     });
   });
@@ -54,7 +56,7 @@ describe('MonacoEditor', () => {
   it('onChange prop is called when the Monaco editor fires its onChange event', async () => {
     const handleChange = vi.fn();
     const { getByTestId } = render(
-      <MonacoEditor value="" readOnly={false} onChange={handleChange} />
+      <MonacoEditor value="" readOnly={false} onChange={handleChange} />,
     );
     const textarea = getByTestId('mock-editor') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'new content' } });
@@ -65,8 +67,9 @@ describe('MonacoEditor', () => {
     MockEditor.mockImplementationOnce(({ onChange }: MockEditorProps) =>
       React.createElement('textarea', {
         'data-testid': 'mock-editor-no-mount',
-        onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange?.(e.target.value),
-      })
+        onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+          onChange?.(e.target.value),
+      }),
     );
 
     const ref = createRef<MonacoEditorRef>();
@@ -77,16 +80,18 @@ describe('MonacoEditor', () => {
 
   it('onChange fires with empty string when editor emits undefined value', () => {
     const handleChange = vi.fn();
-    MockEditor.mockImplementationOnce(({ onMount, onChange }: MockEditorProps) => {
-      onMount?.(mockEditorInstance);
-      return React.createElement('button', {
-        'data-testid': 'fire-undefined',
-        onClick: () => onChange?.(undefined),
-      });
-    });
+    MockEditor.mockImplementationOnce(
+      ({ onMount, onChange }: MockEditorProps) => {
+        onMount?.(mockEditorInstance);
+        return React.createElement('button', {
+          'data-testid': 'fire-undefined',
+          onClick: () => onChange?.(undefined),
+        });
+      },
+    );
 
     const { getByTestId } = render(
-      <MonacoEditor value="" readOnly={false} onChange={handleChange} />
+      <MonacoEditor value="" readOnly={false} onChange={handleChange} />,
     );
     fireEvent.click(getByTestId('fire-undefined'));
     expect(handleChange).toHaveBeenCalledWith('');

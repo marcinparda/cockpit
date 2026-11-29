@@ -15,11 +15,20 @@ export function getStorePrefixes(): Promise<string[]> {
 }
 
 export function getStoreCategories(prefix: string): Promise<string[]> {
-  return baseApi.getRequest(STORE_ENDPOINTS.categories(prefix), storeCategoriesSchema);
+  return baseApi.getRequest(
+    STORE_ENDPOINTS.categories(prefix),
+    storeCategoriesSchema,
+  );
 }
 
-export function getStoreKeys(prefix: string, category: string): Promise<string[]> {
-  return baseApi.getRequest(STORE_ENDPOINTS.keys(prefix, category), storeKeysSchema);
+export function getStoreKeys(
+  prefix: string,
+  category: string,
+): Promise<string[]> {
+  return baseApi.getRequest(
+    STORE_ENDPOINTS.keys(prefix, category),
+    storeKeysSchema,
+  );
 }
 
 export function getStoreEntry(
@@ -27,7 +36,10 @@ export function getStoreEntry(
   category: string,
   key: string,
 ): Promise<StoreEnvelope> {
-  return baseApi.getRequest(STORE_ENDPOINTS.entry(prefix, category, key), storeEnvelopeSchema);
+  return baseApi.getRequest(
+    STORE_ENDPOINTS.entry(prefix, category, key),
+    storeEnvelopeSchema,
+  );
 }
 
 export function resolveStoreEntry(
@@ -35,7 +47,10 @@ export function resolveStoreEntry(
   category: string,
   key: string,
 ): Promise<StoreEnvelope> {
-  return baseApi.getRequest(STORE_ENDPOINTS.resolve(prefix, category, key), storeEnvelopeSchema);
+  return baseApi.getRequest(
+    STORE_ENDPOINTS.resolve(prefix, category, key),
+    storeEnvelopeSchema,
+  );
 }
 
 export function createOrUpdateStoreEntry(
@@ -51,6 +66,13 @@ export function createOrUpdateStoreEntry(
   );
 }
 
-export function deleteStoreEntry(prefix: string, category: string, key: string): Promise<void> {
-  return baseApi.deleteRequest(STORE_ENDPOINTS.entry(prefix, category, key), z.void());
+export function deleteStoreEntry(
+  prefix: string,
+  category: string,
+  key: string,
+): Promise<void> {
+  return baseApi.deleteRequest(
+    STORE_ENDPOINTS.entry(prefix, category, key),
+    z.void(),
+  );
 }

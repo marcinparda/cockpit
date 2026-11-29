@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  parseStoreKey,
   useCreateOrUpdateStoreEntry,
   useDeleteStoreEntry,
   type StoreEnvelope,
@@ -24,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@cockpit-app/shared-react-ui';
+import { TAP_TARGET } from './tapTarget';
 
 interface EntryPanelProps {
   visible: boolean;
@@ -36,10 +38,14 @@ interface EntryPanelProps {
   onDeleted: (key: string) => void;
 }
 
-/** 44px tall on phones (touch target), default height from `md:` up. */
-const TAP_TARGET = 'h-11 md:h-9';
-
-const TYPE_OPTIONS = ['object', 'string', 'number', 'boolean', 'array', 'cv_section'];
+const TYPE_OPTIONS = [
+  'object',
+  'string',
+  'number',
+  'boolean',
+  'array',
+  'cv_section',
+];
 
 export function EntryPanel({
   visible,
@@ -97,15 +103,6 @@ export function EntryPanel({
     }
   }, [mode, currentPrefix, currentCategory]);
 
-  function parseKeyParts(key: string): { prefix: string; category: string; keyName: string } {
-    const parts = key.split(':');
-    return {
-      prefix: parts[0] ?? '',
-      category: parts[1] ?? '',
-      keyName: parts[2] ?? '',
-    };
-  }
-
   async function handleSave() {
     if (!envelope) return;
 
@@ -118,7 +115,7 @@ export function EntryPanel({
       return;
     }
 
-    const { prefix, category, keyName } = parseKeyParts(envelope.meta.key);
+    const { prefix, category, key: keyName } = parseStoreKey(envelope.meta.key);
     const tags = editTags
       .split(',')
       .map((t) => t.trim())
@@ -181,7 +178,7 @@ export function EntryPanel({
 
   async function handleDelete() {
     if (!envelope) return;
-    const { prefix, category, keyName } = parseKeyParts(envelope.meta.key);
+    const { prefix, category, key: keyName } = parseStoreKey(envelope.meta.key);
     try {
       await deleteEntry({ prefix, category, key: keyName });
       onDeleted(envelope.meta.key);
@@ -209,21 +206,24 @@ export function EntryPanel({
           </Button>
         </div>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-destructive text-sm">{error}</p>}
 
         <Input
+          className={TAP_TARGET}
           aria-label="Prefix"
           placeholder="Prefix"
           value={newPrefix}
           onChange={(e) => setNewPrefix(e.target.value)}
         />
         <Input
+          className={TAP_TARGET}
           aria-label="Category"
           placeholder="Category"
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
         />
         <Input
+          className={TAP_TARGET}
           aria-label="Key"
           placeholder="Key"
           value={newKey}
@@ -231,7 +231,7 @@ export function EntryPanel({
         />
 
         <Select value={newType} onValueChange={setNewType}>
-          <SelectTrigger aria-label="Type">
+          <SelectTrigger className={TAP_TARGET} aria-label="Type">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
@@ -244,6 +244,7 @@ export function EntryPanel({
         </Select>
 
         <Input
+          className={TAP_TARGET}
           aria-label="Tags"
           placeholder="Tags (comma-separated)"
           value={newTags}
@@ -260,7 +261,11 @@ export function EntryPanel({
         </div>
 
         <div className="flex gap-2">
-          <Button className={TAP_TARGET} onClick={handleCreate} disabled={saving}>
+          <Button
+            className={TAP_TARGET}
+            onClick={handleCreate}
+            disabled={saving}
+          >
             {saving ? 'Creating...' : 'Create'}
           </Button>
           <Button className={TAP_TARGET} variant="ghost" onClick={onClose}>
@@ -274,30 +279,30 @@ export function EntryPanel({
   // View mode
   if (!envelope) return null;
 
-  const { prefix, category, keyName } = parseKeyParts(envelope.meta.key);
+  const { prefix, category, key: keyName } = parseStoreKey(envelope.meta.key);
 
   return (
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{keyName}</h2>
         <Button
-            variant="ghost"
-            size="sm"
-            className={TAP_TARGET}
-            onClick={onClose}
-            aria-label="Close"
-          >
+          variant="ghost"
+          size="sm"
+          className={TAP_TARGET}
+          onClick={onClose}
+          aria-label="Close"
+        >
           Close
         </Button>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-destructive text-sm">{error}</p>}
 
       <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Type:</span>
+        <span className="text-muted-foreground text-sm">Type:</span>
         {editMode ? (
           <Select value={editType} onValueChange={setEditType}>
-            <SelectTrigger className="w-40" aria-label="Type">
+            <SelectTrigger className={`${TAP_TARGET} w-40`} aria-label="Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -314,18 +319,17 @@ export function EntryPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Tags:</span>
+        <span className="text-muted-foreground text-sm">Tags:</span>
         {editMode ? (
           <Input
+            className={TAP_TARGET}
             value={editTags}
             onChange={(e) => setEditTags(e.target.value)}
             aria-label="Tags"
             placeholder="Tags (comma-separated)"
           />
         ) : (
-          envelope.meta.tags.map((tag) => (
-            <Badge key={tag}>{tag}</Badge>
-          ))
+          envelope.meta.tags.map((tag) => <Badge key={tag}>{tag}</Badge>)
         )}
       </div>
 
@@ -341,22 +345,39 @@ export function EntryPanel({
       <div className="flex gap-2">
         {editMode ? (
           <>
-            <Button className={TAP_TARGET} onClick={handleSave} disabled={saving} aria-label="Save">
+            <Button
+              className={TAP_TARGET}
+              onClick={handleSave}
+              disabled={saving}
+              aria-label="Save"
+            >
               {saving ? 'Saving...' : 'Save'}
             </Button>
-            <Button className={TAP_TARGET} variant="ghost" onClick={() => setEditMode(false)}>
+            <Button
+              className={TAP_TARGET}
+              variant="ghost"
+              onClick={() => setEditMode(false)}
+            >
               Cancel
             </Button>
           </>
         ) : (
-          <Button className={TAP_TARGET} onClick={() => setEditMode(true)} aria-label="Edit">
+          <Button
+            className={TAP_TARGET}
+            onClick={() => setEditMode(true)}
+            aria-label="Edit"
+          >
             Edit
           </Button>
         )}
 
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button className={TAP_TARGET} variant="destructive" aria-label="Delete">
+            <Button
+              className={TAP_TARGET}
+              variant="destructive"
+              aria-label="Delete"
+            >
               Delete
             </Button>
           </AlertDialogTrigger>
@@ -364,13 +385,15 @@ export function EntryPanel({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete Entry</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete {prefix}:{category}:{keyName}? This action cannot
-                be undone.
+                Are you sure you want to delete {prefix}:{category}:{keyName}?
+                This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete}>Confirm</AlertDialogAction>
+              <AlertDialogAction onClick={handleDelete}>
+                Confirm
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
