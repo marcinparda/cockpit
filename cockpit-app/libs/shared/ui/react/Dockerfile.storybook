@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM nginx:1.30-alpine
 
 COPY libs/shared/ui/react/storybook-static /usr/share/nginx/html
 

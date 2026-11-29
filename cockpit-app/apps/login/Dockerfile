@@ -1,7 +1,7 @@
-FROM nginx:alpine
+FROM nginx:1.30-alpine
 
 # Copy built files for the login app
-COPY  /dist/apps/login /usr/share/nginx/html
+COPY dist/apps/login /usr/share/nginx/html
 
 # Copy custom nginx config that will handle the login app
 COPY apps/login/nginx/login.conf /etc/nginx/conf.d/default.conf
