@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Gauge } from 'lucide-react';
-import { environments } from '@cockpit-app/shared-utils';
+import { cn, environments } from '@cockpit-app/shared-utils';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 
 export interface AppShellNavItem {
@@ -61,13 +61,14 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const hasNav = navItems.length > 0;
-  const rootClass = fillViewport ? 'flex h-dvh flex-col' : 'min-h-screen';
-  const contentClass = fillViewport
-    ? 'mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col'
-    : 'mx-auto w-full max-w-[1920px]';
 
   return (
-    <div className={`${rootClass} ${hasNav ? 'pb-16 md:pb-0' : ''}`}>
+    <div
+      className={cn(
+        fillViewport ? 'flex h-dvh flex-col' : 'min-h-screen',
+        hasNav && 'pb-16 md:pb-0',
+      )}
+    >
       <header className="border-border bg-background border-b print:hidden">
         <div className="mx-auto flex w-full max-w-[1920px] items-center gap-2 px-4 py-2">
           <a
@@ -101,7 +102,14 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <div className={contentClass}>{children}</div>
+      <div
+        className={cn(
+          'mx-auto w-full max-w-[1920px]',
+          fillViewport && 'flex min-h-0 flex-1 flex-col',
+        )}
+      >
+        {children}
+      </div>
       {hasNav && (
         <nav
           aria-label={`${appName} bottom navigation`}

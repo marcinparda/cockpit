@@ -1,6 +1,6 @@
 import type { CVData, Achievement } from '@cockpit-app/cv-util';
-import { AddButton, RemoveButton, TextField } from './controls';
-import { SortableItem, SortableList } from './sortable';
+import { AddButton, RemoveButton, TextField } from './SectionControls';
+import { SortableItem, SortableList } from './SortableList';
 
 interface AchievementsEditorProps {
   cvData: CVData;

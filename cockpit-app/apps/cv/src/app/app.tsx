@@ -2,7 +2,7 @@ import { useUser } from '@cockpit-app/shared-react-data-access';
 import { UserMenu } from '@cockpit-app/shared-react-feature';
 import { AppShell } from '@cockpit-app/shared-react-ui';
 import { CVEditor } from '@cockpit-app/cv-feature';
-import { AppSkeleton } from './skeleton';
+import { CVSkeleton } from '@cockpit-app/cv-ui';
 
 /** Where anonymous visitors go: the clean public CV, no App shell. */
 const PUBLIC_CV_URL = 'https://parda.me/cv.pdf';
@@ -21,12 +21,12 @@ export default function App() {
   });
 
   if (isLoading) {
-    return <AppSkeleton />;
+    return <CVSkeleton />;
   }
 
   if (isError || !user) {
     window.location.href = PUBLIC_CV_URL;
-    return <AppSkeleton />;
+    return <CVSkeleton />;
   }
 
   return (

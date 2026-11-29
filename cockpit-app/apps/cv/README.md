@@ -30,7 +30,7 @@ apps/cv/src/
 ├── main.tsx                        # Providers
 └── app/
     ├── app.tsx                     # Auth gate: AppShell + CVEditor, or redirect to the PDF
-    └── skeleton.tsx                # Loading state
+    └── providers.tsx               # QueryClientProvider
 
 libs/cv/
 ├── util/          # cv-util: CVData/Preset types, CV_SECTIONS, slug helpers; /testing mock factories

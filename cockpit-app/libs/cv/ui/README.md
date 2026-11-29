@@ -8,6 +8,7 @@ Presentational CV components.
 | `CVPreview`            | Live CV on a white page with Export PDF (`react-to-print`)                       |
 | `NewPresetModal`       | Name/description form with slug preview (shared `AlertDialog`)                   |
 | `UnsavedChangesDialog` | Confirm discarding unsaved changes on preset switch (shared `AlertDialog`)       |
+| `CVSkeleton`           | CV-shaped placeholder while the user loads                                       |
 
 Internal building blocks (not exported): `document/` (the CV sections and `CVDocument`), `editor/sections/` (one editor per section, plus `controls.tsx` and the dnd-kit `sortable.tsx`), `presets/PresetDropdown`, `editor/PanelHeader`.
 

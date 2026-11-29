@@ -17,7 +17,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
-import { ITEM_CARD_CLASS } from './controls';
+import { cn } from '@cockpit-app/shared-utils';
+import { ITEM_CARD_CLASS } from './SectionControls';
 
 interface SortableListProps<T> {
   /** Prefix of each item's drag id, e.g. `skill` → `skill-0`. */
@@ -80,7 +81,7 @@ export function SortableItem({ id, className, children }: SortableItemProps) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`${ITEM_CARD_CLASS} flex gap-2 ${className}`}
+      className={cn(ITEM_CARD_CLASS, 'flex gap-2', className)}
     >
       <button
         type="button"

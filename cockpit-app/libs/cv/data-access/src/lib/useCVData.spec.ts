@@ -6,6 +6,10 @@ import { useCVData } from './useCVData';
 import { getCVData, putCVData } from './cvStoreApi';
 import { fetchPresetSection, savePresetSection } from './presetApi';
 import { headerData } from './defaultCVData';
+import {
+  createCVDataMock,
+  createHeaderDataMock,
+} from '@cockpit-app/cv-util/testing';
 
 vi.mock('./cvStoreApi', () => ({
   getCVData: vi.fn(),
@@ -40,7 +44,9 @@ describe('useCVData', () => {
   });
 
   it('should load CV data from API and update cvData', async () => {
-    const mockData = { header: { name: 'Test User' } } as never;
+    const mockData = createCVDataMock({
+      header: createHeaderDataMock({ name: 'Test User' }),
+    });
     vi.mocked(getCVData).mockResolvedValue(mockData);
     const { result } = renderHook(() => useCVData('base'), {
       wrapper: createWrapper(),
@@ -142,9 +148,9 @@ describe('useCVData', () => {
   });
 
   it('resetToDefault restores the built-in CV content', async () => {
-    vi.mocked(getCVData).mockResolvedValue({
-      header: { name: 'Stored' },
-    } as never);
+    vi.mocked(getCVData).mockResolvedValue(
+      createCVDataMock({ header: createHeaderDataMock({ name: 'Stored' }) }),
+    );
     const { result } = renderHook(() => useCVData('base'), {
       wrapper: createWrapper(),
     });

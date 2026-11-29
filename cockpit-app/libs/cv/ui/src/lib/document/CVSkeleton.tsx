@@ -1,8 +1,12 @@
 import { Skeleton } from '@cockpit-app/shared-react-ui';
 
-export const AppSkeleton = () => {
+/** CV-shaped placeholder shown while the user loads. */
+export function CVSkeleton() {
   return (
-    <div className="mx-auto max-w-4xl bg-white p-8 print:m-0 print:max-w-none print:bg-white print:p-2">
+    <div
+      aria-busy="true"
+      className="mx-auto max-w-4xl bg-white p-8 print:m-0 print:max-w-none print:bg-white print:p-2"
+    >
       <Skeleton className="h-14 w-sm" />
       <Skeleton className="mt-2 h-6 w-md" />
       <Skeleton className="mt-4 h-6 w-full" />
@@ -13,4 +17,4 @@ export const AppSkeleton = () => {
       <Skeleton className="mt-4 h-96 w-full" />
     </div>
   );
-};
+}

@@ -1,5 +1,5 @@
 import type { CVData } from '@cockpit-app/cv-util';
-import { TextField } from './controls';
+import { TextField } from './SectionControls';
 
 interface HeaderEditorProps {
   cvData: CVData;

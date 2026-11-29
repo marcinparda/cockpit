@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { DragEndEvent } from '@dnd-kit/core';
-import { SortableItem, SortableList } from './sortable';
+import { SortableItem, SortableList } from './SortableList';
 
 let dragEnd: (event: DragEndEvent) => void = () => undefined;
 

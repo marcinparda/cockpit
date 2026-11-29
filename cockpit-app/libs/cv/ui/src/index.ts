@@ -1,3 +1,4 @@
+export * from './lib/document/CVSkeleton';
 export * from './lib/editor/CVEditorPanel';
 export * from './lib/editor/CVPreview';
 export * from './lib/presets/NewPresetModal';

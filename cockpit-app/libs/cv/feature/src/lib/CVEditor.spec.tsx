@@ -11,7 +11,8 @@ import * as dataAccess from '@cockpit-app/cv-data-access';
 import { createCVDataMock, createPresetMock } from '@cockpit-app/cv-util/testing';
 import { CVEditor } from './CVEditor';
 
-vi.mock('@cockpit-app/cv-data-access', () => ({
+vi.mock('@cockpit-app/cv-data-access', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useCVData: vi.fn(),
   usePresets: vi.fn(),
 }));

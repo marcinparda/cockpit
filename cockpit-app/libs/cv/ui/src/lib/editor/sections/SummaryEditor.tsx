@@ -1,5 +1,5 @@
 import type { CVData } from '@cockpit-app/cv-util';
-import { AddButton, RemoveButton, TextField } from './controls';
+import { AddButton, RemoveButton, TextField } from './SectionControls';
 
 interface SummaryEditorProps {
   cvData: CVData;
