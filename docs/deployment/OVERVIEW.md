@@ -166,6 +166,7 @@ Deploys the full API stack. Steps:
 9. Starts PostgreSQL 15, waits for health check to pass
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
+    - The image runs as non-root `1000:1003` ([`containers.md`](../standards/global/containers.md)), so `$BRAIN_NOTES_PATH` must be owned by that UID/GID. If it isn't, startup fails and the health check below fails the deploy.
 11. Connects `cockpit_api_prod` to `vikunja_default` and `actual_network` (cross-network service discovery)
 12. Polls `http://localhost:8000/health` up to 30 times (3s intervals)
 13. Verifies all three containers are running
