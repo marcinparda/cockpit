@@ -139,6 +139,13 @@ docker run -d \
   -e VAPID_PRIVATE_KEY="${VAPID_PRIVATE_KEY}" \
   -e VAPID_PUBLIC_KEY="${VAPID_PUBLIC_KEY}" \
   -e VAPID_CONTACT="${VAPID_CONTACT:-mailto:admin@parda.me}" \
+  -e TILE_URL_SYNCTHING="https://syncthing.parda.me/" \
+  -e TILE_URL_TWODO="https://twodo.parda.me" \
+  -e TILE_URL_ACTUAL_BUDGET="https://budget.parda.me" \
+  -e TILE_URL_CV="https://cv.parda.me" \
+  -e TILE_URL_REDIS_STORE="https://store.parda.me" \
+  -e TILE_URL_HABITS="https://habits.parda.me" \
+  -e TILE_URL_STORYBOOK="https://storybook.parda.me" \
   -v "${BRAIN_NOTES_PATH}:${BRAIN_NOTES_PATH}" \
   ${IMAGE_NAME}:latest
 

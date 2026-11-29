@@ -70,6 +70,16 @@ class Settings(BaseSettings):
     VAPID_PUBLIC_KEY: str = ""
     VAPID_CONTACT: str = "mailto:admin@parda.me"
 
+    # Dashboard Tile URLs, one per Tile key (`actual-budget` → TILE_URL_ACTUAL_BUDGET).
+    # Defaults are dev URLs; prod values are set in deployment-scripts/deploy-api.sh.
+    TILE_URL_SYNCTHING: str = "http://localhost:8384/"
+    TILE_URL_TWODO: str = "https://twodo.parda.me"
+    TILE_URL_ACTUAL_BUDGET: str = "https://budget.parda.me"
+    TILE_URL_CV: str = "http://localhost:4204"
+    TILE_URL_REDIS_STORE: str = "http://localhost:4205"
+    TILE_URL_HABITS: str = "http://localhost:4208"
+    TILE_URL_STORYBOOK: str = "https://storybook.parda.me"
+
     # Environment Detection
     ENVIRONMENT: str = "development"  # production, development, test
 
