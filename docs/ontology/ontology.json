@@ -372,6 +372,9 @@
     { "id": "lib:shared_types_api_types", "type": "NxLib", "name": "shared-types-api-types", "path": "cockpit-app/libs/shared/types/api-types", "type": "types", "scope": "shared", "framework": "agnostic" },
     { "id": "lib:shared_utils", "type": "NxLib", "name": "shared-utils", "path": "cockpit-app/libs/shared/utils", "type": "util", "scope": "shared", "framework": "agnostic" },
     { "id": "lib:cockpit_ui", "type": "NxLib", "name": "cockpit-ui", "path": "cockpit-app/libs/cockpit/ui", "type": "ui", "scope": "cockpit", "framework": "React" },
+    { "id": "lib:store_data_access", "type": "NxLib", "name": "store-data-access", "path": "cockpit-app/libs/store/data-access", "type": "data-access", "scope": "store", "framework": "React" },
+    { "id": "lib:store_ui", "type": "NxLib", "name": "store-ui", "path": "cockpit-app/libs/store/ui", "type": "ui", "scope": "store", "framework": "React" },
+    { "id": "lib:store_feature", "type": "NxLib", "name": "store-feature", "path": "cockpit-app/libs/store/feature", "type": "feature", "scope": "store", "framework": "React" },
 
     { "id": "apitypes:main", "type": "ApiTypes", "name": "api-types", "generatedFrom": "cockpit-api OpenAPI spec", "packageAlias": "@cockpit-app/api-types" },
 
@@ -586,6 +589,12 @@
     { "from": "app:login", "rel": "USES", "to": "lib:shared_types_api_types" },
     { "from": "app:cv", "rel": "USES", "to": "lib:shared_types_api_types" },
     { "from": "app:store", "rel": "USES", "to": "lib:shared_types_api_types" },
+    { "from": "app:store", "rel": "USES", "to": "lib:shared_ui_react" },
+    { "from": "app:store", "rel": "USES", "to": "lib:shared_feature_react" },
+    { "from": "app:store", "rel": "USES", "to": "lib:store_feature" },
+    { "from": "lib:store_feature", "rel": "USES", "to": "lib:store_data_access" },
+    { "from": "lib:store_feature", "rel": "USES", "to": "lib:store_ui" },
+    { "from": "app:cockpit", "rel": "USES", "to": "lib:shared_feature_react" },
 
     { "from": "lib:shared_types_api_types", "rel": "GENERATED_FROM", "to": "api:main" },
     { "from": "lib:shared_types_api_types", "rel": "EXPOSES", "to": "apitypes:main" },
