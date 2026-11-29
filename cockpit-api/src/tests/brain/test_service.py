@@ -243,3 +243,85 @@ class TestListAndFolders:
         (vault / "bad.md").write_text("---\na: [unclosed\n---\nbody")
         notes = await service.list_notes(notes_path, None, None, None)
         assert [n.path for n in notes] == ["bad.md"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write anything, so permissions can't be denied")
+class TestVaultWritable:
+    @pytest.fixture
+    def read_only(self):
+        """Make paths read-only for the test, restore write access afterwards so tmp cleanup works."""
+        changed: list[Path] = []
+
+        def apply(*paths: Path) -> None:
+            for p in paths:
+                p.chmod(0o555 if p.is_dir() else 0o444)
+                changed.append(p)
+
+        yield apply
+        for p in reversed(changed):
+            p.chmod(0o755 if p.is_dir() else 0o644)
+
+    async def test_writable_vault_passes(self, vault: Path, notes_path: str):
+        make_note_file(vault, "inbox/a.md")
+        (vault / ".trash").mkdir()
+        (vault / ".index").mkdir()
+        (vault / ".index" / "search.db").write_bytes(b"")
+
+        await service.check_vault_writable(notes_path)
+
+    async def test_read_only_folder_fails_startup(self, vault: Path, notes_path: str, read_only):
+        make_note_file(vault, "inbox/a.md")
+        read_only(vault / "inbox")
+
+        with pytest.raises(BrainError) as exc:
+            await service.check_vault_writable(notes_path)
+
+        assert exc.value.code == "vault_not_writable"
+        assert exc.value.details["paths"] == ["inbox"]
+
+    async def test_read_only_note_fails_startup(self, vault: Path, notes_path: str, read_only):
+        make_note_file(vault, "inbox/a.md")
+        read_only(vault / "inbox" / "a.md")
+
+        with pytest.raises(BrainError) as exc:
+            await service.check_vault_writable(notes_path)
+
+        assert exc.value.details["paths"] == ["inbox/a.md"]
+
+    async def test_read_only_trash_and_index_fail_startup(self, vault: Path, notes_path: str, read_only):
+        (vault / ".trash").mkdir()
+        (vault / ".index").mkdir()
+        read_only(vault / ".trash", vault / ".index")
+
+        with pytest.raises(BrainError) as exc:
+            await service.check_vault_writable(notes_path)
+
+        assert exc.value.details["paths"] == [".index", ".trash"]
+
+    async def test_read_only_root_fails_startup(self, vault: Path, notes_path: str, read_only):
+        read_only(vault)
+
+        with pytest.raises(BrainError) as exc:
+            await service.check_vault_writable(notes_path)
+
+        assert exc.value.details["paths"] == ["."]
+
+    async def test_folders_the_brain_never_writes_are_ignored(self, vault: Path, notes_path: str, read_only):
+        (vault / ".git").mkdir()
+        (vault / ".obsidian").mkdir()
+        (vault / "inbox").mkdir()
+        (vault / "inbox" / "image.png").write_bytes(b"")
+        read_only(vault / ".git", vault / ".obsidian", vault / "inbox" / "image.png")
+
+        await service.check_vault_writable(notes_path)
+
+    async def test_error_lists_at_most_ten_paths_and_the_total(self, vault: Path, notes_path: str, read_only):
+        for i in range(12):
+            make_note_file(vault, f"n{i:02}.md")
+        read_only(*sorted(vault.glob("*.md")))
+
+        with pytest.raises(BrainError) as exc:
+            await service.check_vault_writable(notes_path)
+
+        assert len(exc.value.details["paths"]) == 10
+        assert exc.value.details["count"] == 12

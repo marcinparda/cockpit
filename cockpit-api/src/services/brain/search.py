@@ -4,9 +4,11 @@ from pathlib import Path
 
 import aiosqlite
 
+from src.services.brain.paths import INDEX_DIR
+
 logger = logging.getLogger(__name__)
 
-_DB_RELATIVE = ".index/search.db"
+_DB_RELATIVE = f"{INDEX_DIR}/search.db"
 
 
 def _db_path(notes_path: str) -> str:

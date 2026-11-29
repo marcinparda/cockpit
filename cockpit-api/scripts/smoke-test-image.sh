@@ -9,8 +9,9 @@
 #   2. GET /health returns 200 after migrations
 #   3. a Brain write through the MCP tool creates a Note file on the host mount
 #   4. a Note created beforehand with the Vault owner's UID/GID can be updated
-#   5. with a root-owned Vault, the API never becomes healthy (the search index
-#      in the Vault can't be written, so startup fails)
+#   5. with a root-owned Vault, the API never becomes healthy (startup fails)
+#   6. with one root-owned folder in an otherwise app-owned Vault (a partial chown),
+#      startup fails too and names that folder
 #
 # Vault ownership is set from inside a container (`--user 0`), so the host needs no sudo.
 
@@ -55,8 +56,8 @@ APP_UID="$(docker run --rm --entrypoint id "$IMAGE" -u)"
 APP_GID="$(docker run --rm --entrypoint id "$IMAGE" -g)"
 echo "Image runs as ${APP_UID}:${APP_GID}"
 
-own_vault() {  # own_vault <uid:gid>
-    docker run --rm --user 0 --entrypoint chown -v "${VAULT}:/vault" "$IMAGE" -R "$1" /vault
+own_vault() {  # own_vault <uid:gid> [path inside the Vault]
+    docker run --rm --user 0 --entrypoint chown -v "${VAULT}:/vault" "$IMAGE" -R "$1" "/vault/${2:-}"
 }
 
 start_api() {
@@ -112,7 +113,7 @@ docker run -d --name "$REDIS" --network "$NET" "$REDIS_IMAGE" >/dev/null
 until docker exec "$DB" pg_isready -U smoke -d smoke >/dev/null 2>&1; do sleep 1; done
 
 # ── Vault owned by the app user ─────────────────────────────────────────────
-mkdir -p "${VAULT}/inbox"
+mkdir -p "${VAULT}/inbox" "${VAULT}/legacy"
 printf -- '---\ntitle: Existing\ntype: note\n---\nold body\n' > "${VAULT}/inbox/existing.md"
 own_vault "${APP_UID}:${APP_GID}"
 
@@ -146,21 +147,27 @@ else
     fail "existing Note was not updated: ${updated}"
 fi
 
-# ── Vault owned by root: startup must fail ──────────────────────────────────
-own_vault "0:0"
-start_api
-
-if wait_healthy 30; then
-    fail "API became healthy with a root-owned Vault"
-else
+expect_startup_failure() {  # expect_startup_failure <case> <first path the error must name>
+    start_api
+    if wait_healthy 30; then
+        fail "API became healthy with ${1}"
+        return
+    fi
     api_logs="$(docker logs "$API" 2>&1)"
-    if grep -q "Permission denied\|readonly database" <<<"$api_logs"; then
-        pass "root-owned Vault fails startup with a permission error"
+    if grep -qF "can't write, e.g. ${2}" <<<"$api_logs"; then
+        pass "${1} fails startup naming ${2}"
     else
-        fail "API unhealthy with root-owned Vault, but no permission error in logs"
+        fail "API unhealthy with ${1}, but logs don't name ${2}"
         docker logs --tail=30 "$API" || true
     fi
-fi
+}
+
+# ── Unwritable Vault: startup must fail ──────────────────────────────────────
+own_vault "0:0" legacy
+expect_startup_failure "one root-owned folder" "legacy"
+
+own_vault "0:0"
+expect_startup_failure "a root-owned Vault" "."
 
 echo
 if [[ "$failures" -eq 0 ]]; then
