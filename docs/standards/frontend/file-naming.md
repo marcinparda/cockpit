@@ -1,7 +1,7 @@
 ## Frontend File Naming Conventions
 
 ### PascalCase for React Component Files
-All `.tsx` component files use PascalCase. Example: `AppCard.tsx`, `Button.tsx`, `PermissionGuard.tsx`.
+All `.tsx` component files use PascalCase. Example: `Tile.tsx`, `Button.tsx`, `PermissionGuard.tsx`.
 
 ### camelCase for Non-Component Files
 Hooks, services, utils, config, endpoints, schemas use camelCase. Example: `useUser.ts`, `fetcher.ts`, `baseApi.ts`, `queryKeys.ts`.

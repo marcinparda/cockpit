@@ -21,6 +21,12 @@
     "lib": ["ES2022", "dom"],
     "paths": {
       "@cockpit-app/api-types": ["libs/shared/types/api-types/src/index.ts"],
+      "@cockpit-app/cockpit-data-access": [
+        "libs/cockpit/data-access/src/index.ts"
+      ],
+      "@cockpit-app/cockpit-data-access/testing": [
+        "libs/cockpit/data-access/src/testing.ts"
+      ],
       "@cockpit-app/cockpit-ui": ["libs/cockpit/ui/src/index.ts"],
       "@cockpit-app/common-shared-data-access": [
         "libs/shared/data-access/common/src/index.ts"

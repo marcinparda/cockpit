@@ -14,7 +14,7 @@ Layer 4 — apps          (can import: anything)     → type:app
 | Layer | Nx tag | Libs |
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` (shared), `@cockpit-app/cv-util` (App util, `libs/<app>/util`) |
-| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access` and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
+| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access` and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
 | ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/store-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
 | feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
@@ -67,13 +67,14 @@ Cookie-based sessions with refresh token, all apps are React now (no Angular exc
 ```
 cockpit-app/
 ├── apps/
-│   ├── cockpit/     # React 19 — main dashboard/launcher (port 4203)
+│   ├── cockpit/     # React 19 — Dashboard: Tiles to every App and service (port 4203)
 │   ├── login/       # React 19 — auth gate (port 4202)
 │   ├── cv/          # React 19 — CV editor (port 4204)
 │   ├── store/       # React 19 — key-value store browser (port 4205)
 │   └── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
 └── libs/
-    ├── cockpit/ui/                    # Dashboard App UI: App launcher cards (scope:cockpit, type:ui)
+    ├── cockpit/data-access/           # Dashboard Tiles query + favorite mutation (+ /testing mock factories)
+    ├── cockpit/ui/                    # Dashboard App UI: Tile (scope:cockpit, type:ui)
     ├── cv/util/                       # CV types, slug helpers (+ /testing mock factories)
     ├── cv/data-access/                # CV store calls, useCVData, usePresets
     ├── cv/ui/                         # CV App UI (presentational, pure)

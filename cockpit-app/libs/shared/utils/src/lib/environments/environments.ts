@@ -6,10 +6,6 @@ export interface Environments {
   cvUrl: string;
   storeUrl: string;
   habitsUrl: string;
-  twodoUrl: string;
-  actualUrl: string;
-  brainUrl: string;
-  storybookUrl: string;
   apiUrl: string;
   mode: string;
 }
@@ -20,10 +16,6 @@ export const developmentEnvironments: Environments = {
   cvUrl: 'http://localhost:4204',
   storeUrl: 'http://localhost:4205',
   habitsUrl: 'http://localhost:4208',
-  twodoUrl: 'https://twodo.parda.me',
-  actualUrl: 'https://budget.parda.me',
-  brainUrl: 'http://localhost:8384/',
-  storybookUrl: 'https://storybook.parda.me',
   apiUrl: 'http://localhost:8000',
   mode: mode.development,
 };
@@ -34,10 +26,6 @@ export const productionEnvironments: Environments = {
   cvUrl: 'https://cv.parda.me',
   storeUrl: 'https://store.parda.me',
   habitsUrl: 'https://habits.parda.me',
-  twodoUrl: 'https://twodo.parda.me',
-  actualUrl: 'https://budget.parda.me',
-  brainUrl: 'https://syncthing.parda.me/',
-  storybookUrl: 'https://storybook.parda.me',
   apiUrl: 'https://api.parda.me',
   mode: mode.production,
 };

@@ -43,8 +43,9 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   - `ui/react/` — Shared React component library (`@cockpit-app/shared-react-ui`): shadcn/ui-style primitives (Select, AlertDialog, Toaster, etc.) using Radix UI + CVA + Tailwind
   - `feature/` — Shared feature modules
   - `utils/` — Pure utility functions
-- **App-specific** (`libs/<app>/util`, `libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds only the Dashboard's App launcher cards (`AppCard`), `libs/habits/` and `libs/store/` each hold data-access, ui and feature for their App, and `libs/cv/` holds all four for the CV editor
+- **App-specific** (`libs/<app>/util`, `libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds the Dashboard's `Tile` and `libs/cockpit/data-access` its Tiles query and favorite mutation, `libs/habits/` and `libs/store/` each hold data-access, ui and feature for their App, and `libs/cv/` holds all four for the CV editor
 - **App shell**: the Dashboard, Habits, Store and CV editor render inside the shared `AppShell` (Shared UI) with `RequireUser` and `UserMenu` (Shared feature); the Dashboard, Store and CV editor pass no nav items
+- **Dashboard Tiles**: the API owns the Tile catalog (`dashboard` service, see [`docs/backend/ARCHITECTURE.md`](../../backend/ARCHITECTURE.md#dashboard-tiles)); the Dashboard renders `GET /api/v1/dashboard/tiles` as-is in one grid (Favorite tiles first, then catalog order), renders nothing until it loads, and shows an error with Retry if it fails. The star on each `Tile` toggles a favorite optimistically (`useSetTileFavorite` re-sorts the cached list by `is_favorite`, then `sort_order`); a failed save rolls back and shows an error toast. The API's `icon` name maps to a lucide icon in `apps/cockpit/src/app/tiles/tileIcon.ts`, with a generic fallback for unknown names
 
 ### Deployment — `deployment-scripts/`
 - **Location**: `deployment-scripts/`, `.github/workflows/`

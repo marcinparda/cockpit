@@ -33,8 +33,8 @@ Document usage, props, and examples to help team adoption.
 Export React components as named function declarations (not arrow functions, not class components). Props typed with `<ComponentName>Props` interface, destructured in signature.
 
 ```tsx
-interface AppCardProps { title: string; url: string; }
-export function AppCard({ title, url }: AppCardProps) { ... }
+interface TileProps { name: string; url: string; }
+export function Tile({ name, url }: TileProps) { ... }
 ```
 
 ### TanStack Query for All Server State

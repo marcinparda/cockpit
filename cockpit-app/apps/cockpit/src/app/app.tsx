@@ -1,6 +1,6 @@
 import { AppShell } from '@cockpit-app/shared-react-ui';
 import { RequireUser, UserMenu } from '@cockpit-app/shared-react-feature';
-import AppsPage from './apps/apps';
+import TilesPage from './tiles/TilesPage';
 
 export default function App() {
   return (
@@ -14,7 +14,7 @@ export default function App() {
                 All Cockpit apps you have access to.
               </p>
             </div>
-            <AppsPage />
+            <TilesPage />
           </main>
         </AppShell>
       )}

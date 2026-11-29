@@ -115,6 +115,40 @@ def make_habit_entry(**overrides) -> MagicMock:
     return entry
 
 
+def make_permission(**overrides) -> MagicMock:
+    """Build a fresh mock Permission."""
+    defaults = {
+        "id": uuid.uuid4(),
+        "feature_id": uuid.uuid4(),
+        "action_id": uuid.uuid4(),
+    }
+    defaults.update(overrides)
+
+    permission = MagicMock()
+    for key, value in defaults.items():
+        setattr(permission, key, value)
+    return permission
+
+
+def make_tile(**overrides) -> MagicMock:
+    """Build a fresh mock dashboard Tile, visible to every User by default."""
+    defaults = {
+        "key": f"tile-{uuid.uuid4().hex[:8]}",
+        "name": "Tile",
+        "description": "Tile description",
+        "icon": "star",
+        "sort_order": 0,
+        "permission_id": None,
+        "required_role_id": None,
+    }
+    defaults.update(overrides)
+
+    tile = MagicMock()
+    for key, value in defaults.items():
+        setattr(tile, key, value)
+    return tile
+
+
 def make_store_envelope(
     key: str = "p:c:k",
     data: dict | None = None,

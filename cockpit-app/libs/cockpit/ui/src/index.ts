@@ -1,1 +1,1 @@
-export * from './lib/AppCard';
+export * from './lib/Tile';
