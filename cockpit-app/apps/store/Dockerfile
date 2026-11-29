@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM nginx:1.30-alpine
 
 COPY dist/apps/store /usr/share/nginx/html
 

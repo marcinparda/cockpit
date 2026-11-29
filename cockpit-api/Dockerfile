@@ -1,52 +1,61 @@
-FROM python:3.12-slim AS builder
+# syntax=docker/dockerfile:1
 
-# Install system dependencies
+# One Dockerfile, two runnable targets:
+#   production (default, last stage) - main dependencies only; built by CI for the Pi
+#   dev                              - main + dev dependencies; used by docker-compose.dev.yml
+
+ARG PYTHON_IMAGE=python:3.12-slim
+
+# ── Builder: Poetry + compilers, never shipped ───────────────────────────────
+FROM ${PYTHON_IMAGE} AS builder-base
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     curl \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry
 RUN curl -sSL https://install.python-poetry.org | POETRY_VERSION=2.3.4 python3 -
 
-# Configure Poetry
 ENV POETRY_NO_INTERACTION=1 \
     POETRY_VIRTUALENVS_IN_PROJECT=1 \
     POETRY_VIRTUALENVS_CREATE=1 \
+    POETRY_VIRTUALENVS_OPTIONS_NO_PIP=1 \
+    POETRY_CACHE_DIR=/root/.cache/pypoetry \
     PATH="/root/.local/bin:$PATH"
 
-# Set working directory
 WORKDIR /app
 
-# Copy Poetry configuration files
-COPY pyproject.toml poetry.lock* ./
+COPY pyproject.toml poetry.lock ./
 
-# Install dependencies
-RUN poetry install --only main --no-root
+FROM builder-base AS builder-prod
+RUN --mount=type=cache,target=/root/.cache/pypoetry \
+    poetry install --only main --no-root
 
-# Production stage
-FROM python:3.12-slim AS production
+FROM builder-base AS builder-dev
+RUN --mount=type=cache,target=/root/.cache/pypoetry \
+    poetry install --no-root
 
-# Install runtime dependencies
+# ── Runtime base ─────────────────────────────────────────────────────────────
+FROM ${PYTHON_IMAGE} AS runtime
+
+# netcat: entrypoint.sh waits for the database with `nc -z`.
+# No libpq: psycopg2-binary bundles its own, asyncpg needs none.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-    libpq5 \
     netcat-openbsd \
     && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
 WORKDIR /app
-
-# Copy Python dependencies from builder stage
-COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
+ENTRYPOINT ["/app/entrypoint.sh"]
 
-# Copy application code
+# ── dev ──────────────────────────────────────────────────────────────────────
+FROM runtime AS dev
+COPY --from=builder-dev /app/.venv /app/.venv
 COPY . .
 
-# Make entrypoint script executable
-RUN chmod +x /app/entrypoint.sh
-
-# Set the entrypoint
-ENTRYPOINT ["/app/entrypoint.sh"]
+# ── production (default target) ──────────────────────────────────────────────
+FROM runtime AS production
+COPY --from=builder-prod /app/.venv /app/.venv
+COPY . .

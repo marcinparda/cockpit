@@ -18,3 +18,11 @@ conftest.py
 Dockerfile*
 docker-compose*
 *.md
+.coveragerc
+.gitignore
+.env.*
+.claude
+Makefile
+backups
+postgres-data
+.dockerignore

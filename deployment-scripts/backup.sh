@@ -32,7 +32,7 @@ fi
 log "Backing up Redis (cockpit_redis_prod)..."
 docker exec cockpit_redis_prod redis-cli -a "${REDIS_PASSWORD}" --no-auth-warning BGSAVE >/dev/null 2>&1
 sleep 2
-if docker cp cockpit_redis_prod:/var/lib/redis-stack/dump.rdb "${BACKUP_DIR}/redis_${DATE}.rdb"; then
+if docker cp cockpit_redis_prod:/data/dump.rdb "${BACKUP_DIR}/redis_${DATE}.rdb"; then
     gzip -f "${BACKUP_DIR}/redis_${DATE}.rdb"
     log "Redis backup complete"
 else

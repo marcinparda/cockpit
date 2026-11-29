@@ -1,6 +1,6 @@
 services:
   cockpit_db:
-    image: postgres:15-alpine
+    image: postgres:15.20-alpine
     container_name: cockpit_db_prod
     env_file:
       - .env
@@ -20,11 +20,11 @@ services:
       retries: 5
 
   cockpit_redis:
-    image: redis/redis-stack-server:latest
+    image: redis:8.12-alpine
     container_name: cockpit_redis_prod
     volumes:
-      - cockpit_redis_data_prod:/var/lib/redis-stack
-    command: redis-stack-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+      - cockpit_redis_data_prod:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
     networks:
       - cockpit_network_prod
     restart: always

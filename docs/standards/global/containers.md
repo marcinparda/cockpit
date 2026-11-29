@@ -1,16 +1,25 @@
 ## Container and Deployment Standards
 
 ### Multi-Stage Docker Build for Python API
-Builder stage installs Poetry + deps; slim production stage copies venv and runs app. Source: `cockpit-api/Dockerfile`.
+One `cockpit-api/Dockerfile` with two targets: `production` (default, `--only main`, built by CI) and `dev` (all groups, for `docker-compose.dev.yml`). Builder installs pinned Poetry + deps from committed `poetry.lock` (no `poetry lock` at build time); runtime copies only venv + code. Source: `cockpit-api/Dockerfile`.
+
+### `.dockerignore` Keeps Non-Runtime Files Out
+API context excludes tests, caches, local data dirs and docs. `cockpit-app` context is an allowlist (`dist/apps`, Storybook output, nginx configs) — images copy nothing else. Source: both `.dockerignore` files.
+
+### Pin Base Image Versions
+Use a pinned minor tag, never `:latest` or bare major: `python:3.12-slim`, `nginx:1.30-alpine`, `postgres:15.20-alpine`, `redis:8.12-alpine`. Exempt for now: `deploy-extras.sh` services and dev-only `pgadmin`. Source: `cockpit-api/Dockerfile`, `deployment-scripts/deploy-api.sh`.
+
+### Redis Is Plain `redis` (JSON in Core)
+API uses only RedisJSON, which Redis 8 ships in core — run official `redis` Alpine, not `redis-stack-server`. Data dir `/data`. Source: `deployment-scripts/deploy-api.sh`.
 
 ### Nginx Alpine for Frontend Apps
-Frontend Docker images use `nginx:alpine` base serving static build output. Source: `cockpit-app/apps/cockpit/Dockerfile`.
+Frontend images serve static build output from pinned `nginx` Alpine (tag above). Source: `cockpit-app/apps/cockpit/Dockerfile`.
 
 ### `linux/arm64` Docker Target
 All Docker images must target `linux/arm64` for deployment on Raspberry Pi. Source: `docs/standards/frontend/architecture.md`.
 
 ### Independent Container Per App
-Each frontend app and the API deploy as separate Docker containers. Docker Compose orchestrates on Raspberry Pi. Source: `CLAUDE.md`, `architecture.md`.
+Each frontend app and the API deploy as separate Docker containers. In prod they run via plain `docker run` from `deployment-scripts/` (no compose); compose files are for local dev. Source: `docs/deployment/PRODUCTION_STACK.md`.
 
 ### SPA Nginx `try_files` Fallback
 Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA client-side routing. Source: `docs/standards/frontend/architecture.md`.

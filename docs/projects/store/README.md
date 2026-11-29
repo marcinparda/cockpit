@@ -5,7 +5,7 @@ React 19 key-value store browser. Part of the `cockpit-app` Nx monorepo (`apps/s
 - **Port**: 4205 (prod container `store`, image `ghcr.io/marcinparda/cockpit-store:latest`)
 - **State**: TanStack Query + `useReducer` for tree state
 - **History**: migrated from Angular 19 to React 19 — see GitHub issue #81
-- **Deployment**: independent Docker container (`nginx:alpine`, SPA fallback), `linux/arm64`
+- **Deployment**: independent Docker container (pinned `nginx` Alpine, SPA fallback), `linux/arm64`
 - **Layout**: `app/app.tsx` wraps everything in `RequireUser` (no session → redirect to Login) and renders the shared **App shell** (`AppShell`, `appName="Store"`, `UserMenu` in its user area, no nav items). `StoreBrowserPage` sits inside `PermissionGuard` (`redis_store:read`). From `md:` up the key tree (`w-72`) and the entry panel sit side by side; below `md:` the panel replaces the tree while it is open, and Close brings the tree back.
 - **Libs**:
   - `libs/store/data-access` (`@cockpit-app/store-data-access`): endpoints, zod schemas, TanStack Query hooks (`storeQueries` option factories; `useStoreTreeFetchers` for the key tree's on-expand loads; save and delete update the entry cache), and `parseStoreKey` for `prefix:category:key` strings. The raw API calls stay internal, so server state only goes through TanStack Query. Mock factories via `@cockpit-app/store-data-access/testing`.

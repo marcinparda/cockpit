@@ -40,7 +40,7 @@ case "$1" in
         docker exec cockpit_redis_prod redis-cli -a "${REDIS_PASSWORD}" --no-auth-warning SHUTDOWN NOSAVE 2>/dev/null || true
         sleep 2
         gunzip -c "$FILE" > /tmp/restore_dump.rdb
-        docker cp /tmp/restore_dump.rdb cockpit_redis_prod:/var/lib/redis-stack/dump.rdb
+        docker cp /tmp/restore_dump.rdb cockpit_redis_prod:/data/dump.rdb
         rm /tmp/restore_dump.rdb
         docker start cockpit_redis_prod
         echo -e "${GREEN}Redis restored${NC}"

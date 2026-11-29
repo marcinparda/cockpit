@@ -11,6 +11,8 @@ REGISTRY="ghcr.io"
 OWNER="marcinparda"
 REPO="cockpit"
 IMAGE_NAME="${REGISTRY}/${OWNER}/${REPO}"
+REDIS_IMAGE="redis:8.12-alpine"
+POSTGRES_IMAGE="postgres:15.20-alpine"
 
 echo -e "${GREEN}Starting Cockpit API deployment...${NC}"
 
@@ -74,14 +76,18 @@ echo -e "${YELLOW}Ensuring production volumes exist...${NC}"
 docker volume create cockpit-api_cockpit_postgres_data_prod 2>/dev/null || true
 docker volume create cockpit-api_cockpit_redis_data_prod 2>/dev/null || true
 
+# The redis entrypoint won't chown a data dir holding unknown files; a redis-stack
+# volume holds a root-owned .testfile, so remove it. No-op when absent.
+docker run --rm -v cockpit-api_cockpit_redis_data_prod:/data --entrypoint rm "${REDIS_IMAGE}" -f /data/.testfile
+
 echo -e "${YELLOW}Starting Redis container...${NC}"
 docker run -d \
   --name cockpit_redis_prod \
   --network cockpit_network_prod \
   --restart always \
-  -v cockpit-api_cockpit_redis_data_prod:/var/lib/redis-stack \
-  redis/redis-stack-server:latest \
-  redis-stack-server --appendonly yes --requirepass "${REDIS_PASSWORD}"
+  -v cockpit-api_cockpit_redis_data_prod:/data \
+  "${REDIS_IMAGE}" \
+  redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"
 
 echo -e "${YELLOW}Starting PostgreSQL container...${NC}"
 docker run -d \
@@ -96,7 +102,7 @@ docker run -d \
   --health-interval=10s \
   --health-timeout=5s \
   --health-retries=5 \
-  postgres:15-alpine
+  "${POSTGRES_IMAGE}"
 
 echo -e "${YELLOW}Waiting for database to be ready...${NC}"
 while ! docker exec cockpit_db_prod pg_isready -U "${DB_USER}" -d "${DB_NAME}" >/dev/null 2>&1; do
