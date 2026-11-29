@@ -54,10 +54,8 @@ ENTRYPOINT ["/app/entrypoint.sh"]
 FROM runtime AS dev
 COPY --from=builder-dev /app/.venv /app/.venv
 COPY . .
-COPY --chmod=755 entrypoint.sh ./
 
 # ── production (default target) ──────────────────────────────────────────────
 FROM runtime AS production
 COPY --from=builder-prod /app/.venv /app/.venv
 COPY . .
-COPY --chmod=755 entrypoint.sh ./

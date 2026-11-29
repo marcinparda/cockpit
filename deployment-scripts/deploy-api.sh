@@ -76,9 +76,8 @@ echo -e "${YELLOW}Ensuring production volumes exist...${NC}"
 docker volume create cockpit-api_cockpit_postgres_data_prod 2>/dev/null || true
 docker volume create cockpit-api_cockpit_redis_data_prod 2>/dev/null || true
 
-# The volume was written by redis-stack-server (root-owned, plus a stray .testfile).
-# The redis image's entrypoint only chowns the data dir to the redis user when it holds
-# no unknown files, so drop that leftover first. No-op once it is gone.
+# The redis entrypoint won't chown a data dir holding unknown files; a redis-stack
+# volume holds a root-owned .testfile, so remove it. No-op when absent.
 docker run --rm -v cockpit-api_cockpit_redis_data_prod:/data --entrypoint rm "${REDIS_IMAGE}" -f /data/.testfile
 
 echo -e "${YELLOW}Starting Redis container...${NC}"
