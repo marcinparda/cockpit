@@ -9,7 +9,8 @@
 #   2. GET /health returns 200 after migrations
 #   3. a Brain write through the MCP tool creates a Note file on the host mount
 #   4. a Note created beforehand with the Vault owner's UID/GID can be updated
-#   5. with a root-owned Vault, the API never becomes healthy (startup fails loudly)
+#   5. with a root-owned Vault, the API never becomes healthy (the search index
+#      in the Vault can't be written, so startup fails)
 #
 # Vault ownership is set from inside a container (`--user 0`), so the host needs no sudo.
 
@@ -81,21 +82,19 @@ wait_healthy() {  # wait_healthy <attempts>; 0 when /health returns 200
 }
 
 MCP_SESSION=""
-mcp() {  # mcp <json-rpc body>; prints the response
+mcp() {  # mcp <json-rpc body> [extra curl args...]; prints the response
+    local body="$1"; shift
     curl -s -X POST "${API_URL}/mcp/mcp" \
         -H "Authorization: Bearer ${MCP_KEY}" \
         -H "Content-Type: application/json" \
         -H "Accept: application/json, text/event-stream" \
         ${MCP_SESSION:+-H "mcp-session-id: ${MCP_SESSION}"} \
-        -d "$1"
+        "$@" -d "$body"
 }
 
-mcp_init() {
-    MCP_SESSION="$(curl -s -D - -o /dev/null -X POST "${API_URL}/mcp/mcp" \
-        -H "Authorization: Bearer ${MCP_KEY}" \
-        -H "Content-Type: application/json" \
-        -H "Accept: application/json, text/event-stream" \
-        -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
+mcp_init() {  # opens an MCP session and stores its id in MCP_SESSION
+    MCP_SESSION="$(mcp '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
+        -D - -o /dev/null \
         | awk -F': ' 'tolower($1)=="mcp-session-id" {print $2}' | tr -d '\r')"
     mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null
 }
@@ -147,8 +146,7 @@ else
     fail "existing Note was not updated: ${updated}"
 fi
 
-# ── Vault owned by root (the state before the one-off chown) ────────────────
-docker rm -f "$API" >/dev/null
+# ── Vault owned by root: startup must fail ──────────────────────────────────
 own_vault "0:0"
 start_api
 
