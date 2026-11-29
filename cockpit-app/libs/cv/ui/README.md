@@ -10,7 +10,7 @@ Presentational CV components.
 | `UnsavedChangesDialog` | Confirm discarding unsaved changes on preset switch (shared `AlertDialog`)       |
 | `CVSkeleton`           | CV-shaped placeholder while the user loads                                       |
 
-Internal building blocks (not exported): `document/` (the CV sections and `CVDocument`), `editor/sections/` (one editor per section, plus `controls.tsx` and the dnd-kit `sortable.tsx`), `presets/PresetDropdown`, `editor/PanelHeader`.
+Internal building blocks (not exported): `document/` (the CV sections and `CVDocument`), `editor/sections/` (one editor per section, plus `SectionControls.tsx` and the dnd-kit `SortableList.tsx`), `presets/PresetDropdown`, `editor/PanelHeader`.
 
 Tags: `scope:cv`, `type:ui`. Pure: imports only `type:ui` and `type:util` libs, never data-access ([ADR 0005](../../../../docs/adr/0005-ui-libs-are-pure-in-every-scope.md)). CV types come from `cv-util`.
 
