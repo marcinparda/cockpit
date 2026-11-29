@@ -46,12 +46,16 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Current behavior**: what the code does today in this area, as found in step 2
+- **Test seams**: the public interfaces its tests observe behaviour at
+- **Out of scope**: adjacent work this ticket leaves alone, including the conservative reading of anything the spec left ambiguous
 
 Ask the user:
 
 - Does the granularity feel right? (too coarse / too fine)
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
 - Should any tickets be merged or split further?
+- Are the test seams and scope boundaries right?
 
 Iterate until the user approves the breakdown.
 
@@ -91,10 +95,22 @@ A reference to the parent issue on the tracker (if the source was an existing is
 
 The end-to-end behaviour this ticket makes work, from the user's perspective, not layer-by-layer implementation.
 
+## Current behavior
+
+What the code does today in this area: the status quo the ticket builds on.
+
 ## Acceptance criteria
 
 - [ ] Criterion 1
 - [ ] Criterion 2
+
+## Test seams
+
+- The public interfaces the tests observe behaviour at, as approved in step 4.
+
+## Out of scope
+
+- Adjacent work this ticket leaves alone, as approved in step 4.
 
 ## Blocked by
 

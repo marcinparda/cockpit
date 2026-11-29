@@ -10,7 +10,12 @@ Tracker operations use the `gh` CLI (`docs/agents/issue-tracker.md`). Where a Gi
 
 ## 1. Read the issue
 
-`gh issue view <n> --comments`. A bare number or a title: resolve a title with `gh issue list --search`. The latest **Agent Brief** comment is the spec; the body alone is not. Stop and report back if the issue is `needs-info`, `ready-for-human`, or `wontfix`.
+`gh issue view <n> --comments`. A bare number or a title: resolve a title with `gh issue list --search`. Stop and report back if the issue is `needs-info`, `ready-for-human`, or `wontfix`.
+
+The **spec** comes from one of two sources:
+
+- **Agent Brief**: when the issue has an Agent Brief comment, the latest one is the spec.
+- **Ticket**: otherwise the issue body is the spec, read together with the issue its `## Parent` section links, which carries the wider context.
 
 Done when the acceptance criteria are listed and each maps to a seam you can test.
 
@@ -24,7 +29,7 @@ The working tree must be clean; report anything dirty and wait. Then branch off 
 
 ## 3. Build
 
-Use /tdd where possible, at pre-agreed seams. Run typechecking regularly, single test files regularly, lint before finishing, and the full suite once at the end. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
+Use /tdd where possible. The seams the spec lists are the pre-agreed seams: the user approved them with the spec. Run typechecking regularly, single test files regularly, lint before finishing, and the full suite once at the end. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
 
 ## 4. Docs
 
@@ -40,22 +45,22 @@ Once done, use /code-review to review the work.
 
 Sort every finding from step 5 into one of two groups:
 
-- **Clear-cut**: a bug, a standards violation, or a missed acceptance criterion where the standard or the Agent Brief already dictates the fix, and the fix stays inside the issue's scope. Fix it.
+- **Clear-cut**: a bug, a standards violation, or a missed acceptance criterion where the standard or the spec already dictates the fix, and the fix stays inside the issue's scope. Fix it.
 - **Open**: all the rest.
 
 Commit, then rerun typecheck, lint and the full suite.
 
 ## 7. Open the PR with /pr
 
-Run /pr. The body carries the implementation review, checked against the diff and the Agent Brief.
+Run /pr. The body carries the implementation review, checked against the diff and the spec.
 
 ## 8. Post-PR review with /code-review
 
-Run /code-review with fixed point `origin/master`, spec source issue `<n>`, and the implementation review as a second spec source: every claim it makes is checked against the diff. Pass in its arguments that both sub-agents give every finding its `path:line` (new-side line numbers). When a claim is wrong or missing, fix the implementation review and update the PR with /pr.
+This step is a **read-only** review of the PR as opened: it changes no code, no commits and no PR body. Every fix it surfaces is the user's call.
 
-Post the output on the PR as one **summary comment**, via `gh pr comment <pr> --body-file <file>`.
+Record the PR head SHA (`gh pr view <pr> --json headRefOid`). Run /code-review with fixed point `origin/master`, spec source the spec from step 1, and the implementation review as a second spec source: every claim it makes is checked against the diff. Pass in its arguments that both sub-agents give every finding its `path:line` (new-side line numbers).
 
-Write every finding as one line that points at where it was violated:
+Post the raw output on the PR as one **summary comment**, via `gh pr comment <pr> --body-file <file>`. Write every finding as one line that points at where it was violated at that head SHA:
 
 ```
 - [<path>:<line>](https://github.com/marcinparda/cockpit/blob/<head-sha>/<path>#L<line>) — **<severity>** — <rule broken (standard file + rule) or spec line quoted> — <what is wrong> → <fix>
