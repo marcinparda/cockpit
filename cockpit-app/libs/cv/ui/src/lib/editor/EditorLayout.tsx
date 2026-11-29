@@ -74,8 +74,13 @@ export function EditorLayout({ editor, preview }: EditorLayoutProps) {
         <div hidden={view !== 'edit'} className="h-full print:hidden">
           {editor}
         </div>
-        {/* Shown in print even from the Edit tab, as on a desktop. */}
-        <div hidden={view !== 'preview'} className="h-full print:block">
+        {/* Inline display:none, not the hidden attribute: preflight's
+            [hidden] rule is !important in the base layer and would beat
+            print:block!, so browser print from Edit would come out blank. */}
+        <div
+          style={view === 'preview' ? undefined : { display: 'none' }}
+          className="h-full print:block!"
+        >
           {preview}
         </div>
       </TabPanel>

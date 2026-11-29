@@ -1,6 +1,6 @@
 import { Input } from '@cockpit-app/shared-react-ui';
 import type { CVData } from '@cockpit-app/cv-util';
-import { TOUCH_INPUT_CLASS } from '../../touch';
+import { TOUCH_DEFAULT_CLASS } from '../../touch';
 import { AddButton, RemoveButton } from './SectionControls';
 import { SortableItem, SortableList } from './SortableList';
 
@@ -37,7 +37,7 @@ export function CoursesEditor({ cvData, setCVData }: CoursesEditorProps) {
               aria-label={`Course ${index + 1}`}
               value={course}
               onChange={(e) => updateCourse(index, e.target.value)}
-              className={`flex-1 ${TOUCH_INPUT_CLASS}`}
+              className={`flex-1 ${TOUCH_DEFAULT_CLASS}`}
             />
             <RemoveButton
               label={`Remove course ${index + 1}`}

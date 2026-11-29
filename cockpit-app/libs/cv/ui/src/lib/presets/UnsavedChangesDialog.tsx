@@ -8,6 +8,7 @@ import {
   AlertDialogTitle,
   Button,
 } from '@cockpit-app/shared-react-ui';
+import { TOUCH_DEFAULT_CLASS } from '../touch';
 
 export interface UnsavedChangesDialogProps {
   isOpen: boolean;
@@ -41,10 +42,16 @@ export function UnsavedChangesDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Stay here</AlertDialogCancel>
+          <AlertDialogCancel className={TOUCH_DEFAULT_CLASS}>
+            Stay here
+          </AlertDialogCancel>
           {/* A plain Button, not AlertDialogAction: the parent closes the
               dialog, so confirming never also fires onCancel. */}
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button
+            variant="destructive"
+            onClick={onConfirm}
+            className={TOUCH_DEFAULT_CLASS}
+          >
             Discard changes
           </Button>
         </AlertDialogFooter>

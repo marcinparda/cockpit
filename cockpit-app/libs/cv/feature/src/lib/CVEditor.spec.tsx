@@ -66,10 +66,10 @@ function setup({
   render(<CVEditor />);
 }
 
-/** Stubs `matchMedia` so the editor lays out as on a phone (below md). */
-function onPhone() {
+/** Stubs `matchMedia` so every `min-width` query (the md breakpoint) matches or not. */
+function stubViewport(isDesktop: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
+    matches: isDesktop,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -102,6 +102,7 @@ describe('CVEditor', () => {
   });
 
   it('shows the editor and preview side by side on a desktop', () => {
+    stubViewport(true);
     setup();
     expect(screen.queryByRole('tab', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
@@ -109,7 +110,7 @@ describe('CVEditor', () => {
   });
 
   it('on a phone, switches between Edit and Preview tabs and keeps the open section', () => {
-    onPhone();
+    stubViewport(false);
     setup();
     expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
     expect(

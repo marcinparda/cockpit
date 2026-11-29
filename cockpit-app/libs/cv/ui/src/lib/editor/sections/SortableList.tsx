@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@cockpit-app/shared-utils';
+import { TOUCH_ROW_CLASS } from '../../touch';
 import { ITEM_CARD_CLASS } from './SectionControls';
 
 interface SortableListProps<T> {
@@ -88,7 +89,7 @@ export function SortableItem({ id, className, children }: SortableItemProps) {
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}
-        className="text-muted-foreground hover:text-foreground flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:min-h-0 md:min-w-0"
+        className={`text-muted-foreground hover:text-foreground flex shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing min-w-11 md:min-w-0 ${TOUCH_ROW_CLASS}`}
       >
         <GripVertical aria-hidden className="h-5 w-5" />
       </button>

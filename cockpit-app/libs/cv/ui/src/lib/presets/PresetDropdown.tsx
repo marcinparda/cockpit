@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Plus, Archive } from 'lucide-react';
 import { Button } from '@cockpit-app/shared-react-ui';
 import type { Preset } from '@cockpit-app/cv-util';
-import { TOUCH_BUTTON_CLASS } from '../touch';
+import { TOUCH_BUTTON_CLASS, TOUCH_ROW_CLASS } from '../touch';
 
 export interface PresetDropdownProps {
   presets: Preset[];
@@ -116,7 +116,7 @@ export function PresetDropdown({
                   onClick={() => handleSelect(option.id)}
                   onMouseEnter={() => setHoveredId(option.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors md:min-h-0 ${
+                  className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${TOUCH_ROW_CLASS} ${
                     isSelected
                       ? 'bg-accent text-accent-foreground'
                       : 'hover:bg-accent/50'
