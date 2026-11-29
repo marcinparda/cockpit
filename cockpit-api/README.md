@@ -18,7 +18,7 @@ Cockpit API is the backend service for a personal productivity platform. Built w
 Raspberry Pi
 ├── cockpit_api_prod      — FastAPI app, port 8000
 ├── cockpit_db_prod       — PostgreSQL 15
-├── cockpit_redis_prod    — Redis Stack
+├── cockpit_redis_prod    — Redis 8 (JSON in core)
 ├── actual-http-api       — Actual Budget HTTP wrapper, port 5007
 ├── litellm               — LLM proxy (Anthropic/OpenRouter → Langfuse), port 4000
 └── vikunja               — Task manager (external, vikunja_default network)

@@ -232,10 +232,10 @@ MERGE (:ApiTypes {id: 'apitypes:main', name: 'api-types', generatedFrom: 'cockpi
 
 // --- Containers ---
 MERGE (:Container {id: 'container:api', name: 'cockpit-api', image: 'ghcr.io/marcinparda/cockpit:latest', architecture: 'linux/arm64', port: 8000, baseImage: 'python:3.12-slim'});
-MERGE (:Container {id: 'container:login', name: 'cockpit-login', image: 'ghcr.io/marcinparda/cockpit-login:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:alpine'});
-MERGE (:Container {id: 'container:cockpit', name: 'cockpit-app', image: 'ghcr.io/marcinparda/cockpit-cockpit:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:alpine'});
-MERGE (:Container {id: 'container:cv', name: 'cockpit-cv', image: 'ghcr.io/marcinparda/cockpit-cv:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:alpine'});
-MERGE (:Container {id: 'container:store', name: 'cockpit-store', image: 'ghcr.io/marcinparda/cockpit-store:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:alpine'});
+MERGE (:Container {id: 'container:login', name: 'cockpit-login', image: 'ghcr.io/marcinparda/cockpit-login:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
+MERGE (:Container {id: 'container:cockpit', name: 'cockpit-app', image: 'ghcr.io/marcinparda/cockpit-cockpit:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
+MERGE (:Container {id: 'container:cv', name: 'cockpit-cv', image: 'ghcr.io/marcinparda/cockpit-cv:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
+MERGE (:Container {id: 'container:store', name: 'cockpit-store', image: 'ghcr.io/marcinparda/cockpit-store:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 
 // --- CI Pipelines ---
 MERGE (:CIPipeline {id: 'ci:api_deploy', name: 'Deploy API', file: 'api-deploy.yml', trigger: 'push to master with cockpit-api/** changes', type: 'build+push'});

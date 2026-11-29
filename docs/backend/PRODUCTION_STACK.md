@@ -7,8 +7,8 @@ Deployed via `./deploy-api.sh`. No compose file used in prod — containers star
 | Container            | Port | Notes                                     |
 | -------------------- | ---- | ----------------------------------------- |
 | `cockpit_api_prod`   | 8000 | main API + MCP                            |
-| `cockpit_db_prod`    | —    | PostgreSQL 15, internal only              |
-| `cockpit_redis_prod` | —    | Redis Stack, internal only                |
+| `cockpit_db_prod`    | —    | PostgreSQL 15.20, internal only           |
+| `cockpit_redis_prod` | —    | Redis 8.12 (JSON in core), internal only  |
 | `actual-http-api`    | 5007 | Actual Budget HTTP wrapper                |
 | `litellm`            | 4000 | LLM proxy, routes to Anthropic/OpenRouter, logs to Langfuse Cloud |
 
