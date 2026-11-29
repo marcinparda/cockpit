@@ -5,8 +5,8 @@ Deployed via SSH through Cloudflare Tunnel. No docker-compose in prod — raw `d
 | Container            | Port | Source                                       |
 | -------------------- | ---- | -------------------------------------------- |
 | `cockpit_api_prod`   | 8000 | `ghcr.io/marcinparda/cockpit:latest`         |
-| `cockpit_db_prod`    | —    | `postgres:15.20-alpine` (internal)           |
-| `cockpit_redis_prod` | —    | `redis:8.12-alpine` (internal)               |
+| `cockpit_db_prod`    | —    | PostgreSQL 15 (internal)                     |
+| `cockpit_redis_prod` | —    | Redis 8, JSON in core (internal)             |
 | `actual`             | 5006 | `actualbudget/actual-server:latest`          |
 | `actual-http-api`    | 5007 | Actual Budget HTTP wrapper                   |
 | `litellm`            | 4000 | LiteLLM proxy (routes to Anthropic/OpenRouter, logs to Langfuse Cloud) |

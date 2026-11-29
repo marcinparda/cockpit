@@ -110,7 +110,7 @@ Note: `store` was migrated from Angular 19 to React 19 (see GitHub issue #81) â€
 
 Each app has `apps/{name}/Dockerfile`:
 
-- Base: `nginx:1.30-alpine` (pinned, see [`containers.md`](../global/containers.md))
+- Base: pinned `nginx` Alpine (tag in [`containers.md`](../global/containers.md))
 - Copy `dist/apps/{name}` â†’ `/usr/share/nginx/html`
 - Nginx config: `try_files $uri $uri/ /index.html` (SPA fallback)
 - Target platform: `linux/arm64` (Raspberry Pi)

@@ -162,8 +162,8 @@ Deploys the full API stack. Steps:
 5. Removes existing `cockpit_api_prod`, `cockpit_redis_prod`, `cockpit_db_prod` containers
 6. Creates `cockpit_network_prod` Docker network (idempotent)
 7. Creates named volumes for Postgres and Redis data (idempotent)
-8. Starts Redis (`redis:8.12-alpine`) with password, append-only persistence; first clears the `.testfile` that redis-stack left in the volume so the image's entrypoint can chown the old data to the `redis` user
-9. Starts PostgreSQL (`postgres:15.20-alpine`), waits for health check to pass
+8. Starts Redis (plain `redis` Alpine, see [`containers.md`](../standards/global/containers.md)) with password, append-only persistence; first clears the `.testfile` that redis-stack left in the volume so the image's entrypoint can chown the old data to the `redis` user
+9. Starts PostgreSQL 15, waits for health check to pass
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
 11. Connects `cockpit_api_prod` to `vikunja_default` and `actual_network` (cross-network service discovery)

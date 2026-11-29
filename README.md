@@ -15,7 +15,7 @@ Personal agent platform — self-hosted on Raspberry Pi (arm64).
 **App** — Nx enforce-module-boundaries with strict layer direction: `types → data-access → ui → feature → app`. Cookie-based auth, TanStack Query.
 → [`docs/standards/frontend/architecture.md`](docs/standards/frontend/architecture.md)
 
-**Deployment** — Docker containers on Raspberry Pi, no docker-compose in prod. pinned `nginx` Alpine for apps, CI via `nx affected`.
+**Deployment** — Docker containers on Raspberry Pi, no docker-compose in prod. Pinned `nginx` Alpine for apps, CI via `nx affected`.
 → [`AGENTS.md`](AGENTS.md) (prod stack & ports)
 
 ## Where to Look
