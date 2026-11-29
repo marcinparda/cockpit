@@ -6,7 +6,8 @@ Data is stored per-section in the Cockpit API Redis store (`base:cv:{section}`, 
 
 ## Features
 
-- **Split-panel editor** — live preview alongside editable sections (header, summary, skills, achievements, experience, education, projects, courses)
+- **Split-panel editor** — live preview alongside editable sections (header, summary, skills, achievements, experience, education, projects, courses); on a phone (below 768px) Edit and Preview tabs instead, with 44px tap targets
+- **Responsive CV document** — single column with readable text at 375px; print/PDF layout unchanged
 - **CV presets** — create named variants (e.g. "Google", "Netflix") that inherit from base and only store sections you explicitly override
 - **Preset dropdown** — switch between presets with unsaved-change warnings; selected preset reflected in `?preset=` URL param
 - **PDF export** — prints current preset as `{preset-id}-cv.pdf` via `react-to-print`
@@ -35,7 +36,7 @@ apps/cv/src/
 libs/cv/
 ├── util/          # cv-util: CVData/Preset types, CV_SECTIONS, slug helpers; /testing mock factories
 ├── data-access/   # cv-data-access: useCVData, usePresets, store API calls, default CV content
-├── ui/            # cv-ui: CVEditorPanel, CVPreview, preset dialogs, CV document sections, section editors
+├── ui/            # cv-ui: EditorLayout, CVEditorPanel, CVPreview, preset dialogs, CV document sections, section editors
 └── feature/       # cv-feature: CVEditor (wires the hooks to the ui panels and dialogs)
 ```
 
