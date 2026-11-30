@@ -9,14 +9,14 @@ Write mutations with `useOptimisticMutation` (`@cockpit-app/shared-react-data-ac
 |---|---|
 | `mutationFn` | The API call. Send ids through `resolveId(id)` when they can be temporary. |
 | `queryKeys` | Cache entries the updater writes (static or `(vars) => keys`). Prefix match; `exact: true` for one entry whose prefix also holds other shapes (e.g. `['habits']` vs `['habits','entries',…]`). |
-| `updater(old, vars, { tempId })` | Pure: returns the next cache value, never mutates `old`. Return `old` unchanged when it is `undefined`. |
+| `updater(old, vars, context)` | Pure: computes the next cache value from its arguments alone, never mutates `old`, never reads other cache entries or state (the hook replays it on rollback). Anything else it needs (e.g. a category name for display) travels in `vars`, filled at the call site, and `mutationFn` leaves it out of the request. Return `old` unchanged when it is `undefined`. |
 | `errorMessage` | Toast title on failure, e.g. `'Could not save check-in'`. |
 | `invalidateKeys` | Derived server data to refetch on settle (streaks, stats). Never recompute it client-side. |
 | `scope(vars)` | Id to queue behind; see "Creates and their children". |
 | `create: { realId }` | Marks a create; see below. |
 | `optimistic: false` | Opt-out; see below. |
 
-The hook does the rest, so call sites can't forget a step: cancels in-flight queries on `queryKeys`, snapshots, writes through the updater, rolls back on error, shows one error toast per `errorMessage` with the error message as its description (no retry action), and refetches on settle. The settle refetch is skipped while another mutation touching an overlapping key is still in flight; the last one to finish refetches for all of them, so a late refetch never overwrites newer optimistic state.
+The hook does the rest, so call sites can't forget a step: cancels in-flight queries on `queryKeys`, snapshots, writes through the updater, rolls back on error (restoring what this mutation overwrote, then replaying the later optimistic writes on top, so they survive), shows one error toast per `errorMessage` with the error message as its description (no retry action), and refetches on settle. The settle refetch is skipped while another mutation touching an overlapping key is still in flight; the last one to finish refetches for all of them, so a late refetch never overwrites newer optimistic state.
 
 ### Pending items
 The hook flags every item the updater writes with `_pending: true` (new or replaced array items by reference, or the whole object). The flag disappears when the settle refetch replaces the cache. Type cached items as `Pending<T>` where the flag is read; test it with `isPendingItem(item)`.
@@ -27,7 +27,7 @@ The hook flags every item the updater writes with `_pending: true` (new or repla
 - App UI components read `_pending?: true` from their narrow prop shape (e.g. `SortableHabit`); they never import the helper from data-access.
 
 ### Creates and their children
-The API generates ids, so a create inserts the item under a temporary client id (`create: { realId: (data) => data.id }`; the updater gets it as `tempId`). On success the temp id maps to the real one; the settle refetch replaces the item.
+The API generates ids, so a create inserts the item under a temporary client id (`create: { realId: (data) => data.id }`; the updater's context is then typed `{ tempId: string }`, no cast needed). Fill server defaults on the pending item from the App's zod schema (`HabitSchema.parse`), never hard-coded copies. On success the temp id maps to the real one; the settle refetch replaces the item.
 
 - Children of a Pending item (entries, edits, deletes) pass `scope: (vars) => parentId`. Mutations in one scope run one at a time, in call order, after the parent's create. A create queues under its own temp id, so the two meet.
 - Inside `mutationFn`, wrap every id that may be temporary in `resolveId(id)`: it returns the real id at execution time.

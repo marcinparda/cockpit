@@ -11,5 +11,5 @@ The Apps talk to an API on a Raspberry Pi behind Cloudflare, so waiting for each
 
 - The API generates ids, so creates need a temporary client id, a temp-to-real id map and a per-parent serial queue for mutations on a pending item. If the API ever accepts client-generated ids, the queue and the id map can be dropped.
 - The queue is a small promise chain in the hook keyed by `scope(vars)`, not TanStack Query's `scope` option: that option is fixed per `useMutation` call, while one hook instance (e.g. the Today page's check-ins) serves many parents.
-- Rollback restores the snapshot taken before this mutation's write, so a failure can also undo a later optimistic write on the same entry; the settle refetch then restores server truth.
+- Rollback restores what this mutation overwrote and replays every later write (successful or still in flight) on top, from a per-QueryClient write log. This keeps rapid taps from flashing back when an earlier one fails, and keeps a cancelled child's rollback from resurrecting a sibling's entry. The price is that updaters must be pure, because they run again.
 - Derived server data (streaks, stats) is never recomputed client-side; it is briefly stale until the settle refetch.

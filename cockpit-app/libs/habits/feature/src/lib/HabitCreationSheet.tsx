@@ -133,7 +133,11 @@ export function HabitCreationSheet({
       );
     } else {
       // Optimistic: the habit shows as pending at once, so close right away.
-      createHabit.mutate(payload);
+      createHabit.mutate({
+        ...payload,
+        category_name:
+          categories.find((c) => c.id === payload.category_id)?.name ?? null,
+      });
       onClose();
     }
   }

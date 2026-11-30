@@ -79,8 +79,7 @@ export function useEntryMutations() {
         },
       }),
     queryKeys: entryKeys,
-    updater: (old, vars, { tempId }) =>
-      upsertEntryInList(old, vars, tempId as string),
+    updater: (old, vars, { tempId }) => upsertEntryInList(old, vars, tempId),
     invalidateKeys: derivedKeys,
     errorMessage: 'Could not save check-in',
     create: { realId: (entry) => entry.id },

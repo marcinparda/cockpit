@@ -132,7 +132,7 @@ function Harness({
     exact: true,
     updater: (old, vars, { tempId }) => [
       ...(old ?? []),
-      { id: tempId as string, name: vars.name },
+      { id: tempId, name: vars.name },
     ],
     errorMessage: 'Could not create item',
     create: { realId: (item) => item.id },
@@ -143,7 +143,7 @@ function Harness({
     queryKeys: [['items', 'children']],
     updater: (old, vars, { tempId }) => [
       ...(old ?? []),
-      { id: tempId as string, parentId: vars.parentId },
+      { id: tempId, parentId: vars.parentId },
     ],
     errorMessage: 'Could not add child',
     create: { realId: (child) => child.id },
@@ -314,6 +314,35 @@ describe('useOptimisticMutation', () => {
       ]),
     );
     expect(server.listItems.mock.calls.length).toBe(fetchesBefore + 1);
+  });
+
+  it('keeps a later optimistic write when an earlier one rolls back', async () => {
+    const server = createServer([
+      { id: '1', name: 'Old' },
+      { id: '2', name: 'Two' },
+    ]);
+    renderHarness(server);
+    await screen.findByText('Old');
+
+    click('rename');
+    click('rename other');
+    await fail(server, 'rename', 'HTTP 500: boom');
+
+    await waitFor(() =>
+      expect(itemNames()).toEqual([
+        { name: 'Old', pending: 'false' },
+        { name: 'Other', pending: 'true' },
+      ]),
+    );
+
+    // The later write's own rollback now lands on the rebased state.
+    await fail(server, 'rename', 'HTTP 500: boom');
+    await waitFor(() =>
+      expect(itemNames()).toEqual([
+        { name: 'Old', pending: 'false' },
+        { name: 'Two', pending: 'false' },
+      ]),
+    );
   });
 
   it('writes nothing up front with optimistic: false and refetches after the server answers', async () => {

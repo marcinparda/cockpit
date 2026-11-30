@@ -17,6 +17,7 @@ import {
   ConfettiAnimation,
   DayStrip,
   HABIT_ICONS,
+  openHabitDetail,
   PageHeader,
   parseDateKey,
   SectionHeading,
@@ -246,10 +247,7 @@ export function TodayPage() {
                   value={rowValue(habit, entry)}
                   onSelectDone={() => selectDone(habit)}
                   onSelectNotDone={() => selectNotDone(habit)}
-                  onRowClick={() => {
-                    // A pending habit has no detail page on the server yet.
-                    if (!isPendingItem(habit)) void navigate(`/habits/${habit.id}`);
-                  }}
+                  onRowClick={() => openHabitDetail(habit, navigate)}
                   className={pending ? 'opacity-50' : undefined}
                 />
               );

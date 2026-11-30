@@ -217,13 +217,16 @@ describe('HabitCreationSheet form interactions', () => {
     await chooseOption(/Category/i, 'Health');
     fireEvent.click(screen.getByRole('button', { name: /add habit/i }));
     expect(mockCreate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ category_id: health.id }),
+      expect.objectContaining({
+        category_id: health.id,
+        category_name: health.name,
+      }),
     );
 
     await chooseOption(/Category/i, 'No category');
     fireEvent.click(screen.getByRole('button', { name: /add habit/i }));
     expect(mockCreate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ category_id: null }),
+      expect.objectContaining({ category_id: null, category_name: null }),
     );
   });
 });

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetcher } from '@cockpit-app/common-shared-data-access';
 import { useOptimisticMutation } from '@cockpit-app/shared-react-data-access';
 import { environments } from '@cockpit-app/shared-utils';
-import { HabitSchema, Habit, type HabitCategory } from '../schemas';
+import { HabitSchema, Habit } from '../schemas';
 import { HABITS_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
 
@@ -25,27 +25,17 @@ interface UpdateHabitPayload extends Partial<CreateHabitPayload> {
   sort_order?: number;
 }
 
-/** The habit as the server would return it, until the create confirms. */
-function pendingHabit(
-  payload: CreateHabitPayload,
-  id: string,
-  categories: HabitCategory[] | undefined,
-  sortOrder: number,
-): Habit {
-  return {
-    icon: 'Star',
-    streak_mode: 'soft',
-    frequency: 'daily',
-    ...payload,
-    id,
-    current_streak: 0,
-    best_streak: 0,
-    category_name:
-      categories?.find((c) => c.id === payload.category_id)?.name ?? null,
-    is_active: true,
-    is_archived: false,
-    sort_order: sortOrder,
-  };
+interface CreateHabitVars extends CreateHabitPayload {
+  /** Shown on the pending habit until the server returns it; not sent. */
+  category_name?: string | null;
+}
+
+/**
+ * The habit as the server would return it, until the create confirms. The
+ * schema fills the same defaults the server applies (icon, streak mode, ...).
+ */
+function pendingHabit(vars: CreateHabitVars, id: string, sortOrder: number) {
+  return HabitSchema.parse({ ...vars, id, sort_order: sortOrder });
 }
 
 export function useHabitMutations() {
@@ -54,34 +44,23 @@ export function useHabitMutations() {
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['habits'] });
 
-  const createHabit = useOptimisticMutation<
-    Habit,
-    CreateHabitPayload,
-    Habit[]
-  >({
-    mutationFn: (payload) =>
+  const createHabit = useOptimisticMutation<Habit, CreateHabitVars, Habit[]>({
+    mutationFn: (vars) =>
       fetcher({
         url: `${environments.apiUrl}${HABITS_ENDPOINTS.CREATE}`,
         responseDataSchema: HabitSchema,
         options: {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          // undefined drops category_name: display-only.
+          body: JSON.stringify({ ...vars, category_name: undefined }),
         },
       }),
     queryKeys: [['habits']],
     // Only the list: ['habits', 'entries', ...] holds entries, not habits.
     exact: true,
-    updater: (old, payload, { tempId }) =>
-      old && [
-        ...old,
-        pendingHabit(
-          payload,
-          tempId as string,
-          queryClient.getQueryData<HabitCategory[]>(['categories']),
-          old.length,
-        ),
-      ],
+    updater: (old, vars, { tempId }) =>
+      old && [...old, pendingHabit(vars, tempId, old.length)],
     errorMessage: 'Could not create habit',
     create: { realId: (habit) => habit.id },
   });
@@ -138,5 +117,11 @@ export function useHabitMutations() {
     onSuccess: () => void invalidate(),
   });
 
-  return { createHabit, updateHabit, deleteHabit, archiveHabit, updateSortOrder };
+  return {
+    createHabit,
+    updateHabit,
+    deleteHabit,
+    archiveHabit,
+    updateSortOrder,
+  };
 }
