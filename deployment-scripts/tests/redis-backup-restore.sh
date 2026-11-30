@@ -6,7 +6,7 @@
 # Starts `cockpit_redis_prod` exactly as `deploy-api.sh` does (same image, flags and
 # `--restart always`), on a throwaway volume, with `BACKUP_DIR` pointed at a temp dir. Checks:
 #   1. `restore.sh redis` with no backup fails and leaves Redis running
-#   2. `backup.sh` writes a Redis backup
+#   2. `backup.sh` exits 0 and writes a fresh Redis backup that holds the current data
 #   3. after backup → write → restore, the backed-up key is back and the later key is gone
 #   4. `restore.sh` prints the key count
 #   5. Redis keeps its password and append-only persistence after the restore
@@ -19,6 +19,7 @@ set -euo pipefail
 
 SCRIPTS="$(cd "$(dirname "$0")/.." && pwd)"
 REDIS_IMAGE="$(sed -n 's/^REDIS_IMAGE="\(.*\)"$/\1/p' "${SCRIPTS}/deploy-api.sh")"
+: "${REDIS_IMAGE:?could not read REDIS_IMAGE from deploy-api.sh}"
 CONTAINER="cockpit_redis_prod"
 VOLUME="redis-restore-test-$$"
 WORK="$(mktemp -d)"
@@ -97,11 +98,18 @@ fi
 
 # ── Backup → write → restore ─────────────────────────────────────────────────
 cli JSON.SET store:before '$' '{"saved":true}' >/dev/null
-"${SCRIPTS}/backup.sh" >/dev/null 2>&1 || true
-if ls "${BACKUP_DIR}"/redis_*.rdb.gz >/dev/null 2>&1; then
-    pass "backup.sh wrote a Redis backup"
+touch "${WORK}/before-backup"
+sleep 1  # keep the backup's mtime strictly newer than the marker
+if backup_output="$("${SCRIPTS}/backup.sh" 2>&1)"; then
+    pass "backup.sh exits 0"
 else
-    fail "backup.sh wrote no Redis backup"
+    fail "backup.sh exited non-zero: ${backup_output}"
+fi
+backup_file="$(find "$BACKUP_DIR" -name 'redis_*.rdb.gz' -newer "${WORK}/before-backup" | head -1)"
+if [[ -n "$backup_file" ]] && gunzip -c "$backup_file" | grep -aq 'store:before'; then
+    pass "backup.sh wrote a fresh Redis backup holding the current data"
+else
+    fail "backup.sh wrote no fresh Redis backup with the current data: ${backup_output}"
 fi
 cli JSON.SET store:after '$' '{"saved":false}' >/dev/null
 
