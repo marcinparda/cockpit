@@ -247,6 +247,8 @@ Services: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`
 
 Required env vars: same as `backup.sh` (only the vars relevant to the chosen service).
 
+How `redis` rebuilds the AOF from the backup: [Restore Procedure](../standards/backend/operations.md#restore-procedure).
+
 ---
 
 ## Docker Network Topology

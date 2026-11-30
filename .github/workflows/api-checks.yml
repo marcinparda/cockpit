@@ -7,9 +7,32 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'cockpit-api/**'
+      - 'deployment-scripts/**'
 
 jobs:
+  # On PRs, run each job only for the area it covers. Other callers (deploy) skip this job,
+  # so the API jobs run and the deployment-scripts job doesn't.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'cockpit-api/**'
+            scripts:
+              - 'deployment-scripts/**'
+
   checks:
+    needs: changes
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,6 +71,8 @@ jobs:
         run: poetry run pytest src/tests/ -v
 
   image-smoke-test:
+    needs: changes
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -58,3 +83,14 @@ jobs:
 
       - name: Smoke test production image (non-root user, Vault writes)
         run: scripts/smoke-test-image.sh
+
+  redis-backup-restore-test:
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Round-trip backup.sh and restore.sh redis against a local Redis
+        run: deployment-scripts/tests/redis-backup-restore.sh

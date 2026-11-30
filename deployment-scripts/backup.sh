@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-BACKUP_DIR="${HOME}/backups"
+BACKUP_DIR="${BACKUP_DIR:-${HOME}/backups}"
 DATE=$(date +%Y-%m-%d_%H%M)
 RETENTION_DAYS=28
 
