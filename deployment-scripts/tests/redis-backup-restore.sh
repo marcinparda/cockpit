@@ -6,10 +6,12 @@
 # Starts `cockpit_redis_prod` exactly as `deploy-api.sh` does (same image, flags and
 # `--restart always`), on a throwaway volume, with `BACKUP_DIR` pointed at a temp dir. Checks:
 #   1. `restore.sh redis` with no backup fails and leaves Redis running
-#   2. after backup → write → restore, the backed-up key is back and the later key is gone
-#   3. Redis keeps its password and append-only persistence after the restore
-#   4. the restored data survives a container restart
-#   5. the previous AOF directory was moved aside, not deleted
+#   2. `backup.sh` writes a Redis backup
+#   3. after backup → write → restore, the backed-up key is back and the later key is gone
+#   4. `restore.sh` prints the key count
+#   5. Redis keeps its password and append-only persistence after the restore
+#   6. the restored data survives a container restart
+#   7. the previous AOF directory was moved aside, not deleted
 #
 # Refuses to run when a `cockpit_redis_prod` container already exists (e.g. on the Pi).
 
