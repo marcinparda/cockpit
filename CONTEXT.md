@@ -56,6 +56,10 @@ _Avoid_: components folder, local components
 The lib `libs/<app>/feature` holding data-connected containers of one App: they use data-access hooks and compose App UI and Shared UI. Created only when the App needs it. Unrelated to the Feature in a Permission.
 _Avoid_: feature (bare), container lib, smart components
 
+**Pending item**:
+A cached item written by an optimistic mutation that the server has not confirmed yet. Shown at 50% opacity; its detail links stay inert until it is real. It becomes a normal item when the server's data replaces it, or disappears (with an error toast) if the server refuses. A deleted item has no pending state: it vanishes at once.
+_Avoid_: draft, unsaved item, optimistic item
+
 ### Users and access
 
 **Authentication**:

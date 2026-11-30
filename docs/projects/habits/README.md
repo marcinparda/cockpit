@@ -19,7 +19,8 @@ Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared
 - **Dates**: built from local parts (`habits-ui` `utils/date.ts`), never `toISOString()` (UTC off-by-one).
 - **Data**: one `GET /api/v1/habits/entries?start_date&end_date` per visible week (`useEntriesByRange`, key `['habits','entries',start,end]`, refreshed by entry mutations via `['habits']`).
 - **✓/✗**: boolean ✓ → `boolean_value:true`, ✗ → `false`, tapping the active button deletes the Entry. Numeric/text ✓ opens `HabitSheet` for the selected date; ✗ upserts `boolean_value:false` (API accepts it on any type, counts as not done) and **replaces** any existing numeric/text value.
-- Row tap opens the Habit detail page (no long-press).
+- **Optimistic**: check-ins (upsert/delete Entry) and habit creation use `useOptimisticMutation` ([standard](../../standards/frontend/optimistic-updates.md)). A row whose Habit or selected-day Entry is a Pending item renders at 50% opacity; deletes clear at once. Entry mutations queue per Habit (`scope: habitId`), so rapid toggles apply in order and a check-in on a Habit still being created is sent with its real id after the create; if the create fails, the Habit disappears with one toast and its queued check-ins are dropped silently. Streaks refresh on settle. The creation sheet closes right away instead of waiting for the server.
+- Row tap opens the Habit detail page (no long-press); inert while the Habit is pending. Same for the Habits page.
 
 ## Habit detail heatmap
 

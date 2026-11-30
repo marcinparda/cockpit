@@ -88,7 +88,7 @@ cockpit-app/
     ├── <app>/{util,data-access,ui,feature} # App libs, created only when the App needs them
     ├── shared/types/api-types/        # Auto-generated OpenAPI types + Zod schemas
     ├── shared/data-access/common/     # Framework-agnostic API layer (fetch, auth)
-    ├── shared/data-access/react/      # React-specific hooks (useUser, QueryClient)
+    ├── shared/data-access/react/      # React-specific hooks (useUser, QueryClient, useOptimisticMutation)
     ├── shared/ui/react/               # Primitive React components (Radix UI / shadcn-style)
     ├── shared/feature/react/          # Shared feature libs (scope:shared, type:feature)
     └── shared/utils/                  # environments, cn(), logger, predicates

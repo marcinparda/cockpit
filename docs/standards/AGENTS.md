@@ -27,6 +27,7 @@ Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorep
 - [`css.md`](frontend/css.md)
 - [`file-naming.md`](frontend/file-naming.md)
 - [`formatting.md`](frontend/formatting.md)
+- [`optimistic-updates.md`](frontend/optimistic-updates.md)
 - [`responsive.md`](frontend/responsive.md)
 - [`typescript.md`](frontend/typescript.md)
 
