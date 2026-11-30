@@ -13,6 +13,8 @@ export class ParentCreateFailedError extends Error {
 
 const tempIds = new Set<string>();
 const realIds = new Map<string, string>();
+/** Real id -> the temp id it replaced, so both name one queue. */
+const tempIdsByRealId = new Map<string, string>();
 const failedIds = new Set<string>();
 
 /** A UUID, so it passes the same schemas as a server id. */
@@ -22,14 +24,13 @@ export function createTempId(): string {
   return id;
 }
 
-export function isTempId(id: string): boolean {
-  return tempIds.has(id) && !realIds.has(id);
-}
-
+/** Records the server id of a succeeded create: `resolveId` returns it from now on. */
 export function settleTempId(tempId: string, realId: string): void {
   realIds.set(tempId, realId);
+  tempIdsByRealId.set(realId, tempId);
 }
 
+/** Records a failed create: `resolveId` then cancels its queued children. */
 export function failTempId(tempId: string): void {
   failedIds.add(tempId);
 }
@@ -49,7 +50,11 @@ export function resolveId(id: string): string {
   );
 }
 
-/** The scope to queue under: a settled temp id maps to its real id's queue. */
+/**
+ * The queue an id belongs to. After a create succeeds the cache still holds
+ * the temp id until its refetch, so taps arrive under either id: both map to
+ * the temp id's queue and stay in call order.
+ */
 export function scopeIdOf(id: string): string {
-  return realIds.get(id) ?? id;
+  return tempIdsByRealId.get(id) ?? id;
 }

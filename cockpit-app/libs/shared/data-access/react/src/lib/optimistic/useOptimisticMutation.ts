@@ -212,6 +212,10 @@ export function useOptimisticMutation<TData, TVars, TCache>(
     },
   });
 
+  /**
+   * Called synchronously from `mutate`: mints the temp id of a create and
+   * takes the queue slot now, so call order is queue order.
+   */
   const wrap = (vars: TVars) => {
     const tempId = options.create ? createTempId() : undefined;
     const scopeId = options.scope?.(vars) ?? tempId;
@@ -223,6 +227,7 @@ export function useOptimisticMutation<TData, TVars, TCache>(
     };
   };
 
+  /** Hands per-call callbacks the caller's variables, not the envelope. */
   const unwrapOptions = (
     callOptions?: MutateOptions<TData, Error, TVars, unknown>,
   ): MutateOptions<TData, Error, Envelope<TVars>, Snapshot> | undefined =>

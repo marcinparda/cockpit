@@ -361,6 +361,29 @@ describe('useOptimisticMutation', () => {
       expect(lastCall(server, 'addChild')?.args).toEqual(['real-1']);
     });
 
+    it('keeps queuing children behind earlier ones after the create succeeds', async () => {
+      const server = createServer([]);
+      renderHarness(server);
+      await waitFor(() => expect(server.listItems).toHaveBeenCalled());
+
+      click('create');
+      await screen.findByText('Fresh');
+      click('add child to fresh');
+      server.state.items = [{ id: 'real-1', name: 'Fresh' }];
+      await settle(server, 'create', { id: 'real-1', name: 'Fresh' });
+      await waitFor(() => expect(lastCall(server, 'addChild')).toBeDefined());
+
+      // The list still holds the temp id (its refetch waits for the child).
+      click('add child to fresh');
+
+      await act(async () => undefined);
+      expect(server.calls.filter((c) => c.name === 'addChild')).toHaveLength(1);
+      await settle(server, 'addChild', { id: 'c1', parentId: 'real-1' });
+      await waitFor(() =>
+        expect(server.calls.filter((c) => c.name === 'addChild')).toHaveLength(2),
+      );
+    });
+
     it('drops a pending item and its queued children with one toast when the create fails', async () => {
       const server = createServer([]);
       const client = renderHarness(server);

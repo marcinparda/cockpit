@@ -21,7 +21,7 @@ The hook does the rest, so call sites can't forget a step: cancels in-flight que
 ### Pending items
 The hook flags every item the updater writes with `_pending: true` (new or replaced array items by reference, or the whole object). The flag disappears when the settle refetch replaces the cache. Type cached items as `Pending<T>` where the flag is read; test it with `isPendingItem(item)`.
 
-- Render a Pending item at 50% opacity (`opacity-50`). Pending is cleared by the server data, never by the client.
+- Render a Pending item at 50% opacity (`opacity-50`, or `opacity: 0.5` where the component already sets opacity inline, as `SortableHabitRow` does while dragging). Pending is cleared by the server data, never by the client.
 - Deletes have no pending state: the row disappears at once and comes back with a toast if the server refuses.
 - A Pending item's detail route and links are inert until it is real: the server does not know its id yet.
 - App UI components read `_pending?: true` from their narrow prop shape (e.g. `SortableHabit`); they never import the helper from data-access.
