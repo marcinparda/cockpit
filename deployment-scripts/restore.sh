@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-BACKUP_DIR="${HOME}/backups"
+BACKUP_DIR="${BACKUP_DIR:-${HOME}/backups}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -35,15 +35,55 @@ case "$1" in
     redis)
         FILE=$(latest "redis_*.rdb.gz")
         [[ -z "$FILE" ]] && { echo -e "${RED}No Redis backup found${NC}"; exit 1; }
+        : "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}"
         echo -e "${YELLOW}Restoring Redis from: $(basename "$FILE")${NC}"
+        echo -e "${RED}WARNING: This will overwrite the current Redis data!${NC}"
         read -p "Continue? [y/N] " -r && [[ $REPLY =~ ^[Yy]$ ]] || exit 0
-        docker exec cockpit_redis_prod redis-cli -a "${REDIS_PASSWORD}" --no-auth-warning SHUTDOWN NOSAVE 2>/dev/null || true
-        sleep 2
-        gunzip -c "$FILE" > /tmp/restore_dump.rdb
-        docker cp /tmp/restore_dump.rdb cockpit_redis_prod:/data/dump.rdb
-        rm /tmp/restore_dump.rdb
-        docker start cockpit_redis_prod
-        echo -e "${GREEN}Redis restored${NC}"
+        # Volume and pinned image come from the container deploy-api.sh started.
+        VOLUME=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' cockpit_redis_prod)
+        IMAGE=$(docker inspect -f '{{.Config.Image}}' cockpit_redis_prod)
+        # `docker stop` holds against --restart always; SHUTDOWN from inside would be undone.
+        docker stop cockpit_redis_prod >/dev/null
+        # With appendonly on, Redis loads only the AOF; with no AOF it starts empty and never
+        # reads dump.rdb. So move the AOF aside (kept for undo) and put the backup in as dump.rdb.
+        gunzip -c "$FILE" | docker run -i --rm -v "${VOLUME}:/data" --entrypoint sh "$IMAGE" -c "
+            set -e
+            if [ -d /data/appendonlydir ]; then mv /data/appendonlydir /data/appendonlydir.pre-restore-$(date +%Y-%m-%d_%H%M%S); fi
+            cat > /data/dump.rdb
+            chown -R redis:redis /data"
+        # Load dump.rdb in a throwaway Redis with appendonly off, then turn it on: Redis writes
+        # a fresh AOF from the loaded data (the documented RDB → AOF switch).
+        LOADER=cockpit_redis_restore
+        docker rm -f "$LOADER" >/dev/null 2>&1 || true
+        docker run -d --name "$LOADER" -v "${VOLUME}:/data" "$IMAGE" redis-server --appendonly no >/dev/null
+        loader_cli() { docker exec "$LOADER" redis-cli "$@"; }
+        redis_cli() { docker exec cockpit_redis_prod redis-cli -a "${REDIS_PASSWORD}" --no-auth-warning "$@"; }
+        loader_up() { [[ "$(loader_cli PING 2>/dev/null)" == "PONG" ]]; }
+        aof_written() {
+            local info
+            info=$(loader_cli INFO persistence | tr -d '\r')
+            grep -q '^aof_enabled:1' <<<"$info" &&
+                grep -q '^aof_rewrite_in_progress:0' <<<"$info" &&
+                grep -q '^aof_rewrite_scheduled:0' <<<"$info"
+        }
+        redis_up() { [[ "$(redis_cli PING 2>/dev/null)" == "PONG" ]]; }
+        wait_for() {  # wait_for <container> <check>; up to 60s, exits on timeout
+            for _ in $(seq 1 60); do
+                "$2" && return 0
+                sleep 1
+            done
+            echo -e "${RED}${1} did not get ready during the Redis restore${NC}"
+            docker logs --tail=20 "$1" 2>&1 || true
+            exit 1
+        }
+        wait_for "$LOADER" loader_up
+        loader_cli CONFIG SET appendonly yes >/dev/null
+        wait_for "$LOADER" aof_written
+        docker stop "$LOADER" >/dev/null
+        docker rm "$LOADER" >/dev/null
+        docker start cockpit_redis_prod >/dev/null
+        wait_for cockpit_redis_prod redis_up
+        echo -e "${GREEN}Redis restored. Keys: $(redis_cli DBSIZE)${NC}"
         ;;
     vikunja-db)
         FILE=$(latest "vikunja_db_*.sql.gz")

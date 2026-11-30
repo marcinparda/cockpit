@@ -66,6 +66,11 @@ app-validate-types:
 app-coverage-ui:
 	cd $(APP_DIR) && npm run test:coverage-ui
 
+# ── Deployment scripts ────────────────────────────────────────────────────────
+# Needs Docker; refuses to run where a cockpit_redis_prod container exists.
+scripts-test:
+	deployment-scripts/tests/redis-backup-restore.sh
+
 # ── Combined ──────────────────────────────────────────────────────────────────
 install:
 	$(MAKE) api-install
@@ -82,4 +87,4 @@ test:
 	app-install app-run \
 	app-run-cockpit app-run-login app-run-cv app-run-store \
 	app-build app-test app-update-types app-validate-types app-coverage-ui \
-	install test
+	scripts-test install test
