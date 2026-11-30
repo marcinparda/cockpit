@@ -247,6 +247,8 @@ Services: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`
 
 Required env vars: same as `backup.sh` (only the vars relevant to the chosen service).
 
+`redis` stops the container, moves the AOF aside (`appendonlydir.pre-restore-<timestamp>`), and rebuilds the AOF from the backup RDB before starting Redis again. Details in `docs/standards/backend/operations.md`.
+
 ---
 
 ## Docker Network Topology
