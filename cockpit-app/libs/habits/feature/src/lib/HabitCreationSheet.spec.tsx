@@ -218,14 +218,12 @@ describe('HabitCreationSheet form interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: /add habit/i }));
     expect(mockCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({ category_id: health.id }),
-      expect.any(Object),
     );
 
     await chooseOption(/Category/i, 'No category');
     fireEvent.click(screen.getByRole('button', { name: /add habit/i }));
     expect(mockCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({ category_id: null }),
-      expect.any(Object),
     );
   });
 });
@@ -273,7 +271,7 @@ describe('HabitCreationSheet edit mode', () => {
 });
 
 describe('HabitCreationSheet submit valid form', () => {
-  it('calls createHabit when form is submitted with valid name and type', async () => {
+  it('calls createHabit and closes at once when the form is valid', async () => {
     const { useHabitMutations } = dataAccess;
     const mockCreate = vi.fn();
     vi.mocked(useHabitMutations).mockReturnValue({
@@ -299,8 +297,9 @@ describe('HabitCreationSheet submit valid form', () => {
 
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Morning Run', type: 'boolean' }),
-      expect.any(Object),
     );
+    // Optimistic create: the sheet closes without waiting for the server.
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

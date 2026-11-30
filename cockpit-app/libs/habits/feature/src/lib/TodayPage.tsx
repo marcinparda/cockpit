@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { LogRow, type LogRowValue } from '@cockpit-app/shared-react-ui';
+import { isPendingItem } from '@cockpit-app/shared-react-data-access';
 import {
   Habit,
   HabitEntry,
@@ -224,6 +225,7 @@ export function TodayPage() {
             {group.habits.map((habit) => {
               const entry = entryFor(habit, selected);
               const Icon = HABIT_ICONS[habit.icon] ?? Star;
+              const pending = isPendingItem(habit) || isPendingItem(entry);
               const subtitle =
                 habit.type === 'numeric' && entry?.numeric_value != null
                   ? `${entry.numeric_value}${habit.target_value != null ? `/${habit.target_value}` : ''}`
@@ -244,7 +246,11 @@ export function TodayPage() {
                   value={rowValue(habit, entry)}
                   onSelectDone={() => selectDone(habit)}
                   onSelectNotDone={() => selectNotDone(habit)}
-                  onRowClick={() => void navigate(`/habits/${habit.id}`)}
+                  onRowClick={() => {
+                    // A pending habit has no detail page on the server yet.
+                    if (!isPendingItem(habit)) void navigate(`/habits/${habit.id}`);
+                  }}
+                  className={pending ? 'opacity-50' : undefined}
                 />
               );
             })}

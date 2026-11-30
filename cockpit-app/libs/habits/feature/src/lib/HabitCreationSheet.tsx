@@ -132,7 +132,9 @@ export function HabitCreationSheet({
         { onSuccess: onClose },
       );
     } else {
-      createHabit.mutate(payload, { onSuccess: onClose });
+      // Optimistic: the habit shows as pending at once, so close right away.
+      createHabit.mutate(payload);
+      onClose();
     }
   }
 

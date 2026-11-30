@@ -4,7 +4,7 @@ import {
   useTiles,
   type Tile as TileData,
 } from '@cockpit-app/cockpit-data-access';
-import { Button, toast, Toaster } from '@cockpit-app/shared-react-ui';
+import { Button, toast } from '@cockpit-app/shared-react-ui';
 import { tileIcon } from './tileIcon';
 
 export default function TilesPage() {
@@ -41,21 +41,18 @@ export default function TilesPage() {
   };
 
   return (
-    <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map((tile) => (
-          <Tile
-            key={tile.key}
-            name={tile.name}
-            description={tile.description}
-            url={tile.url}
-            Icon={tileIcon(tile.icon)}
-            isFavorite={tile.is_favorite}
-            onToggleFavorite={() => toggleFavorite(tile)}
-          />
-        ))}
-      </div>
-      <Toaster />
-    </>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {tiles.map((tile) => (
+        <Tile
+          key={tile.key}
+          name={tile.name}
+          description={tile.description}
+          url={tile.url}
+          Icon={tileIcon(tile.icon)}
+          isFavorite={tile.is_favorite}
+          onToggleFavorite={() => toggleFavorite(tile)}
+        />
+      ))}
+    </div>
   );
 }

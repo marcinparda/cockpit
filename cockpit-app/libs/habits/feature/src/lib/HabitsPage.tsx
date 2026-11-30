@@ -13,6 +13,7 @@ import {
   Spinner,
 } from '@cockpit-app/habits-ui';
 import { Button } from '@cockpit-app/shared-react-ui';
+import { isPendingItem } from '@cockpit-app/shared-react-data-access';
 import { HabitCreationSheet } from './HabitCreationSheet';
 import { ManageCategoriesSheet } from './ManageCategoriesSheet';
 import { groupByCategory } from './groupByCategory';
@@ -94,7 +95,10 @@ export function HabitsPage() {
               key={group.categoryId ?? 'uncategorized'}
               categoryName={group.categoryName}
               habits={group.habits}
-              onView={(habit) => void navigate(`/habits/${habit.id}`)}
+              onView={(habit) => {
+                // A pending habit has no detail page on the server yet.
+                if (!isPendingItem(habit)) void navigate(`/habits/${habit.id}`);
+              }}
               onEdit={handleEdit}
               onArchive={handleArchive}
               onReorder={handleReorder}

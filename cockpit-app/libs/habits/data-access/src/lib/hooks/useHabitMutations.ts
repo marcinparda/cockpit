@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetcher } from '@cockpit-app/common-shared-data-access';
+import { useOptimisticMutation } from '@cockpit-app/shared-react-data-access';
 import { environments } from '@cockpit-app/shared-utils';
-import { HabitSchema, Habit } from '../schemas';
+import { HabitSchema, Habit, type HabitCategory } from '../schemas';
 import { HABITS_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
 
@@ -24,14 +25,41 @@ interface UpdateHabitPayload extends Partial<CreateHabitPayload> {
   sort_order?: number;
 }
 
+/** The habit as the server would return it, until the create confirms. */
+function pendingHabit(
+  payload: CreateHabitPayload,
+  id: string,
+  categories: HabitCategory[] | undefined,
+  sortOrder: number,
+): Habit {
+  return {
+    icon: 'Star',
+    streak_mode: 'soft',
+    frequency: 'daily',
+    ...payload,
+    id,
+    current_streak: 0,
+    best_streak: 0,
+    category_name:
+      categories?.find((c) => c.id === payload.category_id)?.name ?? null,
+    is_active: true,
+    is_archived: false,
+    sort_order: sortOrder,
+  };
+}
+
 export function useHabitMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['habits'] });
 
-  const createHabit = useMutation({
-    mutationFn: (payload: CreateHabitPayload) =>
+  const createHabit = useOptimisticMutation<
+    Habit,
+    CreateHabitPayload,
+    Habit[]
+  >({
+    mutationFn: (payload) =>
       fetcher({
         url: `${environments.apiUrl}${HABITS_ENDPOINTS.CREATE}`,
         responseDataSchema: HabitSchema,
@@ -41,7 +69,21 @@ export function useHabitMutations() {
           body: JSON.stringify(payload),
         },
       }),
-    onSuccess: () => void invalidate(),
+    queryKeys: [['habits']],
+    // Only the list: ['habits', 'entries', ...] holds entries, not habits.
+    exact: true,
+    updater: (old, payload, { tempId }) =>
+      old && [
+        ...old,
+        pendingHabit(
+          payload,
+          tempId as string,
+          queryClient.getQueryData<HabitCategory[]>(['categories']),
+          old.length,
+        ),
+      ],
+    errorMessage: 'Could not create habit',
+    create: { realId: (habit) => habit.id },
   });
 
   const updateHabit = useMutation({

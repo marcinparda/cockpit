@@ -16,6 +16,8 @@ export interface SortableHabit {
   category_name?: string | null;
   is_archived: boolean;
   sort_order: number;
+  /** Set while the server has not confirmed the habit (a Pending item). */
+  _pending?: true;
 }
 
 interface SortableHabitRowProps<T extends SortableHabit> {
@@ -46,7 +48,7 @@ export function SortableHabitRow<T extends SortableHabit>({
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
+    opacity: isDragging || habit._pending ? 0.5 : 1,
   };
 
   const Icon = HABIT_ICONS[habit.icon] ?? HABIT_ICONS['Star'];

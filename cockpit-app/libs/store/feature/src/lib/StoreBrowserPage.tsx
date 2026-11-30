@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { toast, Toaster } from '@cockpit-app/shared-react-ui';
+import { toast } from '@cockpit-app/shared-react-ui';
 import { PermissionGuard } from '@cockpit-app/shared-react-feature';
 import {
   parseStoreKey,
@@ -76,7 +76,6 @@ export function StoreBrowserPage() {
 
   return (
     <>
-      <Toaster />
       <h1 className="sr-only">Store</h1>
       <PermissionGuard feature="redis_store" action="read">
         <div className="flex flex-col md:flex-row">

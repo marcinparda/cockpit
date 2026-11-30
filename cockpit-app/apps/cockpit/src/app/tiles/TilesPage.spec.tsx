@@ -6,6 +6,7 @@ import '@testing-library/jest-dom';
 import type { Tile } from '@cockpit-app/cockpit-data-access';
 import { createTileMock } from '@cockpit-app/cockpit-data-access/testing';
 import TilesPage from './TilesPage';
+import { Toaster } from '@cockpit-app/shared-react-ui';
 
 // The HTTP boundary is mocked; the real Tiles hooks (cache, optimistic update, rollback) run.
 const { mockBaseApi } = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ function renderPage() {
   render(
     <QueryClientProvider client={client}>
       <TilesPage />
+      <Toaster />
     </QueryClientProvider>,
   );
 }
