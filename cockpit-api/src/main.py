@@ -39,6 +39,7 @@ async def lifespan(app: FastAPI):
     try:
         mcp_server.redis_client = from_url(settings.REDIS_STORE_URL, encoding="utf-8", decode_responses=False)
         await task_scheduler.start()
+        await brain_service.check_vault_writable(settings.BRAIN_NOTES_PATH)
         await brain_search.init_index(settings.BRAIN_NOTES_PATH)
         await brain_service.rebuild_search_index(settings.BRAIN_NOTES_PATH)
         logger.info("Application startup completed")

@@ -18,7 +18,7 @@ from src.services.brain.json_types import JsonMap, JsonValue, as_json_list
 from src.services.brain.errors import BrainError, NoteExists, NoteNotFound
 from src.services.brain.links import LinkResolver
 from src.services.brain.notes_index import NoteRecord, version_of
-from src.services.brain.paths import TRASH_DIR, iter_note_files, normalize_folder, resolve_note
+from src.services.brain.paths import TRASH_DIR, iter_note_files, iter_unwritable, normalize_folder, resolve_note
 from src.services.brain.schemas import (
     Note,
     Edit,
@@ -586,6 +586,22 @@ async def search_notes(notes_path: str, query: str, type_filter: str | None, tag
         except Exception:
             pass
     return results
+
+
+_UNWRITABLE_SHOWN = 10
+
+
+async def check_vault_writable(notes_path: str) -> None:
+    """Fail fast (run at startup) when the Brain can't write somewhere in the vault, e.g. root-owned leftovers."""
+    paths = await asyncio.to_thread(lambda: list(iter_unwritable(notes_path)))
+    if paths:
+        shown = paths[:_UNWRITABLE_SHOWN]
+        raise BrainError(
+            "vault_not_writable",
+            f"Vault {notes_path} has {len(paths)} path(s) this process can't write, e.g. {', '.join(shown)}. "
+            f"Fix ownership on the host: chown -R {os.geteuid()}:{os.getegid()} {notes_path}",
+            {"paths": as_json_list(shown), "count": len(paths)},
+        )
 
 
 async def rebuild_search_index(notes_path: str) -> None:

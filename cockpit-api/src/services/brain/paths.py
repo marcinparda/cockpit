@@ -6,6 +6,7 @@ from typing import Iterator
 from src.services.brain.errors import BrainError
 
 TRASH_DIR = ".trash"
+INDEX_DIR = ".index"
 
 
 def _invalid(path: str, reason: str) -> BrainError:
@@ -76,3 +77,29 @@ def iter_note_files(root: str) -> Iterator[tuple[Path, str]]:
                     continue
             rel = os.path.relpath(full, root).replace(os.sep, "/")
             yield Path(full), rel
+
+
+def iter_unwritable(root: str) -> Iterator[str]:
+    """Yield rel paths (`.` for the root) the Brain writes to but this process can't.
+
+    Covers the root, every non-hidden folder, `.trash/` and `.index/`, the notes in them and the index files.
+    Other hidden folders (`.git`, `.obsidian`, ...), non-note files and symlinks are not the Brain's and are skipped.
+    """
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
+        at_root = rel_dir == "."
+        in_index = rel_dir == INDEX_DIR or rel_dir.startswith(INDEX_DIR + "/")
+        if not os.access(dirpath, os.W_OK | os.X_OK):
+            yield rel_dir
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if not os.path.islink(os.path.join(dirpath, d))
+            and (not d.startswith(".") or (at_root and d in (TRASH_DIR, INDEX_DIR)))
+        )
+        for name in sorted(filenames):
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full):
+                continue
+            is_brain_file = in_index or (name.endswith(".md") and not name.startswith("."))
+            if is_brain_file and not os.access(full, os.W_OK):
+                yield name if at_root else f"{rel_dir}/{name}"

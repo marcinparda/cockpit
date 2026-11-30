@@ -3,6 +3,9 @@
 ### Multi-Stage Docker Build for Python API
 One `cockpit-api/Dockerfile` with two targets: `production` (default, `--only main`, built by CI) and `dev` (all groups, for `docker-compose.dev.yml`). Builder installs pinned Poetry + deps from committed `poetry.lock` (no `poetry lock` at build time); runtime copies only venv + code. Source: `cockpit-api/Dockerfile`.
 
+### API Container Runs as Non-Root Vault Owner
+Both API targets run as user `cockpit`, UID/GID `1000:1003` (`APP_UID`/`APP_GID` build args in the runtime stage — the one place it is stated). It matches the owner of the Vault (`$BRAIN_NOTES_PATH`) on the Pi, so Notes, `.index/` and `.trash/` stay writable by the app and by Syncthing (same user). `/app` and the venv stay root-owned and read-only; only the Vault mount is written. At startup the API walks the Vault and refuses to start (`vault_not_writable`, naming the paths) if any folder, Note, `.trash/` or `.index/` entry isn't writable, so the deploy health check fails. `cockpit-api/scripts/smoke-test-image.sh` checks this and runs in `api-checks.yml`. Source: `cockpit-api/Dockerfile`.
+
 ### `.dockerignore` Keeps Non-Runtime Files Out
 API context excludes tests, caches, local data dirs and docs. `cockpit-app` context is an allowlist (`dist/apps`, Storybook output, nginx configs) — images copy nothing else. Source: both `.dockerignore` files.
 
