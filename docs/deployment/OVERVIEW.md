@@ -162,7 +162,7 @@ Deploys the full API stack. Steps:
 5. Removes existing `cockpit_api_prod`, `cockpit_redis_prod`, `cockpit_db_prod` containers
 6. Creates `cockpit_network_prod` Docker network (idempotent)
 7. Creates named volumes for Postgres and Redis data (idempotent)
-8. Starts Redis (plain `redis` Alpine, see [`containers.md`](../standards/global/containers.md)) with password, append-only persistence; first clears a leftover `.testfile` (see `deploy-api.sh`)
+8. Starts Redis (plain `redis` Alpine, see [`containers.md`](../standards/global/containers.md)) with password, append-only persistence; first chowns the data volume to the `redis` user, since the image entrypoint skips that when the volume holds unexpected files (see `deploy-api.sh`)
 9. Starts PostgreSQL 15, waits for health check to pass
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
