@@ -62,6 +62,7 @@ class TestAuthorizeRateLimit:
         assert codes[5] == 429
 
     def test_changing_x_forwarded_for_does_not_reset_limit(self, client):
+        client = TestClient(client.app, follow_redirects=False, client=("8.8.8.8", 50000))
         with patch(VALIDATE, AsyncMock()), _bad():
             codes = [_post(client, {"X-Forwarded-For": f"9.9.9.{i}"}).status_code
                      for i in range(6)]
