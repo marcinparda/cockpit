@@ -36,9 +36,16 @@ class MCPOAuthMiddleware:
 
         token = auth[len("Bearer "):]
 
-        user_id = await self._validate_oauth_token(token)
+        try:
+            user_id = await self._validate_oauth_token(token)
+            has_door = user_id is not None and await user_has_permission(user_id, Features.MCP, Actions.READ)
+        except Exception:
+            logger.exception("Error authorizing MCP request")
+            await self._send_503(scope, receive, send)
+            return
+
         if user_id is not None:
-            if not await self._has_door_permission(user_id):
+            if not has_door:
                 await self._send_403(scope, receive, send)
                 return
             scope[MCP_USER_SCOPE_KEY] = str(user_id)
@@ -49,32 +56,25 @@ class MCPOAuthMiddleware:
 
     async def _validate_oauth_token(self, token: str) -> UUID | None:
         """The token's user id when it is a stored, unrevoked, unexpired Access token (stamps its last use), else None."""
-        try:
-            from src.services.oauth import repository as oauth_repository
-            from src.core.database import async_session_maker
+        from src.services.oauth import repository as oauth_repository
+        from src.core.database import async_session_maker
 
-            async with async_session_maker() as db:
-                record = await oauth_repository.get_oauth_access_token(db, token)
-                if record is None:
-                    return None
-                if record.is_revoked:
-                    return None
-                now = datetime.now(timezone.utc).replace(tzinfo=None)
-                if record.expires_at <= now:
-                    return None
-                await oauth_repository.update_oauth_access_token_last_used(db, token)
-                return UUID(str(record.user_id))
-        except Exception:
-            logger.exception("Error validating OAuth token")
-            return None
+        async with async_session_maker() as db:
+            record = await oauth_repository.get_oauth_access_token(db, token)
+            if record is None:
+                return None
+            if record.is_revoked:
+                return None
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            if record.expires_at <= now:
+                return None
+            await oauth_repository.update_oauth_access_token_last_used(db, token)
+            return UUID(str(record.user_id))
 
-    async def _has_door_permission(self, user_id: UUID) -> bool:
-        """Active Admin, or active user holding (mcp, read). Fails closed on errors."""
-        try:
-            return await user_has_permission(user_id, Features.MCP, Actions.READ)
-        except Exception:
-            logger.exception("Error checking MCP door permission")
-            return False
+    async def _send_503(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Reply 503: the token could not be checked (e.g. database down); a client must not treat it as a bad token."""
+        response = JSONResponse({"detail": "Service Unavailable"}, status_code=503)
+        await response(scope, receive, send)
 
     async def _send_403(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Reply 403: the token is valid but its user may not use MCP."""

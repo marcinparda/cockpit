@@ -14,9 +14,9 @@ from src.services.authorization.permissions.models import Permission
 
 
 async def get_user_by_id(db: AsyncSession, user_id: UUID) -> Optional[User]:
-    """Get user by ID."""
+    """Get user by ID with its role loaded, so callers can read `user.role` in async code."""
     result = await db.execute(
-        select(User).where(User.id == user_id)
+        select(User).options(selectinload(User.role)).where(User.id == user_id)
     )
     return result.scalars().first()
 
