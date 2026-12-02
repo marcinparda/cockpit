@@ -1,6 +1,11 @@
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+
+READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+WEB_READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
+DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
 
 CV_SECTIONS = ["header", "summary", "skills", "achievements", "experience", "education", "projects", "courses"]
 
@@ -12,9 +17,11 @@ def register_cv_tools(mcp: FastMCP) -> None:
         from src.services.mcp import server
         return server.redis_client
 
-    @mcp.tool()
+    @mcp.tool(annotations=WEB_READ)
     async def search_company(query: str) -> Any:
         """Search the web for company culture, values, tech stack, and buzzwords to tailor CV language.
+
+        Returns {results: [...]} with up to 5 Google results as {title, description, url} snippets, not page content.
 
         Args:
             query: Search query, e.g. 'Stripe engineering culture values tech stack'
@@ -37,9 +44,10 @@ def register_cv_tools(mcp: FastMCP) -> None:
             ]
         }
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def get_cv_base_preset() -> Any:
-        """Read all sections from the user's base CV preset. Always read before tailoring."""
+        """Read the user's base CV preset: a dict keyed by section (header, summary, skills, achievements, experience,
+        education, projects, courses) holding each section's data; absent sections are omitted."""
         from src.services.redis_store import repository as redis_repo
 
         redis_client = _get_redis()
@@ -51,14 +59,17 @@ def register_cv_tools(mcp: FastMCP) -> None:
                 sections[section] = envelope.data
         return sections
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def preview_cv_preset(name: str, sections: dict[str, Any]) -> Any:
         """Preview a tailored CV preset based on the job offer WITHOUT saving it.
         Call this first, show the result to the user, and ask for confirmation before calling save_cv_preset.
 
+        Valid section keys: header, summary, skills, achievements, experience, education, projects, courses.
+        Any other key is shown here but dropped on save.
+
         Args:
             name: Preset name, e.g. 'Stripe - Senior Backend 2026-04-28'
-            sections: CV sections dict. Omit sections to exclude them from this preset.
+            sections: CV sections dict keyed by the section keys above. Omit sections to exclude them from this preset.
         """
         return {
             "preview": True,
@@ -67,9 +78,12 @@ def register_cv_tools(mcp: FastMCP) -> None:
             "message": "Review the preset above. Confirm to save with save_cv_preset.",
         }
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
     async def save_cv_preset(name: str, sections: dict[str, Any]) -> Any:
         """Save a CV preset to storage. Only call after the user has confirmed the preview from preview_cv_preset.
+
+        The preset ID is a slug of `name`; a name whose slug matches an existing preset overwrites that preset's
+        sections, so warn the user before reusing a name. Unknown section keys are dropped.
 
         Args:
             name: Preset name

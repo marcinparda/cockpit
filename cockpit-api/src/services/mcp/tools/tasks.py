@@ -1,6 +1,14 @@
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+
+READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
+DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
+
+SortBy = Literal["due_date", "created", "priority", "title"]
+OrderBy = Literal["asc", "desc"]
 
 
 def register_task_tools(mcp: FastMCP) -> None:
@@ -11,7 +19,7 @@ def register_task_tools(mcp: FastMCP) -> None:
         from src.services.mcp import server
         return server.redis_client
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def vikunja_list_projects() -> Any:
         """List all Vikunja projects. Call to get project IDs for task operations."""
         token = await get_vikunja_token(_get_redis())
@@ -20,27 +28,30 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def vikunja_get_tasks(
         project_id: int | None = None,
         filter: str | None = None,
         s: str | None = None,
-        sort_by: str | None = None,
-        order_by: str | None = None,
+        sort_by: SortBy | None = None,
+        order_by: OrderBy | None = None,
         page: int | None = None,
         per_page: int | None = None,
     ) -> Any:
         """Get tasks with optional filters. Filter syntax: field comparator value, joined with &&.
         Examples: 'due_date<=2026-04-24&&done=false' (overdue open tasks), 'done=false' (all open).
 
+        Without project_id, the result concatenates per-project results: filter, sort, page and per_page apply
+        within each project, not across the whole list, and projects that return an error are silently skipped.
+
         Args:
-            project_id: Filter by project (omit = all projects)
+            project_id: Filter by project (omit = all projects, see above)
             filter: Filter expression e.g. 'due_date<=2026-04-30&&done=false'
             s: Full-text search
-            sort_by: 'due_date', 'created', 'priority', 'title'
-            order_by: 'asc' or 'desc'
-            page: Page number
-            per_page: Results per page, max 500
+            sort_by: Sort field
+            order_by: Sort direction
+            page: Page number (per project when project_id is omitted)
+            per_page: Results per page, max 500 (per project when project_id is omitted)
         """
         token = await get_vikunja_token(_get_redis())
         params: dict[str, Any] = {}
@@ -79,7 +90,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             except httpx.HTTPStatusError as e:
                 return {"error": f"Vikunja API error {e.response.status_code}", "detail": str(e)}
 
-    @mcp.tool()
+    @mcp.tool(annotations=WRITE)
     async def vikunja_create_task(
         project_id: int,
         title: str,
@@ -114,7 +125,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE)
     async def vikunja_update_task(
         task_id: int,
         title: str | None = None,
@@ -144,7 +155,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE)
     async def vikunja_delete_task(task_id: int) -> Any:
         """Permanently delete a task.
 
@@ -157,7 +168,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return {"success": True, "task_id": task_id}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def vikunja_list_users(s: str | None = None) -> Any:
         """Search users by name/username/email to find IDs for assignment.
 
@@ -173,7 +184,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=WRITE)
     async def vikunja_assign_user_to_task(task_id: int, user_id: int) -> Any:
         """Assign a user to a task. Use vikunja_list_users to find user_id.
 
@@ -187,7 +198,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE)
     async def vikunja_remove_assignee(task_id: int, user_id: int) -> Any:
         """Remove a user assignment from a task.
 

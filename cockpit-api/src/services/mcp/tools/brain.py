@@ -2,7 +2,7 @@ import functools
 import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
@@ -141,7 +141,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations=READ)
     @_safe
-    async def brain_search_notes(query: str, type_filter: str | None = None, tag_filter: str | None = None) -> QueryOut:
+    async def brain_search_notes(query: str, type_filter: str | None = None, tag_filter: str | None = None) -> SearchOut:
         """Full-text search over note title, body, tags and frontmatter values. Returns up to 100 notes with excerpts, best match first.
 
         Use brain_query_notes instead when you need exact metadata filters (levels, priority, folder).
@@ -181,14 +181,13 @@ def register_brain_tools(mcp: FastMCP) -> None:
 
         Returns {items, next_cursor, total}. Pass next_cursor back as `cursor` for the next page. Sorted by path.
         Each item has `path` plus the requested `fields` (default: title, type). `fields` may name built-ins
-        (title, type, tags, aliases, created_at, updated_at, version) or any frontmatter key (e.g. claimed_level, requires).
+        (title, type, tags, aliases, created_at, updated_at, version) or any frontmatter key (e.g. status, due).
         `where` conditions are ANDed; each is {key, op, value}: ops eq, neq, in (value is a list), exists, missing (null/empty counts as missing),
         lt, gt (numbers or ISO dates/strings), contains (list membership or substring). Numbers compare as numbers, "3" != 3.
 
-        Example — all skills with their levels:
-        {"folder": "programming/knowledge base/skill graph", "type": "skill",
-         "fields": ["claimed_level", "current_level", "target_level", "priority", "requires"],
-         "where": [{"key": "needs_recheck", "op": "eq", "value": true}], "limit": 200}
+        Example — open tasks in a folder with their due dates:
+        {"folder": "projects", "type": "task", "fields": ["status", "due"],
+         "where": [{"key": "status", "op": "neq", "value": "done"}], "limit": 200}
 
         Args:
             folder: Folder prefix, recursive (e.g. 'programming/knowledge base'). Omit for the whole vault.
@@ -249,7 +248,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations=READ)
     @_safe
-    async def brain_get_links(path: str, direction: str = "both", relation: str | None = None) -> LinksOut:
+    async def brain_get_links(
+        path: str, direction: Literal["out", "in", "both"] = "both", relation: str | None = None,
+    ) -> LinksOut:
         """Link graph of one note, including links inside frontmatter properties (requires, evidence, used_with...), not only the body.
 
         Links are grouped by relation: the frontmatter key they sit under (e.g. 'part_of', 'requires', 'related'), or 'body' for plain mentions.
@@ -400,10 +401,10 @@ def register_brain_tools(mcp: FastMCP) -> None:
         all non-create ops accept if_version. properties merge (null = empty value).
         On failure the error details name the failing `op_index` and, for version_conflict, the current version and content.
 
-        Example — a verification session in one atomic call:
-        [{"op":"update","path":"s/SSE (skill).md","properties":{"current_level":3,"last_verified":"2026-11-13"},"if_version":"ab12"},
-         {"op":"append","path":"s/SSE (skill).md","heading":"## Verification log","text":"| 2026-11-13 | 3 |"},
-         {"op":"update","path":"s/HTTP (skill).md","properties":{"needs_recheck":true,"recheck_reason":"SSE probe"}}]
+        Example — create a note, log it in an index and tag a related note, in one atomic call:
+        [{"op":"create","path":"books/Dune.md","title":"Dune","body":"# Dune","type":"source"},
+         {"op":"append","path":"books/Index.md","heading":"## Read","text":"- [[Dune]]","if_version":"ab12"},
+         {"op":"update","path":"people/Frank Herbert.md","properties":{"related":["[[Dune]]"]}}]
 
         Args:
             ops: Operations, applied in order.
