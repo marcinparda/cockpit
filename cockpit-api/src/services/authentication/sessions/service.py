@@ -15,7 +15,7 @@ from src.services.authentication.passwords import service as passwords_service
 
 
 async def login_user(db: AsyncSession, email: str, password: str, response: Response,
-                     client_ip: Optional[str] = None) -> LoginResponse:
+                     client_ip: str) -> LoginResponse:
     """
     Complete login flow for user authentication with tokens.
 
@@ -35,16 +35,14 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
     user = await authenticate_user(db, email, password)
 
     if not user:
-        if client_ip:
-            login_throttle.record_failure(client_ip)
+        login_throttle.record_failure(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if client_ip:
-        login_throttle.record_success(client_ip)
+    login_throttle.record_success(client_ip)
 
     access_token, refresh_token = await tokens_service.create_tokens_with_storage(
         user_id=UUID(str(user.id)),

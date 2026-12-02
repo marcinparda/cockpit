@@ -3,12 +3,14 @@ import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from src.common.login_throttle import login_throttle
 from src.common.middleware.rate_limit import RateLimitMiddleware
+from src.common.client_ip import get_client_ip
 from src.core.database import get_db
+from src.services.authentication.sessions import service
 from src.services.oauth.router import router
 
 FORM = {
@@ -105,22 +107,18 @@ class TestFailureBackoff:
                 login_throttle.record_failure("ip")
             assert login_throttle.retry_after("ip") == 900
 
-    def test_session_login_failures_feed_same_counter(self):
-        from fastapi import HTTPException
-        from src.services.authentication.sessions import service
-        import asyncio
+    async def test_session_login_failures_feed_same_counter(self):
         with patch("src.services.authentication.sessions.service.authenticate_user",
                    AsyncMock(return_value=None)):
             for _ in range(5):
                 with pytest.raises(HTTPException):
-                    asyncio.run(service.login_user(MagicMock(), "a@b.c", "x", MagicMock(),
-                                                   client_ip="4.4.4.4"))
+                    await service.login_user(MagicMock(), "a@b.c", "x", MagicMock(),
+                                             client_ip="4.4.4.4")
         assert login_throttle.retry_after("4.4.4.4")
 
 
 class TestClientIp:
     def _req(self, peer, headers):
-        from src.common.client_ip import get_client_ip
         req = MagicMock()
         req.client.host = peer
         req.headers = headers
@@ -131,6 +129,9 @@ class TestClientIp:
 
     def test_trusted_peer_uses_rightmost_untrusted_forwarded_entry(self):
         assert self._req("172.18.0.2", {"X-Forwarded-For": "6.6.6.6, 7.7.7.7, 10.0.0.5"}) == "7.7.7.7"
+
+    def test_invalid_cf_connecting_ip_falls_back_to_peer(self):
+        assert self._req("8.8.8.8", {"CF-Connecting-IP": "not-an-ip"}) == "8.8.8.8"
 
     def test_cf_connecting_ip_wins(self):
         assert self._req("172.18.0.2", {"CF-Connecting-IP": "9.9.9.9", "X-Forwarded-For": "1.1.1.1"}) == "9.9.9.9"

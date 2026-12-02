@@ -156,7 +156,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.method == "POST" and path in LOGIN_PATHS:
             blocked_for = login_throttle.retry_after(get_client_ip(request))
             if blocked_for:
-                return self._too_many(
+                return self._rate_limited_response(
                     f"Too many failed login attempts. Try again in {blocked_for} seconds.",
                     blocked_for)
 
@@ -253,7 +253,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return f"{method}:{path}:admin:{user_id}"
 
         # Default to IP-based rate limiting
-        client_ip = self._get_client_ip(request)
+        client_ip = get_client_ip(request)
         return f"{method}:{path}:ip:{client_ip}"
 
     async def _extract_user_id_from_token(self, request: Request) -> Optional[str]:
@@ -274,12 +274,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         except Exception:
             return None
 
-    def _get_client_ip(self, request: Request) -> str:
-        """Get client IP address (see `src.common.client_ip`)."""
-        return get_client_ip(request)
-
     @staticmethod
-    def _too_many(detail: str, retry_after: int) -> Response:
+    def _rate_limited_response(detail: str, retry_after: int) -> Response:
+        """429 response with a Retry-After header."""
         return Response(
             content=f'{{"detail": "{detail}"}}',
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

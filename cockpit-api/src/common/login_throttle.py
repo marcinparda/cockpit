@@ -4,6 +4,7 @@ Deliberately per IP, never per account: Cockpit has one owner, so an account loc
 let an attacker lock the owner out.
 """
 
+import math
 import time
 from dataclasses import dataclass
 from typing import Dict, Optional
@@ -22,6 +23,8 @@ class _Record:
 
 
 class LoginThrottle:
+    """Tracks failed password logins per IP and the resulting backoff."""
+
     def __init__(self) -> None:
         self._records: Dict[str, _Record] = {}
 
@@ -31,9 +34,10 @@ class LoginThrottle:
         if not record:
             return None
         remaining = record.blocked_until - time.time()
-        return max(1, int(remaining + 0.999)) if remaining > 0 else None
+        return max(1, math.ceil(remaining)) if remaining > 0 else None
 
     def record_failure(self, ip: str) -> None:
+        """Count a failed login; from the threshold on, block the IP with doubling delay."""
         now = time.time()
         self._cleanup(now)
         record = self._records.setdefault(ip, _Record())
@@ -45,12 +49,15 @@ class LoginThrottle:
             record.blocked_until = now + delay
 
     def record_success(self, ip: str) -> None:
+        """Clear the IP's failure counter."""
         self._records.pop(ip, None)
 
     def reset(self) -> None:
+        """Forget every IP (used by tests)."""
         self._records.clear()
 
     def _cleanup(self, now: float) -> None:
+        """Drop IPs that are unblocked and idle past the forget window."""
         stale = [ip for ip, r in self._records.items()
                  if r.blocked_until < now and now - r.last_failure > FORGET_AFTER_SECONDS]
         for ip in stale:

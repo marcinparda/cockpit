@@ -1,29 +1,45 @@
 """Client IP detection that cannot be spoofed through request headers."""
 
 import ipaddress
-from typing import Iterable
+from functools import lru_cache
+from typing import Iterable, List, Tuple, Union
 
 from fastapi import Request
 
 from src.core.config import settings
 
 
-def _parse_networks(cidrs: Iterable[str]):
-    nets = []
+Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
+
+
+@lru_cache(maxsize=8)
+def _parse_networks(cidrs: Tuple[str, ...]) -> Tuple[Network, ...]:
+    """Parse trusted-proxy CIDRs once per distinct setting value; invalid entries are skipped."""
+    nets: List[Network] = []
     for cidr in cidrs:
         try:
             nets.append(ipaddress.ip_network(cidr.strip(), strict=False))
         except ValueError:
             continue
-    return nets
+    return tuple(nets)
 
 
-def _is_trusted(ip: str, networks) -> bool:
+def _is_trusted(ip: str, networks: Iterable[Network]) -> bool:
+    """True when `ip` is a valid address inside one of `networks`."""
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:
         return False
     return any(addr in net for net in networks)
+
+
+def _is_valid_ip(value: str) -> bool:
+    """True when `value` parses as an IP address."""
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
 
 
 def get_client_ip(request: Request) -> str:
@@ -34,11 +50,11 @@ def get_client_ip(request: Request) -> str:
     `X-Forwarded-For` the right-most entry that is not itself a trusted proxy wins.
     """
     cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
-    if cf_ip:
+    if _is_valid_ip(cf_ip):
         return cf_ip
 
     peer = request.client.host if request.client else "unknown"
-    networks = _parse_networks(settings.TRUSTED_PROXIES)
+    networks = _parse_networks(tuple(settings.TRUSTED_PROXIES))
     if not _is_trusted(peer, networks):
         return peer
 
@@ -49,7 +65,7 @@ def get_client_ip(request: Request) -> str:
                 return candidate
 
     real_ip = request.headers.get("X-Real-IP", "").strip()
-    if real_ip:
+    if _is_valid_ip(real_ip):
         return real_ip
 
     return peer
