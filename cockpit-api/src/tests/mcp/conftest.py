@@ -16,10 +16,9 @@ class McpGrants:
     admin: bool = True
     granted: set[tuple[Features, Actions]] = field(default_factory=set)
     user_id: uuid.UUID | None = field(default_factory=uuid.uuid4)
-    asked: list[tuple[Features, Actions]] = field(default_factory=list)
 
     async def has_user_permission(self, db, user_id, feature: Features, action: Actions) -> bool:
-        self.asked.append((feature, action))
+        """Stand-in for `permissions_service.has_user_permission`."""
         return self.admin or (feature, action) in self.granted
 
 

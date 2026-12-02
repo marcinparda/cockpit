@@ -55,6 +55,7 @@ async def ensure_permission(feature: Features, action: Actions) -> None:
 
 
 def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
+    """The `isError` tool result for a denial, in the same `{"error": {...}}` shape as brain tool errors."""
     message = str(exc)
     payload = {"error": {"code": "permission_denied", "message": message, "details": {}}}
     return CallToolResult(
