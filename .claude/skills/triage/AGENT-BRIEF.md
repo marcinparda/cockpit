@@ -4,6 +4,10 @@ An agent brief is a structured comment posted on a GitHub issue or PR when it mo
 
 The brief states **what the agent should do**, which stretches to both surfaces: for an issue, that's building the change from nothing; for a PR, it's what's left to do *to the existing diff*: finish it, close gaps, address review points. Same principles either way; the PR example below shows the difference.
 
+The brief carries the same contract as a `/to-tickets` ticket (what to build, current behavior, acceptance criteria, test seams, out of scope, blocked by), so `/implement` gets the same input whether work came through triage or through a spec. **Category** and **Key interfaces** are triage-only extras.
+
+> **Local modification:** this cockpit copy adds **Test seams** and **Blocked by** to the upstream Matt Pocock template, aligning briefs with `/to-tickets`. Re-apply when re-vendoring the skill.
+
 ## Principles
 
 ### Durability over precision
@@ -36,6 +40,17 @@ The agent needs to know when it's done. Every agent brief must have concrete, te
 
 State what is out of scope. This prevents the agent from gold-plating or making assumptions about adjacent features.
 
+### Pre-agreed test seams
+
+Name the public interfaces the tests should observe behaviour at: a command, an endpoint, an exported function, a rendered component. `/implement` drives `/tdd` at these seams, so agreeing them during triage saves the agent guessing. Seams are interfaces, not test file names.
+
+- **Good:** "`triage list --json` stdout and exit code"
+- **Bad:** "Add tests in `tests/triage.test.ts`"
+
+### Blocking edges
+
+List the issues that must be done before this one can start, or "None (can start immediately)". Most triaged issues stand alone, but when triage turns up a dependency on another open issue, record it here, and use GitHub's native blocking link too where possible.
+
 ## Template
 
 ```markdown
@@ -62,9 +77,15 @@ Be specific about edge cases and error conditions.
 - [ ] Specific, testable criterion 2
 - [ ] Specific, testable criterion 3
 
+**Test seams:**
+- Public interface the tests observe behaviour at (command, endpoint, exported function, component)
+
 **Out of scope:**
 - Thing that should NOT be changed or addressed in this issue
 - Adjacent feature that might seem related but is separate
+
+**Blocked by:**
+- #<issue> (why it gates this one), or "None (can start immediately)"
 ```
 
 ## Examples
@@ -99,9 +120,15 @@ and append "..." to indicate truncation.
 - [ ] Truncated descriptions end with "..."
 - [ ] The total length including "..." does not exceed 1024 chars
 
+**Test seams:**
+- The frontmatter-parsing function's returned `SkillMetadata.description`
+
 **Out of scope:**
 - Changing the 1024 char limit itself
 - Multi-line description support
+
+**Blocked by:**
+- None (can start immediately)
 ```
 
 ### Good agent brief (enhancement)
@@ -139,10 +166,17 @@ checked for matches.
 - [ ] During triage, existing `.out-of-scope/` files are checked and surfaced
       when a new issue matches a prior rejection
 
+**Test seams:**
+- The contents of `.out-of-scope/` after a wontfix close
+- The triage recommendation output for an issue matching a prior rejection
+
 **Out of scope:**
 - Automated matching (human confirms the match)
 - Reopening previously rejected features
 - Bug reports (only enhancement rejections go to `.out-of-scope/`)
+
+**Blocked by:**
+- None (can start immediately)
 ```
 
 ### Good agent brief (PR)
@@ -177,9 +211,15 @@ is untouched when the flag is absent.
 - [ ] A test covers the `--json` success output and one error case
 - [ ] Default (non-JSON) output is byte-for-byte unchanged
 
+**Test seams:**
+- `triage list` stdout and exit code, with and without `--json`
+
 **Out of scope:**
 - Adding `--json` to any other command
 - Changing the JSON shape of the success payload the PR already defined
+
+**Blocked by:**
+- None (can start immediately)
 ```
 
 ### Bad agent brief
@@ -203,5 +243,7 @@ This is bad because:
 - Vague description ("the triage thing is broken")
 - References file paths and line numbers that will go stale
 - No acceptance criteria
+- No test seams
 - No scope boundaries
+- No blocking edges
 - No description of current vs desired behavior
