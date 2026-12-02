@@ -1,23 +1,10 @@
 ---
 name: graph
-description: Query the cockpit knowledge graph in Neo4j to answer architectural questions about the project
+description: Query the cockpit knowledge graph in Neo4j to answer architectural questions about the project. Use for questions like which endpoints a module exposes, what permissions guard an endpoint or a role grants, which MCP tools call a service, how frontend apps connect to the backend and each other, what an app is for, what Redis is used for, or how deployment works.
 allowed-tools: [mcp__neo4j__query, Bash]
 ---
 
 Query the cockpit project knowledge graph (Neo4j) to answer questions about architecture, endpoints, permissions, MCP tools, deployment, and app structure.
-
-## When to use
-
-Use this skill when asked questions like:
-- Which endpoints does module X expose?
-- What permissions guard endpoint Y?
-- Which MCP tools call service Z?
-- How is frontend app X connected to the backend?
-- What is Redis used for?
-- How does deployment work?
-- What is the purpose of app X?
-- Which features/permissions does role X grant?
-- How are apps connected to each other?
 
 ## Graph location
 
@@ -51,7 +38,7 @@ cd <repo root>
 | MCPTool | Individual MCP callable |
 | MCPResource | MCP readable resource |
 | ExternalService | Vikunja, Actual Budget, Git, LiteLLM, Hermes |
-| FrontendApp | login, cockpit, cv, store |
+| FrontendApp | login, cockpit, cv, store, habits |
 | Page | Routed view in a frontend app |
 | NxLib | Shared Nx library |
 | Container | Docker container on Raspberry Pi |
