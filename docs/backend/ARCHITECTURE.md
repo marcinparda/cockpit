@@ -36,6 +36,7 @@ Some services intentionally deviate from the standard 3-layer structure:
 |---------|-----------|--------|
 | `brain/` | No `repository.py`, no `models.py`. Has `search.py` instead. | File-based storage (markdown files), no DB entities. |
 | `vikunja/` | No `service.py`, no `repository.py`, no `models.py`. Has `client.py` instead. | External API proxy only — all data lives in Vikunja, not local DB. |
+| `actual/` | No `router.py`, no `repository.py`, no `models.py`. Has `client.py` (HTTP client + budget path) and `service.py` (payee lookup-or-create). | Actual Budget proxy used only by the MCP budget tools; all data lives in Actual. |
 | `health/` | No `repository.py`, no `models.py`. | Health checks only, no DB entities. |
 | `mcp/` | Flat `tools/` and `resources/` structure, no layers. | MCP protocol wrapper — calls other services' modules directly. |
 | `redis_store/` | No `models.py`. Has `repository.py` + `service.py` (Redis, not SQLAlchemy). | Redis-backed store, no ORM entities. |

@@ -181,6 +181,16 @@ class TestUpdateTransactionPayee:
         assert sent_json(create) == {"payee": {"name": "Żabka"}}
         assert sent_json(actual.routes["patch"]) == {"transaction": {"payee": "new-id", "notes": "x"}}
 
+    async def test_transfer_payee_with_same_name_is_not_reused(self, actual: respx.MockRouter) -> None:
+        actual.get(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": [
+            {"id": "transfer-p", "name": "mBank", "transfer_acct": "acct-1"},
+        ]}))
+        create = actual.post(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": "new-id"}))
+        r = await call("actual_update_transaction", {"transaction_id": "t1", "payee_name": "mbank"})
+        assert not r.isError
+        assert sent_json(create) == {"payee": {"name": "mbank"}}
+        assert sent_json(actual.routes["patch"]) == {"transaction": {"payee": "new-id"}}
+
     async def test_update_without_payee_name_makes_no_payee_calls(self, actual: respx.MockRouter) -> None:
         payees = actual.route(url__startswith=f"{BUDGET}/payees")
         r = await call("actual_update_transaction", {"transaction_id": "t1", "category_id": "c1"})

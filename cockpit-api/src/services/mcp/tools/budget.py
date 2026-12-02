@@ -9,36 +9,14 @@ DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempote
 
 
 def register_budget_tools(mcp: FastMCP) -> None:
-    import httpx
-    from src.core.config import settings
-
-    def make_actual_client() -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=settings.ACTUAL_HTTP_API_URL,
-            headers={"X-Api-Key": settings.ACTUAL_HTTP_API_KEY},
-            timeout=15.0,
-        )
-
-    def _budget_path(path: str) -> str:
-        return f"/v1/budgets/{settings.ACTUAL_BUDGET_SYNC_ID}{path}"
-
-    async def _resolve_payee_id(c: httpx.AsyncClient, name: str) -> str:
-        """ID of the payee named `name` (case-insensitive); creates the payee when none matches."""
-        resp = await c.get(_budget_path("/payees"))
-        resp.raise_for_status()
-        wanted = name.casefold()
-        for payee in resp.json().get("data", []):
-            if str(payee.get("name", "")).casefold() == wanted:
-                return str(payee["id"])
-        created = await c.post(_budget_path("/payees"), json={"payee": {"name": name}})
-        created.raise_for_status()
-        return str(created.json()["data"])
+    from src.services.actual import service as actual_service
+    from src.services.actual.client import budget_path, make_actual_client
 
     @mcp.tool(annotations=READ)
     async def actual_list_accounts() -> Any:
         """List all Actual Budget accounts as {id, name, offbudget, closed} objects. Skip closed accounts. Call first to get account IDs needed for transaction operations."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/accounts"))
+            resp = await c.get(budget_path("/accounts"))
             resp.raise_for_status()
             return resp.json()
 
@@ -52,7 +30,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
         """
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path("/accounts"),
+                budget_path("/accounts"),
                 json={"account": {"name": name, "offbudget": offbudget}},
             )
             resp.raise_for_status()
@@ -62,7 +40,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     async def actual_list_categories() -> Any:
         """List all budget categories (not groups) as {id, name, group_id, is_income, hidden} objects. Call to get category IDs for transactions."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/categories"))
+            resp = await c.get(budget_path("/categories"))
             resp.raise_for_status()
             return resp.json()
 
@@ -70,7 +48,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     async def actual_list_payees() -> Any:
         """List all payees (merchants/vendors). Check before creating transactions to reuse existing IDs."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/payees"))
+            resp = await c.get(budget_path("/payees"))
             resp.raise_for_status()
             return resp.json()
 
@@ -98,8 +76,8 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             txn_resp, cat_resp = await asyncio.gather(
-                c.get(_budget_path(f"/accounts/{account_id}/transactions"), params=params),
-                c.get(_budget_path("/categories")),
+                c.get(budget_path(f"/accounts/{account_id}/transactions"), params=params),
+                c.get(budget_path("/categories")),
             )
             txn_resp.raise_for_status()
             cat_resp.raise_for_status()
@@ -153,7 +131,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path(f"/accounts/{account_id}/transactions"),
+                budget_path(f"/accounts/{account_id}/transactions"),
                 json={"transaction": transaction},
             )
             resp.raise_for_status()
@@ -187,7 +165,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path(f"/accounts/{account_id}/transactions/batch"),
+                budget_path(f"/accounts/{account_id}/transactions/batch"),
                 json={"transactions": txns, "learnCategories": learn_categories},
             )
             resp.raise_for_status()
@@ -205,7 +183,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     ) -> Any:
         """Update a transaction (assign category, fix payee, update notes, mark cleared). Only the fields you pass change.
 
-        `payee_name` reuses the payee with that name (case-insensitive); a new name creates the payee first.
+        `payee_name` reuses the payee with that name (case-insensitive, transfer payees excluded); a new name creates the payee first.
 
         Args:
             transaction_id: Transaction ID to update
@@ -231,9 +209,9 @@ def register_budget_tools(mcp: FastMCP) -> None:
         async with make_actual_client() as c:
             if payee_name is not None:
                 # Actual's update ignores payee_name (create-only), so resolve the name to a payee ID.
-                transaction["payee"] = await _resolve_payee_id(c, payee_name)
+                transaction["payee"] = await actual_service.resolve_payee_id(c, payee_name)
             resp = await c.patch(
-                _budget_path(f"/transactions/{transaction_id}"),
+                budget_path(f"/transactions/{transaction_id}"),
                 json={"transaction": transaction},
             )
             resp.raise_for_status()
@@ -247,6 +225,6 @@ def register_budget_tools(mcp: FastMCP) -> None:
             transaction_id: Transaction ID to delete
         """
         async with make_actual_client() as c:
-            resp = await c.delete(_budget_path(f"/transactions/{transaction_id}"))
+            resp = await c.delete(budget_path(f"/transactions/{transaction_id}"))
             resp.raise_for_status()
             return {"success": True, "transaction_id": transaction_id}
