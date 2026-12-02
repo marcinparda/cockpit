@@ -131,7 +131,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     ) -> Any:
         """Create a single transaction. Amount in integer cents: 100 = $1.00, negative = expense (-1050 = -$10.50).
 
-        Returns the string 'ok', not the new transaction's ID. To edit it later, find it with actual_search_transactions.
+        Returns {"message": "ok"}, not the new transaction's ID. To edit it later, find it with actual_search_transactions.
 
         Args:
             account_id: Account ID
@@ -167,7 +167,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     ) -> Any:
         """Create multiple transactions at once. Use for bank statement imports. Amount in integer cents (value * 100), negative = expense.
 
-        Returns the string 'ok', not the new transaction IDs. To edit one later, find it with actual_search_transactions.
+        Returns {"message": "ok"}, not the new transaction IDs. To edit one later, find it with actual_search_transactions.
 
         Args:
             account_id: Account ID for all transactions

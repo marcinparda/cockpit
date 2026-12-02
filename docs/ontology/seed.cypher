@@ -94,6 +94,31 @@ MERGE (:Endpoint {id: 'endpoint:get_oauth_resource', method: 'GET', path: '/.wel
 MERGE (:Endpoint {id: 'endpoint:get_health', method: 'GET', path: '/api/v1/health', responseModel: 'HealthCheckResponse', statusCode: 200, requiresAuth: false});
 MERGE (:Endpoint {id: 'endpoint:get_health_cleanup', method: 'GET', path: '/api/v1/health/cleanup', responseModel: 'CleanupHealthResponse', statusCode: 200, requiresAuth: false});
 
+// Habits
+MERGE (:Endpoint {id: 'endpoint:get_presets', method: 'GET', path: '/api/v1/presets', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_today', method: 'GET', path: '/api/v1/habits/stats/today', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_weekly', method: 'GET', path: '/api/v1/habits/stats/weekly', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_streaks', method: 'GET', path: '/api/v1/habits/stats/streaks', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_monthly_highlights', method: 'GET', path: '/api/v1/habits/stats/monthly-highlights', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_settings_vapid_public_key', method: 'GET', path: '/api/v1/habits/settings/vapid-public-key', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_settings', method: 'GET', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_settings', method: 'PATCH', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_categories', method: 'GET', path: '/api/v1/habits/categories', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_categories', method: 'POST', path: '/api/v1/habits/categories', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_categories_category_id', method: 'PATCH', path: '/api/v1/habits/categories/{category_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_categories_category_id', method: 'DELETE', path: '/api/v1/habits/categories/{category_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits', method: 'GET', path: '/api/v1/habits', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_entries', method: 'GET', path: '/api/v1/habits/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits', method: 'POST', path: '/api/v1/habits', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id', method: 'GET', path: '/api/v1/habits/{habit_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_habit_id', method: 'PATCH', path: '/api/v1/habits/{habit_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_habit_id', method: 'DELETE', path: '/api/v1/habits/{habit_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_entries', method: 'GET', path: '/api/v1/habits/{habit_id}/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_entries', method: 'POST', path: '/api/v1/habits/{habit_id}/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_habit_id_entries_entry_id', method: 'DELETE', path: '/api/v1/habits/{habit_id}/entries/{entry_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_streak', method: 'GET', path: '/api/v1/habits/{habit_id}/streak', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_freezes', method: 'POST', path: '/api/v1/habits/{habit_id}/freezes', statusCode: 201, requiresAuth: true});
+
 // --- DB Models ---
 MERGE (:DBModel {id: 'model:user', name: 'User', tableName: 'users', primaryKey: 'UUID'});
 MERGE (:DBModel {id: 'model:permission', name: 'Permission', tableName: 'permissions', primaryKey: 'UUID'});
