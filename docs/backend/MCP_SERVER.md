@@ -9,6 +9,17 @@ Resources registered in `src/services/mcp/resources/`: `brain`.
 
 When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`.
 
+## OAuth client registration
+
+`POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
+
+- `https` with a host exactly in `OAUTH_ALLOWED_REDIRECT_HOSTS` (comma-separated setting, default `claude.ai,claude.com`; any path), or
+- `http` with host `localhost` or `127.0.0.1` (any port, any path; loopback redirect per RFC 8252, always allowed).
+
+Rejected: other hosts, `http` to non-loopback hosts, subdomain/lookalike hosts (`claude.ai.evil.com`), userinfo (`claude.ai@evil.com`), non-http(s) schemes (`javascript:`, `data:`, custom) and any URI with a fragment. Hosts are compared exactly on the parsed hostname, never by substring or prefix.
+
+Why: without it an attacker could register a client pointing at their own site and phish the owner through the real login page. Clients registered before the allowlist are not migrated; they are still checked against their stored URIs at authorize time.
+
 ## Tool contracts
 
 - **Annotations on every tool.** Each tools module defines presets and passes one to `@mcp.tool(annotations=...)`: read (read-only, closed world) for list/search/get/preview; write (not destructive, not idempotent) for creates and assigns; destructive for updates, deletes and unassigns. `search_company` is a read with open world (it hits the web); `save_cv_preset` is destructive and idempotent (same name overwrites).

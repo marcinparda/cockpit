@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     OAUTH_ACCESS_TOKEN_EXPIRE_HOURS: int = 1
     OAUTH_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     OAUTH_SERVER_URL: str = "http://localhost:8000"
+    # Comma-separated hosts allowed as https redirect URIs at client registration.
+    # Loopback (localhost, 127.0.0.1) over http is always allowed.
+    OAUTH_ALLOWED_REDIRECT_HOSTS: str = "claude.ai,claude.com"
 
     # CV company search (MCP search_company tool)
     SERPER_API_KEY: str = ""

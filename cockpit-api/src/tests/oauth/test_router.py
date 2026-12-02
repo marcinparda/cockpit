@@ -89,3 +89,53 @@ class TestRedirectStateEncoding:
     def test_normal_state_passes_through(self, client):
         resp = self._post(client, "abc123")
         assert resp.headers["location"] == "https://e.com/cb?code=CODE&state=abc123"
+
+
+class TestRegisterClientRedirectAllowlist:
+    @staticmethod
+    def _register(client, uris):
+        body = {"client_name": "c", "redirect_uris": uris}
+        with patch("src.services.oauth.service.repository.create_oauth_client", AsyncMock()):
+            return client.post("/oauth/clients", json=body)
+
+    @pytest.mark.parametrize(
+        "uri",
+        [
+            "https://claude.ai/api/mcp/auth_callback",
+            "https://claude.com/cb",
+            "http://localhost:53123/callback",
+            "http://127.0.0.1:8080/callback",
+        ],
+    )
+    def test_allowed(self, client, uri):
+        assert self._register(client, [uri]).status_code == 201
+
+    @pytest.mark.parametrize(
+        "uri",
+        [
+            "https://evil.com/cb",
+            "http://claude.ai/cb",
+            "https://claude.ai.evil.com/cb",
+            "https://evil.com/claude.ai",
+            "https://claude.ai@evil.com/cb",
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "myapp://claude.ai/cb",
+            "https://claude.ai/cb#frag",
+            "https://claude.ai:bad/cb",
+            "",
+        ],
+    )
+    def test_rejected(self, client, uri):
+        resp = self._register(client, [uri])
+        assert resp.status_code == 400
+        assert resp.json()["error"] == "invalid_redirect_uri"
+
+    def test_mixed_rejected_as_whole(self, client):
+        resp = self._register(client, ["https://claude.ai/cb", "https://evil.com/cb"])
+        assert resp.status_code == 400
+
+    def test_setting_overrides_hosts(self, client):
+        with patch("src.services.oauth.service.settings.OAUTH_ALLOWED_REDIRECT_HOSTS", "example.org"):
+            assert self._register(client, ["https://example.org/cb"]).status_code == 201
+            assert self._register(client, ["https://claude.ai/cb"]).status_code == 400
