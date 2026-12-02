@@ -134,3 +134,22 @@ class TestClientIp:
 
     def test_cf_connecting_ip_wins(self):
         assert self._req("172.18.0.2", {"CF-Connecting-IP": "9.9.9.9", "X-Forwarded-For": "1.1.1.1"}) == "9.9.9.9"
+
+
+class TestBackoffIsolatedFromRateWindow:
+    def test_backoff_alone_blocks_correct_password(self):
+        app = FastAPI()
+        app.add_middleware(RateLimitMiddleware, rate_limit_rules={
+            "POST:/oauth/authorize": {"window": 60, "max_requests": 1000}})
+        app.include_router(router)
+        app.dependency_overrides[get_db] = lambda: MagicMock()
+        client = TestClient(app, follow_redirects=False)
+        headers = {"CF-Connecting-IP": "5.5.5.5"}
+        with patch(VALIDATE, AsyncMock()), patch(CODE, AsyncMock(return_value="C")):
+            with _bad():
+                for _ in range(5):
+                    _post(client, headers)
+            with _good():
+                resp = _post(client, headers)
+        assert resp.status_code == 429
+        assert 0 < int(resp.headers["Retry-After"]) <= 30
