@@ -6,6 +6,11 @@ from fastapi import Request, Response, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.common.client_ip import get_client_ip
+from src.common.login_throttle import login_throttle
+
+LOGIN_PATHS = ("/api/v1/auth/login", "/oauth/authorize")
+
 # Import at module level to make it patchable in tests
 try:
     from src.services.authentication.tokens import service as _tokens_service
@@ -109,6 +114,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             # Authentication endpoints
             # 5 per minute per IP
             "POST:/api/v1/auth/login": {"window": 60, "max_requests": 5},
+            # OAuth password form: same strict limit as the session login
+            "POST:/oauth/authorize": {"window": 60, "max_requests": 5},
             # 3 per minute per user
             "POST:/api/v1/auth/change-password": {"window": 60, "max_requests": 3},
             # 10 per minute per user
@@ -143,6 +150,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if path in ["/health", "/health/", "/", "/api/docs", "/openapi.json"]:
             return await call_next(request)
+
+        # Failure backoff: refuse password logins from an IP that failed too often,
+        # even with the correct password, until its wait is over.
+        if request.method == "POST" and path in LOGIN_PATHS:
+            blocked_for = login_throttle.retry_after(get_client_ip(request))
+            if blocked_for:
+                return self._too_many(
+                    f"Too many failed login attempts. Try again in {blocked_for} seconds.",
+                    blocked_for)
 
         # Get rate limit rule for this endpoint
         rule = self._get_rate_limit_rule(request)
@@ -259,16 +275,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return None
 
     def _get_client_ip(self, request: Request) -> str:
-        """Get client IP address."""
-        # Check for forwarded headers first
-        forwarded_for = request.headers.get("X-Forwarded-For")
-        if forwarded_for:
-            # Take the first IP in the chain
-            return forwarded_for.split(",")[0].strip()
+        """Get client IP address (see `src.common.client_ip`)."""
+        return get_client_ip(request)
 
-        real_ip = request.headers.get("X-Real-IP")
-        if real_ip:
-            return real_ip
-
-        # Fall back to direct client IP
-        return request.client.host if request.client else "unknown"
+    @staticmethod
+    def _too_many(detail: str, retry_after: int) -> Response:
+        return Response(
+            content=f'{{"detail": "{detail}"}}',
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers={"Content-Type": "application/json",
+                     "Retry-After": str(retry_after)},
+        )
