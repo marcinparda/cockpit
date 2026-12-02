@@ -1,6 +1,9 @@
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import requires
 from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -18,6 +21,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
         return server.redis_client
 
     @mcp.tool(annotations=WEB_READ)
+    @requires(Features.CV, Actions.READ)
     async def search_company(query: str) -> Any:
         """Search the web for company culture, values, tech stack, and buzzwords to tailor CV language.
 
@@ -45,6 +49,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
         }
 
     @mcp.tool(annotations=READ)
+    @requires(Features.CV, Actions.READ)
     async def get_cv_base_preset() -> Any:
         """Read the user's base CV preset: a dict keyed by section (header, summary, skills, achievements, experience,
         education, projects, courses) holding each section's data; absent sections are omitted."""
@@ -60,6 +65,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
         return sections
 
     @mcp.tool(annotations=READ)
+    @requires(Features.CV, Actions.READ)
     async def preview_cv_preset(name: str, sections: dict[str, Any]) -> Any:
         """Preview a tailored CV preset based on the job offer WITHOUT saving it.
         Call this first, show the result to the user, and ask for confirmation before calling save_cv_preset.
@@ -79,6 +85,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
         }
 
     @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
+    @requires(Features.CV, Actions.CREATE)
     async def save_cv_preset(name: str, sections: dict[str, Any]) -> Any:
         """Save a CV preset to storage. Only call after the user has confirmed the preview from preview_cv_preset.
 

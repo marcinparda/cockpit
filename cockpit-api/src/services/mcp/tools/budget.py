@@ -1,6 +1,9 @@
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import requires
 from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -13,6 +16,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
     from src.services.actual.client import budget_path, make_actual_client
 
     @mcp.tool(annotations=READ)
+    @requires(Features.ACTUAL, Actions.READ)
     async def actual_list_accounts() -> Any:
         """List all Actual Budget accounts as {id, name, offbudget, closed} objects. Skip closed accounts. Call first to get account IDs needed for transaction operations."""
         async with make_actual_client() as c:
@@ -21,6 +25,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=WRITE)
+    @requires(Features.ACTUAL, Actions.CREATE)
     async def actual_create_account(name: str, offbudget: bool) -> Any:
         """Create a new budget account.
 
@@ -37,6 +42,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=READ)
+    @requires(Features.ACTUAL, Actions.READ)
     async def actual_list_categories() -> Any:
         """List all budget categories (not groups) as {id, name, group_id, is_income, hidden} objects. Call to get category IDs for transactions."""
         async with make_actual_client() as c:
@@ -45,6 +51,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=READ)
+    @requires(Features.ACTUAL, Actions.READ)
     async def actual_list_payees() -> Any:
         """List all payees (merchants/vendors). Check before creating transactions to reuse existing IDs."""
         async with make_actual_client() as c:
@@ -53,6 +60,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=READ)
+    @requires(Features.ACTUAL, Actions.READ)
     async def actual_search_transactions(
         account_id: str,
         since_date: str,
@@ -98,6 +106,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
         return transactions
 
     @mcp.tool(annotations=WRITE)
+    @requires(Features.ACTUAL, Actions.CREATE)
     async def actual_create_transaction(
         account_id: str,
         date: str,
@@ -138,6 +147,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=WRITE)
+    @requires(Features.ACTUAL, Actions.CREATE)
     async def actual_batch_create_transactions(
         account_id: str,
         transactions: list[dict[str, Any]],
@@ -172,6 +182,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=DESTRUCTIVE)
+    @requires(Features.ACTUAL, Actions.UPDATE)
     async def actual_update_transaction(
         transaction_id: str,
         category_id: str | None = None,
@@ -218,6 +229,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=DESTRUCTIVE)
+    @requires(Features.ACTUAL, Actions.DELETE)
     async def actual_delete_transaction(transaction_id: str) -> Any:
         """Permanently delete a transaction by ID. Cannot be undone.
 

@@ -1,6 +1,9 @@
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import requires
 from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -20,6 +23,7 @@ def register_task_tools(mcp: FastMCP) -> None:
         return server.redis_client
 
     @mcp.tool(annotations=READ)
+    @requires(Features.VIKUNJA, Actions.READ)
     async def vikunja_list_projects() -> Any:
         """List all Vikunja projects. Call to get project IDs for task operations."""
         token = await get_vikunja_token(_get_redis())
@@ -29,6 +33,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=READ)
+    @requires(Features.VIKUNJA, Actions.READ)
     async def vikunja_get_tasks(
         project_id: int | None = None,
         filter: str | None = None,
@@ -91,6 +96,7 @@ def register_task_tools(mcp: FastMCP) -> None:
                 return {"error": f"Vikunja API error {e.response.status_code}", "detail": str(e)}
 
     @mcp.tool(annotations=WRITE)
+    @requires(Features.VIKUNJA, Actions.CREATE)
     async def vikunja_create_task(
         project_id: int,
         title: str,
@@ -126,6 +132,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=DESTRUCTIVE)
+    @requires(Features.VIKUNJA, Actions.UPDATE)
     async def vikunja_update_task(
         task_id: int,
         title: str | None = None,
@@ -156,6 +163,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=DESTRUCTIVE)
+    @requires(Features.VIKUNJA, Actions.DELETE)
     async def vikunja_delete_task(task_id: int) -> Any:
         """Permanently delete a task.
 
@@ -169,6 +177,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return {"success": True, "task_id": task_id}
 
     @mcp.tool(annotations=READ)
+    @requires(Features.VIKUNJA, Actions.READ)
     async def vikunja_list_users(s: str | None = None) -> Any:
         """Search users by name/username/email to find IDs for assignment.
 
@@ -185,6 +194,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=WRITE)
+    @requires(Features.VIKUNJA, Actions.UPDATE)
     async def vikunja_assign_user_to_task(task_id: int, user_id: int) -> Any:
         """Assign a user to a task. Use vikunja_list_users to find user_id.
 
@@ -199,6 +209,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             return resp.json()
 
     @mcp.tool(annotations=DESTRUCTIVE)
+    @requires(Features.VIKUNJA, Actions.UPDATE)
     async def vikunja_remove_assignee(task_id: int, user_id: int) -> Any:
         """Remove a user assignment from a task.
 

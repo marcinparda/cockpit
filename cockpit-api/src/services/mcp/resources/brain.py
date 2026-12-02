@@ -1,5 +1,8 @@
 from mcp.server.fastmcp import FastMCP
 
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import requires_resource
+
 # Note types treated as "Proactive notes" (see CONTEXT.md): background context
 # that agents should read without being asked. Deliberately fixed, not configurable.
 PROACTIVE_TYPES = {"context", "reference"}
@@ -10,6 +13,7 @@ def register_brain_resources(mcp: FastMCP) -> None:
     from src.core.config import settings
 
     @mcp.resource("brain://notes")
+    @requires_resource(Features.BRAIN, Actions.READ)
     async def list_context_notes() -> str:
         """Lists Proactive notes: notes whose type is 'context' or 'reference'.
 
@@ -26,6 +30,7 @@ def register_brain_resources(mcp: FastMCP) -> None:
         return "\n".join(lines)
 
     @mcp.resource("brain://notes/{path}")
+    @requires_resource(Features.BRAIN, Actions.READ)
     async def get_note_resource(path: str) -> str:
         """Read a brain note by path. Returns full markdown content."""
         try:

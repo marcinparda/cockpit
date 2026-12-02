@@ -4,10 +4,28 @@
 
 MCP server mounted at `/mcp` (Streamable HTTP). Auth: `Authorization: Bearer <token>` where token is a valid (not expired, not revoked) OAuth access token (`MCPOAuthMiddleware` in `src/services/mcp/auth.py`). There is no static API key. Anything else gets 401 with `WWW-Authenticate: Bearer resource_metadata=...` so clients can find the OAuth flow.
 
+## Permissions
+
+Same model as REST (ADR 0002): a check at the door plus a Feature/Action check on every tool and resource. Permissions follow the **user** who owns the OAuth token, not the token (no OAuth `scope` strings). Admin users pass every check; inactive users pass none (both rules live in `permissions_service.has_user_permission`, shared with `require_permission`).
+
+- **Door:** `MCPOAuthMiddleware` resolves the token to its `user_id`. A valid token whose user is not Admin and lacks (`mcp`, `read`) gets **403** before any MCP message is handled (inactive users too, Admins included). If the token or permission lookup itself fails (e.g. database down), the reply is **503**, never 401/403, so clients do not mistake an outage for a bad token. The user id is stored in the ASGI scope (`MCP_USER_SCOPE_KEY`), so it is per request, never per MCP session.
+- **Per tool / resource:** every tool declares exactly one (`Feature`, `Action`) with `@requires(Features.X, Actions.Y)` from `src/services/mcp/permissions.py`, placed directly under `@mcp.tool(...)`. Resources use `@requires_resource(...)` under `@mcp.resource(...)`. A denied tool call returns an `isError` result `permission denied: <feature>.<action>` without running the tool; a denied resource read raises. With no resolved user the check fails closed.
+- **Guard test:** `src/tests/mcp/test_permissions.py` fails when any registered tool or resource has no declared permission.
+
+| Tools | Feature | Action |
+|---|---|---|
+| `actual_*` | `actual` | list/search → `read`; create, batch create → `create`; update → `update`; delete → `delete` |
+| `vikunja_*` | `vikunja` | list/get → `read`; create → `create`; update, assign, remove assignee → `update`; delete → `delete` |
+| `get_cv_base_preset`, `preview_cv_preset`, `search_company` | `cv` | `read` |
+| `save_cv_preset` | `cv` | `create` |
+| `brain_*` tools, `brain://` resources | `brain` | read tools and resources → `read`; `brain_create_note` → `create`; `brain_update_note`, `brain_patch_note`, `brain_append_to_section` → `update`; `brain_delete_note` → `delete` |
+
+`brain_batch` declares `update` and additionally requires `create` when the batch has a `create` op and `delete` when it has a `delete` op, so it needs the strictest action its operations can perform.
+
 Tools registered in `src/services/mcp/tools/`: `budget`, `tasks`, `cv`, `brain`.
 Resources registered in `src/services/mcp/resources/`: `brain`.
 
-When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`.
+When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`, and declare the tool's permission (see Permissions).
 
 ## OAuth client registration
 
@@ -26,7 +44,8 @@ Why: without it an attacker could register a client pointing at their own site a
 - **Fixed value sets are `Literal` parameters**, so they reach the input schema as enums (e.g. `vikunja_get_tasks` `sort_by`/`order_by`, `brain_get_links` `direction`).
 - **Descriptions state what the tool really returns**, including surprises: Actual creates return `{"message": "ok"}` (not IDs), `actual_search_transactions` swaps category IDs for names, `vikunja_get_tasks` without `project_id` pages and sorts per project and skips projects that error, `save_cv_preset` overwrites a preset whose name slug matches and drops unknown section keys.
 - **`actual_update_transaction` `payee_name`:** Actual treats `payee_name` as create-only, so the tool resolves the name to a payee ID through `services/actual/service.resolve_payee_id` (case-insensitive match over `/payees`, skipping transfer payees, i.e. those with `transfer_acct`, else `POST /payees`) and sends `payee` in the PATCH.
-- Tests drive the server through an in-memory MCP client session: `src/tests/mcp/test_brain_tools.py`, `src/tests/mcp/test_integration_tools.py` (Actual HTTP faked with `respx`).
+- **Every tool declares a permission** with `@requires` (see Permissions).
+- Tests drive the server through an in-memory MCP client session (`src/tests/mcp/conftest.py` runs them as an Admin; edit `mcp_grants` to test denials): `src/tests/mcp/test_brain_tools.py`, `src/tests/mcp/test_integration_tools.py` (Actual HTTP faked with `respx`).
 
 ## Brain tools
 
