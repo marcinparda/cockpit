@@ -118,11 +118,9 @@ async def register_client(
 ) -> ClientRegistrationResponse | JSONResponse:
     try:
         return await oauth_service.register_client(db, request)
-    except oauth_service.InvalidRedirectUriError as exc:
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            content={"error": "invalid_redirect_uri", "error_description": str(exc)},
-        )
+    except HTTPException as exc:
+        # RFC 7591 wants the error object as the top-level body, not under "detail".
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
 
 
 @router.get("/oauth/authorize", response_class=HTMLResponse)

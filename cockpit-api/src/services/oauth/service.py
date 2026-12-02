@@ -28,10 +28,6 @@ def _now_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-class InvalidRedirectUriError(ValueError):
-    """A redirect URI was rejected by the registration allowlist."""
-
-
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -61,7 +57,13 @@ def _is_allowed_redirect_uri(uri: str) -> bool:
 def validate_redirect_uris(redirect_uris: list[str]) -> None:
     for uri in redirect_uris:
         if not _is_allowed_redirect_uri(uri):
-            raise InvalidRedirectUriError(f"Redirect URI not allowed: {uri}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "error": "invalid_redirect_uri",
+                    "error_description": f"Redirect URI not allowed: {uri}",
+                },
+            )
 
 
 async def register_client(
