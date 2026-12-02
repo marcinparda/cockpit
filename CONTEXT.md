@@ -67,7 +67,7 @@ A cookie-based login (HttpOnly session and refresh cookies) used by Apps.
 _Avoid_: token (bare), JWT
 
 **Access token**:
-An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key.
+An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key. Its User's Permissions decide what the Agent may do (`mcp` + `read` to connect, then a Feature/Action per MCP tool).
 _Avoid_: token (bare), session
 
 **Permission**:
@@ -169,7 +169,7 @@ Any AI client acting on Cockpit through the MCP server (today Claude Code; could
 _Avoid_: assistant, bot, agent app
 
 **MCP tool**:
-A callable action the MCP server exposes to an Agent (e.g. `brain_create_note`, `vikunja_create_task`).
+A callable action the MCP server exposes to an Agent (e.g. `brain_create_note`, `vikunja_create_task`). Each declares one Permission, which the Agent's User must hold (Admins always do).
 _Avoid_: function, endpoint
 
 **MCP resource**:

@@ -34,6 +34,15 @@ async def list_notes(
 ):
 ```
 
+### MCP Tools and Resources Declare a Permission
+Every MCP tool and resource declares exactly one (`Feature`, `Action`) with `@requires` / `@requires_resource` (`src/services/mcp/permissions.py`), directly under `@mcp.tool` / `@mcp.resource`. Choose the action from what the tool does (`read`, `create`, `update`, `delete`). A test fails when one is missing. Source: `docs/backend/MCP_SERVER.md`.
+
+```python
+@mcp.tool(annotations=READ)
+@requires(Features.ACTUAL, Actions.READ)
+async def actual_list_accounts() -> Any: ...
+```
+
 ### `Depends()` for DB Sessions and Auth
 Database sessions and authentication always injected via `Depends()`. Never manually instantiated in endpoint bodies.
 
