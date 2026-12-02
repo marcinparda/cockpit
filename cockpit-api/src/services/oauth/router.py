@@ -3,7 +3,7 @@ from typing import Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
@@ -115,8 +115,14 @@ async def oauth_protected_resource_metadata() -> ProtectedResourceMetadata:
 async def register_client(
     request: ClientRegistrationRequest,
     db: AsyncSession = Depends(get_db),
-) -> ClientRegistrationResponse:
-    return await oauth_service.register_client(db, request)
+) -> ClientRegistrationResponse | JSONResponse:
+    try:
+        return await oauth_service.register_client(db, request)
+    except oauth_service.InvalidRedirectUriError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"error": "invalid_redirect_uri", "error_description": str(exc)},
+        )
 
 
 @router.get("/oauth/authorize", response_class=HTMLResponse)

@@ -4,6 +4,7 @@ import json
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
@@ -27,9 +28,46 @@ def _now_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+class InvalidRedirectUriError(ValueError):
+    """A redirect URI was rejected by the registration allowlist."""
+
+
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
+
+
+def _is_allowed_redirect_uri(uri: str) -> bool:
+    try:
+        parsed = urlsplit(uri)
+        hostname = parsed.hostname
+        parsed.port  # raises ValueError on a malformed port
+    except ValueError:
+        return False
+    if parsed.fragment or "#" in uri or parsed.username is not None or parsed.password is not None:
+        return False
+    if not hostname:
+        return False
+    if parsed.scheme == "http":
+        return hostname in _LOOPBACK_HOSTS
+    if parsed.scheme == "https":
+        allowed = {
+            h.strip().lower()
+            for h in settings.OAUTH_ALLOWED_REDIRECT_HOSTS.split(",")
+            if h.strip()
+        }
+        return hostname in allowed
+    return False
+
+
+def validate_redirect_uris(redirect_uris: list[str]) -> None:
+    for uri in redirect_uris:
+        if not _is_allowed_redirect_uri(uri):
+            raise InvalidRedirectUriError(f"Redirect URI not allowed: {uri}")
+
+
 async def register_client(
     db: AsyncSession, request: ClientRegistrationRequest
 ) -> ClientRegistrationResponse:
+    validate_redirect_uris(request.redirect_uris)
     client_id = str(uuid4())
     redirect_uris_json = json.dumps(request.redirect_uris)
     await repository.create_oauth_client(
