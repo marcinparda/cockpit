@@ -10,4 +10,3 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-for-testing-only-minimu
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("BCRYPT_ROUNDS", "4")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:3000")
-os.environ.setdefault("MCP_API_KEY", "test-mcp-key")

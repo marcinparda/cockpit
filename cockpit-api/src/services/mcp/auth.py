@@ -9,10 +9,11 @@ from src.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-class MCPAPIKeyMiddleware:
-    def __init__(self, app: ASGIApp, api_key: str) -> None:
+class MCPOAuthMiddleware:
+    """Lets only requests with a valid OAuth access token through to the MCP app."""
+
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self.api_key = api_key
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket"):
@@ -27,10 +28,6 @@ class MCPAPIKeyMiddleware:
             return
 
         token = auth[len("Bearer "):]
-
-        if self.api_key and token == self.api_key:
-            await self.app(scope, receive, send)
-            return
 
         if await self._validate_oauth_token(token):
             await self.app(scope, receive, send)

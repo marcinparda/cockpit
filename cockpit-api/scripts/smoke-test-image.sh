@@ -28,7 +28,7 @@ DB="${RUN_ID}-db"
 REDIS="${RUN_ID}-redis"
 API="${RUN_ID}-api"
 VAULT_IN_CONTAINER="/data/notes"
-MCP_KEY="smoke-key"
+MCP_TOKEN="smoke-access-token"
 WORK="$(mktemp -d)"
 VAULT="${WORK}/vault"
 mkdir -p "$VAULT"
@@ -66,7 +66,6 @@ start_api() {
         -e DB_USER=smoke -e DB_PASSWORD=smoke -e DB_HOST="$DB" -e DB_NAME=smoke -e DB_PORT=5432 \
         -e REDIS_STORE_URL="redis://${REDIS}:6379" \
         -e BRAIN_NOTES_PATH="$VAULT_IN_CONTAINER" \
-        -e MCP_API_KEY="$MCP_KEY" \
         -e ENVIRONMENT=test \
         -v "${VAULT}:${VAULT_IN_CONTAINER}" \
         "$IMAGE" >/dev/null
@@ -86,7 +85,7 @@ MCP_SESSION=""
 mcp() {  # mcp <json-rpc body> [extra curl args...]; prints the response
     local body="$1"; shift
     curl -s -X POST "${API_URL}/mcp/mcp" \
-        -H "Authorization: Bearer ${MCP_KEY}" \
+        -H "Authorization: Bearer ${MCP_TOKEN}" \
         -H "Content-Type: application/json" \
         -H "Accept: application/json, text/event-stream" \
         ${MCP_SESSION:+-H "mcp-session-id: ${MCP_SESSION}"} \
@@ -130,6 +129,27 @@ if wait_healthy 60; then
 else
     fail "API never became healthy"
     docker logs --tail=30 "$API" || true
+fi
+
+seed_mcp_token() {  # an active User, an OAuth client and a valid Access token, straight into Postgres
+    docker exec -i "$DB" psql -q -v ON_ERROR_STOP=1 -U smoke -d smoke <<SQL
+INSERT INTO users (id, email, password_hash, is_active, role_id, password_changed, created_at, updated_at)
+SELECT uuid_generate_v4(), 'smoke@example.com', 'x', true, id, true, now(), now() FROM user_roles LIMIT 1;
+INSERT INTO oauth_clients (id, client_id, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method, is_active, created_at, updated_at)
+VALUES (gen_random_uuid(), 'smoke-client', 'smoke', '[]', 'authorization_code', 'code', 'none', true, now(), now());
+INSERT INTO oauth_access_tokens (id, token, client_id, user_id, expires_at, is_revoked, refresh_token_is_revoked, created_at, updated_at)
+SELECT gen_random_uuid(), '${MCP_TOKEN}', 'smoke-client', id, now() + interval '1 hour', false, false, now(), now()
+FROM users WHERE email = 'smoke@example.com';
+SQL
+}
+seed_mcp_token
+
+unauth_status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${API_URL}/mcp/mcp" -H "Authorization: Bearer not-a-token" \
+    -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{}')"
+if [[ "$unauth_status" == "401" ]]; then
+    pass "MCP rejects a bearer that is not an OAuth Access token"
+else
+    fail "MCP returned ${unauth_status} for an unknown bearer, expected 401"
 fi
 
 mcp_init
