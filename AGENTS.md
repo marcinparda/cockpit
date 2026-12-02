@@ -15,7 +15,7 @@ All docs live under [`docs/`](docs/). See [`docs/AGENTS.md`](docs/AGENTS.md) for
 
 Module `AGENTS.md` files (this file, `cockpit-api/AGENTS.md`, `cockpit-app/AGENTS.md`) only describe what each module _is_ — its purpose, frameworks, ports, and pointers into `docs/`. All coding conventions and "how to write code here" rules live in `docs/standards/` — check there first, don't duplicate rules per-module.
 
-If you notice a recurring pattern, fix, or convention during implementation that isn't yet captured in standards — add it to the relevant `docs/standards/` file directly, or note it in the task's `work-log.md` for later promotion.
+If you notice a recurring pattern, fix, or convention during implementation that isn't yet captured in standards — add it to the relevant `docs/standards/` file directly.
 
 ## AI Workflow
 

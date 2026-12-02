@@ -1,6 +1,6 @@
 # Documentation Index
 
-**IMPORTANT**: Read this file at the beginning of any development task to understand available documentation and standards. This is a pointer index only — content lives in each linked file, not here. See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) for where new docs belong.
+This is a pointer index only — content lives in each linked file, not here. See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) for where new docs belong.
 
 ## Project Documentation
 
@@ -48,4 +48,4 @@ Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorep
 
 - Add/remove a file here whenever a standards file is added, removed, or renamed — this list must stay accurate.
 - Don't restate a file's content here; link to it. If you find yourself summarizing, delete the summary.
-- New patterns discovered during implementation go directly into the relevant standards file, or into the task's `work-log.md` for later promotion.
+- New patterns discovered during implementation go directly into the relevant standards file.

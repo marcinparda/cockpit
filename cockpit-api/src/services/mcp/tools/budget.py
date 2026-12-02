@@ -1,31 +1,26 @@
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+
+READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
+DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
 
 
 def register_budget_tools(mcp: FastMCP) -> None:
-    import httpx
-    from src.core.config import settings
+    from src.services.actual import service as actual_service
+    from src.services.actual.client import budget_path, make_actual_client
 
-    def make_actual_client() -> httpx.AsyncClient:
-        return httpx.AsyncClient(
-            base_url=settings.ACTUAL_HTTP_API_URL,
-            headers={"X-Api-Key": settings.ACTUAL_HTTP_API_KEY},
-            timeout=15.0,
-        )
-
-    def _budget_path(path: str) -> str:
-        return f"/v1/budgets/{settings.ACTUAL_BUDGET_SYNC_ID}{path}"
-
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def actual_list_accounts() -> Any:
-        """List all Actual Budget accounts. Returns list of {id, name} objects. Call first to get account IDs needed for transaction operations."""
+        """List all Actual Budget accounts as {id, name, offbudget, closed} objects. Skip closed accounts. Call first to get account IDs needed for transaction operations."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/accounts"))
+            resp = await c.get(budget_path("/accounts"))
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=WRITE)
     async def actual_create_account(name: str, offbudget: bool) -> Any:
         """Create a new budget account.
 
@@ -35,35 +30,38 @@ def register_budget_tools(mcp: FastMCP) -> None:
         """
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path("/accounts"),
+                budget_path("/accounts"),
                 json={"account": {"name": name, "offbudget": offbudget}},
             )
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def actual_list_categories() -> Any:
-        """List all budget categories and groups. Call to get category IDs for transactions."""
+        """List all budget categories (not groups) as {id, name, group_id, is_income, hidden} objects. Call to get category IDs for transactions."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/categories"))
+            resp = await c.get(budget_path("/categories"))
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def actual_list_payees() -> Any:
         """List all payees (merchants/vendors). Check before creating transactions to reuse existing IDs."""
         async with make_actual_client() as c:
-            resp = await c.get(_budget_path("/payees"))
+            resp = await c.get(budget_path("/payees"))
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ)
     async def actual_search_transactions(
         account_id: str,
         since_date: str,
         until_date: str | None = None,
     ) -> Any:
         """Search transactions in an account within a date range.
+
+        In the result, `category` holds the category name, not the ID. To recategorize a transaction,
+        look the ID up with actual_list_categories first.
 
         Args:
             account_id: Account ID from actual_list_accounts
@@ -78,8 +76,8 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             txn_resp, cat_resp = await asyncio.gather(
-                c.get(_budget_path(f"/accounts/{account_id}/transactions"), params=params),
-                c.get(_budget_path("/categories")),
+                c.get(budget_path(f"/accounts/{account_id}/transactions"), params=params),
+                c.get(budget_path("/categories")),
             )
             txn_resp.raise_for_status()
             cat_resp.raise_for_status()
@@ -99,7 +97,7 @@ def register_budget_tools(mcp: FastMCP) -> None:
             return txn_data
         return transactions
 
-    @mcp.tool()
+    @mcp.tool(annotations=WRITE)
     async def actual_create_transaction(
         account_id: str,
         date: str,
@@ -110,6 +108,8 @@ def register_budget_tools(mcp: FastMCP) -> None:
         cleared: bool = False,
     ) -> Any:
         """Create a single transaction. Amount in integer cents: 100 = $1.00, negative = expense (-1050 = -$10.50).
+
+        Returns {"message": "ok"}, not the new transaction's ID. To edit it later, find it with actual_search_transactions.
 
         Args:
             account_id: Account ID
@@ -131,19 +131,21 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path(f"/accounts/{account_id}/transactions"),
+                budget_path(f"/accounts/{account_id}/transactions"),
                 json={"transaction": transaction},
             )
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=WRITE)
     async def actual_batch_create_transactions(
         account_id: str,
         transactions: list[dict[str, Any]],
         learn_categories: bool = True,
     ) -> Any:
         """Create multiple transactions at once. Use for bank statement imports. Amount in integer cents (value * 100), negative = expense.
+
+        Returns {"message": "ok"}, not the new transaction IDs. To edit one later, find it with actual_search_transactions.
 
         Args:
             account_id: Account ID for all transactions
@@ -163,13 +165,13 @@ def register_budget_tools(mcp: FastMCP) -> None:
 
         async with make_actual_client() as c:
             resp = await c.post(
-                _budget_path(f"/accounts/{account_id}/transactions/batch"),
+                budget_path(f"/accounts/{account_id}/transactions/batch"),
                 json={"transactions": txns, "learnCategories": learn_categories},
             )
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE)
     async def actual_update_transaction(
         transaction_id: str,
         category_id: str | None = None,
@@ -179,12 +181,14 @@ def register_budget_tools(mcp: FastMCP) -> None:
         date: str | None = None,
         amount: int | None = None,
     ) -> Any:
-        """Update a transaction (assign category, fix payee, update notes, mark cleared).
+        """Update a transaction (assign category, fix payee, update notes, mark cleared). Only the fields you pass change.
+
+        `payee_name` reuses the payee with that name (case-insensitive, transfer payees excluded); a new name creates the payee first.
 
         Args:
             transaction_id: Transaction ID to update
             category_id: New category ID
-            payee_name: New payee name
+            payee_name: New payee name (creates the payee if no payee has this name)
             notes: New notes
             cleared: New cleared status
             date: New date YYYY-MM-DD
@@ -193,8 +197,6 @@ def register_budget_tools(mcp: FastMCP) -> None:
         transaction: dict[str, Any] = {}
         if category_id is not None:
             transaction["category"] = category_id
-        if payee_name is not None:
-            transaction["payee_name"] = payee_name
         if notes is not None:
             transaction["notes"] = notes
         if cleared is not None:
@@ -205,14 +207,17 @@ def register_budget_tools(mcp: FastMCP) -> None:
             transaction["amount"] = amount
 
         async with make_actual_client() as c:
+            if payee_name is not None:
+                # Actual's update ignores payee_name (create-only), so resolve the name to a payee ID.
+                transaction["payee"] = await actual_service.resolve_payee_id(c, payee_name)
             resp = await c.patch(
-                _budget_path(f"/transactions/{transaction_id}"),
+                budget_path(f"/transactions/{transaction_id}"),
                 json={"transaction": transaction},
             )
             resp.raise_for_status()
             return resp.json()
 
-    @mcp.tool()
+    @mcp.tool(annotations=DESTRUCTIVE)
     async def actual_delete_transaction(transaction_id: str) -> Any:
         """Permanently delete a transaction by ID. Cannot be undone.
 
@@ -220,6 +225,6 @@ def register_budget_tools(mcp: FastMCP) -> None:
             transaction_id: Transaction ID to delete
         """
         async with make_actual_client() as c:
-            resp = await c.delete(_budget_path(f"/transactions/{transaction_id}"))
+            resp = await c.delete(budget_path(f"/transactions/{transaction_id}"))
             resp.raise_for_status()
             return {"success": True, "transaction_id": transaction_id}

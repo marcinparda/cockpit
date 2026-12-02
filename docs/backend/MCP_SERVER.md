@@ -9,6 +9,14 @@ Resources registered in `src/services/mcp/resources/`: `brain`.
 
 When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`.
 
+## Tool contracts
+
+- **Annotations on every tool.** Each tools module defines presets and passes one to `@mcp.tool(annotations=...)`: read (read-only, closed world) for list/search/get/preview; write (not destructive, not idempotent) for creates and assigns; destructive for updates, deletes and unassigns. `search_company` is a read with open world (it hits the web); `save_cv_preset` is destructive and idempotent (same name overwrites).
+- **Fixed value sets are `Literal` parameters**, so they reach the input schema as enums (e.g. `vikunja_get_tasks` `sort_by`/`order_by`, `brain_get_links` `direction`).
+- **Descriptions state what the tool really returns**, including surprises: Actual creates return `{"message": "ok"}` (not IDs), `actual_search_transactions` swaps category IDs for names, `vikunja_get_tasks` without `project_id` pages and sorts per project and skips projects that error, `save_cv_preset` overwrites a preset whose name slug matches and drops unknown section keys.
+- **`actual_update_transaction` `payee_name`:** Actual treats `payee_name` as create-only, so the tool resolves the name to a payee ID through `services/actual/service.resolve_payee_id` (case-insensitive match over `/payees`, skipping transfer payees, i.e. those with `transfer_acct`, else `POST /payees`) and sends `payee` in the PATCH.
+- Tests drive the server through an in-memory MCP client session: `src/tests/mcp/test_brain_tools.py`, `src/tests/mcp/test_integration_tools.py` (Actual HTTP faked with `respx`).
+
 ## Brain tools
 
 Brain notes are Markdown files in `BRAIN_NOTES_PATH` (an Obsidian vault). The app only reads/writes files — **no git commit/push/pull anywhere**; syncing is handled outside the app. Tools live in `tools/brain.py`, logic in `src/services/brain/`.
@@ -17,7 +25,7 @@ Brain notes are Markdown files in `BRAIN_NOTES_PATH` (an Obsidian vault). The ap
 |---|---|
 | `brain_query_notes` | Bulk metadata read: `folder` (recursive prefix), `type`, `where` conditions (`eq/neq/in/exists/missing/lt/gt/contains`), `fields` projection, `limit` (default 50, max 500) + `cursor`. Returns `{items, next_cursor, total}` |
 | `brain_list_notes` | Same engine, no conditions (kept for compatibility); default fields path/title/type |
-| `brain_get_note` | One note: body, `properties` (all frontmatter except title/type/aliases), `version`, timestamp sources |
+| `brain_get_note` | One note: body, `properties` (all frontmatter except title, tags, type and aliases), `version`, timestamp sources |
 | `brain_search_notes` | FTS5 over title, body and frontmatter values |
 | `brain_resolve` / `brain_get_links` | Obsidian-style link resolution; out/in links incl. links inside frontmatter values. `brain_get_links` returns `outgoing`/`incoming` grouped by relation (`{relation: [links]}`; relation = frontmatter key, or `body` for plain mentions); optional `relation` filters both directions. Vocabulary (single source of truth): "Edges" in the vault `README.md` |
 | `brain_create_note` / `brain_update_note` | Single-note write. `properties` **merge**, `null` = empty value, `remove_properties` deletes keys, `body` replaces whole body |

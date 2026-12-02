@@ -94,6 +94,31 @@ MERGE (:Endpoint {id: 'endpoint:get_oauth_resource', method: 'GET', path: '/.wel
 MERGE (:Endpoint {id: 'endpoint:get_health', method: 'GET', path: '/api/v1/health', responseModel: 'HealthCheckResponse', statusCode: 200, requiresAuth: false});
 MERGE (:Endpoint {id: 'endpoint:get_health_cleanup', method: 'GET', path: '/api/v1/health/cleanup', responseModel: 'CleanupHealthResponse', statusCode: 200, requiresAuth: false});
 
+// Habits
+MERGE (:Endpoint {id: 'endpoint:get_presets', method: 'GET', path: '/api/v1/presets', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_today', method: 'GET', path: '/api/v1/habits/stats/today', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_weekly', method: 'GET', path: '/api/v1/habits/stats/weekly', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_streaks', method: 'GET', path: '/api/v1/habits/stats/streaks', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_stats_monthly_highlights', method: 'GET', path: '/api/v1/habits/stats/monthly-highlights', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_settings_vapid_public_key', method: 'GET', path: '/api/v1/habits/settings/vapid-public-key', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_settings', method: 'GET', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_settings', method: 'PATCH', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_categories', method: 'GET', path: '/api/v1/habits/categories', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_categories', method: 'POST', path: '/api/v1/habits/categories', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_categories_category_id', method: 'PATCH', path: '/api/v1/habits/categories/{category_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_categories_category_id', method: 'DELETE', path: '/api/v1/habits/categories/{category_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits', method: 'GET', path: '/api/v1/habits', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_entries', method: 'GET', path: '/api/v1/habits/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits', method: 'POST', path: '/api/v1/habits', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id', method: 'GET', path: '/api/v1/habits/{habit_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:patch_habits_habit_id', method: 'PATCH', path: '/api/v1/habits/{habit_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_habit_id', method: 'DELETE', path: '/api/v1/habits/{habit_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_entries', method: 'GET', path: '/api/v1/habits/{habit_id}/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_entries', method: 'POST', path: '/api/v1/habits/{habit_id}/entries', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_habit_id_entries_entry_id', method: 'DELETE', path: '/api/v1/habits/{habit_id}/entries/{entry_id}', statusCode: 204, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_streak', method: 'GET', path: '/api/v1/habits/{habit_id}/streak', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_freezes', method: 'POST', path: '/api/v1/habits/{habit_id}/freezes', statusCode: 201, requiresAuth: true});
+
 // --- DB Models ---
 MERGE (:DBModel {id: 'model:user', name: 'User', tableName: 'users', primaryKey: 'UUID'});
 MERGE (:DBModel {id: 'model:permission', name: 'Permission', tableName: 'permissions', primaryKey: 'UUID'});
@@ -211,6 +236,7 @@ MERGE (:FrontendApp {id: 'app:login', name: 'login', framework: 'React 19', path
 MERGE (:FrontendApp {id: 'app:cockpit', name: 'cockpit', framework: 'React 19', path: 'cockpit-app/apps/cockpit', purpose: 'Personal dashboard — task overview and hub linking to all other apps', requiresAuth: true, port: 4200});
 MERGE (:FrontendApp {id: 'app:cv', name: 'cv', framework: 'React 19', path: 'cockpit-app/apps/cv', purpose: 'CV editor and preset manager — create and tailor CV variants for job applications', requiresAuth: true, port: 4202});
 MERGE (:FrontendApp {id: 'app:store', name: 'store', framework: 'React 19', path: 'cockpit-app/apps/store', purpose: 'Redis key-value store browser — inspect and manage stored data (including CV presets)', requiresAuth: true, port: 4203});
+MERGE (:FrontendApp {id: 'app:habits', name: 'habits', framework: 'React 19', path: 'cockpit-app/apps/habits', purpose: 'Habit tracker — daily check-ins, streaks, stats and push reminders', requiresAuth: true, port: 4208});
 
 // --- Pages ---
 MERGE (:Page {id: 'page:login', name: 'LoginPage', path: '/', app: 'login', framework: 'React'});
@@ -236,6 +262,7 @@ MERGE (:Container {id: 'container:login', name: 'cockpit-login', image: 'ghcr.io
 MERGE (:Container {id: 'container:cockpit', name: 'cockpit-app', image: 'ghcr.io/marcinparda/cockpit-cockpit:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 MERGE (:Container {id: 'container:cv', name: 'cockpit-cv', image: 'ghcr.io/marcinparda/cockpit-cv:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 MERGE (:Container {id: 'container:store', name: 'cockpit-store', image: 'ghcr.io/marcinparda/cockpit-store:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
+MERGE (:Container {id: 'container:habits', name: 'cockpit-habits', image: 'ghcr.io/marcinparda/cockpit-habits:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 
 // --- CI Pipelines ---
 MERGE (:CIPipeline {id: 'ci:api_deploy', name: 'Deploy API', file: 'api-deploy.yml', trigger: 'push to master with cockpit-api/** changes', type: 'build+push'});
@@ -259,6 +286,7 @@ MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:login'}) MERGE (
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:cockpit'}) MERGE (m)-[:CONTAINS]->(a);
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:cv'}) MERGE (m)-[:CONTAINS]->(a);
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:store'}) MERGE (m)-[:CONTAINS]->(a);
+MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:habits'}) MERGE (m)-[:CONTAINS]->(a);
 
 // Backend API → Modules
 MATCH (a:BackendAPI {id:'api:main'}), (m:ServiceModule {id:'module:authentication'}) MERGE (a)-[:INCLUDES]->(m);
@@ -350,6 +378,7 @@ MATCH (a:FrontendApp {id:'app:login'}), (e:Endpoint) WHERE e.id IN ['endpoint:po
 MATCH (a:FrontendApp {id:'app:cockpit'}), (e:Endpoint) WHERE e.id IN ['endpoint:get_me','endpoint:post_logout'] MERGE (a)-[:CALLS]->(e);
 MATCH (a:FrontendApp {id:'app:cv'}), (e:Endpoint) WHERE e.id IN ['endpoint:get_store_value','endpoint:put_store_value','endpoint:get_store_prefixes'] MERGE (a)-[:CALLS]->(e);
 MATCH (a:FrontendApp {id:'app:store'}), (e:Endpoint) WHERE e.path STARTS WITH '/api/v1/store' MERGE (a)-[:CALLS]->(e);
+MATCH (a:FrontendApp {id:'app:habits'}), (e:Endpoint) WHERE e.path STARTS WITH '/api/v1/habits' OR e.path = '/api/v1/presets' MERGE (a)-[:CALLS]->(e);
 
 // Frontend Apps → Auth Flows
 MATCH (a:FrontendApp), (f:AuthFlow {id:'auth:cookie_session'}) MERGE (a)-[:AUTHENTICATED_VIA]->(f);
@@ -376,15 +405,17 @@ MATCH (l:NxLib {id:'lib:shared_types_api_types'}), (a:BackendAPI {id:'api:main'}
 MATCH (a1:FrontendApp {id:'app:login'}), (a2:FrontendApp {id:'app:cockpit'}) MERGE (a1)-[:REDIRECTS_TO {condition:'on successful login'}]->(a2);
 MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:cv'}) MERGE (a1)-[:LINKS_TO]->(a2);
 MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:store'}) MERGE (a1)-[:LINKS_TO]->(a2);
+MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:habits'}) MERGE (a1)-[:LINKS_TO]->(a2);
 
 // Deployment
 MATCH (a:FrontendApp {id:'app:login'}), (c:Container {id:'container:login'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:FrontendApp {id:'app:cockpit'}), (c:Container {id:'container:cockpit'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:FrontendApp {id:'app:cv'}), (c:Container {id:'container:cv'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:FrontendApp {id:'app:store'}), (c:Container {id:'container:store'}) MERGE (a)-[:DEPLOYED_AS]->(c);
+MATCH (a:FrontendApp {id:'app:habits'}), (c:Container {id:'container:habits'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:BackendAPI {id:'api:main'}), (c:Container {id:'container:api'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (c:Container {id:'container:api'}), (ci:CIPipeline {id:'ci:api_deploy'}) MERGE (c)-[:BUILT_BY]->(ci);
-MATCH (c:Container), (ci:CIPipeline {id:'ci:app_deploy'}) WHERE c.id IN ['container:login','container:cockpit','container:cv','container:store'] MERGE (c)-[:BUILT_BY]->(ci);
+MATCH (c:Container), (ci:CIPipeline {id:'ci:app_deploy'}) WHERE c.id IN ['container:login','container:cockpit','container:cv','container:store','container:habits'] MERGE (c)-[:BUILT_BY]->(ci);
 MATCH (ci:CIPipeline {id:'ci:api_deploy'}), (r:Registry {id:'registry:ghcr'}) MERGE (ci)-[:PUSHES_TO]->(r);
 MATCH (ci:CIPipeline {id:'ci:app_deploy'}), (r:Registry {id:'registry:ghcr'}) MERGE (ci)-[:PUSHES_TO]->(r);
 MATCH (ci1:CIPipeline {id:'ci:api_deploy'}), (ci2:CIPipeline {id:'ci:api_deploy_prod'}) MERGE (ci1)-[:TRIGGERS]->(ci2);
