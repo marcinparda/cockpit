@@ -7,4 +7,5 @@
 - [`DEVELOPMENT_COMMANDS.md`](DEVELOPMENT_COMMANDS.md) — commands to run/develop the app
 - [`MCP_SERVER.md`](MCP_SERVER.md) — MCP server: adding tools/resources
 - [`PRODUCTION_STACK.md`](PRODUCTION_STACK.md) — prod containers/networking on Raspberry Pi
+- [`RATE_LIMITING.md`](RATE_LIMITING.md) — rate limit rules, login failure backoff, client IP detection
 - [`UPSTREAM_APIS.md`](UPSTREAM_APIS.md) — upstream API specs this service proxies (`actual-budget.openapi.json`, `vikunja.openapi.json`)

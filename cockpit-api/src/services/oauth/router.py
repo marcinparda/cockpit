@@ -2,10 +2,12 @@ import html
 from typing import Optional
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, HTTPException, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.common.client_ip import get_client_ip
+from src.common.login_throttle import login_throttle
 from src.core.config import settings
 from src.core.database import get_db
 from src.services.authentication.sessions import service as sessions_service
@@ -162,6 +164,7 @@ async def authorize_get(
 
 @router.post("/oauth/authorize")
 async def authorize_post(
+    request: Request,
     client_id: str = Form(...),
     redirect_uri: str = Form(...),
     response_type: str = Form(...),
@@ -189,7 +192,9 @@ async def authorize_post(
         )
 
     user = await sessions_service.authenticate_user(db, email, password)
+    client_ip = get_client_ip(request)
     if not user:
+        login_throttle.record_failure(client_ip)
         return HTMLResponse(content=_login_form_html(
             client_id=client_id,
             redirect_uri=redirect_uri,
@@ -200,6 +205,7 @@ async def authorize_post(
             state=state or "",
             error="Invalid email or password.",
         ))
+    login_throttle.record_success(client_ip)
 
     from uuid import UUID as _UUID
     code = await oauth_service.create_auth_code(

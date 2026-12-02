@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     # Loopback (localhost, 127.0.0.1) over http is always allowed.
     OAUTH_ALLOWED_REDIRECT_HOSTS: str = "claude.ai,claude.com"
 
+    # Reverse proxies whose X-Forwarded-For / X-Real-IP headers are trusted (IPs or CIDRs).
+    # Defaults: loopback and Docker/private ranges the Cloudflare tunnel connects from.
+    TRUSTED_PROXIES: List[str] = [
+        "127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12",
+        "192.168.0.0/16", "fc00::/7",
+    ]
+
     # CV company search (MCP search_company tool)
     SERPER_API_KEY: str = ""
 

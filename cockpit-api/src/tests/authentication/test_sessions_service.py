@@ -30,7 +30,7 @@ class TestLoginUser:
     async def test_raises_401_on_bad_credentials(self, mock_db):
         with patch("src.services.authentication.sessions.service.authenticate_user", AsyncMock(return_value=None)):
             with pytest.raises(HTTPException) as exc:
-                await service.login_user(mock_db, "bad@e.com", "bad", MagicMock())
+                await service.login_user(mock_db, "bad@e.com", "bad", MagicMock(), "9.9.9.9")
             assert exc.value.status_code == 401
 
     async def test_sets_cookies_on_success(self, mock_db, mock_user):
@@ -38,7 +38,7 @@ class TestLoginUser:
         with patch("src.services.authentication.sessions.service.authenticate_user", AsyncMock(return_value=mock_user)), \
              patch("src.services.authentication.sessions.service.tokens_service.create_tokens_with_storage", AsyncMock(return_value=("acc", "ref"))), \
              patch("src.services.authentication.sessions.service.set_auth_cookies") as mock_set:
-            result = await service.login_user(mock_db, mock_user.email, "correct", mock_response)
+            result = await service.login_user(mock_db, mock_user.email, "correct", mock_response, "9.9.9.9")
         mock_set.assert_called_once_with(mock_response, "acc", "ref")
         assert result.detail == "Login successful"
 

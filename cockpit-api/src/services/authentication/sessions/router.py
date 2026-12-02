@@ -5,6 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Request, Response, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.common.client_ip import get_client_ip
 from src.core.database import get_db
 from src.services.authentication.sessions.schemas import (
     LoginRequest, LoginResponse, LogoutResponse, UserInfoResponse
@@ -25,6 +26,7 @@ router = APIRouter()
 @login_exception_handler
 async def login(
     login_request: LoginRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db)
 ) -> LoginResponse:
@@ -33,7 +35,8 @@ async def login(
         db=db,
         email=login_request.email,
         password=login_request.password,
-        response=response
+        response=response,
+        client_ip=get_client_ip(request),
     )
 
 

@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Response, HTTPException, status
 
+from src.common.login_throttle import login_throttle
 from src.services.users.models import User
 from src.services.users import service as users_service
 from src.services.authentication.sessions.schemas import LoginResponse, LogoutResponse
@@ -13,7 +14,8 @@ from src.services.authentication.sessions.cookie_utils import set_auth_cookies, 
 from src.services.authentication.passwords import service as passwords_service
 
 
-async def login_user(db: AsyncSession, email: str, password: str, response: Response) -> LoginResponse:
+async def login_user(db: AsyncSession, email: str, password: str, response: Response,
+                     client_ip: str) -> LoginResponse:
     """
     Complete login flow for user authentication with tokens.
 
@@ -22,6 +24,7 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
         email: User's email address
         password: Plain text password
         response: FastAPI response object for setting cookies
+        client_ip: Client IP, used to record failures/successes for login backoff
 
     Returns:
         LoginResponse with success message
@@ -32,11 +35,14 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
     user = await authenticate_user(db, email, password)
 
     if not user:
+        login_throttle.record_failure(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    login_throttle.record_success(client_ip)
 
     access_token, refresh_token = await tokens_service.create_tokens_with_storage(
         user_id=UUID(str(user.id)),
