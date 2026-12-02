@@ -36,6 +36,7 @@ class MCPOAuthMiddleware:
         await self._send_401(scope, receive, send)
 
     async def _validate_oauth_token(self, token: str) -> bool:
+        """True when the token is a stored, unrevoked, unexpired Access token; stamps its last use."""
         try:
             from src.services.oauth import repository as oauth_repository
             from src.core.database import async_session_maker
@@ -56,6 +57,7 @@ class MCPOAuthMiddleware:
             return False
 
     async def _send_401(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Reply 401 with the protected-resource metadata URL so clients can start the OAuth flow."""
         base = settings.OAUTH_SERVER_URL.rstrip("/")
         resource_metadata_url = f"{base}/.well-known/oauth-protected-resource"
         response = JSONResponse(
