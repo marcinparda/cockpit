@@ -33,7 +33,7 @@ class TestRegisterClient:
     async def test_creates_client(self, mock_db):
         with patch("src.services.oauth.service.repository.create_oauth_client", AsyncMock()):
             result = await service.register_client(mock_db, ClientRegistrationRequest(
-                client_name="App", redirect_uris=["https://e.com/cb"],
+                client_name="App", redirect_uris=["https://claude.ai/cb"],
                 grant_types=["authorization_code"], response_types=["code"],
                 token_endpoint_auth_method="none",
             ))

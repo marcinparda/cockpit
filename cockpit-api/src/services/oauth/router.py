@@ -3,7 +3,7 @@ from typing import Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
@@ -117,8 +117,12 @@ async def oauth_protected_resource_metadata() -> ProtectedResourceMetadata:
 async def register_client(
     request: ClientRegistrationRequest,
     db: AsyncSession = Depends(get_db),
-) -> ClientRegistrationResponse:
-    return await oauth_service.register_client(db, request)
+) -> ClientRegistrationResponse | JSONResponse:
+    try:
+        return await oauth_service.register_client(db, request)
+    except HTTPException as exc:
+        # RFC 7591 wants the error object as the top-level body, not under "detail".
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
 
 
 @router.get("/oauth/authorize", response_class=HTMLResponse)
