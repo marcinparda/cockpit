@@ -5,6 +5,9 @@ from datetime import datetime
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import ensure_permission, requires
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, ValidationError
 
@@ -140,6 +143,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return note.model_dump(mode="json")
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_search_notes(query: str, type_filter: str | None = None, tag_filter: str | None = None) -> SearchOut:
         """Full-text search over note title, body, tags and frontmatter values. Returns up to 100 notes with excerpts, best match first.
@@ -155,6 +159,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok({"items": [r.model_dump(mode="json") for r in results]})
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_get_note(path: str) -> NoteOut:
         """Read one note: body, all frontmatter `properties` (every key except title/tags/type/aliases) and `version`.
@@ -167,6 +172,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(note_data(await brain_service.get_note(root(), path)))
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_query_notes(
         folder: str | None = None,
@@ -201,6 +207,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(await brain_service.query_notes(root(), folder, type, tag, where, fields, limit, cursor))
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_list_notes(
         path_filter: str | None = None,
@@ -225,12 +232,14 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(await brain_service.query_notes(root(), path_filter, type_filter, tag_filter, None, fields, limit, cursor))
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_list_folders() -> FoldersOut:
         """List all folders in the vault that contain notes."""
         return _ok({"folders": as_json_list(await brain_service.list_folders(root()))})
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_resolve(link: str, from_path: str | None = None) -> ResolveOut:
         """Resolve a wikilink, title or alias to a note path the way Obsidian does (shortest path wins).
@@ -247,6 +256,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(await brain_service.resolve_link(root(), link, from_path))
 
     @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_get_links(
         path: str, direction: Literal["out", "in", "both"] = "both", relation: str | None = None,
@@ -266,6 +276,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(await brain_service.get_links(root(), path, direction, relation))
 
     @mcp.tool(annotations=_write(destructive=False, idempotent=False))
+    @requires(Features.BRAIN, Actions.CREATE)
     @_safe
     async def brain_create_note(
         path: str,
@@ -294,6 +305,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(note_data(await brain_service.create_note(root(), path, content)))
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=True))
+    @requires(Features.BRAIN, Actions.UPDATE)
     @_safe
     async def brain_update_note(
         path: str,
@@ -332,6 +344,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(note_data(await brain_service.update_note(root(), path, content)))
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=False))
+    @requires(Features.BRAIN, Actions.UPDATE)
     @_safe
     async def brain_patch_note(
         path: str,
@@ -359,6 +372,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
             root(), path, edits, if_version, properties, remove_properties)))
 
     @mcp.tool(annotations=_write(destructive=False, idempotent=False))
+    @requires(Features.BRAIN, Actions.UPDATE)
     @_safe
     async def brain_append_to_section(path: str, heading: str, text: str, if_version: str | None = None) -> NoteOut:
         """Append text under a markdown heading, after the section's last non-blank line (e.g. add a row to a table).
@@ -377,6 +391,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok(note_data(await brain_service.append_to_section(root(), path, heading, text, if_version)))
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=False))
+    @requires(Features.BRAIN, Actions.DELETE)
     @_safe
     async def brain_delete_note(path: str, if_version: str | None = None) -> DeleteOut:
         """Delete a note by moving it to the vault's `.trash/` folder (Obsidian-style, recoverable). Only saves files (no git).
@@ -389,6 +404,7 @@ def register_brain_tools(mcp: FastMCP) -> None:
         return _ok({"success": True, "path": r["path"], "trashed_to": r["trashed_to"]})
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=False))
+    @requires(Features.BRAIN, Actions.UPDATE)
     @_safe
     async def brain_batch(ops: list[NoteOp]) -> BatchOut:
         """Apply several note operations ALL-OR-NOTHING: every op is validated first and files are written only if all succeed
@@ -409,5 +425,10 @@ def register_brain_tools(mcp: FastMCP) -> None:
         Args:
             ops: Operations, applied in order.
         """
+        # The decorator demands update; add the strictest other action the batch can perform.
+        if any(op.op == "create" for op in ops):
+            await ensure_permission(Features.BRAIN, Actions.CREATE)
+        if any(op.op == "delete" for op in ops):
+            await ensure_permission(Features.BRAIN, Actions.DELETE)
         results = await brain_service.apply_batch(root(), ops)
         return _ok({"results": as_json_list(results)})

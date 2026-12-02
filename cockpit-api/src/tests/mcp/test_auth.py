@@ -1,6 +1,7 @@
 """Unit tests for the MCP OAuth middleware."""
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -21,12 +22,17 @@ def _scope(headers: dict | None = None) -> dict:
 
 def _record(*, expires_in: timedelta = timedelta(hours=1), revoked: bool = False):
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked)
+    return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked, user_id=uuid.uuid4())
 
 
-async def _status(token: str | None, record=None) -> tuple[int, dict]:
+async def _status(token: str | None, record=None, door: bool = True, seen: list | None = None) -> tuple[int, dict]:
     """Runs a request through the middleware with `record` as the stored Access token."""
     responses: list[dict] = []
+
+    async def inner(scope, receive, send):
+        if seen is not None:
+            seen.append(scope.get("mcp_user_id"))
+        await _inner(scope, receive, send)
 
     async def send(msg):
         responses.append(msg)
@@ -38,8 +44,9 @@ async def _status(token: str | None, record=None) -> tuple[int, dict]:
     headers = {"authorization": f"Bearer {token}"} if token else None
     with patch("src.core.database.async_session_maker", session_maker), \
          patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=record)), \
-         patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()):
-        await MCPOAuthMiddleware(_inner)(_scope(headers), AsyncMock(), send)
+         patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()), \
+         patch("src.services.mcp.auth.user_has_permission", AsyncMock(return_value=door)):
+        await MCPOAuthMiddleware(inner)(_scope(headers), AsyncMock(), send)
     start = next(r for r in responses if r["type"] == "http.response.start")
     return start["status"], dict(start["headers"])
 
@@ -69,3 +76,15 @@ class TestMCPOAuthMiddleware:
     async def test_rejects_revoked_token(self):
         status, _ = await _status("oauth-tok", _record(revoked=True))
         assert status == 401
+
+    async def test_exposes_the_token_user_to_handlers(self):
+        record, seen = _record(), []
+        status, _ = await _status("oauth-tok", record, seen=seen)
+        assert status == 200
+        assert seen == [str(record.user_id)]
+
+    async def test_valid_token_without_mcp_read_gets_403_before_the_app_runs(self):
+        seen: list = []
+        status, _ = await _status("oauth-tok", _record(), door=False, seen=seen)
+        assert status == 403
+        assert seen == []

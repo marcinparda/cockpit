@@ -4,13 +4,20 @@ from datetime import datetime, timezone
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from uuid import UUID
+
 from src.core.config import settings
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import MCP_USER_SCOPE_KEY, user_has_permission
 
 logger = logging.getLogger(__name__)
 
 
 class MCPOAuthMiddleware:
-    """Lets only requests with a valid OAuth access token through to the MCP app."""
+    """Lets only requests with a valid OAuth access token of a user holding `mcp.read` (or an Admin) through to the MCP app.
+
+    The token's user id goes into `scope[MCP_USER_SCOPE_KEY]` for the per-tool checks in `mcp/permissions.py`.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -29,14 +36,19 @@ class MCPOAuthMiddleware:
 
         token = auth[len("Bearer "):]
 
-        if await self._validate_oauth_token(token):
+        user_id = await self._validate_oauth_token(token)
+        if user_id is not None:
+            if not await self._has_door_permission(user_id):
+                await self._send_403(scope, receive, send)
+                return
+            scope[MCP_USER_SCOPE_KEY] = str(user_id)
             await self.app(scope, receive, send)
             return
 
         await self._send_401(scope, receive, send)
 
-    async def _validate_oauth_token(self, token: str) -> bool:
-        """True when the token is a stored, unrevoked, unexpired Access token; stamps its last use."""
+    async def _validate_oauth_token(self, token: str) -> UUID | None:
+        """The token's user id when it is a stored, unrevoked, unexpired Access token (stamps its last use), else None."""
         try:
             from src.services.oauth import repository as oauth_repository
             from src.core.database import async_session_maker
@@ -44,17 +56,30 @@ class MCPOAuthMiddleware:
             async with async_session_maker() as db:
                 record = await oauth_repository.get_oauth_access_token(db, token)
                 if record is None:
-                    return False
+                    return None
                 if record.is_revoked:
-                    return False
+                    return None
                 now = datetime.now(timezone.utc).replace(tzinfo=None)
                 if record.expires_at <= now:
-                    return False
+                    return None
                 await oauth_repository.update_oauth_access_token_last_used(db, token)
-                return True
+                return UUID(str(record.user_id))
         except Exception:
             logger.exception("Error validating OAuth token")
+            return None
+
+    async def _has_door_permission(self, user_id: UUID) -> bool:
+        """Active Admin, or active user holding (mcp, read). Fails closed on errors."""
+        try:
+            return await user_has_permission(user_id, Features.MCP, Actions.READ)
+        except Exception:
+            logger.exception("Error checking MCP door permission")
             return False
+
+    async def _send_403(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Reply 403: the token is valid but its user may not use MCP."""
+        response = JSONResponse({"detail": "Forbidden: missing mcp.read permission"}, status_code=403)
+        await response(scope, receive, send)
 
     async def _send_401(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Reply 401 with the protected-resource metadata URL so clients can start the OAuth flow."""
