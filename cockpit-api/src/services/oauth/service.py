@@ -3,7 +3,7 @@ import hashlib
 import json
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import NoReturn, Optional
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.services.oauth import repository
-from src.services.oauth.models import OAuthClient
+from src.services.oauth.models import OAuthAccessToken, OAuthAuthorizationCode, OAuthClient
 from src.services.oauth.schemas import ClientRegistrationRequest, ClientRegistrationResponse, TokenResponse
 
 
@@ -164,7 +164,7 @@ async def exchange_code_for_token(
     now = _now_naive()
 
     if auth_code.is_used:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
+        await _reject_code_reuse(db, auth_code)
 
     if auth_code.expires_at <= now:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
@@ -179,38 +179,55 @@ async def exchange_code_for_token(
                          str(auth_code.code_challenge_method)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
-    await repository.mark_authorization_code_used(db, code)
+    if not await repository.consume_authorization_code(db, code):
+        await _reject_code_reuse(db, auth_code)
 
     return await _issue_token_pair(
         db=db,
         client_id=client_id,
         user_id=UUID(str(auth_code.user_id)),
         scope=auth_code.scope,
+        grant_id=UUID(str(auth_code.id)),
     )
 
 
-async def refresh_oauth_token(db: AsyncSession, refresh_token: str) -> TokenResponse:
+async def _reject_code_reuse(db: AsyncSession, auth_code: OAuthAuthorizationCode) -> NoReturn:
+    """A used code was presented again: revoke what the first exchange issued, then refuse."""
+    await repository.revoke_grant(db, UUID(str(auth_code.id)))
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
+
+
+async def refresh_oauth_token(db: AsyncSession, refresh_token: str, client_id: str) -> TokenResponse:
     record = await repository.get_oauth_access_token_by_refresh_token(db, refresh_token)
 
     if not record:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
-    now = _now_naive()
+    if record.client_id != client_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
     if record.refresh_token_is_revoked:
+        await _reject_refresh_reuse(db, record)
+
+    if record.refresh_token_expires_at is None or record.refresh_token_expires_at <= _now_naive():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
-    if record.refresh_token_expires_at is None or record.refresh_token_expires_at <= now:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
-
-    await repository.revoke_oauth_access_token_and_refresh(db, str(record.token))
+    if not await repository.revoke_refresh_token(db, refresh_token):
+        await _reject_refresh_reuse(db, record)
 
     return await _issue_token_pair(
         db=db,
         client_id=str(record.client_id),
         user_id=UUID(str(record.user_id)),
         scope=record.scope,
+        grant_id=UUID(str(record.grant_id)),
     )
+
+
+async def _reject_refresh_reuse(db: AsyncSession, record: OAuthAccessToken) -> NoReturn:
+    """An already-rotated refresh token was presented: revoke the whole chain of its grant, then refuse."""
+    await repository.revoke_grant(db, UUID(str(record.grant_id)))
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
 
 async def _issue_token_pair(
@@ -218,6 +235,7 @@ async def _issue_token_pair(
     client_id: str,
     user_id: UUID,
     scope: Optional[str],
+    grant_id: UUID,
 ) -> TokenResponse:
     now = _now_naive()
     access_token = secrets.token_urlsafe(48)
@@ -234,6 +252,7 @@ async def _issue_token_pair(
         expires_at=expires_at,
         refresh_token=refresh_token,
         refresh_token_expires_at=refresh_expires_at,
+        grant_id=grant_id,
     )
 
     return TokenResponse(

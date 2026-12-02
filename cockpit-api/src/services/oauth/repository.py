@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 from typing import Optional
 from uuid import UUID
@@ -6,6 +7,11 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.oauth.models import OAuthAccessToken, OAuthAuthorizationCode, OAuthClient
+
+
+def hash_secret(secret: str) -> str:
+    """SHA-256 hex of a code or token. Those are high-entropy random values, so no salt or slow hash is needed."""
+    return hashlib.sha256(secret.encode("utf-8")).hexdigest()
 
 
 async def create_oauth_client(
@@ -50,7 +56,7 @@ async def create_authorization_code(
     expires_at: datetime,
 ) -> OAuthAuthorizationCode:
     auth_code = OAuthAuthorizationCode()
-    auth_code.code = code
+    auth_code.code_hash = hash_secret(code)
     auth_code.client_id = client_id
     auth_code.user_id = user_id
     auth_code.redirect_uri = redirect_uri
@@ -67,15 +73,19 @@ async def create_authorization_code(
 
 async def get_authorization_code(db: AsyncSession, code: str) -> Optional[OAuthAuthorizationCode]:
     result = await db.execute(
-        select(OAuthAuthorizationCode).where(OAuthAuthorizationCode.code == code)
+        select(OAuthAuthorizationCode).where(OAuthAuthorizationCode.code_hash == hash_secret(code))
     )
     return result.scalar_one_or_none()
 
 
-async def mark_authorization_code_used(db: AsyncSession, code: str) -> bool:
+async def consume_authorization_code(db: AsyncSession, code: str) -> bool:
+    """Mark the code used with one conditional UPDATE; True only for the single caller that changed the row."""
     result = await db.execute(
         update(OAuthAuthorizationCode)
-        .where(OAuthAuthorizationCode.code == code)
+        .where(
+            OAuthAuthorizationCode.code_hash == hash_secret(code),
+            OAuthAuthorizationCode.is_used.is_(False),
+        )
         .values(is_used=True)
     )
     await db.commit()
@@ -91,16 +101,18 @@ async def create_oauth_access_token(
     expires_at: datetime,
     refresh_token: Optional[str],
     refresh_token_expires_at: Optional[datetime],
+    grant_id: UUID,
 ) -> OAuthAccessToken:
     record = OAuthAccessToken()
-    record.token = token
+    record.token_hash = hash_secret(token)
+    record.grant_id = grant_id
     record.client_id = client_id
     record.user_id = user_id
     record.scope = scope
     record.expires_at = expires_at
     record.is_revoked = False
     record.last_used_at = None
-    record.refresh_token = refresh_token
+    record.refresh_token_hash = hash_secret(refresh_token) if refresh_token else None
     record.refresh_token_expires_at = refresh_token_expires_at
     record.refresh_token_is_revoked = False
     db.add(record)
@@ -111,7 +123,7 @@ async def create_oauth_access_token(
 
 async def get_oauth_access_token(db: AsyncSession, token: str) -> Optional[OAuthAccessToken]:
     result = await db.execute(
-        select(OAuthAccessToken).where(OAuthAccessToken.token == token)
+        select(OAuthAccessToken).where(OAuthAccessToken.token_hash == hash_secret(token))
     )
     return result.scalar_one_or_none()
 
@@ -120,25 +132,39 @@ async def get_oauth_access_token_by_refresh_token(
     db: AsyncSession, refresh_token: str
 ) -> Optional[OAuthAccessToken]:
     result = await db.execute(
-        select(OAuthAccessToken).where(OAuthAccessToken.refresh_token == refresh_token)
+        select(OAuthAccessToken).where(OAuthAccessToken.refresh_token_hash == hash_secret(refresh_token))
     )
     return result.scalar_one_or_none()
 
 
-async def revoke_oauth_access_token_and_refresh(db: AsyncSession, token: str) -> bool:
+async def revoke_refresh_token(db: AsyncSession, refresh_token: str) -> bool:
+    """Rotate-out a refresh token (and its access token) with one conditional UPDATE; True only for the caller that changed the row."""
     result = await db.execute(
         update(OAuthAccessToken)
-        .where(OAuthAccessToken.token == token)
+        .where(
+            OAuthAccessToken.refresh_token_hash == hash_secret(refresh_token),
+            OAuthAccessToken.refresh_token_is_revoked.is_(False),
+        )
         .values(is_revoked=True, refresh_token_is_revoked=True)
     )
     await db.commit()
     return result.rowcount > 0
 
 
+async def revoke_grant(db: AsyncSession, grant_id: UUID) -> None:
+    """Revoke every access and refresh token issued from one grant."""
+    await db.execute(
+        update(OAuthAccessToken)
+        .where(OAuthAccessToken.grant_id == grant_id)
+        .values(is_revoked=True, refresh_token_is_revoked=True)
+    )
+    await db.commit()
+
+
 async def update_oauth_access_token_last_used(db: AsyncSession, token: str) -> bool:
     result = await db.execute(
         update(OAuthAccessToken)
-        .where(OAuthAccessToken.token == token)
+        .where(OAuthAccessToken.token_hash == hash_secret(token))
         .values(last_used_at=datetime.utcnow())
     )
     await db.commit()
