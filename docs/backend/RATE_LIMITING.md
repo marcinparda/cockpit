@@ -4,11 +4,10 @@ In-memory (single API container, no Redis), implemented in `common/middleware/ra
 
 ## Client IP
 
-`common/client_ip.py::get_client_ip`, in order:
+`common/client_ip.py::get_client_ip`:
 
-1. `CF-Connecting-IP` (set by Cloudflare at the tunnel edge).
-2. The socket peer address.
-3. `X-Forwarded-For` / `X-Real-IP` only when the peer is in `TRUSTED_PROXIES`; for `X-Forwarded-For` the right-most entry that is not itself a trusted proxy wins. The client-controlled first entry is never used.
+- A socket peer **outside** `TRUSTED_PROXIES` is the client; `CF-Connecting-IP`, `X-Forwarded-For` and `X-Real-IP` are all ignored (the API port is published on all interfaces, so direct callers can forge them).
+- For a **trusted** peer, in order: `CF-Connecting-IP` (set by Cloudflare), `X-Forwarded-For` (right-most entry that is not itself a trusted proxy; the client-controlled first entry is never used), `X-Real-IP`, then the peer.
 
 `TRUSTED_PROXIES` (env, JSON list of IPs/CIDRs) defaults to loopback and the private/Docker ranges the tunnel connects from.
 

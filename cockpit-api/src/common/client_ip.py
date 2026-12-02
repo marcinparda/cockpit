@@ -45,18 +45,18 @@ def _is_valid_ip(value: str) -> bool:
 def get_client_ip(request: Request) -> str:
     """Return the real client IP.
 
-    Order: `CF-Connecting-IP` (set by Cloudflare), then the socket peer. `X-Forwarded-For`
-    and `X-Real-IP` are honoured only when the peer is in `TRUSTED_PROXIES`; for
-    `X-Forwarded-For` the right-most entry that is not itself a trusted proxy wins.
+    A peer outside `TRUSTED_PROXIES` is the client; every forwarded header is ignored. For a
+    trusted peer: `CF-Connecting-IP` (set by Cloudflare), then `X-Forwarded-For` (right-most
+    entry that is not itself a trusted proxy), then `X-Real-IP`, then the peer.
     """
-    cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
-    if _is_valid_ip(cf_ip):
-        return cf_ip
-
     peer = request.client.host if request.client else "unknown"
     networks = _parse_networks(tuple(settings.TRUSTED_PROXIES))
     if not _is_trusted(peer, networks):
         return peer
+
+    cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
+    if _is_valid_ip(cf_ip):
+        return cf_ip
 
     forwarded_for = request.headers.get("X-Forwarded-For")
     if forwarded_for:

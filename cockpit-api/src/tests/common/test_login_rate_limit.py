@@ -35,7 +35,10 @@ def client():
     app.add_middleware(RateLimitMiddleware)
     app.include_router(router)
     app.dependency_overrides[get_db] = lambda: MagicMock()
-    return TestClient(app, follow_redirects=False)
+    return TestClient(app, follow_redirects=False, client=TRUSTED_PEER)
+
+
+TRUSTED_PEER = ("172.18.0.2", 50000)
 
 
 def _post(client, headers=None):
@@ -133,6 +136,9 @@ class TestClientIp:
     def test_invalid_cf_connecting_ip_falls_back_to_peer(self):
         assert self._req("8.8.8.8", {"CF-Connecting-IP": "not-an-ip"}) == "8.8.8.8"
 
+    def test_forged_cf_connecting_ip_from_untrusted_peer_is_ignored(self):
+        assert self._req("8.8.8.8", {"CF-Connecting-IP": "9.9.9.9"}) == "8.8.8.8"
+
     def test_cf_connecting_ip_wins(self):
         assert self._req("172.18.0.2", {"CF-Connecting-IP": "9.9.9.9", "X-Forwarded-For": "1.1.1.1"}) == "9.9.9.9"
 
@@ -144,7 +150,7 @@ class TestBackoffIsolatedFromRateWindow:
             "POST:/oauth/authorize": {"window": 60, "max_requests": 1000}})
         app.include_router(router)
         app.dependency_overrides[get_db] = lambda: MagicMock()
-        client = TestClient(app, follow_redirects=False)
+        client = TestClient(app, follow_redirects=False, client=TRUSTED_PEER)
         headers = {"CF-Connecting-IP": "5.5.5.5"}
         with patch(VALIDATE, AsyncMock()), patch(CODE, AsyncMock(return_value="C")):
             with _bad():
