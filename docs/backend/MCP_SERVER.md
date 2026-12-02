@@ -2,7 +2,7 @@
 
 > If you need info about adding MCP tools or resources — read this file.
 
-MCP server mounted at `/mcp` (Streamable HTTP). Auth: `Authorization: Bearer <token>` where token is the static `MCP_API_KEY` or a valid OAuth access token (`src/services/mcp/auth.py`).
+MCP server mounted at `/mcp` (Streamable HTTP). Auth: `Authorization: Bearer <token>` where token is a valid (not expired, not revoked) OAuth access token (`MCPOAuthMiddleware` in `src/services/mcp/auth.py`). There is no static API key. Anything else gets 401 with `WWW-Authenticate: Bearer resource_metadata=...` so clients can find the OAuth flow.
 
 Tools registered in `src/services/mcp/tools/`: `budget`, `tasks`, `cv`, `brain`.
 Resources registered in `src/services/mcp/resources/`: `brain`.

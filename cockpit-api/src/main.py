@@ -18,7 +18,7 @@ from src.services.brain import search as brain_search
 from src.services.brain import service as brain_service
 from src.services.brain.errors import BrainError, http_status_for
 from src.services.mcp.server import mcp_asgi
-from src.services.mcp.auth import MCPAPIKeyMiddleware
+from src.services.mcp.auth import MCPOAuthMiddleware
 from src.core.config import settings
 from src.common.middleware.rate_limit import RateLimitMiddleware
 from src.common.middleware.jwt_validation import JWTValidationMiddleware
@@ -110,7 +110,7 @@ app.include_router(habits_router, prefix="/api/v1")
 app.include_router(
     dashboard_router, prefix="/api/v1/dashboard", tags=["dashboard"])
 
-app.mount("/mcp", MCPAPIKeyMiddleware(mcp_asgi, settings.MCP_API_KEY))
+app.mount("/mcp", MCPOAuthMiddleware(mcp_asgi))
 
 
 @app.get("/", tags=["root"])

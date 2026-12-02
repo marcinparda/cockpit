@@ -67,12 +67,8 @@ A cookie-based login (HttpOnly session and refresh cookies) used by Apps.
 _Avoid_: token (bare), JWT
 
 **Access token**:
-An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server.
+An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key.
 _Avoid_: token (bare), session
-
-**MCP API key**:
-The single static bearer secret (`MCP_API_KEY`) that grants access to the MCP server.
-_Avoid_: API key, token
 
 **Permission**:
 A Feature and Action pair (e.g. `habits` + `read`; a Feature here is an API permission area, not an App feature lib) that a User is allowed to perform.
@@ -213,7 +209,7 @@ _Avoid_: server, prod box
 ## Relationships
 
 - Cockpit is built for one owner today; the User, Role and Permission model stays so multi-user remains possible.
-- Every App authenticates through a Session created by the Login App; external Agents use an Access token or the MCP API key instead.
+- Every App authenticates through a Session created by the Login App; external Agents use an Access token instead.
 - An Agent reaches the Brain, Tasks, Budget and CV only through MCP tools and MCP resources.
 - Targets of an Edge are unrestricted: any Note type may point to any other.
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.

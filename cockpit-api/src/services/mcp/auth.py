@@ -9,10 +9,11 @@ from src.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-class MCPAPIKeyMiddleware:
-    def __init__(self, app: ASGIApp, api_key: str) -> None:
+class MCPOAuthMiddleware:
+    """Lets only requests with a valid OAuth access token through to the MCP app."""
+
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self.api_key = api_key
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket"):
@@ -28,10 +29,6 @@ class MCPAPIKeyMiddleware:
 
         token = auth[len("Bearer "):]
 
-        if self.api_key and token == self.api_key:
-            await self.app(scope, receive, send)
-            return
-
         if await self._validate_oauth_token(token):
             await self.app(scope, receive, send)
             return
@@ -39,6 +36,7 @@ class MCPAPIKeyMiddleware:
         await self._send_401(scope, receive, send)
 
     async def _validate_oauth_token(self, token: str) -> bool:
+        """True when the token is a stored, unrevoked, unexpired Access token; stamps its last use."""
         try:
             from src.services.oauth import repository as oauth_repository
             from src.core.database import async_session_maker
@@ -59,6 +57,7 @@ class MCPAPIKeyMiddleware:
             return False
 
     async def _send_401(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Reply 401 with the protected-resource metadata URL so clients can start the OAuth flow."""
         base = settings.OAUTH_SERVER_URL.rstrip("/")
         resource_metadata_url = f"{base}/.well-known/oauth-protected-resource"
         response = JSONResponse(

@@ -44,7 +44,6 @@ jobs:
         run: |
           cat > /tmp/deploy.env << 'EOF'
           export OPEN_ROUTER_KEY='${{ secrets.OPEN_ROUTER_KEY }}'
-          export MCP_API_KEY='${{ secrets.MCP_API_KEY }}'
           export ACTUAL_HTTP_API_KEY='${{ secrets.ACTUAL_HTTP_API_KEY }}'
           export ACTUAL_SERVER_PASSWORD='${{ secrets.ACTUAL_SERVER_PASSWORD }}'
           export VIKUNJA_DB_NAME='${{ secrets.VIKUNJA_DB_NAME }}'

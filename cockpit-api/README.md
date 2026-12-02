@@ -29,7 +29,7 @@ Raspberry Pi
 Cockpit API exposes an MCP server at `/mcp` (Streamable HTTP transport).
 
 - **URL**: `http://<raspberry-ip>:8000/mcp`
-- **Auth**: `Authorization: Bearer <MCP_API_KEY>`
+- **Auth**: OAuth access token only (`Authorization: Bearer <access token>`); clients discover the flow from the `WWW-Authenticate` header on 401
 - **Tools**: budget (Actual Budget), tasks (Vikunja), cv (Redis presets), brain (Obsidian notes: query by frontmatter, patch/append, atomic batch, link graph — see `docs/backend/MCP_SERVER.md`)
 
 Open WebUI connects to this MCP endpoint so AI models can call cockpit tools directly.
@@ -51,7 +51,6 @@ Required env vars are listed at the top of `deploy-api.sh`. Key ones:
 
 | Variable                                | Purpose                                              |
 | --------------------------------------- | ---------------------------------------------------- |
-| `MCP_API_KEY`                           | Bearer token for `/mcp` endpoint                     |
 | `BRAIN_NOTES_PATH`                      | Host path mounted into container for notes           |
 | `VIKUNJA_USERNAME` / `VIKUNJA_PASSWORD` | Service account for Vikunja                          |
 | `ACTUAL_HTTP_API_KEY`                   | API key for actual-http-api sidecar                  |
