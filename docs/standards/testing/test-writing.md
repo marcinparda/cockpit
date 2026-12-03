@@ -38,7 +38,7 @@ Match edge case testing to the risk profile of the code.
 ## Project Test Setup
 
 ### Vitest with jsdom for React/Vite Apps
-React and Vite-based apps use Vitest with `environment: 'jsdom'`. Source: `nx.json`, each package's `vite.config.mts` (apps) or `vite.config.ts` (libs).
+React and Vite-based apps use Vitest with `environment: 'jsdom'`. Test targets are inferred by the `@nx/vitest` plugin in `nx.json`. Source: `nx.json`, each package's `vite.config.mts` (apps) or `vite.config.ts` (libs).
 
 ### Coverage via V8 Provider
 `@vitest/coverage-v8`. Source: `vite.config.mts` / `vite.config.ts`, `package.json`.

@@ -34,9 +34,6 @@ This document describes the technology choices and rationale for Cockpit — a p
 - **Playwright** — E2E browser testing
 - **React Testing Library** — Component testing for React apps
 
-### Dependency hygiene
-`cockpit-app/package.json` pins exact versions. Its `overrides` block pins patched transitives (`tar`, `uuid`, `glob`, `minimatch`) that no direct bump reaches, so `npm audit` stays at 0; drop an override once its parent ships the fix. Install with plain `npm ci` (no `--legacy-peer-deps`).
-
 ## Database
 
 ### PostgreSQL (primary)
