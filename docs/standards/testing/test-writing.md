@@ -38,10 +38,10 @@ Match edge case testing to the risk profile of the code.
 ## Project Test Setup
 
 ### Vitest with jsdom for React/Vite Apps
-React and Vite-based apps use Vitest with `environment: 'jsdom'`. Test targets are inferred by the `@nx/vitest` plugin in `nx.json`. Source: `nx.json`, each package's `vite.config.mts` (apps) or `vite.config.ts` (libs).
+React and Vite-based apps use Vitest with `environment: 'jsdom'`. Test targets are inferred by the `@nx/vitest` plugin in `nx.json`. Source: `nx.json`, each package's `vite.config.mts`.
 
 ### Coverage via V8 Provider
-`@vitest/coverage-v8`. Source: `vite.config.mts` / `vite.config.ts`, `package.json`.
+`@vitest/coverage-v8`. Source: `vite.config.mts`, `package.json`.
 
 ### `.spec.ts(x)` Suffix Dominant
 Frontend test files use `.spec.tsx` or `.spec.ts` suffix (8 of 10 sampled). One `.test.tsx` found in cockpit app. Prefer `.spec.*`.
@@ -76,7 +76,7 @@ End-to-end tests use Playwright (`@playwright/test ^1.36.0`). Source: `nx.json` 
 ### 80% Minimum Coverage Required
 Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. Coverage below 80% fails CI.
 
-- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` (apps) or `vite.config.ts` (libs) under `test.coverage.thresholds`. CI runs `nx affected --targets=test -- --coverage` which enforces thresholds via Vitest.
+- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` under `test.coverage.thresholds`. CI runs `nx affected --targets=test -- --coverage` which enforces thresholds via Vitest.
 - **cockpit-api**: Threshold set in `pyproject.toml` under `[tool.coverage.report] fail_under = 80`. Coverage runs automatically via `addopts = "--cov=src"` in `[tool.pytest.ini_options]`.
 
 When adding a new `cockpit-app` package, include coverage thresholds in its Vite config:
