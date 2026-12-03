@@ -25,10 +25,6 @@ export default defineConfig(() => ({
     nxCopyAssetsPlugin(['*.md']),
     tailwindcss(),
   ],
-  // Uncomment this if you are using workers.
-  // worker: {
-  //  plugins: [ tsconfigPaths({ projects: [path.resolve(__dirname, '../../tsconfig.base.json')] }) ],
-  // },
   build: {
     outDir: '../../dist/apps/cv',
     emptyOutDir: true,

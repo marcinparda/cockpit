@@ -12,10 +12,6 @@ export default defineConfig(() => ({
     }),
     nxCopyAssetsPlugin(['*.md']),
   ],
-  // Uncomment this if you are using workers.
-  // worker: {
-  //  plugins: [ tsconfigPaths({ projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')] }) ],
-  // },
   test: {
     watch: false,
     globals: true,
