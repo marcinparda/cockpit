@@ -59,7 +59,7 @@ _Future: Nx module boundaries will be enforced to maintain architectural integri
 
 ### Build & Development
 
-- **Nx 21** - Monorepo management, build caching, task orchestration
+- **Nx 24** - Monorepo management, build caching, task orchestration
 - **Vite 6** - Fast builds and HMR across all applications
 - **TypeScript 5.8** - Strict mode enabled, comprehensive type safety
 - **TailwindCSS 4** - Utility-first styling with custom configurations

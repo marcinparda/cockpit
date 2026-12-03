@@ -202,7 +202,7 @@
     { "id": "system:cockpit", "type": "System", "name": "cockpit", "description": "Personal agent platform", "repository": "github.com/marcinparda/cockpit" },
 
     { "id": "monorepo:api", "type": "Monorepo", "name": "cockpit-api", "language": "Python 3.12", "framework": "FastAPI", "path": "cockpit-api/" },
-    { "id": "monorepo:app", "type": "Monorepo", "name": "cockpit-app", "language": "TypeScript 5.8", "framework": "Nx 21", "path": "cockpit-app/" },
+    { "id": "monorepo:app", "type": "Monorepo", "name": "cockpit-app", "language": "TypeScript 5.8", "framework": "Nx 24", "path": "cockpit-app/" },
 
     { "id": "api:main", "type": "BackendAPI", "name": "cockpit-api", "basePath": "/api/v1", "framework": "FastAPI", "language": "Python", "version": "1.0" },
 

@@ -8,7 +8,7 @@ MERGE (:System {id: 'system:cockpit', name: 'cockpit', description: 'Personal ag
 
 // --- Monorepos ---
 MERGE (:Monorepo {id: 'monorepo:api', name: 'cockpit-api', language: 'Python 3.12', framework: 'FastAPI', path: 'cockpit-api/'});
-MERGE (:Monorepo {id: 'monorepo:app', name: 'cockpit-app', language: 'TypeScript 5.8', framework: 'Nx 21', path: 'cockpit-app/'});
+MERGE (:Monorepo {id: 'monorepo:app', name: 'cockpit-app', language: 'TypeScript 5.8', framework: 'Nx 24', path: 'cockpit-app/'});
 
 // --- Backend API ---
 MERGE (:BackendAPI {id: 'api:main', name: 'cockpit-api', basePath: '/api/v1', framework: 'FastAPI', language: 'Python'});

@@ -3,29 +3,25 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 import * as path from 'path';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
+import tsconfigPaths from 'vite-tsconfig-paths';
 
 export default defineConfig(() => ({
   root: __dirname,
-  cacheDir: '../../../node_modules/.vite/libs/cv/feature',
+  cacheDir: '../../../../node_modules/.vite/libs/shared/feature/react',
   plugins: [
     react(),
-    nxViteTsPaths(),
-    nxCopyAssetsPlugin(['*.md']),
+    tsconfigPaths({
+      projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')],
+    }),
     dts({
       entryRoot: 'src',
       tsconfigPath: path.join(__dirname, 'tsconfig.lib.json'),
     }),
   ],
-  // Uncomment this if you are using workers.
-  // worker: {
-  //  plugins: [ nxViteTsPaths() ],
-  // },
   // Configuration for building your library.
   // See: https://vitejs.dev/guide/build.html#library-mode
   build: {
-    outDir: '../../../dist/libs/cv/feature',
+    outDir: '../../../../dist/libs/shared/feature/react',
     emptyOutDir: true,
     reportCompressedSize: true,
     commonjsOptions: {
@@ -34,7 +30,7 @@ export default defineConfig(() => ({
     lib: {
       // Could also be a dictionary or array of multiple entry points.
       entry: 'src/index.ts',
-      name: 'cv-feature',
+      name: 'react',
       fileName: 'index',
       // Change this to the formats you want to support.
       // Don't forget to update your package.json as well.
@@ -46,20 +42,19 @@ export default defineConfig(() => ({
     },
   },
   test: {
-    name: 'cv-feature',
     watch: false,
     globals: true,
     environment: 'jsdom',
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    setupFiles: './setupTests.ts',
     reporters: ['default'],
     coverage: {
-      reportsDirectory: '../../../coverage/libs/cv/feature',
+      reportsDirectory: '../../../../coverage/libs/shared/feature/react',
       provider: 'v8' as const,
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/index.ts'],
       reporter: ['text-summary', 'lcov'],
     },
-    setupFiles: './setupTests.ts',
   },
 }));

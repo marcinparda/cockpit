@@ -46,7 +46,7 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 ### Apps Are Thin Composition Entry Points
 Apps only wire providers, routing, and top-level composition. Business logic lives in libs, not in app-level code. Apps compose building blocks from libs rather than implementing logic directly — `apps/store` is the canonical example: frame → `AppShell` (`@cockpit-app/shared-react-ui`), login check and user area → `RequireUser` / `UserMenu` (`@cockpit-app/shared-react-feature`), the page → `@cockpit-app/store-feature`.
 
-All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json`.
+All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json` (see [typescript.md](typescript.md)).
 
 ### OpenAPI-Generated TypeScript Types
 All apps use `@cockpit-app/api-types` (`libs/shared/types/api-types`, auto-generated OpenAPI types + Zod schemas). Refresh with `make app-update-types`. Never manually write types that duplicate API response shapes.

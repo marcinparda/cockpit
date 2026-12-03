@@ -19,7 +19,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 
 ### Frontend
 - **React 19** — Cockpit dashboard, login, cv, store, and habits apps. Latest concurrent features, TanStack Query for server state, shadcn/ui + Tailwind CSS v4.
-- **Nx 21** — Monorepo orchestrator. Enforces module boundaries, manages build caching, runs affected targets.
+- **Nx 24** — Monorepo orchestrator. Enforces module boundaries, manages build caching, runs affected targets.
 
 ### Backend
 - **FastAPI 0.110+** — REST API + MCP server. Async-first, OpenAPI auto-generation, dependency injection.
@@ -29,7 +29,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 
 ### Testing
 - **pytest 8.4+ / pytest-asyncio** — Backend unit and integration tests
-- **Vitest 3** — Frontend unit tests (Vite-native, fast)
+- **Vitest 5** — Frontend unit tests (Vite-native, fast)
 - **Jest** — Secondary frontend test runner (legacy config present)
 - **Playwright** — E2E browser testing
 - **React Testing Library** — Component testing for React apps
@@ -57,7 +57,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 | **npm** | Frontend | Package management, script runner |
 | **Poetry** | Backend | Python dependency management with lock file |
 | **Vite 6** | Frontend | Primary bundler (all apps) |
-| **Nx 21** | Frontend | Build orchestration, caching, affected detection |
+| **Nx 24** | Frontend | Build orchestration, caching, affected detection |
 | **Make** | Root | Unified task runner delegating to both sub-projects |
 
 ## Infrastructure
