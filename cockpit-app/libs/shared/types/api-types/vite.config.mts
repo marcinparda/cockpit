@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import * as path from 'path';
 import tsconfigPaths from 'vite-tsconfig-paths';
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 
 export default defineConfig(() => ({
   root: __dirname,
@@ -10,7 +9,6 @@ export default defineConfig(() => ({
     tsconfigPaths({
       projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')],
     }),
-    nxCopyAssetsPlugin(['*.md']),
   ],
   test: {
     watch: false,
