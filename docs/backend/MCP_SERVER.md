@@ -38,6 +38,18 @@ Rejected: other hosts, `http` to non-loopback hosts, subdomain/lookalike hosts (
 
 Why: without it an attacker could register a client pointing at their own site and phish the owner through the real login page. Clients registered before the allowlist are not migrated; they are still checked against their stored URIs at authorize time.
 
+## OAuth token storage and rotation
+
+Authorization codes, access tokens and refresh tokens are random 32-48 byte values, so they are stored as plain **SHA-256 hex** (no salt, no slow hash): columns `code_hash`, `token_hash`, `refresh_token_hash`. The raw value exists only in the response to the client. `oauth/repository.py` hashes every incoming value (`hash_secret`) before each lookup, so callers, including `MCPOAuthMiddleware`, pass raw values and never see a hash. Migration `c9d0e1f2a3b4` hashed existing rows in place, so tokens issued earlier keep working; its downgrade deletes all tokens and codes, because hashes cannot be reversed.
+
+- **Single use.** Marking a code used (`consume_authorization_code`) and rotating out a refresh token (`revoke_refresh_token`) are each one conditional `UPDATE ... WHERE is_used = false` / `refresh_token_is_revoked = false`. Only the request that changed the row continues; with two concurrent requests exactly one succeeds.
+- **Grant id.** Every access token row carries a `grant_id`: the id of the authorization code it came from, inherited by every refresh of that chain. Rows that predate the migration are each their own grant.
+- **Code reuse.** Presenting a used code returns `invalid_grant` and revokes every token of that code's grant.
+- **Refresh rotation and reuse.** Each refresh revokes the presented access/refresh pair and issues a new one in the same grant. Presenting an already-rotated refresh token returns `invalid_grant` and revokes the whole grant, including the newest pair.
+- **Client binding.** The `refresh_token` grant requires `client_id` (HTTP 400 `invalid_request` without it) and it must match the token's client, otherwise `invalid_grant`. A mismatch does not revoke anything.
+
+Known gap: a code reuse that races the first exchange can revoke the grant before the winner stored its tokens, so those tokens survive. A later replay of the code revokes them.
+
 ## Tool contracts
 
 - **Annotations on every tool.** Each tools module defines presets and passes one to `@mcp.tool(annotations=...)`: read (read-only, closed world) for list/search/get/preview; write (not destructive, not idempotent) for creates and assigns; destructive for updates, deletes and unassigns. `search_company` is a read with open world (it hits the web); `save_cv_preset` is destructive and idempotent (same name overwrites).

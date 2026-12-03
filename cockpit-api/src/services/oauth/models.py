@@ -32,7 +32,7 @@ class OAuthAuthorizationCode(BaseModel):
 
     id: Mapped[UUIDType] = mapped_column(PG_UUID(as_uuid=True), primary_key=True,
                                          server_default=text('gen_random_uuid()'), init=False)
-    code: Mapped[str] = mapped_column(String(255), nullable=False, unique=True,
+    code_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True,
                                        index=True, init=False)
     client_id: Mapped[str] = mapped_column(String(255),
                                             ForeignKey("oauth_clients.client_id", ondelete="CASCADE"),
@@ -55,7 +55,7 @@ class OAuthAccessToken(BaseModel):
 
     id: Mapped[UUIDType] = mapped_column(PG_UUID(as_uuid=True), primary_key=True,
                                          server_default=text('gen_random_uuid()'), init=False)
-    token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True,
+    token_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True,
                                         index=True, init=False)
     client_id: Mapped[str] = mapped_column(String(255),
                                             ForeignKey("oauth_clients.client_id", ondelete="CASCADE"),
@@ -65,11 +65,13 @@ class OAuthAccessToken(BaseModel):
                                                nullable=False, index=True, init=False)
     scope: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True,
                                                   default=None, init=False)
+    grant_id: Mapped[UUIDType] = mapped_column(PG_UUID(as_uuid=True), nullable=False,
+                                                index=True, init=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True, init=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, init=False)
     last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True,
                                                               default=None, init=False)
-    refresh_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True,
+    refresh_token_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True,
                                                           unique=True, index=True,
                                                           default=None, init=False)
     refresh_token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True,

@@ -67,7 +67,7 @@ A cookie-based login (HttpOnly session and refresh cookies) used by Apps.
 _Avoid_: token (bare), JWT
 
 **Access token**:
-An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key. Its User's Permissions decide what the Agent may do (`mcp` + `read` to connect, then a Feature/Action per MCP tool).
+An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key. Stored only as a SHA-256 hash; its refresh token rotates on every use, and replaying a rotated one revokes the whole grant. Its User's Permissions decide what the Agent may do (`mcp` + `read` to connect, then a Feature/Action per MCP tool).
 _Avoid_: token (bare), session
 
 **Permission**:

@@ -131,14 +131,14 @@ else
     docker logs --tail=30 "$API" || true
 fi
 
-seed_mcp_token() {  # an active Admin User, an OAuth client and a valid Access token, straight into Postgres
+seed_mcp_token() {  # an active Admin User, an OAuth client and a valid Access token (stored hashed), straight into Postgres
     docker exec -i "$DB" psql -q -v ON_ERROR_STOP=1 -U smoke -d smoke <<SQL
 INSERT INTO users (id, email, password_hash, is_active, role_id, password_changed, created_at, updated_at)
 SELECT uuid_generate_v4(), 'smoke@example.com', 'x', true, id, true, now(), now() FROM user_roles WHERE name = 'Admin';
 INSERT INTO oauth_clients (id, client_id, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method, is_active, created_at, updated_at)
 VALUES (gen_random_uuid(), 'smoke-client', 'smoke', '[]', 'authorization_code', 'code', 'none', true, now(), now());
-INSERT INTO oauth_access_tokens (id, token, client_id, user_id, expires_at, is_revoked, refresh_token_is_revoked, created_at, updated_at)
-SELECT gen_random_uuid(), '${MCP_TOKEN}', 'smoke-client', id, now() + interval '1 hour', false, false, now(), now()
+INSERT INTO oauth_access_tokens (id, token_hash, grant_id, client_id, user_id, expires_at, is_revoked, refresh_token_is_revoked, created_at, updated_at)
+SELECT gen_random_uuid(), encode(sha256(convert_to('${MCP_TOKEN}', 'UTF8')), 'hex'), gen_random_uuid(), 'smoke-client', id, now() + interval '1 hour', false, false, now(), now()
 FROM users WHERE email = 'smoke@example.com';
 SQL
 }

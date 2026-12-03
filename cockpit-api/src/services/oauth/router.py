@@ -250,12 +250,14 @@ async def token_endpoint(
         )
 
     if grant_type == "refresh_token":
-        if not refresh_token:
+        if not refresh_token or not client_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="invalid_request: refresh_token required",
+                detail="invalid_request: refresh_token, client_id required",
             )
-        return await oauth_service.refresh_oauth_token(db=db, refresh_token=refresh_token)
+        return await oauth_service.refresh_oauth_token(
+            db=db, refresh_token=refresh_token, client_id=client_id
+        )
 
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
