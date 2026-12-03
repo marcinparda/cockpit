@@ -1,7 +1,8 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import * as path from 'path';
+import tsconfigPaths from 'vite-tsconfig-paths';
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -18,13 +19,15 @@ export default defineConfig(() => ({
   },
   plugins: [
     react(),
-    nxViteTsPaths(),
+    tsconfigPaths({
+      projects: [path.resolve(__dirname, '../../tsconfig.base.json')],
+    }),
     nxCopyAssetsPlugin(['*.md']),
     tailwindcss(),
   ],
   // Uncomment this if you are using workers.
   // worker: {
-  //  plugins: [ nxViteTsPaths() ],
+  //  plugins: [ tsconfigPaths({ projects: [path.resolve(__dirname, '../../tsconfig.base.json')] }) ],
   // },
   build: {
     outDir: '../../dist/apps/cockpit',
@@ -45,7 +48,11 @@ export default defineConfig(() => ({
       provider: 'v8' as const,
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/main.tsx', 'src/app/providers.tsx', 'src/app/skeleton.tsx'],
+      exclude: [
+        'src/main.tsx',
+        'src/app/providers.tsx',
+        'src/app/skeleton.tsx',
+      ],
       reporter: ['text-summary', 'lcov'],
     },
     setupFiles: './setupTests.ts',

@@ -1,7 +1,8 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import * as path from 'path';
+import tsconfigPaths from 'vite-tsconfig-paths';
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -18,7 +19,9 @@ export default defineConfig(() => ({
   },
   plugins: [
     react(),
-    nxViteTsPaths(),
+    tsconfigPaths({
+      projects: [path.resolve(__dirname, '../../tsconfig.base.json')],
+    }),
     nxCopyAssetsPlugin(['*.md']),
     tailwindcss(),
   ],
@@ -41,10 +44,7 @@ export default defineConfig(() => ({
       provider: 'v8' as const,
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'src/main.tsx',
-        'src/app/router.tsx',
-      ],
+      exclude: ['src/main.tsx', 'src/app/router.tsx'],
       reporter: ['text-summary', 'lcov'],
     },
     setupFiles: './setupTests.ts',

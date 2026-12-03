@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import dts from 'vite-plugin-dts';
 import * as path from 'path';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import tsconfigPaths from 'vite-tsconfig-paths';
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -13,7 +13,9 @@ export default defineConfig(() => ({
   plugins: [
     react(),
     tailwindcss(),
-    nxViteTsPaths(),
+    tsconfigPaths({
+      projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')],
+    }),
     nxCopyAssetsPlugin(['*.md']),
     dts({
       entryRoot: 'src',
@@ -22,7 +24,7 @@ export default defineConfig(() => ({
   ],
   // Uncomment this if you are using workers.
   // worker: {
-  //  plugins: [ nxViteTsPaths() ],
+  //  plugins: [ tsconfigPaths({ projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')] }) ],
   // },
   // Configuration for building your library.
   // See: https://vitejs.dev/guide/build.html#library-mode
