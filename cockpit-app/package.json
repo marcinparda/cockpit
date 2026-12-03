@@ -42,7 +42,7 @@
     "react-dom": "19.0.0",
     "react-markdown": "10.1.0",
     "react-resizable-panels": "4.7.3",
-    "react-router-dom": "6.30.6",
+    "react-router-dom": "7.18.7",
     "react-to-print": "3.3.0",
     "recharts": "3.8.1",
     "rehype-sanitize": "6.0.0",
