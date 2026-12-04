@@ -43,4 +43,15 @@ describe('CVPreview', () => {
     fireEvent.click(screen.getByRole('button', { name: /export pdf/i }));
     expect(mockPrint).toHaveBeenCalledOnce();
   });
+
+  it('pins the CV document to the light theme under a dark ancestor', () => {
+    render(
+      <div className='dark'>
+        <CVPreview cvData={mockCVData} presetId='base' />
+      </div>,
+    );
+    const root = document.getElementById('cv-preview-content');
+    expect(root).toHaveClass('cv-light');
+    expect(root).toContainElement(screen.getByText('Preview User'));
+  });
 });
