@@ -7,6 +7,8 @@ import os
 import shutil
 import threading
 import uuid
+from collections import deque
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,6 +41,8 @@ BUILTIN_FIELDS = ("path", "title", "type", "tags", "aliases", "created_at", "cre
 DEFAULT_FIELDS = ["path", "title", "type"]
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 500
+NEIGHBORS_MAX_DEPTH = 3
+NEIGHBORS_MAX_NODES = 50
 
 
 # ---------------------------------------------------------------- records → schemas
@@ -313,6 +317,97 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
                     seen.add(key)
                     incoming.append({"from_path": rec.path, "from_title": rec.title, **link.to_dict(), "relation": link.relation})
     return {"path": note_rel, "outgoing": _group_by_rel(out), "incoming": _group_by_rel(incoming)}
+
+
+@dataclass(frozen=True)
+class _Edge:
+    """One resolved (or unresolved, `to=None`) link of the vault graph."""
+
+    from_path: str
+    to: str | None
+    target: str
+    relation: str
+    source: str
+    resolved_by: str | None
+    ambiguous: bool
+
+    def to_dict(self) -> JsonMap:
+        """Plain-dict form for tool output."""
+        return {"from": self.from_path, "to": self.to, "target": self.target, "relation": self.relation,
+                "source": self.source, "resolved_by": self.resolved_by, "ambiguous": self.ambiguous}
+
+
+def _edge_index(records: list[NoteRecord], relations: set[str] | None) -> tuple[dict[str, list[_Edge]], dict[str, list[_Edge]]]:
+    """(outgoing, incoming) edges by note path, from one resolver pass over every link in the vault.
+
+    Edges are de-duplicated per (from, to, source); unresolved links keep `to=None` and appear only as outgoing.
+    """
+    resolver = _resolver(records)
+    outgoing: dict[str, list[_Edge]] = {}
+    incoming: dict[str, list[_Edge]] = {}
+    for rec in records:
+        seen: set[tuple[str | None, str, str]] = set()
+        for link in rec.links:
+            if relations is not None and link.relation not in relations:
+                continue
+            res = resolver.resolve(link.target, rec.path)
+            key = (res.path, link.source, "" if res.path else link.target)
+            if key in seen:
+                continue
+            seen.add(key)
+            edge = _Edge(rec.path, res.path, link.target, link.relation, link.source, res.resolved_by, res.ambiguous)
+            outgoing.setdefault(rec.path, []).append(edge)
+            if res.path:
+                incoming.setdefault(res.path, []).append(edge)
+    return outgoing, incoming
+
+
+async def get_neighbors(
+    notes_path: str, path: str, depth: int = 2, direction: str = "both", relations: list[str] | None = None,
+) -> JsonMap:
+    """Breadth-first link neighbourhood of one note, up to `depth` hops: {nodes, edges, truncated}.
+
+    `depth` is clamped to 1..NEIGHBORS_MAX_DEPTH; `direction` (out/in/both) applies at every hop; `relations`
+    keeps only edges of those relations (None or empty = all). Each note is visited once; the walk stops at
+    NEIGHBORS_MAX_NODES notes and sets `truncated`. Unresolved links are edges with `to: None` and are not walked.
+    """
+    if direction not in ("out", "in", "both"):
+        raise BrainError("invalid_op", "direction must be 'out', 'in' or 'both'", {"direction": direction})
+    depth = max(1, min(depth, NEIGHBORS_MAX_DEPTH))
+    _full, start = resolve_note(notes_path, path)
+    records = await asyncio.to_thread(_scan, notes_path)
+    by_path = {r.path: r for r in records}
+    if start not in by_path:
+        raise NoteNotFound(start)
+    outgoing, incoming = _edge_index(records, set(relations) if relations else None)
+
+    distance: dict[str, int] = {start: 0}
+    queue = deque([start])
+    edges: dict[_Edge, None] = {}  # insertion-ordered set
+    truncated = False
+    while queue and not truncated:
+        current = queue.popleft()
+        if distance[current] >= depth:
+            continue
+        hops: list[tuple[_Edge, str | None]] = []
+        if direction in ("out", "both"):
+            hops += [(e, e.to) for e in outgoing.get(current, [])]
+        if direction in ("in", "both"):
+            hops += [(e, e.from_path) for e in incoming.get(current, [])]
+        for edge, neighbor in hops:
+            if neighbor is not None and neighbor not in distance:
+                if len(distance) >= NEIGHBORS_MAX_NODES:
+                    truncated = True
+                    break
+                distance[neighbor] = distance[current] + 1
+                queue.append(neighbor)
+            edges[edge] = None
+
+    nodes: list[JsonValue] = [
+        {"path": p, "title": by_path[p].title, "type": by_path[p].type, "tags": as_json_list(by_path[p].tags), "distance": d}
+        for p, d in distance.items()
+    ]
+    return {"nodes": nodes, "edges": [e.to_dict() for e in edges], "truncated": truncated}
 
 
 # ---------------------------------------------------------------- writes (atomic batch)

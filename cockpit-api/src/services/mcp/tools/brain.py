@@ -86,6 +86,13 @@ class LinksOut(ToolOut):
     incoming: dict[str, list[dict[str, JsonPayload]]] | None = None
 
 
+class NeighborsOut(ToolOut):
+    """Result of brain_get_neighbors: notes around the start note and the links between them."""
+    nodes: list[dict[str, JsonPayload]] | None = None
+    edges: list[dict[str, JsonPayload]] | None = None
+    truncated: bool | None = None
+
+
 def _ok(data: JsonMap) -> Any:  # Any: returns CallToolResult, but tools are annotated with their output model so FastMCP derives outputSchema
     # Full compact JSON in the text block too: MCP clients that ignore structuredContent still get the data.
     """Success result: structuredContent plus the same compact JSON in the text block (for clients that ignore structuredContent)."""
@@ -274,6 +281,32 @@ def register_brain_tools(mcp: FastMCP) -> None:
             relation: Only links of this relation (frontmatter key, or 'body'). Default: all.
         """
         return _ok(await brain_service.get_links(root(), path, direction, relation))
+
+    @mcp.tool(annotations=READ)
+    @requires(Features.BRAIN, Actions.READ)
+    @_safe
+    async def brain_get_neighbors(
+        path: str,
+        depth: int = 2,
+        direction: Literal["out", "in", "both"] = "both",
+        relations: list[str] | None = None,
+    ) -> NeighborsOut:
+        """Everything around a note, several link hops deep, in one call. Use it for "what is around / connected to this note?";
+        use brain_get_links for one note's own links with full link detail (heading, alias, embed).
+
+        Breadth-first walk of the link graph (body and frontmatter links), each note visited once (cycles are safe).
+        `nodes`: [{path, title, type, tags, distance}] — distance = hops from the start note (0). No bodies: read them with brain_get_note.
+        `edges`: [{from, to, target, relation, source, resolved_by, ambiguous}]. `to` = null means the link is unresolved (`target` is the raw link text); not walked further.
+        `truncated`: true when the walk stopped at the 50-note cap — narrow it with `relations`, `direction` or a smaller `depth`.
+        Example: {"path": "x.md", "depth": 2, "direction": "out", "relations": ["requires"]} → prerequisites and their prerequisites.
+
+        Args:
+            path: Start note path.
+            depth: Hops to walk, 1-3 (default 2); values outside are clamped.
+            direction: 'out' (links from each note), 'in' (backlinks) or 'both' (default), applied at every hop.
+            relations: Only follow these relations (frontmatter keys such as 'part_of', 'requires', or 'body'). Default: all.
+        """
+        return _ok(await brain_service.get_neighbors(root(), path, depth, direction, relations))
 
     @mcp.tool(annotations=_write(destructive=False, idempotent=False))
     @requires(Features.BRAIN, Actions.CREATE)
