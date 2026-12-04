@@ -1,5 +1,6 @@
 """Tests for the entries-by-date-range endpoint and the shared completion rule."""
 import uuid
+from collections.abc import AsyncIterator
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -10,7 +11,7 @@ from src.tests.factories import make_habit_entry
 
 
 @pytest.fixture
-async def admin_client(mock_db, mock_admin_user) -> AsyncClient:
+async def admin_client(mock_db, mock_admin_user) -> AsyncIterator[AsyncClient]:
     """Client authenticated as an admin (passes every permission check)."""
     from src.main import app
     from src.core.database import get_db
@@ -30,7 +31,7 @@ async def admin_client(mock_db, mock_admin_user) -> AsyncClient:
 
 
 @pytest.fixture
-async def unauthenticated_client(mock_db) -> AsyncClient:
+async def unauthenticated_client(mock_db) -> AsyncIterator[AsyncClient]:
     from src.main import app
     from src.core.database import get_db
 

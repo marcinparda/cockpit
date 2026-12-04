@@ -37,8 +37,8 @@ async def get_note(
 
 @router.post("/notes", response_model=Note, status_code=201)
 async def create_note(
+    content: NoteCreate,
     path: str = Query(..., description="Relative path for new note, e.g. folder/my-note.md"),
-    content: NoteCreate = ...,
     _: User = Depends(require_permission(Features.BRAIN, Actions.CREATE)),
 ):
     try:

@@ -173,7 +173,7 @@ def make_store_envelope(
     }
     meta_defaults.update(meta_overrides)
 
-    return StoreEnvelope(meta=StoreMeta(**meta_defaults), data=data)
+    return StoreEnvelope(meta=StoreMeta.model_validate(meta_defaults), data=data)
 
 
 def make_note_file(vault, rel: str, body: str = "Body\n", **props) -> str:

@@ -147,7 +147,7 @@ def _coerce_str_list(val: Any) -> list[str]:
 
 
 def _sanitize_sections(sections: dict[str, Any]) -> dict[str, Any]:
-    result = {}
+    result: dict[str, object] = {}
     for key, data in sections.items():
         if key in ("summary", "courses"):
             result[key] = _coerce_str_list(data)

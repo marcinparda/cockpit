@@ -71,3 +71,22 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 warn_unreachable = true
 strict_optional = true
+
+# Untyped libraries with no stub package on PyPI: skip analysing them instead of failing on import-untyped.
+[[tool.mypy.overrides]]
+# APScheduler 3.x ships no type hints (no py.typed, no types-APScheduler).
+module = ["apscheduler.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# pywebpush ships no type hints (no py.typed, no types-pywebpush).
+module = ["pywebpush"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Tests: fixtures and test functions need no annotations (bodies of unannotated ones are not checked), and indexing into
+# JsonValue/JsonMap results needs no isinstance narrowing. Call signatures (call-arg, arg-type) and attribute access
+# (attr-defined, union-attr) stay checked. disallow_untyped_defs is explicit so a later tightening for app code skips tests.
+module = ["src.tests.*"]
+disallow_untyped_defs = false
+disable_error_code = ["index", "call-overload", "annotation-unchecked"]

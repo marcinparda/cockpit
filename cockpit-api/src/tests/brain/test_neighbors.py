@@ -1,5 +1,6 @@
 """brain neighbourhood walk (get_neighbors): BFS over the link graph."""
 from pathlib import Path
+from typing import TypedDict, cast
 from unittest.mock import patch
 
 import pytest
@@ -21,12 +22,23 @@ def vault(tmp_path: Path) -> Path:
     return tmp_path
 
 
+class _NodeRow(TypedDict):
+    path: str
+    distance: int
+
+
+class _EdgeRow(TypedDict):
+    from_path: str
+    resolved_path: str | None
+    relation: str
+
+
 def _nodes(r: JsonMap) -> dict[str, int]:
-    return {n["path"]: n["distance"] for n in r["nodes"]}
+    return {n["path"]: n["distance"] for n in cast(list[_NodeRow], r["nodes"])}
 
 
 def _edges(r: JsonMap) -> set[tuple[str, str | None, str]]:
-    return {(e["from_path"], e["resolved_path"], e["relation"]) for e in r["edges"]}
+    return {(e["from_path"], e["resolved_path"], e["relation"]) for e in cast(list[_EdgeRow], r["edges"])}
 
 
 class TestGetNeighbors:

@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from src.core.config import settings
@@ -18,8 +19,9 @@ def client(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(settings, "BRAIN_NOTES_PATH", str(tmp_path))
     app = FastAPI()
     app.include_router(router)
-    app.add_exception_handler(BrainError, brain_error_handler)
+    app.exception_handler(BrainError)(brain_error_handler)  # as main.py registers it
     for route in router.routes:  # each route has its own require_permission(...) closure: bypass them all
+        assert isinstance(route, APIRoute)
         for dep in route.dependant.dependencies:
             app.dependency_overrides[dep.call] = lambda: None
     with patch("src.services.brain.service.search_index.upsert_note", AsyncMock()), \

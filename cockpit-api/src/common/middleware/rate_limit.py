@@ -60,7 +60,7 @@ class RateLimitEntry:
 class RateLimitStore:
     """In-memory store for rate limit tracking."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.store: Dict[str, RateLimitEntry] = {}
         self.cleanup_interval = 300  # 5 minutes
         self.last_cleanup = time.time()
@@ -264,11 +264,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return None
 
             token = auth_header.split(" ")[1]
-
-            # Use the module-level import
-            if parse_token_payload is None:
-                return None
-
             payload = parse_token_payload(token)
             return payload.get("sub")
         except Exception:
