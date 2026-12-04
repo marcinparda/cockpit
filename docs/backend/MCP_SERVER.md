@@ -70,6 +70,7 @@ Brain notes are Markdown files in `BRAIN_NOTES_PATH` (an Obsidian vault). The ap
 | `brain_get_note` | One note: body, `properties` (all frontmatter except title, tags, type and aliases), `version`, timestamp sources |
 | `brain_search_notes` | FTS5 over title, body and frontmatter values |
 | `brain_resolve` / `brain_get_links` | Obsidian-style link resolution; out/in links incl. links inside frontmatter values. `brain_get_links` returns `outgoing`/`incoming` grouped by relation (`{relation: [links]}`; relation = frontmatter key, or `body` for plain mentions); optional `relation` filters both directions. Vocabulary (single source of truth): "Edges" in the vault `README.md` |
+| `brain_get_neighbors` | Multi-hop neighbourhood of one note in one call (`service.get_neighbors`): BFS over the same links, `depth` 1–3 (default 2, clamped), `direction` out/in/both at every hop, optional `relations` list. Returns `nodes` (`path, title, type, tags, distance`, no bodies), `edges` (`from, to, target, relation, source, resolved_by, ambiguous`; `to: null` = unresolved, not walked) and `truncated` (stopped at the 50-note cap). Scans the index and builds the resolver once per call |
 | `brain_create_note` / `brain_update_note` | Single-note write. `properties` **merge**, `null` = empty value, `remove_properties` deletes keys, `body` replaces whole body |
 | `brain_patch_note` | Exact-match body edits, each `old` must occur exactly once |
 | `brain_append_to_section` | Append under a markdown heading (e.g. a table row) |
