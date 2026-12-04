@@ -276,10 +276,10 @@ def _group_by_rel(links: list[JsonValue]) -> dict[str, list[JsonValue]]:
     return groups
 
 
-async def get_links(notes_path: str, path: str, direction: str = "both", relation: str | None = None) -> JsonMap:
-    """Outgoing links and backlinks of one note, grouped by relation (frontmatter key, or `body` for plain mentions).
+async def _load_link_graph(notes_path: str, path: str, direction: str) -> tuple[str, list[NoteRecord], dict[str, NoteRecord]]:
+    """Shared start of the link-graph reads: validate `direction`, scan the vault once, and check the note exists.
 
-    `relation` keeps only links of that relation, in both directions.
+    Returns (note path, all records, records by path); raises `invalid_op` or `not_found`.
     """
     if direction not in ("out", "in", "both"):
         raise BrainError("invalid_op", "direction must be 'out', 'in' or 'both'", {"direction": direction})
@@ -288,6 +288,15 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
     by_path = {r.path: r for r in records}
     if note_rel not in by_path:
         raise NoteNotFound(note_rel)
+    return note_rel, records, by_path
+
+
+async def get_links(notes_path: str, path: str, direction: str = "both", relation: str | None = None) -> JsonMap:
+    """Outgoing links and backlinks of one note, grouped by relation (frontmatter key, or `body` for plain mentions).
+
+    `relation` keeps only links of that relation, in both directions.
+    """
+    note_rel, records, by_path = await _load_link_graph(notes_path, path, direction)
     resolver = _resolver(records)
     out: list[JsonValue] = []
     incoming: list[JsonValue] = []
@@ -321,11 +330,12 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
 
 @dataclass(frozen=True)
 class _Edge:
-    """One resolved (or unresolved, `to=None`) link of the vault graph."""
+    """One resolved (or unresolved, `resolved_path=None`) link of the vault graph."""
 
     from_path: str
-    to: str | None
+    resolved_path: str | None
     target: str
+    heading: str | None
     relation: str
     source: str
     resolved_by: str | None
@@ -333,29 +343,31 @@ class _Edge:
 
     def to_dict(self) -> JsonMap:
         """Plain-dict form for tool output."""
-        return {"from": self.from_path, "to": self.to, "target": self.target, "relation": self.relation,
-                "source": self.source, "resolved_by": self.resolved_by, "ambiguous": self.ambiguous}
+        return {"from_path": self.from_path, "resolved_path": self.resolved_path, "target": self.target,
+                "heading": self.heading, "relation": self.relation, "source": self.source, "resolved_by": self.resolved_by, "ambiguous": self.ambiguous}
 
 
 def _edge_index(records: list[NoteRecord], relations: set[str] | None) -> tuple[dict[str, list[_Edge]], dict[str, list[_Edge]]]:
     """(outgoing, incoming) edges by note path, from one resolver pass over every link in the vault.
 
-    Edges are de-duplicated per (from, to, source); unresolved links keep `to=None` and appear only as outgoing.
+    Edges are de-duplicated per (from, target, heading, source), as in `get_links`, so links to different
+    headings of one note stay separate edges; unresolved links keep `resolved_path=None` and appear only as outgoing.
     """
     resolver = _resolver(records)
     outgoing: dict[str, list[_Edge]] = {}
     incoming: dict[str, list[_Edge]] = {}
     for rec in records:
-        seen: set[tuple[str | None, str, str]] = set()
+        seen: set[tuple[str, str | None, str]] = set()
         for link in rec.links:
             if relations is not None and link.relation not in relations:
                 continue
-            res = resolver.resolve(link.target, rec.path)
-            key = (res.path, link.source, "" if res.path else link.target)
+            key = (link.target, link.heading, link.source)
             if key in seen:
                 continue
             seen.add(key)
-            edge = _Edge(rec.path, res.path, link.target, link.relation, link.source, res.resolved_by, res.ambiguous)
+            res = resolver.resolve(link.target, rec.path)
+            edge = _Edge(rec.path, res.path, link.target, link.heading, link.relation, link.source,
+                         res.resolved_by, res.ambiguous)
             outgoing.setdefault(rec.path, []).append(edge)
             if res.path:
                 incoming.setdefault(res.path, []).append(edge)
@@ -369,16 +381,10 @@ async def get_neighbors(
 
     `depth` is clamped to 1..NEIGHBORS_MAX_DEPTH; `direction` (out/in/both) applies at every hop; `relations`
     keeps only edges of those relations (None or empty = all). Each note is visited once; the walk stops at
-    NEIGHBORS_MAX_NODES notes and sets `truncated`. Unresolved links are edges with `to: None` and are not walked.
+    NEIGHBORS_MAX_NODES notes and sets `truncated`. Unresolved links are edges with `resolved_path: None` and are not walked.
     """
-    if direction not in ("out", "in", "both"):
-        raise BrainError("invalid_op", "direction must be 'out', 'in' or 'both'", {"direction": direction})
     depth = max(1, min(depth, NEIGHBORS_MAX_DEPTH))
-    _full, start = resolve_note(notes_path, path)
-    records = await asyncio.to_thread(_scan, notes_path)
-    by_path = {r.path: r for r in records}
-    if start not in by_path:
-        raise NoteNotFound(start)
+    start, records, by_path = await _load_link_graph(notes_path, path, direction)
     outgoing, incoming = _edge_index(records, set(relations) if relations else None)
 
     distance: dict[str, int] = {start: 0}
@@ -391,7 +397,7 @@ async def get_neighbors(
             continue
         hops: list[tuple[_Edge, str | None]] = []
         if direction in ("out", "both"):
-            hops += [(e, e.to) for e in outgoing.get(current, [])]
+            hops += [(e, e.resolved_path) for e in outgoing.get(current, [])]
         if direction in ("in", "both"):
             hops += [(e, e.from_path) for e in incoming.get(current, [])]
         for edge, neighbor in hops:

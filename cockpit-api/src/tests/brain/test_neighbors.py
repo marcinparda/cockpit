@@ -26,7 +26,7 @@ def _nodes(r: JsonMap) -> dict[str, int]:
 
 
 def _edges(r: JsonMap) -> set[tuple[str, str | None, str]]:
-    return {(e["from"], e["to"], e["relation"]) for e in r["edges"]}
+    return {(e["from_path"], e["resolved_path"], e["relation"]) for e in r["edges"]}
 
 
 class TestGetNeighbors:
@@ -46,13 +46,20 @@ class TestGetNeighbors:
     async def test_cycle_visits_each_note_once_and_dedups_edges(self, vault):
         r = await service.get_neighbors(str(vault), "A.md", depth=3, direction="out")
         assert len(r["nodes"]) == len(_nodes(r))
-        keys = [(e["from"], e["to"], e["source"], e["target"]) for e in r["edges"]]
+        keys = [(e["from_path"], e["target"], e["heading"], e["source"]) for e in r["edges"]]
         assert len(keys) == len(set(keys))
         assert ("C.md", "A.md", "part_of") in _edges(r)
 
     async def test_duplicate_mentions_collapse_to_one_edge(self, vault):
         r = await service.get_neighbors(str(vault), "A.md", depth=1, direction="in")
-        assert [(e["from"], e["to"]) for e in r["edges"] if e["from"] == "E.md"] == [("E.md", "A.md")]
+        assert [(e["from_path"], e["resolved_path"]) for e in r["edges"] if e["from_path"] == "E.md"] == [("E.md", "A.md")]
+
+    async def test_links_to_different_headings_stay_separate_edges(self, vault):
+        make_note_file(vault, "H.md", body="See [[B#Setup]] and [[B#Usage]] and [[B#Setup]].\n", title="H")
+        r = await service.get_neighbors(str(vault), "H.md", depth=1, direction="out")
+        assert sorted(e["heading"] for e in r["edges"]) == ["Setup", "Usage"]
+        assert {e["resolved_path"] for e in r["edges"]} == {"B.md"}
+        assert _nodes(r) == {"H.md": 0, "B.md": 1}
 
     @pytest.mark.parametrize("direction,expected", [
         ("out", {"A.md": 0, "B.md": 1, "C.md": 2}),
@@ -74,8 +81,9 @@ class TestGetNeighbors:
 
     async def test_unresolved_link_is_edge_without_target_and_not_walked(self, vault):
         r = await service.get_neighbors(str(vault), "A.md", depth=1, direction="out")
-        [miss] = [e for e in r["edges"] if e["to"] is None]
-        assert miss == {"from": "A.md", "to": None, "target": "Missing", "relation": "body", "source": "body",
+        [miss] = [e for e in r["edges"] if e["resolved_path"] is None]
+        assert miss == {"from_path": "A.md", "resolved_path": None, "target": "Missing", "heading": None,
+                        "relation": "body", "source": "body",
                         "resolved_by": None, "ambiguous": False}
         assert None not in _nodes(r)
 
@@ -83,7 +91,7 @@ class TestGetNeighbors:
         make_note_file(vault, "x/D.md", title="D2")
         r = await service.get_neighbors(str(vault), "C.md", depth=1, direction="out", relations=["body"])
         [e] = r["edges"]
-        assert e["ambiguous"] is True and e["to"] in _nodes(r)
+        assert e["ambiguous"] is True and e["resolved_path"] in _nodes(r)
 
     async def test_node_cap_truncates(self, vault):
         links = ", ".join(f'"[[N{i}]]"' for i in range(60))
@@ -92,7 +100,7 @@ class TestGetNeighbors:
             make_note_file(vault, f"n/N{i}.md", title=f"N{i}")
         r = await service.get_neighbors(str(vault), "Hub.md", depth=1, direction="out")
         assert len(r["nodes"]) == service.NEIGHBORS_MAX_NODES and r["truncated"] is True
-        assert all(e["to"] in _nodes(r) for e in r["edges"])
+        assert all(e["resolved_path"] in _nodes(r) for e in r["edges"])
 
     async def test_missing_note_and_bad_direction(self, vault):
         with pytest.raises(NoteNotFound):

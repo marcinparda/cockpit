@@ -296,7 +296,8 @@ def register_brain_tools(mcp: FastMCP) -> None:
 
         Breadth-first walk of the link graph (body and frontmatter links), each note visited once (cycles are safe).
         `nodes`: [{path, title, type, tags, distance}] — distance = hops from the start note (0). No bodies: read them with brain_get_note.
-        `edges`: [{from, to, target, relation, source, resolved_by, ambiguous}]. `to` = null means the link is unresolved (`target` is the raw link text); not walked further.
+        `edges`: [{from_path, resolved_path, target, heading, relation, source, resolved_by, ambiguous}] (same names as brain_get_links).
+        `resolved_path` = null means the link is unresolved (`target` is the raw link text); not walked further. Links to different headings of one note are separate edges.
         `truncated`: true when the walk stopped at the 50-note cap — narrow it with `relations`, `direction` or a smaller `depth`.
         Example: {"path": "x.md", "depth": 2, "direction": "out", "relations": ["requires"]} → prerequisites and their prerequisites.
 
