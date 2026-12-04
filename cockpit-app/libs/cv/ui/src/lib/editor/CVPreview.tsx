@@ -35,7 +35,7 @@ export function CVPreview({ cvData, presetId }: CVPreviewProps) {
           </Button>
         }
       />
-      <div className="cv-light flex justify-center bg-white p-8 max-sm:p-4">
+      <div className="flex justify-center bg-white p-8 max-sm:p-4">
         <div
           id="cv-preview-content"
           ref={previewRef}
