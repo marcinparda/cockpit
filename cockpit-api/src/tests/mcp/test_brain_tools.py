@@ -7,6 +7,8 @@ import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from src.core.config import settings
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.permissions import declared_permission
 from src.services.mcp.server import mcp
 from src.tests.factories import make_note_file
 
@@ -30,10 +32,10 @@ async def call(name: str, args: dict):
 
 
 BRAIN_TOOLS = ["brain_search_notes", "brain_get_note", "brain_query_notes", "brain_list_notes", "brain_list_folders",
-               "brain_resolve", "brain_get_links", "brain_create_note", "brain_update_note", "brain_patch_note",
+               "brain_resolve", "brain_get_links", "brain_get_neighbors", "brain_create_note", "brain_update_note", "brain_patch_note",
                "brain_append_to_section", "brain_delete_note", "brain_batch"]
 READ_ONLY = {"brain_search_notes", "brain_get_note", "brain_query_notes", "brain_list_notes", "brain_list_folders",
-             "brain_resolve", "brain_get_links"}
+             "brain_resolve", "brain_get_links", "brain_get_neighbors"}
 
 
 class TestToolDeclarations:
@@ -58,6 +60,36 @@ class TestToolDeclarations:
             assert "pushes to git" not in d.lower()
         assert "ALL-OR-NOTHING" in tools["brain_batch"].description
         assert "MERGE" in tools["brain_update_note"].description
+
+
+class TestGetNeighborsTool:
+    async def test_declaration_permission_and_schema(self):
+        async with create_connected_server_and_client_session(mcp._mcp_server) as client:
+            tool = {t.name: t for t in (await client.list_tools()).tools}["brain_get_neighbors"]
+        props = tool.inputSchema["properties"]
+        assert sorted(props["direction"]["enum"]) == ["both", "in", "out"]
+        assert {"type": "array", "items": {"type": "string"}} in props["relations"]["anyOf"]
+        assert props["depth"]["default"] == 2
+        assert "brain_get_links" in tool.description
+        fn = {t.name: t.fn for t in mcp._tool_manager.list_tools()}["brain_get_neighbors"]
+        assert declared_permission(fn) == (Features.BRAIN, Actions.READ)
+
+    async def test_denied_without_brain_read(self, vault, mcp_grants):
+        mcp_grants.admin = False
+        mcp_grants.granted = {(Features.MCP, Actions.READ)}
+        make_note_file(vault, "a.md", title="A")
+        r = await call("brain_get_neighbors", {"path": "a.md"})
+        assert r.isError
+
+    async def test_walks_and_reports_not_found(self, vault):
+        make_note_file(vault, "a.md", title="A", part_of='"[[b]]"')
+        make_note_file(vault, "b.md", title="B")
+        r = await call("brain_get_neighbors", {"path": "a.md", "relations": ["part_of"]})
+        assert not r.isError
+        assert [n["path"] for n in r.structuredContent["nodes"]] == ["a.md", "b.md"]
+        assert r.structuredContent["truncated"] is False
+        r = await call("brain_get_neighbors", {"path": "missing.md"})
+        assert r.isError and r.structuredContent["error"]["code"] == "not_found"
 
 
 class TestStructuredResults:
