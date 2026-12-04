@@ -5,7 +5,7 @@ export function CVSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="mx-auto max-w-4xl bg-white p-8 print:m-0 print:max-w-none print:bg-white print:p-2"
+      className="cv-light mx-auto max-w-4xl bg-white p-8 print:m-0 print:max-w-none print:bg-white print:p-2"
     >
       <Skeleton className="h-14 w-sm" />
       <Skeleton className="mt-2 h-6 w-md" />

@@ -7,4 +7,9 @@ describe('CVSkeleton', () => {
     const { container } = render(<CVSkeleton />);
     expect(container.firstChild).toHaveAttribute('aria-busy', 'true');
   });
+
+  it('is pinned to the light theme', () => {
+    const { container } = render(<CVSkeleton />);
+    expect(container.firstChild).toHaveClass('cv-light');
+  });
 });
