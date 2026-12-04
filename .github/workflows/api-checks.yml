@@ -67,6 +67,9 @@ jobs:
             exit 1
           fi
 
+      - name: Type check (mypy)
+        run: poetry run mypy src
+
       - name: Run tests with coverage
         run: poetry run pytest src/tests/ -v
 
