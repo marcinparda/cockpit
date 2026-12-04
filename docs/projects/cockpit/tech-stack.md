@@ -86,11 +86,11 @@ This document describes the technology choices and rationale for Cockpit — a p
 ### Linting & Formatting
 - **ESLint 9** (flat config) — Frontend linting with Nx module boundary enforcement
 - **Prettier 3.6** — Code formatting with Tailwind CSS plugin (2-space indent, single quotes)
-- **MyPy** — Python static type checking (strict mode)
+- **MyPy** — Python static type checking (strict optional), enforced in `api-checks.yml`
 
 ### Type Checking
 - **TypeScript** strict mode throughout all frontend apps
-- **MyPy** strict on backend
+- **MyPy** on backend (strict optional, app code and tests), a required CI check
 - **OpenAPI type generation** — `make app-update-types` syncs TypeScript types from live API spec
 
 ## Key Dependencies

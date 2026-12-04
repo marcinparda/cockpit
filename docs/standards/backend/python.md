@@ -24,8 +24,15 @@ def parse_properties(fm_text: str) -> JsonMap: ...
 data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with isinstance below
 ```
 
-### MyPy Strict Optional
+### MyPy Strict Optional, Enforced in CI
 `strict_optional = true`, `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
+
+`poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. The `api-checks` CI job runs the same command, and any error fails the PR, so a type error blocks like a failing test. Run it before opening a PR.
+
+- **Tests** (`src.tests.*` override): unannotated test functions and fixtures are allowed, and indexing into `JsonValue`/`JsonMap` results needs no narrowing (`index`, `call-overload` off). Call signatures (`call-arg`, `arg-type`) and attribute access (`attr-defined`, `union-attr`) stay checked. A typed test helper that reads JSON results casts them to a `TypedDict` row shape (e.g. `_NodeRow` in `tests/brain/test_neighbors.py`). An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
+- **Untyped libraries**: add the `types-*` stub package as a dev dependency when one exists. Otherwise add a `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` and a comment naming the library (APScheduler, pywebpush today).
+- **Framework typing gaps**: when a library's stubs are wrong (e.g. redis-py types JSON commands as sync on the asyncio client), `cast(...)` to the real type and say why in a comment.
+- **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
 
 ### Poetry for Dependency Management
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.
