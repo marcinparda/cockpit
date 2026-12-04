@@ -1,6 +1,5 @@
 """Per-tool / per-resource permission checks on the MCP server (ADR 0002 model, option C)."""
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 from mcp.server.fastmcp.resources import FunctionResource
@@ -20,8 +19,8 @@ async def call(name: str, args: dict | None = None):
         return await client.call_tool(name, args or {})
 
 
-def _registered() -> dict[str, Callable[..., Any]]:
-    fns: dict[str, Callable[..., Any]] = {t.name: t.fn for t in mcp._tool_manager.list_tools()}
+def _registered() -> dict[str, Callable[..., object]]:
+    fns: dict[str, Callable[..., object]] = {t.name: t.fn for t in mcp._tool_manager.list_tools()}
     for r in mcp._resource_manager.list_resources():
         assert isinstance(r, FunctionResource), r  # only function resources carry a permission declaration
         fns[str(r.uri)] = r.fn

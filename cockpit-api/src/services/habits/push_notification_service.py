@@ -40,8 +40,7 @@ def _resolve_tz(name: Optional[str]) -> ZoneInfo:
 
 def _is_reminder_time(local_now: datetime, user_settings: UserHabitSettings) -> bool:
     """True when local_now is within SEND_WINDOW after the configured time."""
-    if user_settings.reminder_time is None:  # callers only pass users with a reminder set
-        return False
+    assert user_settings.reminder_time is not None  # the caller's query filters reminder_time IS NOT NULL
     target = datetime.combine(
         local_now.date(), user_settings.reminder_time, tzinfo=local_now.tzinfo
     )

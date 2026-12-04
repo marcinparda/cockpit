@@ -19,7 +19,8 @@ def client(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(settings, "BRAIN_NOTES_PATH", str(tmp_path))
     app = FastAPI()
     app.include_router(router)
-    app.exception_handler(BrainError)(brain_error_handler)  # as main.py registers it
+    # Decorator form, as main.py registers it: add_exception_handler's type rejects a handler typed for BrainError only.
+    app.exception_handler(BrainError)(brain_error_handler)
     for route in router.routes:  # each route has its own require_permission(...) closure: bypass them all
         assert isinstance(route, APIRoute)
         for dep in route.dependant.dependencies:

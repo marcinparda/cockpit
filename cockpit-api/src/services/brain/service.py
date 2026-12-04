@@ -273,7 +273,7 @@ def _group_by_rel(links: list[JsonMap]) -> JsonMap:
     groups: dict[str, list[JsonValue]] = {}
     for item in links:
         groups.setdefault(str(item["relation"]), []).append(item)
-    return {rel: items for rel, items in groups.items()}
+    return {rel: items for rel, items in groups.items()}  # widens list[JsonValue] values to JsonValue (dicts are invariant)
 
 
 async def _load_link_graph(notes_path: str, path: str, direction: str) -> tuple[str, list[NoteRecord], dict[str, NoteRecord]]:
