@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from src.services.brain import service
+from src.services.brain.json_types import JsonMap
 from src.services.brain.errors import BrainError, NoteNotFound
 from src.tests.factories import make_note_file
 
@@ -20,11 +21,11 @@ def vault(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _nodes(r) -> dict[str, int]:
+def _nodes(r: JsonMap) -> dict[str, int]:
     return {n["path"]: n["distance"] for n in r["nodes"]}
 
 
-def _edges(r) -> set[tuple]:
+def _edges(r: JsonMap) -> set[tuple[str, str | None, str]]:
     return {(e["from"], e["to"], e["relation"]) for e in r["edges"]}
 
 
