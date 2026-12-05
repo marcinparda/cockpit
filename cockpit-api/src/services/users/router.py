@@ -116,10 +116,8 @@ async def assign_permissions_to_user(
     assignments = await service.assign_permissions_to_user(
         db, user_id, permission_data.permission_ids
     )
-    # Known bug #235: the model's field is `detail`, so this raises ValidationError and the client gets 500
-    # after the permissions were saved. Passing `detail=` fixes it and makes this ignore unused.
-    return UserPermissionAssignResponse(  # type: ignore[call-arg]
-        message=f"Successfully assigned {len(assignments)} permissions to user",
+    return UserPermissionAssignResponse(
+        detail=f"Successfully assigned {len(assignments)} permissions to user",
         assigned_permissions=len(assignments)
     )
 

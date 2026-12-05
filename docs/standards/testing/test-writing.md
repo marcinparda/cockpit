@@ -68,6 +68,9 @@ async def test_something():  # works without @pytest.mark.asyncio
     assert result is not None
 ```
 
+### API Endpoints Tested Over HTTP
+A service test does not cover the router: a response model built with the wrong field name only fails there, as a 500 after the change is committed (#235). Give each new or changed endpoint at least one test through the ASGI client: the `client` fixture in `cockpit-api/src/tests/conftest.py` overrides `get_db` and `get_current_user` (non-admin `mock_user`). For an admin-only endpoint, set `test_app.dependency_overrides[get_current_user] = lambda: mock_admin_user` in the test. Patch at the DB boundary (`src.services.<module>.service.repository.*`) so router and service run for real (tests hash passwords with `BCRYPT_ROUNDS=4`, so real hashing stays fast), and assert status and JSON body. Example: `cockpit-api/src/tests/users/test_router.py`.
+
 ### Playwright for E2E
 End-to-end tests use Playwright (`@playwright/test ^1.36.0`). Source: `nx.json` @nx/playwright/plugin.
 
