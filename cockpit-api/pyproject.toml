@@ -84,10 +84,8 @@ module = ["pywebpush"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# Tests: test functions and fixtures need no annotations, and mypy does not check the bodies of unannotated ones
-# (check_untyped_defs is off). Annotated tests and helpers are checked in full, except that `index` is off so a
-# JsonValue/JsonMap result can be indexed one level (`r["items"][0]`) without narrowing. disallow_untyped_defs is
-# explicit so a later tightening for app code skips tests.
+# Tests: test functions and fixtures need no annotations, but their bodies are checked like any annotated code
+# (calls, attributes, Optional narrowing). JSON-shaped results go through src.tests.json_results.untyped_json
+# instead of being narrowed at every level.
 module = ["src.tests.*"]
-disallow_untyped_defs = false
-disable_error_code = ["index"]
+check_untyped_defs = true

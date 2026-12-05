@@ -24,6 +24,7 @@ def client(tmp_path: Path, monkeypatch):
     for route in router.routes:  # each route has its own require_permission(...) closure: bypass them all
         assert isinstance(route, APIRoute)
         for dep in route.dependant.dependencies:
+            assert dep.call is not None
             app.dependency_overrides[dep.call] = lambda: None
     with patch("src.services.brain.service.search_index.upsert_note", AsyncMock()), \
          patch("src.services.brain.service.search_index.delete_note", AsyncMock()):

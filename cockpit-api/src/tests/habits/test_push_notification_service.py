@@ -172,7 +172,7 @@ class TestSettingsSchema:
     def test_valid_timezone_and_time(self):
         from src.services.habits.schemas import UserHabitSettingsUpdate
 
-        u = UserHabitSettingsUpdate(reminder_time="08:30", timezone="Europe/Warsaw")
+        u = UserHabitSettingsUpdate.model_validate({"reminder_time": "08:30", "timezone": "Europe/Warsaw"})
         assert u.reminder_time == time(8, 30)
 
     def test_invalid_timezone_rejected(self):

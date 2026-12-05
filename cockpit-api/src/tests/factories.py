@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
+from src.services.brain.json_types import JsonValue
 from src.services.redis_store.schemas import StoreEnvelope, StoreMeta
 
 
@@ -151,7 +152,7 @@ def make_tile(**overrides) -> MagicMock:
 
 def make_store_envelope(
     key: str = "p:c:k",
-    data: dict | None = None,
+    data: JsonValue = None,
     version: int = 1,
     **meta_overrides,
 ) -> StoreEnvelope:

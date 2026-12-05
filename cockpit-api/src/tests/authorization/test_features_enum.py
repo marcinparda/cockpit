@@ -17,6 +17,7 @@ def test_features_include_gated_services():
 
 def test_migration_seeds_new_features_and_drops_utils():
     spec = importlib.util.spec_from_file_location("feature_migration", MIGRATION)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert set(module.NEW_FEATURES) == {"mcp", "actual", "cv", "store"}

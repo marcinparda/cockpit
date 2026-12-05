@@ -4,7 +4,7 @@
 `requires-python = >=3.12`. Source: `pyproject.toml`, `Dockerfile`.
 
 ### Full Type Hints on All Function Signatures
-All parameters and return types annotated (tests excepted, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
+All parameters and return types annotated (tests may skip annotations, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
 
 ```python
 async def get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
@@ -29,7 +29,7 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 
 `poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. The `api-checks` CI job runs the same command, and any error fails the PR, so a type error blocks like a failing test. Run it before opening a PR.
 
-- **Tests** (`src.tests.*` override): test functions and fixtures may stay unannotated, but mypy then skips their bodies (`check_untyped_defs` is off). Annotate a test or helper to get its calls and attributes checked. Annotated tests are checked in full except `index`, so `r["items"][0]` on a `JsonMap` result needs no narrowing. Deeper JSON reads (`r["items"][0]["path"]`) cast to a `TypedDict` row shape (e.g. `_NodeRow` in `tests/brain/test_neighbors.py`). An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
+- **Tests** (`src.tests.*` override, `check_untyped_defs = true`): test functions and fixtures may stay unannotated, and mypy still checks their bodies (calls, attributes, `Optional` narrowing), the same as annotated code. To assert on a JSON-shaped result (`JsonMap`/`JsonValue`), pass it through `untyped_json(...)` from `src/tests/json_results.py`: it returns the value as `Any` (reason in its docstring), while the service call that produced it stays checked. For example, `r = untyped_json(await service.query_notes(...))`. Narrow other `Optional` results with `assert x is not None`. Build pydantic models from raw input with `Model.model_validate({...})` when the test is about parsing. An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
 - **Untyped libraries**: add the `types-*` stub package as a dev dependency when one exists. Otherwise add a `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` and a comment naming the library. Source: `pyproject.toml [[tool.mypy.overrides]]`.
 - **Framework typing gaps**: when a library's stubs are wrong (e.g. redis-py types JSON commands as sync on the asyncio client), `cast(...)` to the real type and say why in a comment.
 - **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.

@@ -3,6 +3,7 @@ import pytest
 
 from src.services.brain import body_edit
 from src.services.brain.errors import BrainError
+from src.tests.json_results import untyped_json
 
 NOTE = """---
 title: T
@@ -40,12 +41,12 @@ class TestPatchBody:
     def test_ambiguous_is_rejected(self):
         with pytest.raises(BrainError) as e:
             body_edit.patch_body(NOTE, [("|", "x")])
-        assert e.value.details["failed_edits"][0]["reason"] == "ambiguous"
+        assert untyped_json(e.value.details)["failed_edits"][0]["reason"] == "ambiguous"
 
     def test_all_failures_reported_and_nothing_applied(self):
         with pytest.raises(BrainError) as e:
             body_edit.patch_body(NOTE, [("nope", "a"), ("text", "b"), ("|", "c")])
-        assert [f["index"] for f in e.value.details["failed_edits"]] == [0, 2]
+        assert [f["index"] for f in untyped_json(e.value.details)["failed_edits"]] == [0, 2]
 
     def test_sequential_edits_see_previous_results(self):
         out = body_edit.patch_body(NOTE, [("text", "one"), ("one", "two")])
@@ -77,7 +78,7 @@ class TestAppendToSection:
         with pytest.raises(BrainError) as e:
             body_edit.append_to_section(NOTE, "## Nope", "x")
         assert e.value.code == "section_not_found"
-        assert "## Other" in e.value.details["available_headings"]
+        assert "## Other" in untyped_json(e.value.details)["available_headings"]
 
     def test_ambiguous_heading(self):
         text = "# A\n\n## Log\n\na\n\n## Log\n\nb\n"

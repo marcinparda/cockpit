@@ -7,7 +7,7 @@ import pytest
 
 from src.services.brain import service
 from src.services.brain.errors import BrainError
-from src.services.brain.schemas import NoteOp
+from src.services.brain.schemas import Edit, NoteOp
 from src.tests.factories import make_note_file
 
 SKILL = "---\ntitle: SSE\ntype: skill\ncurrent_level: 1\nneeds_recheck: false\nrequires: [\"[[HTTP (skill)]]\"]\n---\n# SSE\n\n## Verification log\n\n| date | level |\n|---|---|\n"
@@ -56,7 +56,7 @@ class TestBatch:
             await service.apply_batch(str(vault), [
                 NoteOp(op="update", path="a.md", properties={"n": 2}),
                 NoteOp(op="create", path="b.md", title="B", body="x"),
-                NoteOp(op="patch", path="a.md", edits=[{"old": "not there", "new": "x"}]),
+                NoteOp(op="patch", path="a.md", edits=[Edit(old="not there", new="x")]),
             ])
         assert e.value.code == "patch_failed" and e.value.details["op_index"] == 2
         assert _snapshot(vault) == before
