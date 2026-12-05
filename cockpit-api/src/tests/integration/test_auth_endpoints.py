@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from httpx import AsyncClient, ASGITransport
 
+from src.services.authentication.passwords.service import hash_password, verify_password
 from src.tests.factories import make_user
 
 
@@ -101,21 +102,20 @@ class TestPasswordChangeEndpoint:
     URL = "/api/v1/authentication/passwords/change"
 
     async def test_returns_200_with_detail_when_password_changed(self, client, mock_user):
+        mock_user.password_hash = hash_password("Old@Pass1")
         update_user = AsyncMock(return_value=mock_user)
         with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)), \
-             patch("src.services.users.service.passwords_service.verify_password", return_value=True), \
-             patch("src.services.users.service.passwords_service.hash_password", return_value="new_hash"), \
              patch("src.services.users.service.repository.update_user", update_user):
             response = await client.post(self.URL, json={"current_password": "Old@Pass1", "new_password": "New@Pass1"})
         assert response.status_code == 200
         assert response.json() == {"detail": "Password changed successfully"}
         update_user.assert_awaited_once()
-        assert mock_user.password_hash == "new_hash"
+        assert verify_password("New@Pass1", mock_user.password_hash)
 
     async def test_returns_400_when_current_password_is_wrong(self, client, mock_user):
+        mock_user.password_hash = hash_password("Old@Pass1")
         update_user = AsyncMock()
         with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)), \
-             patch("src.services.users.service.passwords_service.verify_password", return_value=False), \
              patch("src.services.users.service.repository.update_user", update_user):
             response = await client.post(self.URL, json={"current_password": "Wrong@Pass1", "new_password": "New@Pass1"})
         assert response.status_code == 400
@@ -125,6 +125,7 @@ class TestPasswordChangeEndpoint:
     async def test_returns_422_when_new_password_is_weak(self, client):
         response = await client.post(self.URL, json={"current_password": "Old@Pass1", "new_password": "weak"})
         assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["body", "new_password"]
 
     async def test_returns_500_when_service_fails_unexpectedly(self, client):
         with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(side_effect=RuntimeError("db down"))):
