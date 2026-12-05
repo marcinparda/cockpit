@@ -1,6 +1,6 @@
 """Unit tests for habit ORM model structure."""
 import uuid
-from sqlalchemy import UniqueConstraint, Index
+from sqlalchemy import Index, Table, UniqueConstraint
 from sqlalchemy.orm import class_mapper
 
 import pytest
@@ -30,6 +30,7 @@ class TestHabitModel:
         from src.services.habits.models import HabitEntry
 
         table = HabitEntry.__table__
+        assert isinstance(table, Table)
         unique_constraints = [
             c for c in table.constraints
             if isinstance(c, UniqueConstraint)
@@ -47,6 +48,7 @@ class TestHabitModel:
         from src.services.habits.models import HabitCategory
 
         table = HabitCategory.__table__
+        assert isinstance(table, Table)
         unique_constraints = [
             c for c in table.constraints
             if isinstance(c, UniqueConstraint)
@@ -64,6 +66,7 @@ class TestHabitModel:
         from src.services.habits.models import UserHabitSettings
 
         table = UserHabitSettings.__table__
+        assert isinstance(table, Table)
         # Check either via unique constraint or unique column attribute
         col = table.c.get("user_id")
         assert col is not None, "UserHabitSettings must have user_id column"

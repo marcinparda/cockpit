@@ -1,5 +1,10 @@
 """Per-tool / per-resource permission checks on the MCP server (ADR 0002 model, option C)."""
+from collections.abc import Callable
+
 import pytest
+from mcp.server.fastmcp.resources import FunctionResource
+from mcp.types import TextContent
+from pydantic import AnyUrl
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from src.core.config import settings
@@ -16,9 +21,11 @@ async def call(name: str, args: dict | None = None):
         return await client.call_tool(name, args or {})
 
 
-def _registered() -> dict[str, object]:
-    fns = {t.name: t.fn for t in mcp._tool_manager.list_tools()}
-    fns.update({str(r.uri): r.fn for r in mcp._resource_manager.list_resources()})
+def _registered() -> dict[str, Callable[..., object]]:
+    fns: dict[str, Callable[..., object]] = {t.name: t.fn for t in mcp._tool_manager.list_tools()}
+    for r in mcp._resource_manager.list_resources():
+        assert isinstance(r, FunctionResource), r  # only function resources carry a permission declaration
+        fns[str(r.uri)] = r.fn
     fns.update({t.uri_template: t.fn for t in mcp._resource_manager.list_templates()})
     return fns
 
@@ -37,17 +44,21 @@ class TestEveryToolDeclaresAPermission:
         cv = {"get_cv_base_preset", "preview_cv_preset", "save_cv_preset", "search_company"}
         tools = {t.name: t for t in mcp._tool_manager.list_tools()}
         for name, tool in tools.items():
-            feature, action = declared_permission(tool.fn)
+            declared = declared_permission(tool.fn)
+            assert declared is not None, name
+            feature, action = declared
             if name in cv:
                 assert feature == Features.CV, name
             else:
                 assert feature == next(f for p, f in feature_by_prefix.items() if name.startswith(p)), name
+            assert tool.annotations is not None, name
             if tool.annotations.readOnlyHint:
                 assert action == R, name
             else:
                 assert action != R, name
         for fn in list(_registered().values()):
-            assert declared_permission(fn)[0] in (Features.BRAIN, Features.ACTUAL, Features.VIKUNJA, Features.CV)
+            declared = declared_permission(fn)
+            assert declared is not None and declared[0] in (Features.BRAIN, Features.ACTUAL, Features.VIKUNJA, Features.CV)
 
     def test_specific_actions(self):
         tools = {t.name: declared_permission(t.fn) for t in mcp._tool_manager.list_tools()}
@@ -75,7 +86,10 @@ class TestEnforcement:
             # These need Redis/upstream services the test does not fake: passing the permission check is the point.
             for name in ("get_cv_base_preset", "actual_list_accounts", "vikunja_list_projects"):
                 r = await client.call_tool(name, {})
-                assert not (r.isError and r.content[0].text.startswith("permission denied")), name
+                if r.isError:
+                    first = r.content[0]
+                    assert isinstance(first, TextContent), name
+                    assert not first.text.startswith("permission denied"), name
 
     async def test_user_with_brain_read_reads_but_cannot_delete_or_touch_actual(self, mcp_grants):
         mcp_grants.admin = False
@@ -113,7 +127,7 @@ class TestEnforcement:
 
     async def test_resources_are_checked_too(self, mcp_grants):
         async with create_connected_server_and_client_session(mcp._mcp_server) as client:
-            assert (await client.read_resource("brain://notes/n.md")).contents
+            assert (await client.read_resource(AnyUrl("brain://notes/n.md"))).contents
             mcp_grants.admin = False
             with pytest.raises(Exception, match="permission denied: brain.read"):
-                await client.read_resource("brain://notes/n.md")
+                await client.read_resource(AnyUrl("brain://notes/n.md"))

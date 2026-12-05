@@ -111,12 +111,13 @@ async def test_code_reuse_is_invalid_grant_and_revokes_first_token(db):
 
     assert exc.value.detail == "invalid_grant"
     record = await repository.get_oauth_access_token(db, first.access_token)
-    assert record.is_revoked and record.refresh_token_is_revoked
+    assert record is not None and record.is_revoked and record.refresh_token_is_revoked
 
 
 async def test_rotated_refresh_token_reuse_revokes_whole_chain(db):
     first = await _exchange(db, await _issue_code(db))
     second = await service.refresh_oauth_token(db, first.refresh_token, CLIENT)
+    assert second.refresh_token is not None
     third = await service.refresh_oauth_token(db, second.refresh_token, CLIENT)
 
     with pytest.raises(HTTPException) as exc:
@@ -124,7 +125,7 @@ async def test_rotated_refresh_token_reuse_revokes_whole_chain(db):
 
     assert exc.value.detail == "invalid_grant"
     latest = await repository.get_oauth_access_token(db, third.access_token)
-    assert latest.is_revoked and latest.refresh_token_is_revoked
+    assert latest is not None and latest.is_revoked and latest.refresh_token_is_revoked
     assert len({r.grant_id for r in await _rows(db)}) == 1
 
 
@@ -134,8 +135,8 @@ async def test_refresh_rotation_works_and_revokes_old_pair(db):
 
     old = await repository.get_oauth_access_token(db, first.access_token)
     new = await repository.get_oauth_access_token(db, second.access_token)
-    assert old.is_revoked
-    assert not new.is_revoked
+    assert old is not None and old.is_revoked
+    assert new is not None and not new.is_revoked
 
 
 async def test_refresh_with_wrong_client_id_is_invalid_grant_and_keeps_token(db):
@@ -146,7 +147,7 @@ async def test_refresh_with_wrong_client_id_is_invalid_grant_and_keeps_token(db)
 
     assert exc.value.detail == "invalid_grant"
     record = await repository.get_oauth_access_token(db, first.access_token)
-    assert not record.is_revoked
+    assert record is not None and not record.is_revoked
 
 
 async def test_separate_grants_are_not_revoked_together(db):
@@ -157,7 +158,7 @@ async def test_separate_grants_are_not_revoked_together(db):
         await service.refresh_oauth_token(db, a.refresh_token, CLIENT)
 
     other = await repository.get_oauth_access_token(db, b.access_token)
-    assert not other.is_revoked
+    assert other is not None and not other.is_revoked
 
 
 def test_models_carry_no_plaintext_columns():

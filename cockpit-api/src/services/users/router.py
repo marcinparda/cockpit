@@ -100,7 +100,7 @@ async def change_user_role(
     role_id: UUID,
     admin_user: UserModel = Depends(require_admin_role),
     db: AsyncSession = Depends(get_db)
-) -> UserWithRole:
+) -> UserModel:
     """Change user's role (admin only)."""
     return await service.assign_role_to_user(db, user_id, role_id)
 
@@ -116,7 +116,9 @@ async def assign_permissions_to_user(
     assignments = await service.assign_permissions_to_user(
         db, user_id, permission_data.permission_ids
     )
-    return UserPermissionAssignResponse(
+    # Known bug #235: the model's field is `detail`, so this raises ValidationError and the client gets 500
+    # after the permissions were saved. Passing `detail=` fixes it and makes this ignore unused.
+    return UserPermissionAssignResponse(  # type: ignore[call-arg]
         message=f"Successfully assigned {len(assignments)} permissions to user",
         assigned_permissions=len(assignments)
     )

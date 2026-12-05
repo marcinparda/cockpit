@@ -48,6 +48,18 @@ poetry run pytest --cov=src
 scripts/smoke-test-image.sh
 ```
 
+## Type Checking
+
+```bash
+# Type-check app code and tests (same command as the api-checks CI step; must exit 0)
+poetry run mypy src
+
+# Same, via make
+make typecheck
+```
+
+Rules and per-module settings: [`python.md`](../standards/backend/python.md#mypy-strict-optional-enforced-in-ci).
+
 ## Dependencies
 
 ```bash

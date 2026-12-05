@@ -120,7 +120,7 @@ async def upsert_entry(
     result = await db.execute(stmt)
     await db.commit()
     entry = result.scalars().first()
-    return entry  # type: ignore[return-value]
+    return entry  # type: ignore[return-value]  # INSERT ... ON CONFLICT DO UPDATE RETURNING always yields one row
 
 
 async def list_entries(
@@ -344,7 +344,7 @@ async def get_weekly_completion_counts(
         .group_by(HabitEntry.logged_at)
         .order_by(HabitEntry.logged_at)
     )
-    return list(result.all())
+    return list(result.tuples().all())
 
 
 async def get_streak_ranking(

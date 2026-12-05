@@ -98,8 +98,9 @@ async def comprehensive_token_cleanup(
     Returns:
         Dictionary containing cleanup statistics
     """
-    cleanup_stats = {
-        "start_time": datetime.now(timezone.utc),
+    start_time = datetime.now(timezone.utc)
+    cleanup_stats: Dict[str, object] = {
+        "start_time": start_time,
         "success": False,
         "error": None,
         "expired_cleanup": {},
@@ -144,10 +145,9 @@ async def comprehensive_token_cleanup(
         cleanup_stats["success"] = False
 
     finally:
-        cleanup_stats["end_time"] = datetime.now(timezone.utc)
-        cleanup_stats["duration"] = (
-            cleanup_stats["end_time"] - cleanup_stats["start_time"]
-        ).total_seconds()
+        end_time = datetime.now(timezone.utc)
+        cleanup_stats["end_time"] = end_time
+        cleanup_stats["duration"] = (end_time - start_time).total_seconds()
 
     return cleanup_stats
 
@@ -174,9 +174,10 @@ async def get_cleanup_statistics() -> Dict[str, Any]:
 
 async def validate_cleanup_health() -> Dict[str, Any]:
     """Validate the health of the cleanup system."""
-    health_status = {
+    checks: Dict[str, object] = {}
+    health_status: Dict[str, object] = {
         "healthy": True,
-        "checks": {},
+        "checks": checks,
         "timestamp": datetime.now(timezone.utc)
     }
 
@@ -184,15 +185,15 @@ async def validate_cleanup_health() -> Dict[str, Any]:
         # Check database connectivity
         async with async_session_maker() as db:
             stats = await get_token_statistics(db)
-            health_status["checks"]["database"] = {
+            checks["database"] = {
                 "status": "healthy",
                 "message": "Database connection successful"
             }
-            health_status["checks"]["token_stats"] = stats
+            checks["token_stats"] = stats
 
     except Exception as e:
         health_status["healthy"] = False
-        health_status["checks"]["database"] = {
+        checks["database"] = {
             "status": "unhealthy",
             "message": f"Database connection failed: {str(e)}"
         }
@@ -229,7 +230,7 @@ async def daily_token_cleanup_task(
     if batch_size is None:
         batch_size = settings.TOKEN_CLEANUP_BATCH_SIZE
 
-    task_result = {
+    task_result: Dict[str, object] = {
         "task_id": task_id,
         "start_time": task_start,
         "retention_days": retention_days,
@@ -279,10 +280,9 @@ async def daily_token_cleanup_task(
         task_result["success"] = False
 
     finally:
-        task_result["end_time"] = datetime.now(timezone.utc)
-        task_result["total_duration"] = (
-            task_result["end_time"] - task_start
-        ).total_seconds()
+        end_time = datetime.now(timezone.utc)
+        task_result["end_time"] = end_time
+        task_result["total_duration"] = (end_time - task_start).total_seconds()
 
         logger.info(
             f"[{task_id}] Task completed - "
@@ -317,7 +317,7 @@ async def manual_token_cleanup(
     logger.info(
         f"[{task_id}] Starting manual token cleanup - Dry run: {dry_run}")
 
-    result = {
+    result: Dict[str, object] = {
         "task_id": task_id,
         "start_time": task_start,
         "dry_run": dry_run,
@@ -360,7 +360,8 @@ async def manual_token_cleanup(
         result["success"] = False
 
     finally:
-        result["end_time"] = datetime.now(timezone.utc)
-        result["duration"] = (result["end_time"] - task_start).total_seconds()
+        end_time = datetime.now(timezone.utc)
+        result["end_time"] = end_time
+        result["duration"] = (end_time - task_start).total_seconds()
 
     return result

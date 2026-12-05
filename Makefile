@@ -41,6 +41,9 @@ api-test:
 api-test-cov:
 	$(MAKE) -C $(API_DIR) test-cov
 
+api-typecheck:
+	$(MAKE) -C $(API_DIR) typecheck
+
 api-shell:
 	$(MAKE) -C $(API_DIR) shell
 
@@ -83,7 +86,7 @@ test:
 .PHONY: run \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
-	api-test api-test-cov api-shell \
+	api-test api-test-cov api-typecheck api-shell \
 	app-install app-run \
 	app-run-cockpit app-run-login app-run-cv app-run-store \
 	app-build app-test app-update-types app-validate-types app-coverage-ui \

@@ -81,7 +81,8 @@ class TestMCPOAuthMiddleware:
         assert status == 401
 
     async def test_exposes_the_token_user_to_handlers(self):
-        record, seen = _record(), []
+        record = _record()
+        seen: list[str] = []
         status, _ = await _status("oauth-tok", record, seen=seen)
         assert status == 200
         assert seen == [str(record.user_id)]

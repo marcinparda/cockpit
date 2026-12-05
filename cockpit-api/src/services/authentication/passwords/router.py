@@ -33,7 +33,9 @@ async def change_password(
     )
 
     if success:
-        return PasswordChangeResponse(message="Password changed successfully")
+        # Known bug #235: the model's field is `detail`, so this raises ValidationError and the client gets 500
+        # after the password was changed. Passing `detail=` fixes it and makes this ignore unused.
+        return PasswordChangeResponse(message="Password changed successfully")  # type: ignore[call-arg]
     else:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

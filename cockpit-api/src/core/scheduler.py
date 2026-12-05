@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class TaskScheduler:
     """Task scheduler for background operations."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.scheduler: Optional[AsyncIOScheduler] = None
         self._running = False
 

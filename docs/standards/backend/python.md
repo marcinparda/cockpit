@@ -4,7 +4,7 @@
 `requires-python = >=3.12`. Source: `pyproject.toml`, `Dockerfile`.
 
 ### Full Type Hints on All Function Signatures
-All parameters and return types annotated. Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
+All parameters and return types annotated (tests may skip annotations, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
 
 ```python
 async def get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
@@ -24,8 +24,15 @@ def parse_properties(fm_text: str) -> JsonMap: ...
 data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with isinstance below
 ```
 
-### MyPy Strict Optional
+### MyPy Strict Optional, Enforced in CI
 `strict_optional = true`, `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
+
+`poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. The `api-checks` CI job runs the same command, and any error fails the PR, so a type error blocks like a failing test. Run it before opening a PR.
+
+- **Tests** (`src.tests.*` override, `check_untyped_defs = true`): test functions and fixtures may stay unannotated, and mypy still checks their bodies (calls, attributes, `Optional` narrowing), the same as annotated code. To assert on a JSON-shaped result (`JsonMap`/`JsonValue`), pass it through `untyped_json(...)` from `src/tests/json_results.py`: it returns the value as `Any` (reason in its docstring), while the service call that produced it stays checked. For example, `r = untyped_json(await service.query_notes(...))`. Narrow other `Optional` results with `assert x is not None`. Build pydantic models from raw input with `Model.model_validate({...})` when the test is about parsing. An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
+- **Untyped libraries**: add the `types-*` stub package as a dev dependency when one exists. Otherwise add a `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` and a comment naming the library. Source: `pyproject.toml [[tool.mypy.overrides]]`.
+- **Framework typing gaps**: when a library's stubs are wrong (e.g. redis-py types JSON commands as sync on the asyncio client), `cast(...)` to the real type and say why in a comment.
+- **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
 
 ### Poetry for Dependency Management
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.

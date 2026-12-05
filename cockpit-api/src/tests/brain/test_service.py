@@ -323,5 +323,6 @@ class TestVaultWritable:
         with pytest.raises(BrainError) as exc:
             await service.check_vault_writable(notes_path)
 
-        assert len(exc.value.details["paths"]) == 10
+        paths = exc.value.details["paths"]
+        assert isinstance(paths, list) and len(paths) == 10
         assert exc.value.details["count"] == 12

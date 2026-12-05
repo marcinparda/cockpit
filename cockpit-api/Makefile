@@ -42,8 +42,13 @@ test-cov:
 test-docker:
 	$(API) pytest
 
+# ── Type check ───────────────────────────────────────────────────────────────
+# Same command as the api-checks CI step.
+typecheck:
+	poetry run mypy src
+
 # ── Misc ─────────────────────────────────────────────────────────────────────
 shell:
 	$(API) bash
 
-.PHONY: up up-d down restart logs install migrate downgrade migration test test-cov test-docker shell
+.PHONY: up up-d down restart logs install migrate downgrade migration test test-cov test-docker typecheck shell

@@ -268,12 +268,12 @@ async def resolve_link(notes_path: str, link: str, from_path: str | None = None)
     }
 
 
-def _group_by_rel(links: list[JsonValue]) -> dict[str, list[JsonValue]]:
+def _group_by_rel(links: list[JsonMap]) -> JsonMap:
     """Group link dicts by relation (frontmatter key, or `body`), keeping encounter order."""
     groups: dict[str, list[JsonValue]] = {}
     for item in links:
-        groups.setdefault(str(item["relation"]), []).append(item)  # type: ignore[index]
-    return groups
+        groups.setdefault(str(item["relation"]), []).append(item)
+    return {rel: items for rel, items in groups.items()}  # widens list[JsonValue] values to JsonValue (dicts are invariant)
 
 
 async def _load_link_graph(notes_path: str, path: str, direction: str) -> tuple[str, list[NoteRecord], dict[str, NoteRecord]]:
@@ -298,8 +298,8 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
     """
     note_rel, records, by_path = await _load_link_graph(notes_path, path, direction)
     resolver = _resolver(records)
-    out: list[JsonValue] = []
-    incoming: list[JsonValue] = []
+    out: list[JsonMap] = []
+    incoming: list[JsonMap] = []
     if direction in ("out", "both"):
         seen = set()
         for link in by_path[note_rel].links:

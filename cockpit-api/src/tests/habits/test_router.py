@@ -1,5 +1,6 @@
 """Tests for habits router and service behaviour."""
 import uuid
+from collections.abc import AsyncIterator
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
@@ -35,7 +36,7 @@ def unauthenticated_app():
 
 
 @pytest.fixture
-async def unauthenticated_client(unauthenticated_app) -> AsyncClient:
+async def unauthenticated_client(unauthenticated_app) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(
         transport=ASGITransport(app=unauthenticated_app), base_url="http://test"
     ) as c:

@@ -47,19 +47,22 @@ class TestToolDeclarations:
             assert t.outputSchema, name
             assert t.annotations is not None, name
             assert bool(t.annotations.readOnlyHint) == (name in READ_ONLY), name
-        assert tools["brain_delete_note"].annotations.destructiveHint is True
-        assert tools["brain_update_note"].annotations.idempotentHint is True
-        assert tools["brain_create_note"].annotations.destructiveHint is False
+        delete, update, create = (tools[n].annotations for n in ("brain_delete_note", "brain_update_note", "brain_create_note"))
+        assert delete is not None and update is not None and create is not None
+        assert delete.destructiveHint is True
+        assert update.idempotentHint is True
+        assert create.destructiveHint is False
 
     async def test_descriptions_no_longer_claim_three_types_or_git_push(self):
         async with create_connected_server_and_client_session(mcp._mcp_server) as client:
             tools = {t.name: t for t in (await client.list_tools()).tools}
         for name in BRAIN_TOOLS:
             d = tools[name].description
+            assert d is not None, name
             assert "'context', 'reference', or 'note'" not in d
             assert "pushes to git" not in d.lower()
-        assert "ALL-OR-NOTHING" in tools["brain_batch"].description
-        assert "MERGE" in tools["brain_update_note"].description
+        assert "ALL-OR-NOTHING" in (tools["brain_batch"].description or "")
+        assert "MERGE" in (tools["brain_update_note"].description or "")
 
 
 class TestGetNeighborsTool:
@@ -70,7 +73,7 @@ class TestGetNeighborsTool:
         assert sorted(props["direction"]["enum"]) == ["both", "in", "out"]
         assert {"type": "array", "items": {"type": "string"}} in props["relations"]["anyOf"]
         assert props["depth"]["default"] == 2
-        assert "brain_get_links" in tool.description
+        assert "brain_get_links" in (tool.description or "")
         fn = {t.name: t.fn for t in mcp._tool_manager.list_tools()}["brain_get_neighbors"]
         assert declared_permission(fn) == (Features.BRAIN, Actions.READ)
 
