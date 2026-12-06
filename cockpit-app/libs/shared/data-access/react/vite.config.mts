@@ -1,6 +1,5 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
@@ -10,10 +9,6 @@ export default defineConfig(() => ({
   plugins: [
     tsconfigPaths({
       projects: [path.resolve(__dirname, '../../../../tsconfig.base.json')],
-    }),
-    dts({
-      entryRoot: 'src',
-      tsconfigPath: path.join(__dirname, 'tsconfig.lib.json'),
     }),
   ],
   // Configuration for building your library.
