@@ -2,7 +2,6 @@
   "name": "cockpit-app",
   "version": "0.0.0",
   "scripts": {
-    "ng": "ng",
     "start": "nx serve --host 0.0.0.0",
     "build": "nx build",
     "watch": "nx build --watch --configuration development",
@@ -45,7 +44,6 @@
     "react-to-print": "3.3.0",
     "recharts": "3.8.1",
     "rehype-sanitize": "6.0.0",
-    "rxjs": "7.8.2",
     "sonner": "2.0.7",
     "tailwind-merge": "3.3.1",
     "tslib": "2.8.1",
@@ -107,7 +105,6 @@
     "typescript": "5.8.3",
     "typescript-eslint": "8.74.0",
     "vite": "6.4.6",
-    "vite-plugin-dts": "4.5.4",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.1.2"
   },
@@ -118,13 +115,7 @@
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "15.0.0"
     },
-    "@microsoft/api-extractor": {
-      "minimatch": "11.0.10"
-    },
     "@swc/cli": {
-      "minimatch": "11.0.10"
-    },
-    "@vue/language-core": {
       "minimatch": "11.0.10"
     }
   }

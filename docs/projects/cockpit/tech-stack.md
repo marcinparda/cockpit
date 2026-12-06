@@ -1,7 +1,7 @@
 # Technology Stack
 
 ## Overview
-This document describes the technology choices and rationale for Cockpit — a personal agent platform monorepo combining a Python/FastAPI backend with a multi-framework Nx frontend.
+This document describes the technology choices and rationale for Cockpit — a personal agent platform monorepo combining a Python/FastAPI backend with a React Nx frontend.
 
 ## Languages
 
