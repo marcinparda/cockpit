@@ -19,15 +19,15 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
 
       - name: Restore npm cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.npm
@@ -42,18 +42,18 @@ jobs:
         run: npx nx run-many --target=lint,build,test --projects=login,cockpit,cv,store --parallel=4
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build and push Docker image for login
         if: ${{ always() }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./cockpit-app
           file: ./cockpit-app/apps/login/Dockerfile
@@ -67,7 +67,7 @@ jobs:
 
       - name: Build and push Docker image for cockpit
         if: ${{ always() }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./cockpit-app
           file: ./cockpit-app/apps/cockpit/Dockerfile
@@ -81,7 +81,7 @@ jobs:
 
       - name: Build and push Docker image for store
         if: ${{ always() }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./cockpit-app
           file: ./cockpit-app/apps/store/Dockerfile
@@ -95,7 +95,7 @@ jobs:
 
       - name: Build and push Docker image for cv
         if: ${{ always() }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./cockpit-app
           file: ./cockpit-app/apps/cv/Dockerfile

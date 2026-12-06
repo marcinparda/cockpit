@@ -29,3 +29,6 @@ Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA cl
 
 ### `nx affected` for CI Builds
 CI uses `nx affected` to detect changed apps and only rebuild those. Source: `docs/standards/frontend/architecture.md`.
+
+### Same Major on Node 24 for GitHub Actions
+Reference each action at the same major in every workflow. When bumping, move to the latest major, and only to one whose `action.yml` declares `runs.using: node24` (or `composite`/`docker`): `curl -s https://raw.githubusercontent.com/<owner>/<action>/<tag>/action.yml | grep using:`. Exception: `AnimMouse/setup-cloudflared@v2` wraps `actions/cache/{restore,save}@v4` internally (#239). Source: `.github/workflows/`.

@@ -38,7 +38,7 @@ jobs:
           chmod 600 ~/.ssh/config
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Copy deployment scripts to Pi
         run: |

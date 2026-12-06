@@ -21,7 +21,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       scripts: ${{ steps.filter.outputs.scripts }}
     steps:
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -39,10 +39,10 @@ jobs:
         working-directory: cockpit-api
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -82,7 +82,7 @@ jobs:
         working-directory: cockpit-api
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Smoke test production image (non-root user, Vault writes)
         run: scripts/smoke-test-image.sh
@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Round-trip backup.sh and restore.sh redis against a local Redis
         run: deployment-scripts/tests/redis-backup-restore.sh
