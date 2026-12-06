@@ -128,7 +128,6 @@ nx run react-ui:storybook
 Current implementation includes unit tests with framework-specific testing tools:
 
 - **React**: Vitest + React Testing Library
-- **Angular**: Jasmine + Karma
 - **E2E**: Playwright
 
 _Planned: Migration to testing pyramid structure as applications mature from "move fast, break things" to production-ready._
