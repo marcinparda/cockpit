@@ -12,6 +12,6 @@ PR checks: `api-checks.yml` runs on PRs touching `cockpit-api/**` (mypy type che
 
 Any workflow that calls `api-checks.yml` must grant `contents: read` and `pull-requests: read` on the calling job. GitHub checks every nested job's permissions against the caller's when the run starts, even for jobs an `if:` would skip. `changes` requests `pull-requests: read`, and the repo's default token is read-only (`pull-requests: none`). Without the grant, the caller ends in `startup_failure` before any job runs.
 
-Action versions: reference each action at the same major in every workflow, and only at majors whose `action.yml` declares `runs.using: node24` (or `composite`/`docker`). Check with `curl -s https://raw.githubusercontent.com/<owner>/<action>/<tag>/action.yml | grep using:`. `AnimMouse/setup-cloudflared` is the known exception: it wraps `actions/cache@v4` internally (#239).
+Action versions follow [`standards/global/containers.md`](../standards/global/containers.md#same-major-on-node-24-for-github-actions).
 
 Deploy scripts on Pi: `~/deployment-scripts/*.sh`. Env vars passed via `/tmp/deploy.env`.
