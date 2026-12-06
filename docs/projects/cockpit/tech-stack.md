@@ -30,7 +30,6 @@ This document describes the technology choices and rationale for Cockpit — a p
 ### Testing
 - **pytest 8.4+ / pytest-asyncio** — Backend unit and integration tests
 - **Vitest 5** — Frontend unit tests (Vite-native, fast)
-- **Jest** — Secondary frontend test runner (legacy config present)
 - **Playwright** — E2E browser testing
 - **React Testing Library** — Component testing for React apps
 
