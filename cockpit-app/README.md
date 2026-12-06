@@ -125,7 +125,7 @@ nx run react-ui:storybook
 
 ## Testing Strategy
 
-Current implementation includes unit tests with framework-specific testing tools:
+Current implementation includes unit and end-to-end tests:
 
 - **React**: Vitest + React Testing Library
 - **E2E**: Playwright
