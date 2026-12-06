@@ -1,7 +1,7 @@
 # System Architecture
 
 ## Overview
-Cockpit is a fullstack monorepo: a Python/FastAPI backend and an Nx-managed multi-framework frontend, both deployed as separate Docker containers on a Raspberry Pi. The backend exposes a REST API and MCP server; the frontend consists of independent apps each serving a distinct purpose.
+Cockpit is a fullstack monorepo: a Python/FastAPI backend and an Nx-managed React frontend, both deployed as separate Docker containers on a Raspberry Pi. The backend exposes a REST API and MCP server; the frontend consists of independent apps each serving a distinct purpose.
 
 ## Architecture Pattern
 **Pattern**: Modular fullstack monorepo with layered backend services and scope-isolated frontend apps

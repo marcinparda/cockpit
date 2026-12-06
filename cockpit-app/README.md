@@ -1,12 +1,14 @@
 # CockpitApp
 
-A multi-framework monorepo built with Nx showcasing modern web development across React and Angular applications with comprehensive type-safe API integration.
+A React monorepo built with Nx: five React 19 applications sharing libraries and a type-safe API integration.
 
 ## 🚀 Applications
 
 - **[Cockpit Dashboard](apps/cockpit/README.md)** - React + React Query (✅ **Deployment Ready**)
 - **[Login System](apps/login/README.md)** - React (✅ **Deployment Ready**)
 - **[CV Portfolio](apps/cv/README.md)** - React + Redis store (✅ **Deployment Ready**)
+- **[Habits](../docs/projects/habits/README.md)** - React + React Query habit tracker
+- **[Store](../docs/projects/store/README.md)** - React + React Query key-value store browser
 
 ### Component Documentation
 
@@ -26,16 +28,16 @@ Self-hosted services running on Raspberry Pi via Docker. Not part of this codeba
 ```
 cockpit-app/
 ├── apps/                    # Applications
-│   ├── agent/             # React PWA — AI CV tailoring agent
 │   ├── cockpit/           # React Dashboard
 │   ├── cv/                # React Portfolio
+│   ├── habits/            # React Habit tracker
 │   ├── login/             # React Auth
-│   └── store/             # Angular — Redis Store admin UI
+│   └── store/             # React Redis Store admin UI
 ├── libs/                   # Shared Libraries
 │   ├── shared/
 │   │   ├── types/api-types # Auto-generated OpenAPI types
 │   │   ├── ui/react        # React UI components
-│   │   ├── data-access/    # Framework-specific data layers
+│   │   ├── data-access/    # Shared data layers (common + React)
 │   │   └── utils/          # Shared utilities
 ```
 
@@ -43,7 +45,7 @@ cockpit-app/
 
 The architecture follows domain-driven design principles with clear separation of concerns:
 
-- **Framework-specific UI libraries** - Shared components per framework
+- **Shared UI library** - React components reused across apps
 - **Specialized data-access layers** - Business logic separation
 - **Auto-generated API types** - Type-safe integration across all apps
 - **Domain-specific libraries** - Ready for microservices extraction
@@ -52,10 +54,9 @@ _Future: Nx module boundaries will be enforced to maintain architectural integri
 
 ## Technology Stack
 
-### Frontend Frameworks
+### Frontend Framework
 
 - **React 19** - Modern hooks, React Query for state management
-- **Angular 19** - Dependency injection, RxJS observables
 
 ### Build & Development
 
@@ -67,7 +68,7 @@ _Future: Nx module boundaries will be enforced to maintain architectural integri
 ### API Integration
 
 - **OpenAPI TypeScript Generation** - Auto-generated from live API specification
-- **Type-safe HTTP clients** - Framework-specific implementations
+- **Type-safe HTTP clients** - Shared React Query data-access layers
 - **Centralized API types** - Shared across all applications (`@cockpit-app/api-types`)
 
 ## Development
@@ -158,7 +159,7 @@ Each application includes its own Dockerfile with production-optimized builds.
 ## Key Features
 
 - **Type Safety First** - End-to-end TypeScript with auto-generated API types
-- **Framework Agnostic** - Choose the right tool for each application
+- **Shared Libraries** - Apps reuse UI, data-access and feature libraries
 - **Developer Experience** - Fast builds, hot reload, comprehensive tooling
 - **Production Ready** - Docker deployment, testing infrastructure
 - **Scalable Architecture** - Ready for DDD/microservices transition
