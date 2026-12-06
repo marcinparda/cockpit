@@ -10,4 +10,6 @@ Two independent pipelines triggered by path:
 
 PR checks: `api-checks.yml` runs on PRs touching `cockpit-api/**` (mypy type check, API tests, image smoke test) or `deployment-scripts/**` (Redis backup/restore round-trip test); a `changes` job picks which jobs run. When called from "Deploy API" it runs the API jobs only.
 
+Any workflow that calls `api-checks.yml` must grant `contents: read` and `pull-requests: read` on the calling job. GitHub checks every nested job's permissions against the caller's when the run starts, even for jobs an `if:` would skip. `changes` requests `pull-requests: read`, and the repo's default token is read-only (`pull-requests: none`). Without the grant, the caller ends in `startup_failure` before any job runs.
+
 Deploy scripts on Pi: `~/deployment-scripts/*.sh`. Env vars passed via `/tmp/deploy.env`.
