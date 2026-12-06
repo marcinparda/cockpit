@@ -38,6 +38,7 @@ cockpit-app/
 │   │   ├── types/api-types # Auto-generated OpenAPI types
 │   │   ├── ui/react        # React UI components
 │   │   ├── data-access/    # Shared data layers (common + React)
+│   │   ├── feature/react   # Shared React features (auth guards, user menu)
 │   │   └── utils/          # Shared utilities
 ```
 
