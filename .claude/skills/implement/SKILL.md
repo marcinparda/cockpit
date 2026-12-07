@@ -4,11 +4,11 @@ description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
 ---
 
+> **Local modification:** this cockpit copy ends with /review-fix instead of /code-review, and drops the upstream line on when to run typecheck and tests: hooks and `make check` enforce them (`docs/standards/global/quality-gate.md`). Re-apply when re-vendoring the skill.
+
 Implement the work described by the user in the spec or tickets.
 
 Use /tdd where possible, at pre-agreed seams.
-
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
 Commit your work to the current branch.
 
