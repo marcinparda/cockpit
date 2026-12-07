@@ -1,4 +1,5 @@
 """Unit tests for habit ORM model structure."""
+
 import uuid
 from sqlalchemy import Index, Table, UniqueConstraint
 from sqlalchemy.orm import class_mapper
@@ -31,14 +32,8 @@ class TestHabitModel:
 
         table = HabitEntry.__table__
         assert isinstance(table, Table)
-        unique_constraints = [
-            c for c in table.constraints
-            if isinstance(c, UniqueConstraint)
-        ]
-        constrained_cols = {
-            frozenset(col.name for col in uc.columns)
-            for uc in unique_constraints
-        }
+        unique_constraints = [c for c in table.constraints if isinstance(c, UniqueConstraint)]
+        constrained_cols = {frozenset(col.name for col in uc.columns) for uc in unique_constraints}
         assert frozenset({"habit_id", "logged_at"}) in constrained_cols, (
             "HabitEntry must have UNIQUE(habit_id, logged_at) constraint"
         )
@@ -49,14 +44,8 @@ class TestHabitModel:
 
         table = HabitCategory.__table__
         assert isinstance(table, Table)
-        unique_constraints = [
-            c for c in table.constraints
-            if isinstance(c, UniqueConstraint)
-        ]
-        constrained_cols = {
-            frozenset(col.name for col in uc.columns)
-            for uc in unique_constraints
-        }
+        unique_constraints = [c for c in table.constraints if isinstance(c, UniqueConstraint)]
+        constrained_cols = {frozenset(col.name for col in uc.columns) for uc in unique_constraints}
         assert frozenset({"user_id", "name"}) in constrained_cols, (
             "HabitCategory must have UNIQUE(user_id, name) constraint"
         )
@@ -72,12 +61,8 @@ class TestHabitModel:
         assert col is not None, "UserHabitSettings must have user_id column"
 
         has_unique_constraint = any(
-            isinstance(c, UniqueConstraint) and
-            len(c.columns) == 1 and
-            list(c.columns)[0].name == "user_id"
+            isinstance(c, UniqueConstraint) and len(c.columns) == 1 and list(c.columns)[0].name == "user_id"
             for c in table.constraints
         )
         has_unique_column = col.unique is True
-        assert has_unique_constraint or has_unique_column, (
-            "UserHabitSettings must have UNIQUE constraint on user_id"
-        )
+        assert has_unique_constraint or has_unique_column, "UserHabitSettings must have UNIQUE constraint on user_id"

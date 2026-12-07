@@ -1,4 +1,5 @@
 """Hashing at rest, single use and rotation of OAuth secrets, against a real (SQLite) database."""
+
 import asyncio
 import base64
 import hashlib
@@ -52,7 +53,14 @@ async def db(session_maker):
 async def _issue_code(db: AsyncSession) -> str:
     code = "code-" + uuid.uuid4().hex
     await repository.create_authorization_code(
-        db, code, CLIENT, uuid.uuid4(), REDIRECT, "mcp", CHALLENGE, "S256",
+        db,
+        code,
+        CLIENT,
+        uuid.uuid4(),
+        REDIRECT,
+        "mcp",
+        CHALLENGE,
+        "S256",
         datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5),
     )
     return code
@@ -71,10 +79,12 @@ async def test_rows_hold_no_raw_secret(db):
     code = await _issue_code(db)
     tokens = await _exchange(db, code)
 
-    dump = (await db.execute(text(
-        "SELECT code_hash FROM oauth_authorization_codes"))).scalars().all()
-    dump += [v for row in (await db.execute(text(
-        "SELECT token_hash, refresh_token_hash FROM oauth_access_tokens"))).all() for v in row]
+    dump = (await db.execute(text("SELECT code_hash FROM oauth_authorization_codes"))).scalars().all()
+    dump += [
+        v
+        for row in (await db.execute(text("SELECT token_hash, refresh_token_hash FROM oauth_access_tokens"))).all()
+        for v in row
+    ]
     assert dump
     for raw in (code, tokens.access_token, tokens.refresh_token):
         assert raw not in dump

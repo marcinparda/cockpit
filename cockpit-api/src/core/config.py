@@ -51,8 +51,12 @@ class Settings(BaseSettings):
     # Reverse proxies whose X-Forwarded-For / X-Real-IP headers are trusted (IPs or CIDRs).
     # Defaults: loopback and Docker/private ranges the Cloudflare tunnel connects from.
     TRUSTED_PROXIES: List[str] = [
-        "127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12",
-        "192.168.0.0/16", "fc00::/7",
+        "127.0.0.0/8",
+        "::1/128",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "fc00::/7",
     ]
 
     # CV company search (MCP search_company tool)
@@ -119,8 +123,7 @@ DB_NAME = getenv("DB_NAME", "dockert")
 DB_PORT = int(getenv("DB_PORT", "5432"))
 
 # JWT settings from environment
-JWT_SECRET_KEY = getenv(
-    "JWT_SECRET_KEY", "your-secret-key-here-change-in-production")
+JWT_SECRET_KEY = getenv("JWT_SECRET_KEY", "your-secret-key-here-change-in-production")
 JWT_ALGORITHM = getenv("JWT_ALGORITHM", "HS256")
 JWT_EXPIRE_HOURS = int(getenv("JWT_EXPIRE_HOURS", "24"))
 BCRYPT_ROUNDS = int(getenv("BCRYPT_ROUNDS", "12"))
@@ -133,16 +136,12 @@ ENVIRONMENT = getenv("ENVIRONMENT", "development")
 
 # Validate and cast COOKIE_SAMESITE value
 if COOKIE_SAMESITE_STR in ["strict", "lax", "none"]:
-    COOKIE_SAMESITE = cast(
-        Literal["strict", "lax", "none"], COOKIE_SAMESITE_STR)
+    COOKIE_SAMESITE = cast(Literal["strict", "lax", "none"], COOKIE_SAMESITE_STR)
 else:
     COOKIE_SAMESITE = "strict"
 
 # CORS settings from environment
-CORS_ORIGINS_STR = getenv(
-    "CORS_ORIGINS",
-    "http://localhost:*"
-)
+CORS_ORIGINS_STR = getenv("CORS_ORIGINS", "http://localhost:*")
 CORS_ORIGINS = CORS_ORIGINS_STR.split(",")
 
 REDIS_STORE_URL = getenv("REDIS_STORE_URL", "redis://cockpit_redis:6379")

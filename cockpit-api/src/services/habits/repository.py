@@ -30,6 +30,7 @@ COMPLETED_ENTRY = HabitEntry.boolean_value.is_distinct_from(False)
 # Habit CRUD
 # ---------------------------------------------------------------------------
 
+
 async def get_habit_by_id(db: AsyncSession, habit_id: UUID) -> Optional[Habit]:
     """Get a single habit by primary key."""
     result = await db.execute(select(Habit).where(Habit.id == habit_id))
@@ -83,6 +84,7 @@ async def delete_habit(db: AsyncSession, habit: Habit) -> None:
 # Entry CRUD + upsert
 # ---------------------------------------------------------------------------
 
+
 async def upsert_entry(
     db: AsyncSession,
     habit_id: UUID,
@@ -131,9 +133,7 @@ async def list_entries(
     to_date: Optional[date] = None,
 ) -> Sequence[HabitEntry]:
     """List entries for a habit within an optional date range."""
-    stmt = select(HabitEntry).where(
-        and_(HabitEntry.habit_id == habit_id, HabitEntry.user_id == user_id)
-    )
+    stmt = select(HabitEntry).where(and_(HabitEntry.habit_id == habit_id, HabitEntry.user_id == user_id))
     if from_date is not None:
         stmt = stmt.where(HabitEntry.logged_at >= from_date)
     if to_date is not None:
@@ -161,15 +161,9 @@ async def list_entries_for_user(
     return result.scalars().all()
 
 
-async def get_entry_by_id(
-    db: AsyncSession, entry_id: UUID, user_id: UUID
-) -> Optional[HabitEntry]:
+async def get_entry_by_id(db: AsyncSession, entry_id: UUID, user_id: UUID) -> Optional[HabitEntry]:
     """Get a single entry by primary key, scoped to user."""
-    result = await db.execute(
-        select(HabitEntry).where(
-            and_(HabitEntry.id == entry_id, HabitEntry.user_id == user_id)
-        )
-    )
+    result = await db.execute(select(HabitEntry).where(and_(HabitEntry.id == entry_id, HabitEntry.user_id == user_id)))
     return result.scalars().first()
 
 
@@ -179,9 +173,7 @@ async def delete_entry(db: AsyncSession, entry: HabitEntry) -> None:
     await db.commit()
 
 
-async def get_logged_dates(
-    db: AsyncSession, habit_id: UUID, user_id: UUID
-) -> list[date]:
+async def get_logged_dates(db: AsyncSession, habit_id: UUID, user_id: UUID) -> list[date]:
     """Return logged_at dates of completed entries for a habit (for streak calculation)."""
     result = await db.execute(
         select(HabitEntry.logged_at).where(
@@ -199,9 +191,8 @@ async def get_logged_dates(
 # Streak freezes
 # ---------------------------------------------------------------------------
 
-async def get_freeze_dates(
-    db: AsyncSession, habit_id: UUID, user_id: UUID
-) -> list[date]:
+
+async def get_freeze_dates(db: AsyncSession, habit_id: UUID, user_id: UUID) -> list[date]:
     """Return all freeze_date values for a habit (for streak calculation)."""
     result = await db.execute(
         select(HabitStreakFreeze.freeze_date).where(
@@ -214,9 +205,7 @@ async def get_freeze_dates(
     return list(result.scalars().all())
 
 
-async def count_freezes_in_month(
-    db: AsyncSession, habit_id: UUID, user_id: UUID, year: int, month: int
-) -> int:
+async def count_freezes_in_month(db: AsyncSession, habit_id: UUID, user_id: UUID, year: int, month: int) -> int:
     """Count freeze records for a habit in the given calendar month."""
     result = await db.execute(
         select(func.count(HabitStreakFreeze.id)).where(
@@ -231,9 +220,7 @@ async def count_freezes_in_month(
     return result.scalar_one()
 
 
-async def create_freeze(
-    db: AsyncSession, freeze: HabitStreakFreeze
-) -> HabitStreakFreeze:
+async def create_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStreakFreeze:
     """Persist a new streak freeze record."""
     db.add(freeze)
     await db.commit()
@@ -245,9 +232,8 @@ async def create_freeze(
 # Category CRUD
 # ---------------------------------------------------------------------------
 
-async def list_categories(
-    db: AsyncSession, user_id: UUID
-) -> Sequence[HabitCategory]:
+
+async def list_categories(db: AsyncSession, user_id: UUID) -> Sequence[HabitCategory]:
     """List all habit categories for a user."""
     result = await db.execute(
         select(HabitCategory)
@@ -257,9 +243,7 @@ async def list_categories(
     return result.scalars().all()
 
 
-async def get_category_by_id(
-    db: AsyncSession, category_id: UUID, user_id: UUID
-) -> Optional[HabitCategory]:
+async def get_category_by_id(db: AsyncSession, category_id: UUID, user_id: UUID) -> Optional[HabitCategory]:
     """Get a single category by primary key, scoped to user."""
     result = await db.execute(
         select(HabitCategory).where(
@@ -272,9 +256,7 @@ async def get_category_by_id(
     return result.scalars().first()
 
 
-async def create_category(
-    db: AsyncSession, category: HabitCategory
-) -> HabitCategory:
+async def create_category(db: AsyncSession, category: HabitCategory) -> HabitCategory:
     """Persist a new category."""
     db.add(category)
     await db.commit()
@@ -282,9 +264,7 @@ async def create_category(
     return category
 
 
-async def update_category(
-    db: AsyncSession, category: HabitCategory
-) -> HabitCategory:
+async def update_category(db: AsyncSession, category: HabitCategory) -> HabitCategory:
     """Commit pending changes to a category record."""
     await db.commit()
     await db.refresh(category)
@@ -301,9 +281,8 @@ async def delete_category(db: AsyncSession, category: HabitCategory) -> None:
 # Stats queries
 # ---------------------------------------------------------------------------
 
-async def count_completed_today(
-    db: AsyncSession, user_id: UUID, today: date
-) -> int:
+
+async def count_completed_today(db: AsyncSession, user_id: UUID, today: date) -> int:
     """Count how many of the user's habits have a completed entry for today."""
     result = await db.execute(
         select(func.count(HabitEntry.id)).where(
@@ -347,9 +326,7 @@ async def get_weekly_completion_counts(
     return list(result.tuples().all())
 
 
-async def get_streak_ranking(
-    db: AsyncSession, user_id: UUID, limit: int = 10
-) -> Sequence[Habit]:
+async def get_streak_ranking(db: AsyncSession, user_id: UUID, limit: int = 10) -> Sequence[Habit]:
     """Return habits ordered by best_streak descending."""
     result = await db.execute(
         select(Habit)
@@ -364,19 +341,14 @@ async def get_streak_ranking(
 # User habit settings
 # ---------------------------------------------------------------------------
 
-async def get_settings(
-    db: AsyncSession, user_id: UUID
-) -> Optional[UserHabitSettings]:
+
+async def get_settings(db: AsyncSession, user_id: UUID) -> Optional[UserHabitSettings]:
     """Get user habit settings record."""
-    result = await db.execute(
-        select(UserHabitSettings).where(UserHabitSettings.user_id == user_id)
-    )
+    result = await db.execute(select(UserHabitSettings).where(UserHabitSettings.user_id == user_id))
     return result.scalars().first()
 
 
-async def upsert_settings(
-    db: AsyncSession, user_id: UUID, **kwargs
-) -> UserHabitSettings:
+async def upsert_settings(db: AsyncSession, user_id: UUID, **kwargs) -> UserHabitSettings:
     """Create or update user habit settings."""
     settings = await get_settings(db, user_id)
     if settings is None:
@@ -395,34 +367,25 @@ async def upsert_settings(
 # Preset habits
 # ---------------------------------------------------------------------------
 
+
 async def list_presets(db: AsyncSession) -> Sequence[PresetHabit]:
     """Return all preset habit templates."""
-    result = await db.execute(
-        select(PresetHabit).order_by(PresetHabit.sort_order, PresetHabit.name)
-    )
+    result = await db.execute(select(PresetHabit).order_by(PresetHabit.sort_order, PresetHabit.name))
     return result.scalars().all()
 
 
-async def get_today_entries_by_habit(
-    db: AsyncSession, user_id: UUID, today: date
-) -> dict[UUID, HabitEntry]:
+async def get_today_entries_by_habit(db: AsyncSession, user_id: UUID, today: date) -> dict[UUID, HabitEntry]:
     """Return a mapping of habit_id → today's entry for all the user's habits."""
     result = await db.execute(
-        select(HabitEntry).where(
-            and_(HabitEntry.user_id == user_id, HabitEntry.logged_at == today)
-        )
+        select(HabitEntry).where(and_(HabitEntry.user_id == user_id, HabitEntry.logged_at == today))
     )
     return {entry.habit_id: entry for entry in result.scalars().all()}
 
 
-async def get_all_logged_dates_for_user(
-    db: AsyncSession, user_id: UUID
-) -> dict[UUID, list[date]]:
+async def get_all_logged_dates_for_user(db: AsyncSession, user_id: UUID) -> dict[UUID, list[date]]:
     """Return completed-entry dates grouped by habit_id for a user. Single query."""
     result = await db.execute(
-        select(HabitEntry.habit_id, HabitEntry.logged_at).where(
-            and_(HabitEntry.user_id == user_id, COMPLETED_ENTRY)
-        )
+        select(HabitEntry.habit_id, HabitEntry.logged_at).where(and_(HabitEntry.user_id == user_id, COMPLETED_ENTRY))
     )
     mapping: dict[UUID, list[date]] = {}
     for habit_id, logged_at in result.all():
@@ -430,14 +393,10 @@ async def get_all_logged_dates_for_user(
     return mapping
 
 
-async def get_all_freeze_dates_for_user(
-    db: AsyncSession, user_id: UUID
-) -> dict[UUID, list[date]]:
+async def get_all_freeze_dates_for_user(db: AsyncSession, user_id: UUID) -> dict[UUID, list[date]]:
     """Return all freeze_dates grouped by habit_id for a user. Single query."""
     result = await db.execute(
-        select(HabitStreakFreeze.habit_id, HabitStreakFreeze.freeze_date).where(
-            HabitStreakFreeze.user_id == user_id
-        )
+        select(HabitStreakFreeze.habit_id, HabitStreakFreeze.freeze_date).where(HabitStreakFreeze.user_id == user_id)
     )
     mapping: dict[UUID, list[date]] = {}
     for habit_id, freeze_date in result.all():

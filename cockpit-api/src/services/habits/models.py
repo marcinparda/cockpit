@@ -115,9 +115,7 @@ class Habit(BaseModel):
     best_streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     # Relationships
-    category: Mapped[Optional["HabitCategory"]] = relationship(
-        "HabitCategory", back_populates="habits", init=False
-    )
+    category: Mapped[Optional["HabitCategory"]] = relationship("HabitCategory", back_populates="habits", init=False)
     entries: Mapped[list["HabitEntry"]] = relationship(
         "HabitEntry", back_populates="habit", cascade="all, delete-orphan", init=False
     )

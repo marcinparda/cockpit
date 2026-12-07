@@ -5,6 +5,7 @@ module-level defaults). Overrides are applied last so they always win, e.g.:
 
     user = make_user(email="x@y.com")
 """
+
 import uuid
 from datetime import datetime, timezone
 from unittest.mock import MagicMock

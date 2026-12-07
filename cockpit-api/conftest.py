@@ -1,4 +1,5 @@
 """Root conftest — sets env vars before any module import during collection."""
+
 import os
 
 os.environ.setdefault("DB_USER", "test")

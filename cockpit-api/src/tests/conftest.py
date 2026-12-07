@@ -1,4 +1,5 @@
 """Shared test fixtures for cockpit-api."""
+
 import uuid
 from typing import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
@@ -59,6 +60,7 @@ def mock_db() -> AsyncMock:
 def override_get_db(mock_db: AsyncMock):
     async def _get_db() -> AsyncGenerator[AsyncSession, None]:
         yield mock_db
+
     return _get_db
 
 
@@ -66,6 +68,7 @@ def override_get_db(mock_db: AsyncMock):
 def override_get_current_user(mock_user: MagicMock):
     async def _get_current_user():
         return mock_user
+
     return _get_current_user
 
 
@@ -85,13 +88,12 @@ def test_app(override_get_db, override_get_current_user):
 
 @pytest.fixture
 async def client(test_app) -> AsyncGenerator[AsyncClient, None]:
-    async with AsyncClient(
-        transport=ASGITransport(app=test_app), base_url="http://test"
-    ) as c:
+    async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as c:
         yield c
 
 
 @pytest.fixture
 def mock_redis():
     from fakeredis.aioredis import FakeRedis
+
     return FakeRedis()

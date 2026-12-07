@@ -14,6 +14,7 @@ LOGIN_PATHS = ("/api/v1/auth/login", "/oauth/authorize")
 # Import at module level to make it patchable in tests
 try:
     from src.services.authentication.tokens import service as _tokens_service
+
     parse_token_payload = _tokens_service.parse_token_payload
 except ImportError:
     # Handle the case where jwt module is not available during testing
@@ -37,8 +38,7 @@ class RateLimitEntry:
 
         # Remove old requests outside the window
         cutoff_time = current_time - self.window_seconds
-        self.requests = [
-            req_time for req_time in self.requests if req_time > cutoff_time]
+        self.requests = [req_time for req_time in self.requests if req_time > cutoff_time]
 
         # Check if we're under the limit
         if len(self.requests) < self.max_requests:
@@ -120,7 +120,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "POST:/api/v1/auth/change-password": {"window": 60, "max_requests": 3},
             # 10 per minute per user
             "POST:/api/v1/auth/refresh": {"window": 60, "max_requests": 10},
-
             # User management endpoints
             # 10 per minute for admins
             "POST:/api/v1/users": {"window": 60, "max_requests": 10},
@@ -128,11 +127,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "PUT:/api/v1/users": {"window": 60, "max_requests": 5},
             # 5 per minute for admins
             "DELETE:/api/v1/users": {"window": 60, "max_requests": 5},
-
             # Password reset endpoints
             # 3 per minute for admins
             "POST:/api/v1/users/*/reset-password": {"window": 60, "max_requests": 3},
-
             # General API endpoints
             # 100 per minute per IP
             "GET:*": {"window": 60, "max_requests": 100},
@@ -157,8 +154,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             blocked_for = login_throttle.retry_after(get_client_ip(request))
             if blocked_for:
                 return self._rate_limited_response(
-                    f"Too many failed login attempts. Try again in {blocked_for} seconds.",
-                    blocked_for)
+                    f"Too many failed login attempts. Try again in {blocked_for} seconds.", blocked_for
+                )
 
         # Get rate limit rule for this endpoint
         rule = self._get_rate_limit_rule(request)
@@ -169,11 +166,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         rate_limit_key = await self._generate_rate_limit_key(request, rule)
 
         # Check rate limit
-        entry = self.store.get_or_create(
-            rate_limit_key,
-            rule["window"],
-            rule["max_requests"]
-        )
+        entry = self.store.get_or_create(rate_limit_key, rule["window"], rule["max_requests"])
 
         if not entry.is_allowed():
             # Rate limit exceeded
@@ -186,8 +179,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     "X-RateLimit-Limit": str(rule["max_requests"]),
                     "X-RateLimit-Remaining": "0",
                     "X-RateLimit-Reset": str(int(time.time()) + retry_after),
-                    "Retry-After": str(retry_after)
-                }
+                    "Retry-After": str(retry_after),
+                },
             )
 
         # Process request
@@ -197,8 +190,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         remaining = rule["max_requests"] - len(entry.requests)
         response.headers["X-RateLimit-Limit"] = str(rule["max_requests"])
         response.headers["X-RateLimit-Remaining"] = str(remaining)
-        response.headers["X-RateLimit-Reset"] = str(
-            int(time.time()) + rule["window"])
+        response.headers["X-RateLimit-Reset"] = str(int(time.time()) + rule["window"])
 
         return response
 
@@ -231,10 +223,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         path = request.url.path
 
         # For user-specific endpoints, use user ID if available
-        user_specific_endpoints = [
-            "/api/v1/auth/change-password",
-            "/api/v1/auth/refresh"
-        ]
+        user_specific_endpoints = ["/api/v1/auth/change-password", "/api/v1/auth/refresh"]
 
         if any(endpoint in path for endpoint in user_specific_endpoints):
             # Try to extract user ID from JWT token
@@ -243,9 +232,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return f"{method}:{path}:user:{user_id}"
 
         # For admin endpoints, use user ID if available
-        admin_endpoints = [
-            "/api/v1/users"
-        ]
+        admin_endpoints = ["/api/v1/users"]
 
         if any(endpoint in path for endpoint in admin_endpoints):
             user_id = await self._extract_user_id_from_token(request)
@@ -275,6 +262,5 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return Response(
             content=f'{{"detail": "{detail}"}}',
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            headers={"Content-Type": "application/json",
-                     "Retry-After": str(retry_after)},
+            headers={"Content-Type": "application/json", "Retry-After": str(retry_after)},
         )

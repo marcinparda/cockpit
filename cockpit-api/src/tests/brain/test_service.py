@@ -1,4 +1,5 @@
 """Brain service: CRUD, lossless properties, concurrency, path safety."""
+
 import os
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -45,8 +46,10 @@ def notes_path(vault: Path) -> str:
 
 @pytest.fixture(autouse=True)
 def _no_search_index():
-    with patch("src.services.brain.service.search_index.upsert_note", AsyncMock()), \
-         patch("src.services.brain.service.search_index.delete_note", AsyncMock()):
+    with (
+        patch("src.services.brain.service.search_index.upsert_note", AsyncMock()),
+        patch("src.services.brain.service.search_index.delete_note", AsyncMock()),
+    ):
         yield
 
 
@@ -56,8 +59,14 @@ class TestPropertiesAreLossless:
         (vault / "s.md").write_text(RICH)
         await service.update_note(notes_path, "s.md", NoteUpdate(title="SSE 2"))
         text = (vault / "s.md").read_text()
-        for needle in ['claimed_level: 3', 'priority: high', 'needs_recheck: false', 'recheck_reason:',
-                       '"[[HTTP (skill)]]"', "zeta: 'single quoted'   # keep me"]:
+        for needle in [
+            "claimed_level: 3",
+            "priority: high",
+            "needs_recheck: false",
+            "recheck_reason:",
+            '"[[HTTP (skill)]]"',
+            "zeta: 'single quoted'   # keep me",
+        ]:
             assert needle in text
         assert text.endswith(RICH.split("---\n", 2)[2])
 
@@ -77,8 +86,9 @@ class TestPropertiesAreLossless:
 
     async def test_merge_null_and_remove(self, vault, notes_path):
         (vault / "s.md").write_text(RICH)
-        note = await service.update_note(notes_path, "s.md", NoteUpdate(
-            properties={"priority": None, "new_key": 1}, remove_properties=["zeta"]))
+        note = await service.update_note(
+            notes_path, "s.md", NoteUpdate(properties={"priority": None, "new_key": 1}, remove_properties=["zeta"])
+        )
         assert note.properties["priority"] is None
         assert note.properties["new_key"] == 1
         assert "zeta" not in note.properties
@@ -190,10 +200,24 @@ class TestDelete:
 
 
 class TestPathSafety:
-    @pytest.mark.parametrize("bad", [
-        "/etc/passwd", "../outside", "a/../../outside", "..", ".git/config", ".obsidian/app.json",
-        ".trash/x", ".index/search.db", "a/.git/hooks/x", "C:/x", "a\\..\\..\\b", "", "\x00x",
-    ])
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            "/etc/passwd",
+            "../outside",
+            "a/../../outside",
+            "..",
+            ".git/config",
+            ".obsidian/app.json",
+            ".trash/x",
+            ".index/search.db",
+            "a/.git/hooks/x",
+            "C:/x",
+            "a\\..\\..\\b",
+            "",
+            "\x00x",
+        ],
+    )
     async def test_rejects_bad_paths_on_every_entry_point(self, notes_path, bad):
         with pytest.raises(BrainError) as e:
             await service.get_note(notes_path, bad)

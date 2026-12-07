@@ -1,4 +1,5 @@
 """Parsed-note records with an mtime-keyed cache (fast metadata queries over ~1000 notes)."""
+
 import hashlib
 import logging
 import os
@@ -29,6 +30,7 @@ def version_of(data: bytes | str) -> str:
 @dataclass
 class NoteRecord:
     """Everything parsed from one note file (cached by mtime): metadata, frontmatter, timestamps with sources, version, links."""
+
     path: str
     title: str
     type: str

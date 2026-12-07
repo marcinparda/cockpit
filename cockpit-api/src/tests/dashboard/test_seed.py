@@ -1,4 +1,5 @@
 """The seeded Tile catalog mirrors the Dashboard's former hardcoded list and every Tile has a URL setting."""
+
 import importlib.util
 from pathlib import Path
 

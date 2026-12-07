@@ -57,25 +57,24 @@ async def lifespan(app: FastAPI):
         await task_scheduler.stop()
         logger.info("Application shutdown completed")
     except Exception as e:
-        logger.error(
-            f"Error during application shutdown: {str(e)}", exc_info=True)
+        logger.error(f"Error during application shutdown: {str(e)}", exc_info=True)
 
 
-app = FastAPI(
-    title="Cockpit API",
-    version="0.1.0",
-    docs_url="/api/docs",
-    lifespan=lifespan
-)
+app = FastAPI(title="Cockpit API", version="0.1.0", docs_url="/api/docs", lifespan=lifespan)
+
 
 @app.exception_handler(BrainError)
 async def brain_error_handler(_request, exc: BrainError):
     from fastapi.responses import JSONResponse
+
     return JSONResponse(status_code=http_status_for(exc), content={"error": exc.to_dict()})
 
 
-origins: List[str] = [str(origin) for origin in settings.CORS_ORIGINS] if isinstance(
-    settings.CORS_ORIGINS, list) else [str(settings.CORS_ORIGINS)]
+origins: List[str] = (
+    [str(origin) for origin in settings.CORS_ORIGINS]
+    if isinstance(settings.CORS_ORIGINS, list)
+    else [str(settings.CORS_ORIGINS)]
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -91,24 +90,16 @@ app.add_middleware(RateLimitMiddleware)
 # Add JWT validation middleware
 app.add_middleware(JWTValidationMiddleware)
 
-app.include_router(
-    users_router, prefix="/api/v1/users")
-app.include_router(
-    authentication_router, prefix="/api/v1/authentication")
-app.include_router(
-    authorization_router, prefix="/api/v1/authorization")
-app.include_router(
-    redis_store_router, prefix="/api/v1/store")
-app.include_router(
-    vikunja_router, prefix="/api/v1/vikunja")
-app.include_router(
-    brain_router, prefix="/api/v1/brain")
-app.include_router(
-    health_router, prefix="/health", tags=["health"])
+app.include_router(users_router, prefix="/api/v1/users")
+app.include_router(authentication_router, prefix="/api/v1/authentication")
+app.include_router(authorization_router, prefix="/api/v1/authorization")
+app.include_router(redis_store_router, prefix="/api/v1/store")
+app.include_router(vikunja_router, prefix="/api/v1/vikunja")
+app.include_router(brain_router, prefix="/api/v1/brain")
+app.include_router(health_router, prefix="/health", tags=["health"])
 app.include_router(oauth_router, tags=["oauth"])
 app.include_router(habits_router, prefix="/api/v1")
-app.include_router(
-    dashboard_router, prefix="/api/v1/dashboard", tags=["dashboard"])
+app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["dashboard"])
 
 app.mount("/mcp", MCPOAuthMiddleware(mcp_asgi))
 
@@ -117,6 +108,8 @@ app.mount("/mcp", MCPOAuthMiddleware(mcp_asgi))
 async def read_root():
     return {"message": "Welcome to the Cockpit API!"}
 
+
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("src.main:app", host="0.0.0.0", port=8000, reload=True)

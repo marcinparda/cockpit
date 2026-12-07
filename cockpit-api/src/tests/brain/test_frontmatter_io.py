@@ -1,4 +1,5 @@
 """Lossless frontmatter round-trip tests."""
+
 import pytest
 
 from src.services.brain import frontmatter_io as fio

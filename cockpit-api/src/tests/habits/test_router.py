@@ -1,4 +1,5 @@
 """Tests for habits router and service behaviour."""
+
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date
@@ -12,6 +13,7 @@ from src.tests.factories import make_habit, make_habit_entry
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def habit_id() -> uuid.UUID:
@@ -37,9 +39,7 @@ def unauthenticated_app():
 
 @pytest.fixture
 async def unauthenticated_client(unauthenticated_app) -> AsyncIterator[AsyncClient]:
-    async with AsyncClient(
-        transport=ASGITransport(app=unauthenticated_app), base_url="http://test"
-    ) as c:
+    async with AsyncClient(transport=ASGITransport(app=unauthenticated_app), base_url="http://test") as c:
         yield c
 
 
@@ -47,17 +47,14 @@ async def unauthenticated_client(unauthenticated_app) -> AsyncIterator[AsyncClie
 # Test: unauthenticated access returns 401
 # ---------------------------------------------------------------------------
 
+
 class TestUnauthenticatedAccess:
-    async def test_get_habits_returns_401_for_unauthenticated(
-        self, unauthenticated_client: AsyncClient
-    ):
+    async def test_get_habits_returns_401_for_unauthenticated(self, unauthenticated_client: AsyncClient):
         """GET /api/v1/habits returns 401 when no auth token is present."""
         response = await unauthenticated_client.get("/api/v1/habits")
         assert response.status_code == 401
 
-    async def test_post_habits_returns_401_for_unauthenticated(
-        self, unauthenticated_client: AsyncClient
-    ):
+    async def test_post_habits_returns_401_for_unauthenticated(self, unauthenticated_client: AsyncClient):
         """POST /api/v1/habits returns 401 when no auth token is present."""
         response = await unauthenticated_client.post(
             "/api/v1/habits",
@@ -65,9 +62,7 @@ class TestUnauthenticatedAccess:
         )
         assert response.status_code == 401
 
-    async def test_get_presets_returns_401_for_unauthenticated(
-        self, unauthenticated_client: AsyncClient
-    ):
+    async def test_get_presets_returns_401_for_unauthenticated(self, unauthenticated_client: AsyncClient):
         """GET /api/v1/presets returns 401 when no auth token is present."""
         response = await unauthenticated_client.get("/api/v1/presets")
         assert response.status_code == 401
@@ -76,6 +71,7 @@ class TestUnauthenticatedAccess:
 # ---------------------------------------------------------------------------
 # Test: entry upsert (service-level via mocked repository)
 # ---------------------------------------------------------------------------
+
 
 class TestEntryUpsert:
     async def test_second_post_for_same_date_updates_not_duplicates(self, mock_db):
@@ -100,14 +96,12 @@ class TestEntryUpsert:
             patch("src.services.habits.service.repository.upsert_entry", AsyncMock(return_value=mock_entry)),
             patch("src.services.habits.service.repository.get_logged_dates", AsyncMock(return_value=[])),
             patch("src.services.habits.service.repository.get_freeze_dates", AsyncMock(return_value=[])),
-            patch("src.services.habits.service.repository.update_habit_best_streak", AsyncMock(return_value=mock_habit)),
+            patch(
+                "src.services.habits.service.repository.update_habit_best_streak", AsyncMock(return_value=mock_habit)
+            ),
         ):
-            entry1 = await service.upsert_entry(
-                mock_db, habit_id, user_id, logged_at, boolean_value=True
-            )
-            entry2 = await service.upsert_entry(
-                mock_db, habit_id, user_id, logged_at, boolean_value=False
-            )
+            entry1 = await service.upsert_entry(mock_db, habit_id, user_id, logged_at, boolean_value=True)
+            entry2 = await service.upsert_entry(mock_db, habit_id, user_id, logged_at, boolean_value=False)
 
         # Both calls should succeed (not raise); upsert was called twice
         assert entry1 is not None
@@ -117,6 +111,7 @@ class TestEntryUpsert:
 # ---------------------------------------------------------------------------
 # Test: freeze quota enforcement
 # ---------------------------------------------------------------------------
+
 
 class TestFreezeQuota:
     async def test_second_freeze_in_month_succeeds(self, mock_db):
@@ -167,6 +162,7 @@ class TestFreezeQuota:
 # Test: type validation
 # ---------------------------------------------------------------------------
 
+
 class TestTypeValidation:
     async def test_numeric_value_on_boolean_habit_raises_422(self, mock_db):
         """Providing numeric_value for a boolean habit raises HTTP 422."""
@@ -181,8 +177,6 @@ class TestTypeValidation:
 
         with patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)):
             with pytest.raises(HTTPException) as exc_info:
-                await service.upsert_entry(
-                    mock_db, habit_id, user_id, logged_at, numeric_value=5.0
-                )
+                await service.upsert_entry(mock_db, habit_id, user_id, logged_at, numeric_value=5.0)
 
         assert exc_info.value.status_code == 422

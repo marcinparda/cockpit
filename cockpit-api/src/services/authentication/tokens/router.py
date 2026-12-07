@@ -17,24 +17,16 @@ router = APIRouter()
 @router.post("/refresh", response_model=SimpleRefreshResponse)
 @token_refresh_exception_handler
 async def refresh_tokens(
-    response: Response,
-    refresh_token: Optional[str] = Cookie(None),
-    db: AsyncSession = Depends(get_db)
+    response: Response, refresh_token: Optional[str] = Cookie(None), db: AsyncSession = Depends(get_db)
 ) -> SimpleRefreshResponse:
     """Refresh access token using refresh token from cookie."""
 
     if not refresh_token:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Refresh token required in cookie"
-        )
-    
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Refresh token required in cookie")
+
     # Basic JWT format validation
-    if not refresh_token or len(refresh_token.split('.')) != 3:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid refresh token format"
-        )
+    if not refresh_token or len(refresh_token.split(".")) != 3:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid refresh token format")
 
     new_access_token, new_refresh_token = await tokens_service.refresh_access_token(refresh_token, db)
 

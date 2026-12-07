@@ -1,4 +1,5 @@
 """Per-tool / per-resource permission checks on the MCP server (ADR 0002 model, option C)."""
+
 from collections.abc import Callable
 
 import pytest
@@ -40,7 +41,12 @@ class TestEveryToolDeclaresAPermission:
         assert undeclared == []
 
     def test_mapping_follows_feature_prefix_and_annotation(self):
-        feature_by_prefix = {"actual_": Features.ACTUAL, "vikunja_": Features.VIKUNJA, "brain_": Features.BRAIN, "brain://": Features.BRAIN}
+        feature_by_prefix = {
+            "actual_": Features.ACTUAL,
+            "vikunja_": Features.VIKUNJA,
+            "brain_": Features.BRAIN,
+            "brain://": Features.BRAIN,
+        }
         cv = {"get_cv_base_preset", "preview_cv_preset", "save_cv_preset", "search_company"}
         tools = {t.name: t for t in mcp._tool_manager.list_tools()}
         for name, tool in tools.items():
@@ -58,7 +64,12 @@ class TestEveryToolDeclaresAPermission:
                 assert action != R, name
         for fn in list(_registered().values()):
             declared = declared_permission(fn)
-            assert declared is not None and declared[0] in (Features.BRAIN, Features.ACTUAL, Features.VIKUNJA, Features.CV)
+            assert declared is not None and declared[0] in (
+                Features.BRAIN,
+                Features.ACTUAL,
+                Features.VIKUNJA,
+                Features.CV,
+            )
 
     def test_specific_actions(self):
         tools = {t.name: declared_permission(t.fn) for t in mcp._tool_manager.list_tools()}

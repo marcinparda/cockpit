@@ -34,7 +34,7 @@ class MCPOAuthMiddleware:
             await self._send_401(scope, receive, send)
             return
 
-        token = auth[len("Bearer "):]
+        token = auth[len("Bearer ") :]
 
         try:
             user_id = await self._validate_oauth_token(token)

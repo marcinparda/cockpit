@@ -5,6 +5,7 @@ Revises: 559981a05f16
 Create Date: 2026-04-28 00:01:00.000000
 
 """
+
 from typing import Sequence, Union
 from datetime import datetime
 from uuid import uuid4
@@ -12,8 +13,8 @@ from uuid import uuid4
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = '4f4676dedb5d'
-down_revision: Union[str, None] = '559981a05f16'
+revision: str = "4f4676dedb5d"
+down_revision: Union[str, None] = "559981a05f16"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -54,7 +55,9 @@ def _seed_permissions(connection: sa.engine.Connection, feature_id: str, now: da
             continue
         perm_id = str(uuid4())
         connection.execute(
-            sa.text("INSERT INTO permissions (id, feature_id, action_id, created_at, updated_at) VALUES (:id, :fid, :aid, :ca, :ua)"),
+            sa.text(
+                "INSERT INTO permissions (id, feature_id, action_id, created_at, updated_at) VALUES (:id, :fid, :aid, :ca, :ua)"
+            ),
             {"id": perm_id, "fid": feature_id, "aid": action_id, "ca": now, "ua": now},
         )
         perm_ids.append(perm_id)
@@ -75,7 +78,9 @@ def _assign_to_admins(connection: sa.engine.Connection, perm_ids: list[str], now
             if already:
                 continue
             connection.execute(
-                sa.text("INSERT INTO user_permissions (id, user_id, permission_id, created_at, updated_at) VALUES (:id, :uid, :pid, :ca, :ua)"),
+                sa.text(
+                    "INSERT INTO user_permissions (id, user_id, permission_id, created_at, updated_at) VALUES (:id, :uid, :pid, :ca, :ua)"
+                ),
                 {"id": str(uuid4()), "uid": uid, "pid": pid, "ca": now, "ua": now},
             )
 
@@ -98,9 +103,12 @@ def downgrade() -> None:
         if feature_row is None:
             continue
         feature_id = feature_row[0]
-        perm_ids = [r[0] for r in connection.execute(
-            sa.text("SELECT id FROM permissions WHERE feature_id = :fid"), {"fid": feature_id}
-        ).fetchall()]
+        perm_ids = [
+            r[0]
+            for r in connection.execute(
+                sa.text("SELECT id FROM permissions WHERE feature_id = :fid"), {"fid": feature_id}
+            ).fetchall()
+        ]
         for pid in perm_ids:
             connection.execute(sa.text("DELETE FROM user_permissions WHERE permission_id = :pid"), {"pid": pid})
         connection.execute(sa.text("DELETE FROM permissions WHERE feature_id = :fid"), {"fid": feature_id})

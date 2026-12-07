@@ -1,4 +1,5 @@
 """Wikilink extraction and Obsidian-style resolution."""
+
 import re
 from dataclasses import dataclass
 from typing import Iterable
@@ -27,8 +28,13 @@ class Link:
 
     def to_dict(self) -> JsonMap:
         """Plain-dict form for tool/REST output."""
-        return {"target": self.target, "heading": self.heading, "alias": self.alias,
-                "embed": self.embed, "source": self.source}
+        return {
+            "target": self.target,
+            "heading": self.heading,
+            "alias": self.alias,
+            "embed": self.embed,
+            "source": self.source,
+        }
 
 
 def parse_target(inner: str) -> tuple[str, str | None, str | None]:
@@ -136,7 +142,7 @@ class LinkResolver:
         """Resolve `[[link]]`/title/alias text to a note: path suffix, then file name, then alias, then title."""
         stripped = raw.strip().removeprefix("!").removeprefix("[[").removesuffix("]]")
         name, _, _ = parse_target(stripped)
-        name =_strip_md(name.replace("\\", "/").strip("/")).lower()
+        name = _strip_md(name.replace("\\", "/").strip("/")).lower()
         if not name:
             return Resolution(None, None, [])
         if "/" in name:

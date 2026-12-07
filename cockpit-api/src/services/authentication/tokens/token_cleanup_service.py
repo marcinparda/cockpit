@@ -24,14 +24,11 @@ async def cleanup_expired_tokens(db) -> dict:
     return {
         "expired_access_tokens_deleted": access_deleted,
         "expired_refresh_tokens_deleted": refresh_deleted,
-        "cleanup_time": now
+        "cleanup_time": now,
     }
 
 
-async def cleanup_old_revoked_tokens(
-    db,
-    retention_days: Optional[int] = None
-) -> dict:
+async def cleanup_old_revoked_tokens(db, retention_days: Optional[int] = None) -> dict:
     """Clean up old revoked tokens that are past retention period."""
 
     if retention_days is None:
@@ -48,7 +45,7 @@ async def cleanup_old_revoked_tokens(
         "old_revoked_refresh_tokens_deleted": refresh_deleted,
         "retention_days": retention_days,
         "cutoff_date": cutoff_date,
-        "cleanup_time": datetime.now(timezone.utc)
+        "cleanup_time": datetime.now(timezone.utc),
     }
 
 
@@ -72,21 +69,20 @@ async def get_token_statistics(db) -> dict:
             "total": access_total,
             "active": access_active,
             "revoked": access_revoked,
-            "expired": access_expired
+            "expired": access_expired,
         },
         "refresh_tokens": {
             "total": refresh_total,
             "active": refresh_active,
             "revoked": refresh_revoked,
-            "expired": refresh_expired
+            "expired": refresh_expired,
         },
-        "generated_at": now
+        "generated_at": now,
     }
 
 
 async def comprehensive_token_cleanup(
-    retention_days: Optional[int] = None,
-    batch_size: Optional[int] = None
+    retention_days: Optional[int] = None, batch_size: Optional[int] = None
 ) -> Dict[str, Any]:
     """
     Perform comprehensive token cleanup including expired and old revoked tokens.
@@ -105,7 +101,7 @@ async def comprehensive_token_cleanup(
         "error": None,
         "expired_cleanup": {},
         "revoked_cleanup": {},
-        "total_deleted": 0
+        "total_deleted": 0,
     }
 
     try:
@@ -119,25 +115,20 @@ async def comprehensive_token_cleanup(
 
             # Clean up old revoked tokens
             logger.info("Cleaning up old revoked tokens")
-            revoked_stats = await cleanup_old_revoked_tokens(
-                db, retention_days
-            )
+            revoked_stats = await cleanup_old_revoked_tokens(db, retention_days)
             cleanup_stats["revoked_cleanup"] = revoked_stats
 
             # Calculate totals
             total_deleted = (
-                expired_stats.get("expired_access_tokens_deleted", 0) +
-                expired_stats.get("expired_refresh_tokens_deleted", 0) +
-                revoked_stats.get("old_revoked_access_tokens_deleted", 0) +
-                revoked_stats.get("old_revoked_refresh_tokens_deleted", 0)
+                expired_stats.get("expired_access_tokens_deleted", 0)
+                + expired_stats.get("expired_refresh_tokens_deleted", 0)
+                + revoked_stats.get("old_revoked_access_tokens_deleted", 0)
+                + revoked_stats.get("old_revoked_refresh_tokens_deleted", 0)
             )
             cleanup_stats["total_deleted"] = total_deleted
             cleanup_stats["success"] = True
 
-            logger.info(
-                f"Token cleanup completed successfully. "
-                f"Total tokens deleted: {total_deleted}"
-            )
+            logger.info(f"Token cleanup completed successfully. Total tokens deleted: {total_deleted}")
 
     except Exception as e:
         logger.error(f"Token cleanup failed: {str(e)}", exc_info=True)
@@ -157,54 +148,34 @@ async def get_cleanup_statistics() -> Dict[str, Any]:
     try:
         async with async_session_maker() as db:
             stats = await get_token_statistics(db)
-            return {
-                "success": True,
-                "statistics": stats,
-                "generated_at": datetime.now(timezone.utc)
-            }
+            return {"success": True, "statistics": stats, "generated_at": datetime.now(timezone.utc)}
     except Exception as e:
-        logger.error(
-            f"Failed to get token statistics: {str(e)}", exc_info=True)
-        return {
-            "success": False,
-            "error": str(e),
-            "generated_at": datetime.now(timezone.utc)
-        }
+        logger.error(f"Failed to get token statistics: {str(e)}", exc_info=True)
+        return {"success": False, "error": str(e), "generated_at": datetime.now(timezone.utc)}
 
 
 async def validate_cleanup_health() -> Dict[str, Any]:
     """Validate the health of the cleanup system."""
     checks: Dict[str, object] = {}
-    health_status: Dict[str, object] = {
-        "healthy": True,
-        "checks": checks,
-        "timestamp": datetime.now(timezone.utc)
-    }
+    health_status: Dict[str, object] = {"healthy": True, "checks": checks, "timestamp": datetime.now(timezone.utc)}
 
     try:
         # Check database connectivity
         async with async_session_maker() as db:
             stats = await get_token_statistics(db)
-            checks["database"] = {
-                "status": "healthy",
-                "message": "Database connection successful"
-            }
+            checks["database"] = {"status": "healthy", "message": "Database connection successful"}
             checks["token_stats"] = stats
 
     except Exception as e:
         health_status["healthy"] = False
-        checks["database"] = {
-            "status": "unhealthy",
-            "message": f"Database connection failed: {str(e)}"
-        }
+        checks["database"] = {"status": "unhealthy", "message": f"Database connection failed: {str(e)}"}
         logger.error(f"Health check failed: {str(e)}", exc_info=True)
 
     return health_status
 
 
 async def daily_token_cleanup_task(
-    retention_days: Optional[int] = None,
-    batch_size: Optional[int] = None
+    retention_days: Optional[int] = None, batch_size: Optional[int] = None
 ) -> Dict[str, Any]:
     """
     Main daily token cleanup task function.
@@ -238,7 +209,7 @@ async def daily_token_cleanup_task(
         "success": False,
         "error": None,
         "cleanup_stats": {},
-        "health_check": {}
+        "health_check": {},
     }
 
     try:
@@ -252,15 +223,11 @@ async def daily_token_cleanup_task(
 
         # Execute comprehensive cleanup
         logger.info(f"[{task_id}] Executing comprehensive token cleanup")
-        cleanup_stats = await comprehensive_token_cleanup(
-            retention_days=retention_days,
-            batch_size=batch_size
-        )
+        cleanup_stats = await comprehensive_token_cleanup(retention_days=retention_days, batch_size=batch_size)
         task_result["cleanup_stats"] = cleanup_stats
 
         if not cleanup_stats["success"]:
-            raise RuntimeError(
-                f"Cleanup operation failed: {cleanup_stats.get('error')}")
+            raise RuntimeError(f"Cleanup operation failed: {cleanup_stats.get('error')}")
 
         # Log success metrics
         total_deleted = cleanup_stats["total_deleted"]
@@ -297,7 +264,7 @@ async def manual_token_cleanup(
     cleanup_expired: bool = True,
     cleanup_revoked: bool = True,
     retention_days: Optional[int] = None,
-    dry_run: bool = False
+    dry_run: bool = False,
 ) -> Dict[str, Any]:
     """
     Manual token cleanup function for administrative use.
@@ -314,8 +281,7 @@ async def manual_token_cleanup(
     task_start = datetime.now(timezone.utc)
     task_id = f"manual_cleanup_{task_start.strftime('%Y%m%d_%H%M%S')}"
 
-    logger.info(
-        f"[{task_id}] Starting manual token cleanup - Dry run: {dry_run}")
+    logger.info(f"[{task_id}] Starting manual token cleanup - Dry run: {dry_run}")
 
     result: Dict[str, object] = {
         "task_id": task_id,
@@ -325,7 +291,7 @@ async def manual_token_cleanup(
         "cleanup_revoked": cleanup_revoked,
         "retention_days": retention_days or settings.TOKEN_CLEANUP_RETENTION_DAYS,
         "success": False,
-        "statistics": {}
+        "statistics": {},
     }
 
     try:
@@ -333,20 +299,15 @@ async def manual_token_cleanup(
             # Get statistics without actual cleanup
             stats_result = await get_cleanup_statistics()
             result["statistics"] = stats_result.get("statistics", {})
-            logger.info(
-                f"[{task_id}] Dry run completed - Current token statistics retrieved")
+            logger.info(f"[{task_id}] Dry run completed - Current token statistics retrieved")
         else:
             # Perform actual cleanup based on parameters
             if cleanup_expired and cleanup_revoked:
-                cleanup_stats = await comprehensive_token_cleanup(
-                    retention_days=retention_days
-                )
+                cleanup_stats = await comprehensive_token_cleanup(retention_days=retention_days)
             else:
                 # Individual cleanup operations would need to be implemented
                 # For now, use comprehensive cleanup
-                cleanup_stats = await comprehensive_token_cleanup(
-                    retention_days=retention_days
-                )
+                cleanup_stats = await comprehensive_token_cleanup(retention_days=retention_days)
 
             result["cleanup_stats"] = cleanup_stats
             result["success"] = cleanup_stats["success"]
@@ -354,8 +315,7 @@ async def manual_token_cleanup(
         result["success"] = True
 
     except Exception as e:
-        logger.error(
-            f"[{task_id}] Manual cleanup failed: {str(e)}", exc_info=True)
+        logger.error(f"[{task_id}] Manual cleanup failed: {str(e)}", exc_info=True)
         result["error"] = str(e)
         result["success"] = False
 

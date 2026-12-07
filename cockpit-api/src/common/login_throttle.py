@@ -9,9 +9,9 @@ import time
 from dataclasses import dataclass
 from typing import Dict, Optional
 
-FAILURE_THRESHOLD = 5      # failures before the first block
-BASE_DELAY_SECONDS = 30    # first block; doubles with each further failure
-MAX_DELAY_SECONDS = 900    # 15 minutes
+FAILURE_THRESHOLD = 5  # failures before the first block
+BASE_DELAY_SECONDS = 30  # first block; doubles with each further failure
+MAX_DELAY_SECONDS = 900  # 15 minutes
 FORGET_AFTER_SECONDS = 3600  # idle time after which an IP's failure count is dropped
 
 
@@ -45,7 +45,7 @@ class LoginThrottle:
         record.last_failure = now
         if record.failures >= FAILURE_THRESHOLD:
             exponent = record.failures - FAILURE_THRESHOLD
-            delay = min(BASE_DELAY_SECONDS * (2 ** exponent), MAX_DELAY_SECONDS)
+            delay = min(BASE_DELAY_SECONDS * (2**exponent), MAX_DELAY_SECONDS)
             record.blocked_until = now + delay
 
     def record_success(self, ip: str) -> None:
@@ -58,8 +58,11 @@ class LoginThrottle:
 
     def _cleanup(self, now: float) -> None:
         """Drop IPs that are unblocked and idle past the forget window."""
-        stale = [ip for ip, r in self._records.items()
-                 if r.blocked_until < now and now - r.last_failure > FORGET_AFTER_SECONDS]
+        stale = [
+            ip
+            for ip, r in self._records.items()
+            if r.blocked_until < now and now - r.last_failure > FORGET_AFTER_SECONDS
+        ]
         for ip in stale:
             del self._records[ip]
 

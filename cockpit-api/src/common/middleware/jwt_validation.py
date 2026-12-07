@@ -35,7 +35,8 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
                 "/oauth/token",
                 "/oauth/clients",
             ]
-            if len(exclude_paths) == 0 else exclude_paths
+            if len(exclude_paths) == 0
+            else exclude_paths
         )
 
     async def dispatch(self, request: Request, call_next):
@@ -59,20 +60,15 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
                     if not is_valid:
                         return JSONResponse(
                             status_code=status.HTTP_401_UNAUTHORIZED,
-                            content={
-                                "detail": "Token has been invalidated or expired"},
-                            headers={"WWW-Authenticate": "Bearer"}
+                            content={"detail": "Token has been invalidated or expired"},
+                            headers={"WWW-Authenticate": "Bearer"},
                         )
 
                     await tokens_service.update_access_token_last_used_timestamp(db, token_id)
 
             except DatabaseError as db_error:
-                logging.getLogger(__name__).error(
-                    f"Database error during token validation: {str(db_error)}"
-                )
+                logging.getLogger(__name__).error(f"Database error during token validation: {str(db_error)}")
             except JWTError as jwt_error:
-                logging.getLogger(__name__).warning(
-                    f"JWT error during token validation: {str(jwt_error)}"
-                )
+                logging.getLogger(__name__).warning(f"JWT error during token validation: {str(jwt_error)}")
 
         return await call_next(request)

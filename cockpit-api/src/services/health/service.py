@@ -5,13 +5,7 @@ from datetime import datetime, timezone
 from src.services.authentication.tokens import token_cleanup_service
 from src.core.scheduler import task_scheduler
 from src.core.config import settings
-from .schemas import (
-    HealthCheckResponse,
-    CleanupHealthResponse,
-    SchedulerInfo,
-    ConfigInfo,
-    JobInfo
-)
+from .schemas import HealthCheckResponse, CleanupHealthResponse, SchedulerInfo, ConfigInfo, JobInfo
 
 
 class HealthService:
@@ -42,12 +36,10 @@ class HealthService:
             running=task_scheduler.is_running(),
             jobs=[
                 JobInfo(
-                    id=job.id,
-                    name=job.name,
-                    next_run_time=job.next_run_time.isoformat() if job.next_run_time else None
+                    id=job.id, name=job.name, next_run_time=job.next_run_time.isoformat() if job.next_run_time else None
                 )
                 for job in task_scheduler.get_jobs()
-            ]
+            ],
         )
 
         # Build configuration information
@@ -55,7 +47,7 @@ class HealthService:
             cleanup_enabled=settings.TOKEN_CLEANUP_ENABLED,
             cleanup_schedule=settings.TOKEN_CLEANUP_SCHEDULE,
             retention_days=settings.TOKEN_CLEANUP_RETENTION_DAYS,
-            batch_size=settings.TOKEN_CLEANUP_BATCH_SIZE
+            batch_size=settings.TOKEN_CLEANUP_BATCH_SIZE,
         )
 
         return CleanupHealthResponse(
@@ -63,5 +55,5 @@ class HealthService:
             timestamp=datetime.now(timezone.utc).isoformat(),
             health_checks=health_status["checks"],
             scheduler=scheduler_info,
-            configuration=config_info
+            configuration=config_info,
         )

@@ -1,4 +1,5 @@
 """Tests for OAuth router: login form escaping and redirect encoding."""
+
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -65,9 +66,11 @@ class TestLoginFormEscaping:
 class TestRedirectStateEncoding:
     def _post(self, client, state):
         user = MagicMock(id="11111111-1111-1111-1111-111111111111")
-        with patch("src.services.oauth.router.oauth_service.validate_authorize_request", AsyncMock()), \
-             patch("src.services.oauth.router.sessions_service.authenticate_user", AsyncMock(return_value=user)), \
-             patch("src.services.oauth.router.oauth_service.create_auth_code", AsyncMock(return_value="CODE")):
+        with (
+            patch("src.services.oauth.router.oauth_service.validate_authorize_request", AsyncMock()),
+            patch("src.services.oauth.router.sessions_service.authenticate_user", AsyncMock(return_value=user)),
+            patch("src.services.oauth.router.oauth_service.create_auth_code", AsyncMock(return_value="CODE")),
+        ):
             return client.post(
                 "/oauth/authorize",
                 data={

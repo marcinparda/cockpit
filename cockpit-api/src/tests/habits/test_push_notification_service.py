@@ -1,4 +1,5 @@
 """Tests for the daily habit reminder job."""
+
 import uuid
 from datetime import date, datetime, time, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -49,8 +50,9 @@ def run(mock_db):
     async def _run(rows, now, unlogged=True, webpush_mock=None):
         mock_db.execute = AsyncMock(return_value=_scalars_result(rows))
         wp = webpush_mock or MagicMock()
-        with patch(f"{MODULE}.webpush", wp), patch(
-            f"{MODULE}._has_unlogged_due_habit", AsyncMock(return_value=unlogged)
+        with (
+            patch(f"{MODULE}.webpush", wp),
+            patch(f"{MODULE}._has_unlogged_due_habit", AsyncMock(return_value=unlogged)),
         ):
             await svc.send_due_push_notifications(mock_db, now=now)
         return wp
@@ -84,8 +86,10 @@ class TestSend:
         wp.assert_called_once()
 
     async def test_before_and_long_after_window_skipped(self, run):
-        for minute_now in (datetime(2026, 11, 22, 8, 59, tzinfo=timezone.utc),
-                           datetime(2026, 11, 22, 9, 10, tzinfo=timezone.utc)):
+        for minute_now in (
+            datetime(2026, 11, 22, 8, 59, tzinfo=timezone.utc),
+            datetime(2026, 11, 22, 9, 10, tzinfo=timezone.utc),
+        ):
             wp = await run([_settings()], minute_now)
             wp.assert_not_called()
 
@@ -155,16 +159,12 @@ class TestUnloggedDueHabit:
 
     async def test_false_when_all_done(self, mock_db):
         a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(
-            side_effect=[_scalars_result([a, b]), _scalars_result([a, b])]
-        )
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a, b])])
         assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is False
 
     async def test_true_when_one_missing(self, mock_db):
         a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(
-            side_effect=[_scalars_result([a, b]), _scalars_result([a])]
-        )
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a])])
         assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is True
 
 

@@ -1,4 +1,5 @@
 """Vault path safety: every user-supplied path goes through here."""
+
 import os
 from pathlib import Path
 from typing import Iterator
@@ -30,7 +31,9 @@ def normalize_rel(path: str) -> str:
         if seg == "..":
             raise _invalid(path, "'..' traversal is not allowed")
         if seg.startswith("."):
-            raise _invalid(path, f"hidden/system folder or file {seg!r} is not allowed (.git, .obsidian, .trash, .index)")
+            raise _invalid(
+                path, f"hidden/system folder or file {seg!r} is not allowed (.git, .obsidian, .trash, .index)"
+            )
     rel = "/".join(parts)
     if not rel.endswith(".md"):
         rel += ".md"
@@ -92,7 +95,8 @@ def iter_unwritable(root: str) -> Iterator[str]:
         if not os.access(dirpath, os.W_OK | os.X_OK):
             yield rel_dir
         dirnames[:] = sorted(
-            d for d in dirnames
+            d
+            for d in dirnames
             if not os.path.islink(os.path.join(dirpath, d))
             and (not d.startswith(".") or (at_root and d in (TRASH_DIR, INDEX_DIR)))
         )

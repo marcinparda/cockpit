@@ -1,4 +1,5 @@
 """Tests for the entries-by-date-range endpoint and the shared completion rule."""
+
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date
@@ -45,9 +46,7 @@ async def unauthenticated_client(mock_db) -> AsyncIterator[AsyncClient]:
 
 
 class TestListAllEntries:
-    async def test_returns_entries_across_habits_with_habit_id(
-        self, admin_client: AsyncClient, mock_admin_user
-    ):
+    async def test_returns_entries_across_habits_with_habit_id(self, admin_client: AsyncClient, mock_admin_user):
         e1 = make_habit_entry(user_id=mock_admin_user.id, logged_at=date(2026, 5, 20), boolean_value=True)
         e2 = make_habit_entry(user_id=mock_admin_user.id, logged_at=date(2026, 5, 21), boolean_value=False)
         for e in (e1, e2):
@@ -109,9 +108,7 @@ class TestListAllEntries:
         result.scalars.return_value.all.return_value = []
         db.execute = AsyncMock(return_value=result)
 
-        await repository.list_entries_for_user(
-            db, uuid.uuid4(), date(2026, 5, 20), date(2026, 5, 21)
-        )
+        await repository.list_entries_for_user(db, uuid.uuid4(), date(2026, 5, 20), date(2026, 5, 21))
 
         sql = str(db.execute.call_args.args[0].compile(dialect=postgresql.dialect()))
         assert "habit_entries.user_id =" in sql

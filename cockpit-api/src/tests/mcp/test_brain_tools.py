@@ -1,4 +1,5 @@
 """MCP brain tools through a real in-memory MCP client session."""
+
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -21,8 +22,10 @@ def vault(tmp_path: Path, monkeypatch) -> Path:
 
 @pytest.fixture(autouse=True)
 def _no_search_index():
-    with patch("src.services.brain.service.search_index.upsert_note", AsyncMock()), \
-         patch("src.services.brain.service.search_index.delete_note", AsyncMock()):
+    with (
+        patch("src.services.brain.service.search_index.upsert_note", AsyncMock()),
+        patch("src.services.brain.service.search_index.delete_note", AsyncMock()),
+    ):
         yield
 
 
@@ -31,11 +34,32 @@ async def call(name: str, args: dict):
         return await client.call_tool(name, args)
 
 
-BRAIN_TOOLS = ["brain_search_notes", "brain_get_note", "brain_query_notes", "brain_list_notes", "brain_list_folders",
-               "brain_resolve", "brain_get_links", "brain_get_neighbors", "brain_create_note", "brain_update_note", "brain_patch_note",
-               "brain_append_to_section", "brain_delete_note", "brain_batch"]
-READ_ONLY = {"brain_search_notes", "brain_get_note", "brain_query_notes", "brain_list_notes", "brain_list_folders",
-             "brain_resolve", "brain_get_links", "brain_get_neighbors"}
+BRAIN_TOOLS = [
+    "brain_search_notes",
+    "brain_get_note",
+    "brain_query_notes",
+    "brain_list_notes",
+    "brain_list_folders",
+    "brain_resolve",
+    "brain_get_links",
+    "brain_get_neighbors",
+    "brain_create_note",
+    "brain_update_note",
+    "brain_patch_note",
+    "brain_append_to_section",
+    "brain_delete_note",
+    "brain_batch",
+]
+READ_ONLY = {
+    "brain_search_notes",
+    "brain_get_note",
+    "brain_query_notes",
+    "brain_list_notes",
+    "brain_list_folders",
+    "brain_resolve",
+    "brain_get_links",
+    "brain_get_neighbors",
+}
 
 
 class TestToolDeclarations:
@@ -47,7 +71,9 @@ class TestToolDeclarations:
             assert t.outputSchema, name
             assert t.annotations is not None, name
             assert bool(t.annotations.readOnlyHint) == (name in READ_ONLY), name
-        delete, update, create = (tools[n].annotations for n in ("brain_delete_note", "brain_update_note", "brain_create_note"))
+        delete, update, create = (
+            tools[n].annotations for n in ("brain_delete_note", "brain_update_note", "brain_create_note")
+        )
         assert delete is not None and update is not None and create is not None
         assert delete.destructiveHint is True
         assert update.idempotentHint is True
@@ -113,8 +139,15 @@ class TestStructuredResults:
     async def test_query_tool(self, vault):
         make_note_file(vault, "g/a.md", title="A", type="skill", claimed_level="3")
         make_note_file(vault, "g/b.md", title="B", type="skill", claimed_level="1")
-        r = await call("brain_query_notes", {"folder": "g", "type": "skill", "fields": ["claimed_level"],
-                                             "where": [{"key": "claimed_level", "op": "gt", "value": 2}]})
+        r = await call(
+            "brain_query_notes",
+            {
+                "folder": "g",
+                "type": "skill",
+                "fields": ["claimed_level"],
+                "where": [{"key": "claimed_level", "op": "gt", "value": 2}],
+            },
+        )
         assert r.structuredContent["items"] == [{"path": "g/a.md", "claimed_level": 3}]
 
     async def test_errors_share_one_shape(self, vault):
@@ -133,7 +166,9 @@ class TestStructuredResults:
         assert err["details"]["current_version"] and "title: S" in err["details"]["current_content"]
 
     async def test_old_style_create_and_update_still_work(self, vault):
-        r = await call("brain_create_note", {"path": "n", "title": "N", "body": "hi", "type": "weird-type", "tags": ["a"]})
+        r = await call(
+            "brain_create_note", {"path": "n", "title": "N", "body": "hi", "type": "weird-type", "tags": ["a"]}
+        )
         assert not r.isError and r.structuredContent["type"] == "weird-type"
         r = await call("brain_update_note", {"path": "n", "title": "N2"})
         assert r.structuredContent["title"] == "N2" and r.structuredContent["tags"] == ["a"]
@@ -150,14 +185,31 @@ class TestStructuredResults:
 
 class TestSkillGraphSession:
     async def test_end_to_end(self, vault):
-        make_note_file(vault, "kb/skill graph/SSE (skill).md", body="# SSE\n\n## Verification log\n\n| date | level |\n|---|---|\n",
-                       title="SSE (skill)", type="skill", claimed_level="3", current_level="2", target_level="4", priority="high",
-                       requires='["[[HTTP (skill)]]", "[[Streams (skill)]]"]')
+        make_note_file(
+            vault,
+            "kb/skill graph/SSE (skill).md",
+            body="# SSE\n\n## Verification log\n\n| date | level |\n|---|---|\n",
+            title="SSE (skill)",
+            type="skill",
+            claimed_level="3",
+            current_level="2",
+            target_level="4",
+            priority="high",
+            requires='["[[HTTP (skill)]]", "[[Streams (skill)]]"]',
+        )
         for n in ("HTTP", "Streams"):
-            make_note_file(vault, f"kb/skill graph/{n} (skill).md", title=f"{n} (skill)", type="skill", claimed_level="2")
+            make_note_file(
+                vault, f"kb/skill graph/{n} (skill).md", title=f"{n} (skill)", type="skill", claimed_level="2"
+            )
         # 1. query
-        q = await call("brain_query_notes", {"folder": "kb/skill graph", "type": "skill",
-                       "fields": ["claimed_level", "current_level", "target_level", "priority", "requires"]})
+        q = await call(
+            "brain_query_notes",
+            {
+                "folder": "kb/skill graph",
+                "type": "skill",
+                "fields": ["claimed_level", "current_level", "target_level", "priority", "requires"],
+            },
+        )
         assert q.structuredContent["total"] == 3
         sse = next(i for i in q.structuredContent["items"] if i["path"].endswith("SSE (skill).md"))
         # 2. resolve requires
@@ -168,14 +220,31 @@ class TestSkillGraphSession:
         assert paths == ["kb/skill graph/HTTP (skill).md", "kb/skill graph/Streams (skill).md"]
         # 3. one batch
         v = (await call("brain_get_note", {"path": sse["path"]})).structuredContent["version"]
-        r = await call("brain_batch", {"ops": [
-            {"op": "update", "path": sse["path"], "properties": {"current_level": 3, "last_verified": "2026-11-13"}, "if_version": v},
-            {"op": "append", "path": sse["path"], "heading": "## Verification log", "text": "| 2026-11-13 | 3 |"},
-            {"op": "update", "path": paths[0], "properties": {"needs_recheck": True}},
-            {"op": "update", "path": paths[1], "properties": {"needs_recheck": True}},
-        ]})
+        r = await call(
+            "brain_batch",
+            {
+                "ops": [
+                    {
+                        "op": "update",
+                        "path": sse["path"],
+                        "properties": {"current_level": 3, "last_verified": "2026-11-13"},
+                        "if_version": v,
+                    },
+                    {
+                        "op": "append",
+                        "path": sse["path"],
+                        "heading": "## Verification log",
+                        "text": "| 2026-11-13 | 3 |",
+                    },
+                    {"op": "update", "path": paths[0], "properties": {"needs_recheck": True}},
+                    {"op": "update", "path": paths[1], "properties": {"needs_recheck": True}},
+                ]
+            },
+        )
         assert not r.isError and len(r.structuredContent["results"]) == 4
-        flagged = await call("brain_query_notes", {"type": "skill", "where": [{"key": "needs_recheck", "op": "eq", "value": True}]})
+        flagged = await call(
+            "brain_query_notes", {"type": "skill", "where": [{"key": "needs_recheck", "op": "eq", "value": True}]}
+        )
         assert flagged.structuredContent["total"] == 2
         # stale version now rejected
         again = await call("brain_update_note", {"path": sse["path"], "title": "x", "if_version": v})

@@ -16,18 +16,18 @@ def create_access_token_jwt(data: Dict[str, Any], expires_delta: Optional[timede
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + \
-            timedelta(hours=settings.JWT_EXPIRE_HOURS)
+        expire = datetime.now(timezone.utc) + timedelta(hours=settings.JWT_EXPIRE_HOURS)
 
     # Add standard claims
-    to_encode.update({
-        "exp": expire,
-        "iat": datetime.now(timezone.utc),
-        "jti": secrets.token_urlsafe(32)  # JWT ID for blacklist tracking
-    })
+    to_encode.update(
+        {
+            "exp": expire,
+            "iat": datetime.now(timezone.utc),
+            "jti": secrets.token_urlsafe(32),  # JWT ID for blacklist tracking
+        }
+    )
 
-    encoded_jwt = jwt.encode(
-        to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
     return encoded_jwt
 
@@ -39,26 +39,26 @@ def create_refresh_token_jwt(data: Dict[str, Any], expires_delta: Optional[timed
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + \
-            timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS)
+        expire = datetime.now(timezone.utc) + timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS)
 
     # Add standard claims
-    to_encode.update({
-        "exp": expire,
-        "iat": datetime.now(timezone.utc),
-        "jti": secrets.token_urlsafe(32),  # JWT ID for blacklist tracking
-        "token_type": "refresh"
-    })
+    to_encode.update(
+        {
+            "exp": expire,
+            "iat": datetime.now(timezone.utc),
+            "jti": secrets.token_urlsafe(32),  # JWT ID for blacklist tracking
+            "token_type": "refresh",
+        }
+    )
 
-    encoded_jwt = jwt.encode(
-        to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
     return encoded_jwt
 
 
 def _validate_token_format(token: str) -> None:
     """Validate basic JWT token format."""
-    if not token or len(token.split('.')) != 3:
+    if not token or len(token.split(".")) != 3:
         raise JWTError("Invalid token format: not a valid JWT")
 
 
@@ -74,11 +74,7 @@ def _validate_payload_claims(payload: Dict[str, Any]) -> None:
         raise JWTError("Token missing user identifier")
 
 
-async def _verify_token_in_database(
-    db: AsyncSession,
-    payload: Dict[str, Any],
-    jti: str
-) -> None:
+async def _verify_token_in_database(db: AsyncSession, payload: Dict[str, Any], jti: str) -> None:
     """Verify token validity in database."""
     token_type = payload.get("token_type", "access")
     is_valid = False
@@ -117,8 +113,7 @@ async def verify_token(token: str, db: AsyncSession) -> Dict[str, Any]:
 async def invalidate_token(token: str, db: AsyncSession) -> bool:
     """Invalidate a JWT token by revoking it in the database."""
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET_KEY,
-                             algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
 
         jti = payload.get("jti")
 
@@ -138,9 +133,9 @@ def extract_token_id(token: str) -> Optional[str]:
     """Extract the JWT ID from a token without full verification."""
     try:
         # Decode without verification to get JTI
-        payload = jwt.decode(token, settings.JWT_SECRET_KEY,
-                             algorithms=[settings.JWT_ALGORITHM],
-                             options={"verify_signature": False})
+        payload = jwt.decode(
+            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM], options={"verify_signature": False}
+        )
         return payload.get("jti")
     except JWTError:
         return None
@@ -168,35 +163,23 @@ def _create_token_data(user_id: UUID, email: str) -> Dict[str, str]:
 
 def _get_token_expiration_deltas() -> Tuple[timedelta, timedelta]:
     """Get access and refresh token expiration deltas."""
-    return (
-        timedelta(hours=settings.JWT_EXPIRE_HOURS),
-        timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS)
-    )
+    return (timedelta(hours=settings.JWT_EXPIRE_HOURS), timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS))
 
 
 def _extract_token_metadata(token: str) -> Tuple[str, int]:
     """Extract JTI and expiration timestamp from token."""
-    payload = jwt.decode(
-        token,
-        settings.JWT_SECRET_KEY,
-        algorithms=[settings.JWT_ALGORITHM]
-    )
-    
+    payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+
     jti = payload.get("jti")
     exp_timestamp = payload.get("exp")
-    
+
     if not jti or not exp_timestamp:
         raise JWTError("Missing required token metadata (jti or exp)")
-        
+
     return jti, exp_timestamp
 
 
-async def _store_tokens_in_database(
-    db: AsyncSession,
-    access_token: str,
-    refresh_token: str,
-    user_id: UUID
-) -> None:
+async def _store_tokens_in_database(db: AsyncSession, access_token: str, refresh_token: str, user_id: UUID) -> None:
     """Store token metadata in database."""
     access_jti, access_exp_timestamp = _extract_token_metadata(access_token)
     refresh_jti, refresh_exp_timestamp = _extract_token_metadata(refresh_token)
@@ -208,36 +191,21 @@ async def _store_tokens_in_database(
     await create_refresh_token(db, refresh_jti, user_id, refresh_exp)
 
 
-async def create_tokens_with_storage(
-    user_id: UUID,
-    email: str,
-    db: AsyncSession
-) -> Tuple[str, str]:
+async def create_tokens_with_storage(user_id: UUID, email: str, db: AsyncSession) -> Tuple[str, str]:
     """Create access and refresh tokens with database storage."""
     access_token_expires, refresh_token_expires = _get_token_expiration_deltas()
     token_data = _create_token_data(user_id, email)
 
-    access_token = create_access_token_jwt(
-        data=token_data,
-        expires_delta=access_token_expires
-    )
+    access_token = create_access_token_jwt(data=token_data, expires_delta=access_token_expires)
 
-    refresh_token = create_refresh_token_jwt(
-        data=token_data,
-        expires_delta=refresh_token_expires
-    )
+    refresh_token = create_refresh_token_jwt(data=token_data, expires_delta=refresh_token_expires)
 
     await _store_tokens_in_database(db, access_token, refresh_token, user_id)
 
     return access_token, refresh_token
 
 
-async def create_access_token(
-    db: AsyncSession,
-    jti: str,
-    user_id: UUID,
-    expires_at: datetime
-):
+async def create_access_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime):
     """Create a new access token record with timezone handling."""
     if expires_at.tzinfo is not None:
         expires_at = expires_at.replace(tzinfo=None)
@@ -245,12 +213,7 @@ async def create_access_token(
     return await repository.create_access_token_record(db, jti, user_id, expires_at)
 
 
-async def create_refresh_token(
-    db: AsyncSession,
-    jti: str,
-    user_id: UUID,
-    expires_at: datetime
-):
+async def create_refresh_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime):
     """Create a new refresh token record with timezone handling."""
     if expires_at.tzinfo is not None:
         expires_at = expires_at.replace(tzinfo=None)
@@ -302,25 +265,21 @@ async def update_access_token_last_used_timestamp(db: AsyncSession, jti: str) ->
 def _validate_refresh_token_type(payload: Dict[str, Any]) -> None:
     """Validate that token is a refresh token."""
     from fastapi import HTTPException, status
-    
+
     if payload.get("token_type") != "refresh":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid token type - not a refresh token"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token type - not a refresh token")
 
 
 def _extract_user_credentials(payload: Dict[str, Any]) -> Tuple[str, str]:
     """Extract user ID and email from token payload."""
     from fastapi import HTTPException, status
-    
+
     user_id = payload.get("sub")
     email = payload.get("email")
 
     if not user_id or not email:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid token payload - missing required fields"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token payload - missing required fields"
         )
 
     return user_id, email
@@ -353,17 +312,8 @@ async def refresh_access_token(refresh_token: str, db: AsyncSession):
     except HTTPException:
         raise
     except JWTError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid refresh token: {str(e)}"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid refresh token: {str(e)}")
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid user ID format: {e}"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid user ID format: {e}")
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Token refresh failed: {str(e)}"
-        )
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Token refresh failed: {str(e)}")

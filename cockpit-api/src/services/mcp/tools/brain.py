@@ -18,6 +18,7 @@ from src.services.brain.schemas import Edit, Note, NoteOp, PropertyCondition
 
 class ErrorBody(BaseModel):
     """Error payload shared by every brain tool result."""
+
     code: str
     message: str
     details: dict[str, JsonPayload] = {}
@@ -48,6 +49,7 @@ class NoteOut(ToolOut):
 
 class QueryOut(ToolOut):
     """Result of brain_query_notes / brain_list_notes: one page of items."""
+
     items: list[dict[str, JsonPayload]] | None = None
     next_cursor: str | None = None
     total: int | None = None
@@ -88,16 +90,23 @@ class LinksOut(ToolOut):
 
 class NeighborsOut(ToolOut):
     """Result of brain_get_neighbors: notes around the start note and the links between them."""
+
     nodes: list[dict[str, JsonPayload]] | None = None
     edges: list[dict[str, JsonPayload]] | None = None
     truncated: bool | None = None
 
 
-def _ok(data: JsonMap) -> Any:  # Any: returns CallToolResult, but tools are annotated with their output model so FastMCP derives outputSchema
+def _ok(
+    data: JsonMap,
+) -> (
+    Any
+):  # Any: returns CallToolResult, but tools are annotated with their output model so FastMCP derives outputSchema
     # Full compact JSON in the text block too: MCP clients that ignore structuredContent still get the data.
     """Success result: structuredContent plus the same compact JSON in the text block (for clients that ignore structuredContent)."""
     return CallToolResult(
-        content=[TextContent(type="text", text=json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=str))],
+        content=[
+            TextContent(type="text", text=json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=str))
+        ],
         structuredContent=data,
         isError=False,
     )
@@ -107,7 +116,9 @@ def _err(exc: BrainError) -> CallToolResult:
     """Failure result: `{error: {code, message, details}}` with isError=true."""
     data = {"error": exc.to_dict()}
     return CallToolResult(
-        content=[TextContent(type="text", text=json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=str))],
+        content=[
+            TextContent(type="text", text=json.dumps(data, separators=(",", ":"), ensure_ascii=False, default=str))
+        ],
         structuredContent=data,
         isError=True,
     )
@@ -134,7 +145,9 @@ READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 
 def _write(destructive: bool, idempotent: bool) -> ToolAnnotations:
     """Annotations for a write tool (destructive / idempotent hints)."""
-    return ToolAnnotations(readOnlyHint=False, destructiveHint=destructive, idempotentHint=idempotent, openWorldHint=False)
+    return ToolAnnotations(
+        readOnlyHint=False, destructiveHint=destructive, idempotentHint=idempotent, openWorldHint=False
+    )
 
 
 def register_brain_tools(mcp: FastMCP) -> None:
@@ -152,7 +165,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
     @mcp.tool(annotations=READ)
     @requires(Features.BRAIN, Actions.READ)
     @_safe
-    async def brain_search_notes(query: str, type_filter: str | None = None, tag_filter: str | None = None) -> SearchOut:
+    async def brain_search_notes(
+        query: str, type_filter: str | None = None, tag_filter: str | None = None
+    ) -> SearchOut:
         """Full-text search over note title, body, tags and frontmatter values. Returns up to 100 notes with excerpts, best match first.
 
         Use brain_query_notes instead when you need exact metadata filters (levels, priority, folder).
@@ -236,7 +251,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
             cursor: Cursor from a previous call.
             fields: Fields to return per item (built-ins or frontmatter keys).
         """
-        return _ok(await brain_service.query_notes(root(), path_filter, type_filter, tag_filter, None, fields, limit, cursor))
+        return _ok(
+            await brain_service.query_notes(root(), path_filter, type_filter, tag_filter, None, fields, limit, cursor)
+        )
 
     @mcp.tool(annotations=READ)
     @requires(Features.BRAIN, Actions.READ)
@@ -266,7 +283,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
     @requires(Features.BRAIN, Actions.READ)
     @_safe
     async def brain_get_links(
-        path: str, direction: Literal["out", "in", "both"] = "both", relation: str | None = None,
+        path: str,
+        direction: Literal["out", "in", "both"] = "both",
+        relation: str | None = None,
     ) -> LinksOut:
         """Link graph of one note, including links inside frontmatter properties (requires, evidence, used_with...), not only the body.
 
@@ -335,7 +354,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
             aliases: Aliases.
             properties: Extra frontmatter keys (not title/type/tags/aliases).
         """
-        content = NoteCreate(title=title, body=body, type=type, tags=tags or [], aliases=aliases or [], properties=properties or {})
+        content = NoteCreate(
+            title=title, body=body, type=type, tags=tags or [], aliases=aliases or [], properties=properties or {}
+        )
         return _ok(note_data(await brain_service.create_note(root(), path, content)))
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=True))
@@ -373,8 +394,16 @@ def register_brain_tools(mcp: FastMCP) -> None:
             remove_properties: Frontmatter keys to delete.
             if_version: Version you read; write is rejected if the note changed since.
         """
-        content = NoteUpdate(title=title, body=body, type=type, tags=tags, aliases=aliases,
-                             properties=properties, remove_properties=remove_properties, if_version=if_version)
+        content = NoteUpdate(
+            title=title,
+            body=body,
+            type=type,
+            tags=tags,
+            aliases=aliases,
+            properties=properties,
+            remove_properties=remove_properties,
+            if_version=if_version,
+        )
         return _ok(note_data(await brain_service.update_note(root(), path, content)))
 
     @mcp.tool(annotations=_write(destructive=True, idempotent=False))
@@ -402,8 +431,9 @@ def register_brain_tools(mcp: FastMCP) -> None:
             properties: Frontmatter keys to merge in the same write.
             remove_properties: Frontmatter keys to delete.
         """
-        return _ok(note_data(await brain_service.patch_note(
-            root(), path, edits, if_version, properties, remove_properties)))
+        return _ok(
+            note_data(await brain_service.patch_note(root(), path, edits, if_version, properties, remove_properties))
+        )
 
     @mcp.tool(annotations=_write(destructive=False, idempotent=False))
     @requires(Features.BRAIN, Actions.UPDATE)

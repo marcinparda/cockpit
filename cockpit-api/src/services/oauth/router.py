@@ -151,15 +151,17 @@ async def authorize_get(
             status_code=exc.status_code,
         )
 
-    return HTMLResponse(content=_login_form_html(
-        client_id=client_id,
-        redirect_uri=redirect_uri,
-        response_type=response_type,
-        code_challenge=code_challenge,
-        code_challenge_method=code_challenge_method,
-        scope=scope or "",
-        state=state or "",
-    ))
+    return HTMLResponse(
+        content=_login_form_html(
+            client_id=client_id,
+            redirect_uri=redirect_uri,
+            response_type=response_type,
+            code_challenge=code_challenge,
+            code_challenge_method=code_challenge_method,
+            scope=scope or "",
+            state=state or "",
+        )
+    )
 
 
 @router.post("/oauth/authorize")
@@ -195,19 +197,22 @@ async def authorize_post(
     client_ip = get_client_ip(request)
     if not user:
         login_throttle.record_failure(client_ip)
-        return HTMLResponse(content=_login_form_html(
-            client_id=client_id,
-            redirect_uri=redirect_uri,
-            response_type=response_type,
-            code_challenge=code_challenge,
-            code_challenge_method=code_challenge_method,
-            scope=scope or "",
-            state=state or "",
-            error="Invalid email or password.",
-        ))
+        return HTMLResponse(
+            content=_login_form_html(
+                client_id=client_id,
+                redirect_uri=redirect_uri,
+                response_type=response_type,
+                code_challenge=code_challenge,
+                code_challenge_method=code_challenge_method,
+                scope=scope or "",
+                state=state or "",
+                error="Invalid email or password.",
+            )
+        )
     login_throttle.record_success(client_ip)
 
     from uuid import UUID as _UUID
+
     code = await oauth_service.create_auth_code(
         db=db,
         client=client,
@@ -255,9 +260,7 @@ async def token_endpoint(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="invalid_request: refresh_token, client_id required",
             )
-        return await oauth_service.refresh_oauth_token(
-            db=db, refresh_token=refresh_token, client_id=client_id
-        )
+        return await oauth_service.refresh_oauth_token(db=db, refresh_token=refresh_token, client_id=client_id)
 
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,

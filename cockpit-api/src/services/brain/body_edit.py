@@ -1,4 +1,5 @@
 """Body-only edits: exact-match patching and append-under-heading."""
+
 import re
 
 from src.services.brain import frontmatter_io as fio
@@ -23,12 +24,14 @@ def patch_body(text: str, edits: list[tuple[str, str]]) -> str:
             continue
         n = body.count(old)
         if n != 1:
-            failed.append({
-                "index": i,
-                "reason": "not_found" if n == 0 else "ambiguous",
-                "occurrences": n,
-                "old_preview": old[:80],
-            })
+            failed.append(
+                {
+                    "index": i,
+                    "reason": "not_found" if n == 0 else "ambiguous",
+                    "occurrences": n,
+                    "old_preview": old[:80],
+                }
+            )
             continue
         body = body.replace(old, new, 1)
     if failed:
@@ -75,11 +78,17 @@ def append_to_section(text: str, heading: str, add: str) -> str:
     heads = _headings(lines)
     matches = [h for h in heads if h[2].casefold() == wanted.casefold() and (level is None or h[1] == level)]
     if not matches:
-        raise BrainError("section_not_found", f"Heading not found: {heading!r}",
-                         {"heading": heading, "available_headings": [f"{'#' * h[1]} {h[2]}" for h in heads]})
+        raise BrainError(
+            "section_not_found",
+            f"Heading not found: {heading!r}",
+            {"heading": heading, "available_headings": [f"{'#' * h[1]} {h[2]}" for h in heads]},
+        )
     if len(matches) > 1:
-        raise BrainError("ambiguous_section", f"Heading {heading!r} matches {len(matches)} sections; include the '#' level or make it unique",
-                         {"heading": heading, "levels": [h[1] for h in matches]})
+        raise BrainError(
+            "ambiguous_section",
+            f"Heading {heading!r} matches {len(matches)} sections; include the '#' level or make it unique",
+            {"heading": heading, "levels": [h[1] for h in matches]},
+        )
     start, lvl, _ = matches[0]
     end = len(lines)
     for idx, hl, _t in heads:

@@ -1,4 +1,5 @@
 """Fixtures that stand in for the MCP auth middleware's resolved user in in-memory client sessions."""
+
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -31,7 +32,9 @@ def mcp_grants():
     async def session_maker():
         yield MagicMock()
 
-    with patch("src.services.mcp.permissions.current_user_id", lambda: grants.user_id), \
-         patch("src.services.mcp.permissions.database.async_session_maker", session_maker), \
-         patch("src.services.mcp.permissions.permissions_service.has_user_permission", grants.has_user_permission):
+    with (
+        patch("src.services.mcp.permissions.current_user_id", lambda: grants.user_id),
+        patch("src.services.mcp.permissions.database.async_session_maker", session_maker),
+        patch("src.services.mcp.permissions.permissions_service.has_user_permission", grants.has_user_permission),
+    ):
         yield grants

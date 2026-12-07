@@ -1,4 +1,5 @@
 """Reading JSON-shaped service results (`JsonMap`/`JsonValue`) in test assertions."""
+
 from typing import Any
 
 from src.services.brain.json_types import JsonValue

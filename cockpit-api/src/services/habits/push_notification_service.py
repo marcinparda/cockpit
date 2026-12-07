@@ -41,26 +41,26 @@ def _resolve_tz(name: Optional[str]) -> ZoneInfo:
 def _is_reminder_time(local_now: datetime, user_settings: UserHabitSettings) -> bool:
     """True when local_now is within SEND_WINDOW after the configured time."""
     assert user_settings.reminder_time is not None  # the caller's query filters reminder_time IS NOT NULL
-    target = datetime.combine(
-        local_now.date(), user_settings.reminder_time, tzinfo=local_now.tzinfo
-    )
+    target = datetime.combine(local_now.date(), user_settings.reminder_time, tzinfo=local_now.tzinfo)
     return timedelta(0) <= local_now - target < SEND_WINDOW
 
 
-async def _has_unlogged_due_habit(
-    db: AsyncSession, user_id: UUID, today: date
-) -> Optional[bool]:
+async def _has_unlogged_due_habit(db: AsyncSession, user_id: UUID, today: date) -> Optional[bool]:
     """True if some due Habit has no completed Entry today; None if none are due.
 
     Due today = every non-archived Habit, matching the Today page and stats.
     """
     habit_ids = (
-        await db.execute(
-            select(Habit.id).where(
-                and_(Habit.user_id == user_id, Habit.is_archived == False)  # noqa: E712
+        (
+            await db.execute(
+                select(Habit.id).where(
+                    and_(Habit.user_id == user_id, Habit.is_archived == False)  # noqa: E712
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not habit_ids:
         return None
     done_ids = set(
@@ -74,7 +74,9 @@ async def _has_unlogged_due_habit(
                     )
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     return any(hid not in done_ids for hid in habit_ids)
 
@@ -94,16 +96,17 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
         status = getattr(exc.response, "status_code", None)
         body = getattr(exc.response, "text", None)
         if status in GONE_STATUS_CODES:
-            logger.warning(
-                "Push subscription gone (HTTP %s) for user %s — clearing", status, user_id
-            )
+            logger.warning("Push subscription gone (HTTP %s) for user %s — clearing", status, user_id)
             user_settings.push_subscription = None
             user_settings.notifications_enabled = False
             await db.commit()
         else:
             logger.error(
                 "Push failed for user %s: status=%s body=%s error=%s",
-                user_id, status, body, exc,
+                user_id,
+                status,
+                body,
+                exc,
             )
         return
     except Exception:
@@ -115,9 +118,7 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
     logger.info("Daily habit reminder sent to user %s", user_id)
 
 
-async def send_due_push_notifications(
-    db: AsyncSession, now: Optional[datetime] = None
-) -> None:
+async def send_due_push_notifications(db: AsyncSession, now: Optional[datetime] = None) -> None:
     """Send the daily reminder to every user whose reminder time has come."""
     if not settings.VAPID_PRIVATE_KEY or not settings.VAPID_PUBLIC_KEY:
         logger.debug("VAPID keys not configured — skipping reminders")
@@ -125,10 +126,8 @@ async def send_due_push_notifications(
 
     now_utc = now or datetime.now(tz=timezone.utc)
     rows = (
-        await db.execute(
-            select(UserHabitSettings).where(UserHabitSettings.reminder_time.isnot(None))
-        )
-    ).scalars().all()
+        (await db.execute(select(UserHabitSettings).where(UserHabitSettings.reminder_time.isnot(None)))).scalars().all()
+    )
     logger.debug("Reminder check: %d user(s) with a reminder configured", len(rows))
 
     for user_settings in rows:

@@ -1,4 +1,5 @@
 """Endpoint tests for the users router."""
+
 import uuid
 from unittest.mock import AsyncMock, patch
 
@@ -16,9 +17,11 @@ class TestAssignPermissionsEndpoint:
         permissions = [make_permission(), make_permission()]
         permission_ids = [str(permission.id) for permission in permissions]
         save = AsyncMock(side_effect=lambda db, assignments: assignments)
-        with patch("src.services.users.service.repository.get_permissions_by_ids", AsyncMock(return_value=permissions)), \
-             patch("src.services.users.service.repository.get_existing_user_permissions", AsyncMock(return_value=[])), \
-             patch("src.services.users.service.repository.save_user_permissions", save):
+        with (
+            patch("src.services.users.service.repository.get_permissions_by_ids", AsyncMock(return_value=permissions)),
+            patch("src.services.users.service.repository.get_existing_user_permissions", AsyncMock(return_value=[])),
+            patch("src.services.users.service.repository.save_user_permissions", save),
+        ):
             response = await client.post(permissions_url(uuid.uuid4()), json={"permission_ids": permission_ids})
         assert response.status_code == 201
         assert response.json() == {

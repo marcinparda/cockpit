@@ -15,9 +15,6 @@ router = APIRouter()
 
 
 @router.get("", response_model=List[Permission])
-async def get_all_permissions(
-    admin_user: User = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
-):
+async def get_all_permissions(admin_user: User = Depends(require_admin_role), db: AsyncSession = Depends(get_db)):
     """Get all permissions (admin only)."""
     return await permission_service.get_all_permissions(db)

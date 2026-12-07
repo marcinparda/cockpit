@@ -38,9 +38,7 @@ async def create_oauth_client(
 
 
 async def get_oauth_client_by_client_id(db: AsyncSession, client_id: str) -> Optional[OAuthClient]:
-    result = await db.execute(
-        select(OAuthClient).where(OAuthClient.client_id == client_id)
-    )
+    result = await db.execute(select(OAuthClient).where(OAuthClient.client_id == client_id))
     return result.scalar_one_or_none()
 
 
@@ -122,15 +120,11 @@ async def create_oauth_access_token(
 
 
 async def get_oauth_access_token(db: AsyncSession, token: str) -> Optional[OAuthAccessToken]:
-    result = await db.execute(
-        select(OAuthAccessToken).where(OAuthAccessToken.token_hash == hash_secret(token))
-    )
+    result = await db.execute(select(OAuthAccessToken).where(OAuthAccessToken.token_hash == hash_secret(token)))
     return result.scalar_one_or_none()
 
 
-async def get_oauth_access_token_by_refresh_token(
-    db: AsyncSession, refresh_token: str
-) -> Optional[OAuthAccessToken]:
+async def get_oauth_access_token_by_refresh_token(db: AsyncSession, refresh_token: str) -> Optional[OAuthAccessToken]:
     result = await db.execute(
         select(OAuthAccessToken).where(OAuthAccessToken.refresh_token_hash == hash_secret(refresh_token))
     )

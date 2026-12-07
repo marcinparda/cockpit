@@ -19,9 +19,7 @@ async def get_key(client: Redis, prefix: str, category: str, key: str) -> StoreE
     return envelope
 
 
-async def put_key(
-    client: Redis, prefix: str, category: str, key: str, body: StoreKeyCreate
-) -> StoreEnvelope:
+async def put_key(client: Redis, prefix: str, category: str, key: str, body: StoreKeyCreate) -> StoreEnvelope:
     redis_key = _build_redis_key(prefix, category, key)
     now = datetime.now(timezone.utc)
 
@@ -44,9 +42,7 @@ async def put_key(
     return envelope
 
 
-async def patch_key(
-    client: Redis, prefix: str, category: str, key: str, body: StoreKeyPatch
-) -> StoreEnvelope:
+async def patch_key(client: Redis, prefix: str, category: str, key: str, body: StoreKeyPatch) -> StoreEnvelope:
     redis_key = _build_redis_key(prefix, category, key)
     existing = await repository.get_key(client, redis_key)
     if existing is None:

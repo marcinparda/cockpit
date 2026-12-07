@@ -74,6 +74,7 @@ async def _get_habit_or_404(db: AsyncSession, habit_id: UUID, user_id: UUID) -> 
 # Habit CRUD
 # ---------------------------------------------------------------------------
 
+
 async def list_habits(
     db: AsyncSession,
     user_id: UUID,
@@ -86,9 +87,7 @@ async def get_habit(db: AsyncSession, habit_id: UUID, user_id: UUID) -> Habit:
     return await _get_habit_or_404(db, habit_id, user_id)
 
 
-async def create_habit(
-    db: AsyncSession, user_id: UUID, data: HabitCreate
-) -> Habit:
+async def create_habit(db: AsyncSession, user_id: UUID, data: HabitCreate) -> Habit:
     habit = Habit(
         user_id=user_id,
         name=data.name,
@@ -106,9 +105,7 @@ async def create_habit(
     return await repository.create_habit(db, habit)
 
 
-async def update_habit(
-    db: AsyncSession, habit_id: UUID, user_id: UUID, data: HabitUpdate
-) -> Habit:
+async def update_habit(db: AsyncSession, habit_id: UUID, user_id: UUID, data: HabitUpdate) -> Habit:
     habit = await _get_habit_or_404(db, habit_id, user_id)
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -124,6 +121,7 @@ async def delete_habit(db: AsyncSession, habit_id: UUID, user_id: UUID) -> None:
 # ---------------------------------------------------------------------------
 # Entry upsert / delete
 # ---------------------------------------------------------------------------
+
 
 async def upsert_entry(
     db: AsyncSession,
@@ -172,9 +170,7 @@ async def list_entries(
     return await repository.list_entries(db, habit_id, user_id, from_date, to_date)
 
 
-async def delete_entry(
-    db: AsyncSession, habit_id: UUID, entry_id: UUID, user_id: UUID
-) -> None:
+async def delete_entry(db: AsyncSession, habit_id: UUID, entry_id: UUID, user_id: UUID) -> None:
     await _get_habit_or_404(db, habit_id, user_id)
     entry = await repository.get_entry_by_id(db, entry_id, user_id)
     if not entry:
@@ -189,9 +185,8 @@ async def delete_entry(
 # Streak
 # ---------------------------------------------------------------------------
 
-async def get_streak(
-    db: AsyncSession, habit_id: UUID, user_id: UUID
-) -> StreakResponse:
+
+async def get_streak(db: AsyncSession, habit_id: UUID, user_id: UUID) -> StreakResponse:
     habit = await _get_habit_or_404(db, habit_id, user_id)
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
     freeze_dates = await repository.get_freeze_dates(db, habit_id, user_id)
@@ -207,6 +202,7 @@ async def get_streak(
 # Streak freeze
 # ---------------------------------------------------------------------------
 
+
 async def create_freeze(
     db: AsyncSession,
     habit_id: UUID,
@@ -215,9 +211,7 @@ async def create_freeze(
 ) -> HabitStreakFreeze:
     habit = await _get_habit_or_404(db, habit_id, user_id)
 
-    count = await repository.count_freezes_in_month(
-        db, habit_id, user_id, freeze_date.year, freeze_date.month
-    )
+    count = await repository.count_freezes_in_month(db, habit_id, user_id, freeze_date.year, freeze_date.month)
     if count >= 2:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -236,15 +230,12 @@ async def create_freeze(
 # Category CRUD
 # ---------------------------------------------------------------------------
 
-async def list_categories(
-    db: AsyncSession, user_id: UUID
-) -> Sequence[HabitCategory]:
+
+async def list_categories(db: AsyncSession, user_id: UUID) -> Sequence[HabitCategory]:
     return await repository.list_categories(db, user_id)
 
 
-async def create_category(
-    db: AsyncSession, user_id: UUID, data: HabitCategoryCreate
-) -> HabitCategory:
+async def create_category(db: AsyncSession, user_id: UUID, data: HabitCategoryCreate) -> HabitCategory:
     category = HabitCategory(
         user_id=user_id,
         name=data.name,
@@ -270,9 +261,7 @@ async def update_category(
     return await repository.update_category(db, category)
 
 
-async def delete_category(
-    db: AsyncSession, category_id: UUID, user_id: UUID
-) -> None:
+async def delete_category(db: AsyncSession, category_id: UUID, user_id: UUID) -> None:
     category = await repository.get_category_by_id(db, category_id, user_id)
     if not category:
         raise HTTPException(
@@ -285,6 +274,7 @@ async def delete_category(
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------
+
 
 async def get_today_stats(db: AsyncSession, user_id: UUID) -> dict:
     today = date.today()
@@ -320,9 +310,7 @@ async def get_monthly_highlights(db: AsyncSession, user_id: UUID) -> dict:
 
     today = date.today()
     first_of_month = today.replace(day=1)
-    counts = await repository.get_weekly_completion_counts(
-        db, user_id, first_of_month, today
-    )
+    counts = await repository.get_weekly_completion_counts(db, user_id, first_of_month, today)
     total_entries = sum(row[1] for row in counts)
     return {"month": today.strftime("%Y-%m"), "total_entries": total_entries}
 
@@ -331,18 +319,15 @@ async def get_monthly_highlights(db: AsyncSession, user_id: UUID) -> dict:
 # Settings
 # ---------------------------------------------------------------------------
 
-async def get_settings(
-    db: AsyncSession, user_id: UUID
-) -> UserHabitSettings:
+
+async def get_settings(db: AsyncSession, user_id: UUID) -> UserHabitSettings:
     settings = await repository.get_settings(db, user_id)
     if settings is None:
         settings = await repository.upsert_settings(db, user_id)
     return settings
 
 
-async def update_settings(
-    db: AsyncSession, user_id: UUID, data: UserHabitSettingsUpdate
-) -> UserHabitSettings:
+async def update_settings(db: AsyncSession, user_id: UUID, data: UserHabitSettingsUpdate) -> UserHabitSettings:
     update_kwargs = data.model_dump(exclude_unset=True)
     return await repository.upsert_settings(db, user_id, **update_kwargs)
 
@@ -350,6 +335,7 @@ async def update_settings(
 # ---------------------------------------------------------------------------
 # Presets
 # ---------------------------------------------------------------------------
+
 
 async def list_presets(db: AsyncSession) -> Sequence[PresetHabit]:
     return await repository.list_presets(db)

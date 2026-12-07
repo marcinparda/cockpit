@@ -1,4 +1,5 @@
 """Unit tests for roles router."""
+
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from src.services.authorization.roles import router

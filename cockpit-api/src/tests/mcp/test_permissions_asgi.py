@@ -1,4 +1,5 @@
 """The user the middleware stores in the ASGI scope reaches the tool check over real Streamable HTTP."""
+
 import json
 import uuid
 from unittest.mock import patch
@@ -32,14 +33,27 @@ async def _call_tool_over_http(*users: uuid.UUID | None) -> list[dict]:
     results = []
     async with mcp.session_manager.run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
-            init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-                "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}
+            init = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "capabilities": {},
+                    "clientInfo": {"name": "t", "version": "0"},
+                },
+            }
             r = await client.post("/mcp", json=init, headers=HEADERS)
             headers = {**HEADERS, "mcp-session-id": r.headers["mcp-session-id"]}
             await client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers=headers)
             for i, user in enumerate(users, start=2):
                 current[0] = user
-                call = {"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": "brain_list_folders", "arguments": {}}}
+                call = {
+                    "jsonrpc": "2.0",
+                    "id": i,
+                    "method": "tools/call",
+                    "params": {"name": "brain_list_folders", "arguments": {}},
+                }
                 results.append(_body(await client.post("/mcp", json=call, headers=headers))["result"])
     return results
 
@@ -55,8 +69,10 @@ async def test_each_request_is_checked_against_its_own_scope_user(mcp_grants, tm
         checked.append(uid)
         return uid == first
 
-    with patch.object(permissions, "current_user_id", REAL_CURRENT_USER_ID), \
-         patch("src.services.mcp.permissions.permissions_service.has_user_permission", has_permission):
+    with (
+        patch.object(permissions, "current_user_id", REAL_CURRENT_USER_ID),
+        patch("src.services.mcp.permissions.permissions_service.has_user_permission", has_permission),
+    ):
         allowed, denied, anonymous = await _call_tool_over_http(first, second, None)
     assert not allowed.get("isError")
     assert denied["isError"] is True and denied["content"][0]["text"] == "permission denied: brain.read"

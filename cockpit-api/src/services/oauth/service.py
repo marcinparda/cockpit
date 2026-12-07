@@ -45,11 +45,7 @@ def _is_allowed_redirect_uri(uri: str) -> bool:
     if parsed.scheme == "http":
         return hostname in _LOOPBACK_HOSTS
     if parsed.scheme == "https":
-        allowed = {
-            h.strip().lower()
-            for h in settings.OAUTH_ALLOWED_REDIRECT_HOSTS.split(",")
-            if h.strip()
-        }
+        allowed = {h.strip().lower() for h in settings.OAUTH_ALLOWED_REDIRECT_HOSTS.split(",") if h.strip()}
         return hostname in allowed
     return False
 
@@ -66,9 +62,7 @@ def validate_redirect_uris(redirect_uris: list[str]) -> None:
             )
 
 
-async def register_client(
-    db: AsyncSession, request: ClientRegistrationRequest
-) -> ClientRegistrationResponse:
+async def register_client(db: AsyncSession, request: ClientRegistrationRequest) -> ClientRegistrationResponse:
     validate_redirect_uris(request.redirect_uris)
     client_id = str(uuid4())
     redirect_uris_json = json.dumps(request.redirect_uris)
@@ -100,26 +94,25 @@ async def validate_authorize_request(
     code_challenge_method: str,
 ) -> OAuthClient:
     if response_type != "code":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="unsupported_response_type")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported_response_type")
 
     if code_challenge_method != "S256":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="unsupported code_challenge_method — only S256 supported")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="unsupported code_challenge_method — only S256 supported"
+        )
 
     if not code_challenge:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="code_challenge required")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="code_challenge required")
 
     client = await repository.get_oauth_client_by_client_id(db, client_id)
     if not client or not client.is_active:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="invalid_client")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_client")
 
     allowed_uris = json.loads(client.redirect_uris)
     if redirect_uri not in allowed_uris:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="redirect_uri not registered for this client")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="redirect_uri not registered for this client"
+        )
 
     return client
 
@@ -134,7 +127,7 @@ async def create_auth_code(
     code_challenge_method: str,
 ) -> str:
     code = secrets.token_urlsafe(32)
-    expires_at = (_now_naive() + timedelta(minutes=settings.OAUTH_AUTH_CODE_EXPIRE_MINUTES))
+    expires_at = _now_naive() + timedelta(minutes=settings.OAUTH_AUTH_CODE_EXPIRE_MINUTES)
     await repository.create_authorization_code(
         db=db,
         code=code,
@@ -175,8 +168,7 @@ async def exchange_code_for_token(
     if auth_code.redirect_uri != redirect_uri:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
-    if not _verify_pkce(code_verifier, str(auth_code.code_challenge),
-                         str(auth_code.code_challenge_method)):
+    if not _verify_pkce(code_verifier, str(auth_code.code_challenge), str(auth_code.code_challenge_method)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_grant")
 
     if not await repository.consume_authorization_code(db, code):

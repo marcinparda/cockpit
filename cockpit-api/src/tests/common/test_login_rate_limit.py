@@ -1,4 +1,5 @@
 """Rate limit, failure backoff and client IP detection for password logins."""
+
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -14,8 +15,12 @@ from src.services.authentication.sessions import service
 from src.services.oauth.router import router
 
 FORM = {
-    "client_id": "cid", "redirect_uri": "https://e.com/cb", "response_type": "code",
-    "code_challenge": "ch", "email": "a@b.c", "password": "pw",
+    "client_id": "cid",
+    "redirect_uri": "https://e.com/cb",
+    "response_type": "code",
+    "code_challenge": "ch",
+    "email": "a@b.c",
+    "password": "pw",
 }
 AUTH = "src.services.oauth.router.sessions_service.authenticate_user"
 VALIDATE = "src.services.oauth.router.oauth_service.validate_authorize_request"
@@ -64,8 +69,7 @@ class TestAuthorizeRateLimit:
     def test_changing_x_forwarded_for_does_not_reset_limit(self, client):
         client = TestClient(client.app, follow_redirects=False, client=("8.8.8.8", 50000))
         with patch(VALIDATE, AsyncMock()), _bad():
-            codes = [_post(client, {"X-Forwarded-For": f"9.9.9.{i}"}).status_code
-                     for i in range(6)]
+            codes = [_post(client, {"X-Forwarded-For": f"9.9.9.{i}"}).status_code for i in range(6)]
         assert codes[5] == 429
 
     def test_different_cf_connecting_ip_limited_separately(self, client):
@@ -112,12 +116,10 @@ class TestFailureBackoff:
             assert login_throttle.retry_after("ip") == 900
 
     async def test_session_login_failures_feed_same_counter(self):
-        with patch("src.services.authentication.sessions.service.authenticate_user",
-                   AsyncMock(return_value=None)):
+        with patch("src.services.authentication.sessions.service.authenticate_user", AsyncMock(return_value=None)):
             for _ in range(5):
                 with pytest.raises(HTTPException):
-                    await service.login_user(MagicMock(), "a@b.c", "x", MagicMock(),
-                                             client_ip="4.4.4.4")
+                    await service.login_user(MagicMock(), "a@b.c", "x", MagicMock(), client_ip="4.4.4.4")
         assert login_throttle.retry_after("4.4.4.4")
 
 
@@ -147,8 +149,9 @@ class TestClientIp:
 class TestBackoffIsolatedFromRateWindow:
     def test_backoff_alone_blocks_correct_password(self):
         app = FastAPI()
-        app.add_middleware(RateLimitMiddleware, rate_limit_rules={
-            "POST:/oauth/authorize": {"window": 60, "max_requests": 1000}})
+        app.add_middleware(
+            RateLimitMiddleware, rate_limit_rules={"POST:/oauth/authorize": {"window": 60, "max_requests": 1000}}
+        )
         app.include_router(router)
         app.dependency_overrides[get_db] = lambda: MagicMock()
         client = TestClient(app, follow_redirects=False, client=TRUSTED_PEER)

@@ -1,4 +1,5 @@
 """Unit tests for the MCP OAuth middleware."""
+
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import uuid
@@ -28,7 +29,9 @@ def _record(*, expires_in: timedelta = timedelta(hours=1), revoked: bool = False
     return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked, user_id=uuid.uuid4())
 
 
-async def _status(token: str | None, record=None, door: bool | Exception = True, seen: list | None = None) -> tuple[int, dict]:
+async def _status(
+    token: str | None, record=None, door: bool | Exception = True, seen: list | None = None
+) -> tuple[int, dict]:
     """Runs a request through the middleware with `record` as the stored Access token."""
     responses: list[dict] = []
 
@@ -45,10 +48,15 @@ async def _status(token: str | None, record=None, door: bool | Exception = True,
         yield MagicMock()
 
     headers = {"authorization": f"Bearer {token}"} if token else None
-    with patch("src.core.database.async_session_maker", session_maker), \
-         patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=record)), \
-         patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()), \
-         patch("src.services.mcp.auth.user_has_permission", AsyncMock(return_value=door, side_effect=door if isinstance(door, Exception) else None)):
+    with (
+        patch("src.core.database.async_session_maker", session_maker),
+        patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=record)),
+        patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()),
+        patch(
+            "src.services.mcp.auth.user_has_permission",
+            AsyncMock(return_value=door, side_effect=door if isinstance(door, Exception) else None),
+        ),
+    ):
         await MCPOAuthMiddleware(inner)(_scope(headers), AsyncMock(), send)
     start = next(r for r in responses if r["type"] == "http.response.start")
     return start["status"], dict(start["headers"])
@@ -124,11 +132,16 @@ class TestDoorForInactiveUsers:
         async def session_maker():
             yield MagicMock()
 
-        with patch("src.core.database.async_session_maker", session_maker), \
-             patch("src.services.mcp.permissions.database.async_session_maker", session_maker), \
-             patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=_record())), \
-             patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()), \
-             patch("src.services.authorization.permissions.service.has_user_permission", REAL_HAS_USER_PERMISSION), \
-             patch("src.services.authorization.permissions.service.users_repository.get_user_by_id", AsyncMock(return_value=inactive_admin)):
+        with (
+            patch("src.core.database.async_session_maker", session_maker),
+            patch("src.services.mcp.permissions.database.async_session_maker", session_maker),
+            patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=_record())),
+            patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()),
+            patch("src.services.authorization.permissions.service.has_user_permission", REAL_HAS_USER_PERMISSION),
+            patch(
+                "src.services.authorization.permissions.service.users_repository.get_user_by_id",
+                AsyncMock(return_value=inactive_admin),
+            ),
+        ):
             await MCPOAuthMiddleware(_inner)(_scope({"authorization": "Bearer oauth-tok"}), AsyncMock(), send)
         assert responses[0]["status"] == 403

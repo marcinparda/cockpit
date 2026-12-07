@@ -1,4 +1,5 @@
 """Unit tests for redis_store router."""
+
 from unittest.mock import AsyncMock, patch
 
 from src.services.redis_store import router

@@ -1,4 +1,5 @@
 """Brain notes service: files in a vault dir. No git logic here — syncing is handled outside the app."""
+
 import asyncio
 import base64
 import json
@@ -36,8 +37,18 @@ logger = logging.getLogger(__name__)
 
 _write_lock = threading.Lock()
 RESERVED_KEYS = ("title", "type", "tags", "aliases")
-BUILTIN_FIELDS = ("path", "title", "type", "tags", "aliases", "created_at", "created_source",
-                  "updated_at", "updated_source", "version")
+BUILTIN_FIELDS = (
+    "path",
+    "title",
+    "type",
+    "tags",
+    "aliases",
+    "created_at",
+    "created_source",
+    "updated_at",
+    "updated_source",
+    "version",
+)
 DEFAULT_FIELDS = ["path", "title", "type"]
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 500
@@ -47,12 +58,20 @@ NEIGHBORS_MAX_NODES = 50
 
 # ---------------------------------------------------------------- records → schemas
 
+
 def _to_meta(rec: NoteRecord) -> NoteMeta:
     """NoteRecord → NoteMeta (no body)."""
     return NoteMeta(
-        path=rec.path, title=rec.title, tags=rec.tags, type=rec.type, aliases=rec.aliases,
-        created_at=rec.created_at, updated_at=rec.updated_at,
-        created_source=rec.created_source, updated_source=rec.updated_source, version=rec.version,
+        path=rec.path,
+        title=rec.title,
+        tags=rec.tags,
+        type=rec.type,
+        aliases=rec.aliases,
+        created_at=rec.created_at,
+        updated_at=rec.updated_at,
+        created_source=rec.created_source,
+        updated_source=rec.updated_source,
+        version=rec.version,
     )
 
 
@@ -74,6 +93,7 @@ def _read_text(full: Path) -> str | None:
 
 # ---------------------------------------------------------------- reads
 
+
 async def get_note(notes_path: str, path: str) -> Note:
     full, rel = resolve_note(notes_path, path)
     text = await asyncio.to_thread(_read_text, full)
@@ -93,12 +113,15 @@ def _in_folder(rel: str, folder: str) -> bool:
     return not folder or rel.startswith(folder + "/")
 
 
-async def list_notes(notes_path: str, path_filter: str | None, type_filter: str | None, tag_filter: str | None) -> list[NoteMeta]:
+async def list_notes(
+    notes_path: str, path_filter: str | None, type_filter: str | None, tag_filter: str | None
+) -> list[NoteMeta]:
     folder = normalize_folder(path_filter or "")
     records = await asyncio.to_thread(_scan, notes_path)
     tag = (tag_filter or "").lstrip("#")
     return [
-        _to_meta(r) for r in records
+        _to_meta(r)
+        for r in records
         if _in_folder(r.path, folder) and (not type_filter or r.type == type_filter) and (not tag or tag in r.tags)
     ]
 
@@ -212,13 +235,14 @@ async def query_notes(
     after = _decode_cursor(cursor) if cursor else None
     records = await asyncio.to_thread(_scan, notes_path)
     matched = [
-        r for r in records
+        r
+        for r in records
         if _in_folder(r.path, folder_n)
         and (not type or r.type == type)
         and (not tag_n or tag_n in r.tags)
         and all(_matches(r, c) for c in (where or []))
     ]
-    page = [r for r in matched if after is None or r.path > after][:limit_n + 1]
+    page = [r for r in matched if after is None or r.path > after][: limit_n + 1]
     has_more = len(page) > limit_n
     page = page[:limit_n]
     items = []
@@ -248,6 +272,7 @@ async def list_folders(notes_path: str) -> list[str]:
 
 # ---------------------------------------------------------------- link graph
 
+
 def _resolver(records: list[NoteRecord]) -> LinkResolver:
     """Link resolver built from the given records."""
     return LinkResolver((r.path, r.title, r.aliases) for r in records)
@@ -273,10 +298,14 @@ def _group_by_rel(links: list[JsonMap]) -> JsonMap:
     groups: dict[str, list[JsonValue]] = {}
     for item in links:
         groups.setdefault(str(item["relation"]), []).append(item)
-    return {rel: items for rel, items in groups.items()}  # widens list[JsonValue] values to JsonValue (dicts are invariant)
+    return {
+        rel: items for rel, items in groups.items()
+    }  # widens list[JsonValue] values to JsonValue (dicts are invariant)
 
 
-async def _load_link_graph(notes_path: str, path: str, direction: str) -> tuple[str, list[NoteRecord], dict[str, NoteRecord]]:
+async def _load_link_graph(
+    notes_path: str, path: str, direction: str
+) -> tuple[str, list[NoteRecord], dict[str, NoteRecord]]:
     """Shared start of the link-graph reads: validate `direction`, scan the vault once, and check the note exists.
 
     Returns (note path, all records, records by path); raises `invalid_op` or `not_found`.
@@ -310,7 +339,15 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
                 continue
             seen.add(key)
             res = resolver.resolve(link.target, note_rel)
-            out.append({**link.to_dict(), "relation": link.relation, "resolved_path": res.path, "resolved_by": res.resolved_by, "ambiguous": res.ambiguous})
+            out.append(
+                {
+                    **link.to_dict(),
+                    "relation": link.relation,
+                    "resolved_path": res.path,
+                    "resolved_by": res.resolved_by,
+                    "ambiguous": res.ambiguous,
+                }
+            )
     if direction in ("in", "both"):
         for rec in records:
             if rec.path == note_rel:
@@ -324,7 +361,9 @@ async def get_links(notes_path: str, path: str, direction: str = "both", relatio
                     continue
                 if resolver.resolve(link.target, rec.path).path == note_rel:
                     seen.add(key)
-                    incoming.append({"from_path": rec.path, "from_title": rec.title, **link.to_dict(), "relation": link.relation})
+                    incoming.append(
+                        {"from_path": rec.path, "from_title": rec.title, **link.to_dict(), "relation": link.relation}
+                    )
     return {"path": note_rel, "outgoing": _group_by_rel(out), "incoming": _group_by_rel(incoming)}
 
 
@@ -343,11 +382,21 @@ class _Edge:
 
     def to_dict(self) -> JsonMap:
         """Plain-dict form for tool output."""
-        return {"from_path": self.from_path, "resolved_path": self.resolved_path, "target": self.target,
-                "heading": self.heading, "relation": self.relation, "source": self.source, "resolved_by": self.resolved_by, "ambiguous": self.ambiguous}
+        return {
+            "from_path": self.from_path,
+            "resolved_path": self.resolved_path,
+            "target": self.target,
+            "heading": self.heading,
+            "relation": self.relation,
+            "source": self.source,
+            "resolved_by": self.resolved_by,
+            "ambiguous": self.ambiguous,
+        }
 
 
-def _edge_index(records: list[NoteRecord], relations: set[str] | None) -> tuple[dict[str, list[_Edge]], dict[str, list[_Edge]]]:
+def _edge_index(
+    records: list[NoteRecord], relations: set[str] | None
+) -> tuple[dict[str, list[_Edge]], dict[str, list[_Edge]]]:
     """(outgoing, incoming) edges by note path, from one resolver pass over every link in the vault.
 
     Edges are de-duplicated per (from, target, heading, source), as in `get_links`, so links to different
@@ -366,8 +415,16 @@ def _edge_index(records: list[NoteRecord], relations: set[str] | None) -> tuple[
                 continue
             seen.add(key)
             res = resolver.resolve(link.target, rec.path)
-            edge = _Edge(rec.path, res.path, link.target, link.heading, link.relation, link.source,
-                         res.resolved_by, res.ambiguous)
+            edge = _Edge(
+                rec.path,
+                res.path,
+                link.target,
+                link.heading,
+                link.relation,
+                link.source,
+                res.resolved_by,
+                res.ambiguous,
+            )
             outgoing.setdefault(rec.path, []).append(edge)
             if res.path:
                 incoming.setdefault(res.path, []).append(edge)
@@ -375,7 +432,11 @@ def _edge_index(records: list[NoteRecord], relations: set[str] | None) -> tuple[
 
 
 async def get_neighbors(
-    notes_path: str, path: str, depth: int = 2, direction: str = "both", relations: list[str] | None = None,
+    notes_path: str,
+    path: str,
+    depth: int = 2,
+    direction: str = "both",
+    relations: list[str] | None = None,
 ) -> JsonMap:
     """Breadth-first link neighbourhood of one note, up to `depth` hops: {nodes, edges, truncated}.
 
@@ -410,13 +471,20 @@ async def get_neighbors(
             edges[edge] = None
 
     nodes: list[JsonValue] = [
-        {"path": p, "title": by_path[p].title, "type": by_path[p].type, "tags": as_json_list(by_path[p].tags), "distance": d}
+        {
+            "path": p,
+            "title": by_path[p].title,
+            "type": by_path[p].type,
+            "tags": as_json_list(by_path[p].tags),
+            "distance": d,
+        }
         for p, d in distance.items()
     ]
     return {"nodes": nodes, "edges": [e.to_dict() for e in edges], "truncated": truncated}
 
 
 # ---------------------------------------------------------------- writes (atomic batch)
+
 
 def _check_version(op: NoteOp, text: str, rel: str) -> None:
     """Raise `version_conflict` (carrying the current content) when `if_version` no longer matches the file."""
@@ -449,7 +517,9 @@ def _validate_props(props: JsonMap | None) -> JsonMap:
     props = props or {}
     clash = [k for k in props if k in RESERVED_KEYS]
     if clash:
-        raise BrainError("invalid_op", f"Use the dedicated parameters for {clash}, not properties", {"keys": as_json_list(clash)})
+        raise BrainError(
+            "invalid_op", f"Use the dedicated parameters for {clash}, not properties", {"keys": as_json_list(clash)}
+        )
     return props
 
 
@@ -458,8 +528,12 @@ def _new_note_text(op: NoteOp) -> str:
     if op.title is None or op.body is None:
         raise BrainError("invalid_op", "create requires title and body")
     props = _validate_props(op.properties)
-    base: JsonMap = {"title": op.title, "type": op.type or "note",
-                 "tags": as_json_list(op.tags or []), "aliases": as_json_list(op.aliases or [])}
+    base: JsonMap = {
+        "title": op.title,
+        "type": op.type or "note",
+        "tags": as_json_list(op.tags or []),
+        "aliases": as_json_list(op.aliases or []),
+    }
     if "created" not in props and "created_at" not in props:
         base["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return fio.update_text("", {**base, **props}, [], op.body)
@@ -561,7 +635,11 @@ def _apply_ops_sync(root: str, ops: list[NoteOp]) -> list[JsonMap]:
                 raise BrainError(
                     "version_conflict",
                     f"{rel} was modified on disk while the batch was running. No changes were written.",
-                    {"path": rel, "current_version": version_of(now) if now is not None else None, "current_content": now},
+                    {
+                        "path": rel,
+                        "current_version": version_of(now) if now is not None else None,
+                        "current_content": now,
+                    },
                 )
 
         journal: list[tuple[str, Path, Path | str | None]] = []
@@ -626,10 +704,17 @@ async def _reindex(notes_path: str, results: list[JsonMap]) -> None:
                 await search_index.delete_note(notes_path, str(r["path"]))
                 continue
             note = await get_note(notes_path, str(r["path"]))
-            await search_index.upsert_note(notes_path, {
-                "path": note.path, "title": note.title, "body": note.body, "tags": note.tags,
-                "type": note.type, "props": _props_text(note.properties),
-            })
+            await search_index.upsert_note(
+                notes_path,
+                {
+                    "path": note.path,
+                    "title": note.title,
+                    "body": note.body,
+                    "tags": note.tags,
+                    "type": note.type,
+                    "props": _props_text(note.properties),
+                },
+            )
         except Exception as e:
             logger.warning("search reindex failed for %s: %s", r["path"], e)
 
@@ -642,8 +727,16 @@ async def apply_batch(notes_path: str, ops: list[NoteOp]) -> list[JsonMap]:
 
 
 async def create_note(notes_path: str, path: str, content: NoteCreate) -> Note:
-    op = NoteOp(op="create", path=path, title=content.title, body=content.body, type=content.type,
-                tags=content.tags, aliases=content.aliases, properties=content.properties or None)
+    op = NoteOp(
+        op="create",
+        path=path,
+        title=content.title,
+        body=content.body,
+        type=content.type,
+        tags=content.tags,
+        aliases=content.aliases,
+        properties=content.properties or None,
+    )
     results = await apply_batch(notes_path, [op])
     return await get_note(notes_path, str(results[0]["path"]))
 
@@ -655,10 +748,23 @@ async def update_note(notes_path: str, path: str, content: NoteUpdate) -> Note:
     return await get_note(notes_path, str(results[0]["path"]))
 
 
-async def patch_note(notes_path: str, path: str, edits: list[Edit], if_version: str | None = None,
-                     properties: JsonMap | None = None, remove_properties: list[str] | None = None) -> Note:
+async def patch_note(
+    notes_path: str,
+    path: str,
+    edits: list[Edit],
+    if_version: str | None = None,
+    properties: JsonMap | None = None,
+    remove_properties: list[str] | None = None,
+) -> Note:
     """Edit the body by exact-match replacements (a batch of one)."""
-    op = NoteOp(op="patch", path=path, edits=edits, if_version=if_version, properties=properties, remove_properties=remove_properties)
+    op = NoteOp(
+        op="patch",
+        path=path,
+        edits=edits,
+        if_version=if_version,
+        properties=properties,
+        remove_properties=remove_properties,
+    )
     results = await apply_batch(notes_path, [op])
     return await get_note(notes_path, str(results[0]["path"]))
 
@@ -677,7 +783,10 @@ async def delete_note(notes_path: str, path: str, if_version: str | None = None)
 
 # ---------------------------------------------------------------- search
 
-async def search_notes(notes_path: str, query: str, type_filter: str | None, tag_filter: str | None) -> list[NoteSearchResult]:
+
+async def search_notes(
+    notes_path: str, query: str, type_filter: str | None, tag_filter: str | None
+) -> list[NoteSearchResult]:
     rows = await search_index.search(notes_path, query, type_filter, tag_filter)
     results = []
     for row in rows:
@@ -707,6 +816,7 @@ async def check_vault_writable(notes_path: str) -> None:
 
 async def rebuild_search_index(notes_path: str) -> None:
     """Rebuild the full-text index from every note file (run at startup)."""
+
     def work() -> list[JsonMap]:
         """Read every note file into index rows (runs in a worker thread)."""
         notes: list[JsonMap] = []
@@ -715,8 +825,16 @@ async def rebuild_search_index(notes_path: str) -> None:
                 data = full.read_bytes()
                 rec = notes_index.build_record(rel, data, full.stat())
                 body = fio.split_document(data.decode("utf-8")).rest
-                notes.append({"path": rec.path, "title": rec.title, "body": body, "tags": as_json_list(rec.tags),
-                              "type": rec.type, "props": _props_text(rec.properties)})
+                notes.append(
+                    {
+                        "path": rec.path,
+                        "title": rec.title,
+                        "body": body,
+                        "tags": as_json_list(rec.tags),
+                        "type": rec.type,
+                        "props": _props_text(rec.properties),
+                    }
+                )
             except Exception as e:
                 logger.warning("Skipping %s during index rebuild: %s", rel, e)
         return notes

@@ -22,15 +22,17 @@ class TokenResponse(BaseModel):
 
 class TokenPayload(BaseModel):
     """JWT token payload structure."""
+
     sub: UUID  # subject (user_id)
     email: str
-    exp: int   # expiration timestamp
-    iat: int   # issued at timestamp
+    exp: int  # expiration timestamp
+    iat: int  # issued at timestamp
     jti: Optional[str] = None  # JWT ID for blacklist tracking
 
 
 class RefreshTokenResponse(BaseModel):
     """Response model for token refresh endpoint."""
+
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
@@ -40,9 +42,11 @@ class RefreshTokenResponse(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     """Schema for refresh token request."""
+
     refresh_token: str
 
 
 class SimpleRefreshResponse(BaseModel):
     """Simple response model for refresh endpoint."""
+
     detail: str

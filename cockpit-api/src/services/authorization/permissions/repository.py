@@ -21,17 +21,10 @@ async def get_action_by_name(db: AsyncSession, action_name: str) -> Optional[Act
     return result.scalars().first()
 
 
-async def get_permission_by_feature_action(
-    db: AsyncSession,
-    feature_id: UUID,
-    action_id: UUID
-) -> Optional[Permission]:
+async def get_permission_by_feature_action(db: AsyncSession, feature_id: UUID, action_id: UUID) -> Optional[Permission]:
     """Get a permission by feature and action IDs."""
     result = await db.execute(
-        select(Permission).where(
-            Permission.feature_id == feature_id,
-            Permission.action_id == action_id
-        )
+        select(Permission).where(Permission.feature_id == feature_id, Permission.action_id == action_id)
     )
     return result.scalars().first()
 
@@ -39,9 +32,6 @@ async def get_permission_by_feature_action(
 async def get_all_permissions(db: AsyncSession) -> Sequence[Permission]:
     """Get all permissions."""
     result = await db.execute(
-        select(Permission)
-        .options(selectinload(Permission.feature), selectinload(Permission.action))
+        select(Permission).options(selectinload(Permission.feature), selectinload(Permission.action))
     )
     return result.scalars().all()
-
-

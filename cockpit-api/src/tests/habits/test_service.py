@@ -1,4 +1,5 @@
 """Tests for habits service — covers CRUD paths, stats, category, settings, and user scoping."""
+
 import uuid
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -14,6 +15,7 @@ from src.tests.factories import make_habit as _make_habit_factory
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_habit(habit_id: uuid.UUID, user_id: uuid.UUID, habit_type: str = "boolean") -> MagicMock:
     return _make_habit_factory(id=habit_id, user_id=user_id, type=habit_type)
 
@@ -21,6 +23,7 @@ def _make_habit(habit_id: uuid.UUID, user_id: uuid.UUID, habit_type: str = "bool
 # ---------------------------------------------------------------------------
 # _get_habit_or_404 — user scoping
 # ---------------------------------------------------------------------------
+
 
 class TestGetHabitOr404:
     async def test_returns_404_when_habit_belongs_to_other_user(self, mock_db):
@@ -58,6 +61,7 @@ class TestGetHabitOr404:
 # ---------------------------------------------------------------------------
 # create_habit / update_habit / delete_habit
 # ---------------------------------------------------------------------------
+
 
 class TestHabitCRUD:
     async def test_create_habit_returns_persisted_habit(self, mock_db):
@@ -136,6 +140,7 @@ class TestHabitCRUD:
 # delete_entry — entry not found
 # ---------------------------------------------------------------------------
 
+
 class TestDeleteEntry:
     async def test_delete_entry_returns_404_when_entry_missing(self, mock_db):
         """delete_entry raises 404 when the entry does not exist."""
@@ -163,6 +168,7 @@ class TestDeleteEntry:
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------
+
 
 class TestStats:
     async def test_get_today_stats_returns_zero_when_no_habits(self, mock_db):
@@ -221,6 +227,7 @@ class TestStats:
 # Category CRUD
 # ---------------------------------------------------------------------------
 
+
 class TestCategoryCRUD:
     async def test_update_category_returns_404_when_category_missing(self, mock_db):
         """update_category raises 404 when category does not exist."""
@@ -255,6 +262,7 @@ class TestCategoryCRUD:
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
+
 
 class TestSettings:
     async def test_get_settings_creates_defaults_when_missing(self, mock_db):
@@ -296,6 +304,7 @@ class TestSettings:
 # ---------------------------------------------------------------------------
 # Remaining service paths for coverage
 # ---------------------------------------------------------------------------
+
 
 class TestRemainingPaths:
     async def test_list_habits_delegates_to_repository(self, mock_db):
@@ -464,9 +473,7 @@ class TestRemainingPaths:
             AsyncMock(return_value=mock_habit),
         ):
             with pytest.raises(HTTPException) as exc_info:
-                await service.upsert_entry(
-                    mock_db, habit_id, user_id, date.today(), text_value="hello"
-                )
+                await service.upsert_entry(mock_db, habit_id, user_id, date.today(), text_value="hello")
 
         assert exc_info.value.status_code == 422
 
@@ -558,9 +565,7 @@ class TestRemainingPaths:
                 mock_update_best_streak,
             ),
         ):
-            result = await service.upsert_entry(
-                mock_db, habit_id, user_id, logged_at, boolean_value=True
-            )
+            result = await service.upsert_entry(mock_db, habit_id, user_id, logged_at, boolean_value=True)
 
         assert result is mock_entry
         mock_update_best_streak.assert_called_once()

@@ -13,6 +13,7 @@ from pydantic import BaseModel, field_validator
 # Category schemas
 # ---------------------------------------------------------------------------
 
+
 class HabitCategoryCreate(BaseModel):
     name: str
     color: Optional[str] = None
@@ -32,6 +33,7 @@ class HabitCategoryResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Habit schemas
 # ---------------------------------------------------------------------------
+
 
 class HabitCreate(BaseModel):
     name: str
@@ -88,6 +90,7 @@ class HabitResponse(BaseModel):
 # Entry schemas
 # ---------------------------------------------------------------------------
 
+
 class HabitEntryCreate(BaseModel):
     logged_at: date
     boolean_value: Optional[bool] = None
@@ -113,6 +116,7 @@ class HabitEntryResponse(BaseModel):
 # Streak schemas
 # ---------------------------------------------------------------------------
 
+
 class StreakResponse(BaseModel):
     current_streak: int
     best_streak: int
@@ -122,6 +126,7 @@ class StreakResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Settings schemas
 # ---------------------------------------------------------------------------
+
 
 class UserHabitSettingsUpdate(BaseModel):
     push_subscription: Optional[dict] = None
@@ -156,6 +161,7 @@ class UserHabitSettingsResponse(BaseModel):
 # VAPID schema
 # ---------------------------------------------------------------------------
 
+
 class VapidPublicKeyResponse(BaseModel):
     public_key: str
 
@@ -163,6 +169,7 @@ class VapidPublicKeyResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Streak freeze schema
 # ---------------------------------------------------------------------------
+
 
 class HabitStreakFreezeResponse(BaseModel):
     id: UUID
@@ -176,6 +183,7 @@ class HabitStreakFreezeResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Preset schema
 # ---------------------------------------------------------------------------
+
 
 class PresetHabitResponse(BaseModel):
     id: UUID

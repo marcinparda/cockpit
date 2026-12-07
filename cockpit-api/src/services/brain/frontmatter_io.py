@@ -4,6 +4,7 @@ Frontmatter is split into top-level key *blocks* (text). Only blocks whose value
 changes are re-serialized; every other byte of the file stays as the user wrote it
 (key order, quoting, comments, list style, body).
 """
+
 import datetime as dt
 import re
 from dataclasses import dataclass
@@ -52,7 +53,7 @@ def split_document(text: str) -> Parts:
                 open=lines[0],
                 fm="".join(lines[1:i]),
                 close=lines[i],
-                rest="".join(lines[i + 1:]),
+                rest="".join(lines[i + 1 :]),
                 has_fm=True,
             )
     return Parts(rest=text)

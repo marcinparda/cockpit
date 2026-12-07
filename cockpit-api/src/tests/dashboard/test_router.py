@@ -3,6 +3,7 @@
 The repository and the caller's Permissions are replaced by an in-memory catalog,
 so the tests exercise real service rules through the HTTP seam.
 """
+
 import uuid
 from typing import AsyncGenerator, Optional
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -45,12 +46,14 @@ class FakeCatalog:
 
 
 def default_catalog() -> FakeCatalog:
-    return FakeCatalog([
-        make_tile(key="syncthing", name="Syncthing", sort_order=0, permission_id=BRAIN_READ),
-        make_tile(key="twodo", name="Twodo", sort_order=1),
-        make_tile(key="cv", name="CV", sort_order=2, required_role_id=ADMIN_ROLE),
-        make_tile(key="habits", name="Habits", sort_order=3),
-    ])
+    return FakeCatalog(
+        [
+            make_tile(key="syncthing", name="Syncthing", sort_order=0, permission_id=BRAIN_READ),
+            make_tile(key="twodo", name="Twodo", sort_order=1),
+            make_tile(key="cv", name="CV", sort_order=2, required_role_id=ADMIN_ROLE),
+            make_tile(key="habits", name="Habits", sort_order=3),
+        ]
+    )
 
 
 @pytest.fixture
@@ -109,9 +112,7 @@ class TestVisibility:
     async def test_tile_without_access_rule_is_visible_to_every_user(self, client):
         assert await tile_keys(client) == ["twodo", "habits"]
 
-    async def test_permission_tile_is_visible_only_to_users_holding_the_permission(
-        self, client, catalog, caller
-    ):
+    async def test_permission_tile_is_visible_only_to_users_holding_the_permission(self, client, catalog, caller):
         catalog.permissions[caller.id] = [make_permission(id=BRAIN_READ)]
 
         assert await tile_keys(client) == ["syncthing", "twodo", "habits"]
@@ -193,9 +194,7 @@ class TestToggleFavorite:
 
 
 class TestLostAccess:
-    async def test_favorite_hides_without_access_and_returns_when_restored(
-        self, client, catalog, caller
-    ):
+    async def test_favorite_hides_without_access_and_returns_when_restored(self, client, catalog, caller):
         catalog.permissions[caller.id] = [make_permission(id=BRAIN_READ)]
         await client.put("/api/v1/dashboard/tiles/syncthing/favorite")
 

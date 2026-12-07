@@ -7,6 +7,7 @@ Usage:
     Or with a custom Redis URL:
     REDIS_STORE_URL=redis://localhost:6379 python scripts/seed_redis_store.py
 """
+
 import asyncio
 import json
 from datetime import datetime, timezone
@@ -74,21 +75,57 @@ CV_DATA: list[tuple[str, dict]] = [
             type_="cv_section",
             tags=["cv", "skills"],
             data=[
-                {"name": "React", "years": 5, "description": "Primary frontend framework used across all professional projects."},
+                {
+                    "name": "React",
+                    "years": 5,
+                    "description": "Primary frontend framework used across all professional projects.",
+                },
                 {"name": "TypeScript", "years": 5, "description": "Default language for all frontend development."},
                 {"name": "Node.js", "years": 4, "description": "Backend runtime for JS-based services and tooling."},
-                {"name": "Nx", "years": 3, "description": "Monorepo tooling; led migration from microfrontend to Nx monorepo."},
-                {"name": "AI agents / MCP", "years": 1, "description": "Building and integrating AI agents and MCP servers."},
-                {"name": "Vitest / Cypress / Jest", "years": 4, "description": "Testing across unit, integration, and e2e layers."},
+                {
+                    "name": "Nx",
+                    "years": 3,
+                    "description": "Monorepo tooling; led migration from microfrontend to Nx monorepo.",
+                },
+                {
+                    "name": "AI agents / MCP",
+                    "years": 1,
+                    "description": "Building and integrating AI agents and MCP servers.",
+                },
+                {
+                    "name": "Vitest / Cypress / Jest",
+                    "years": 4,
+                    "description": "Testing across unit, integration, and e2e layers.",
+                },
                 {"name": "Next.js", "years": 2, "description": "Used for SSR and static site generation projects."},
-                {"name": "Vue / Astro / Angular", "years": 3, "description": "Secondary frameworks used in various client projects."},
+                {
+                    "name": "Vue / Astro / Angular",
+                    "years": 3,
+                    "description": "Secondary frameworks used in various client projects.",
+                },
                 {"name": "FastAPI", "years": 3, "description": "Primary Python framework for backend API development."},
                 {"name": "Python", "years": 3, "description": "Used for backend services, AI tooling, and scripting."},
                 {"name": "Postgres", "years": 3, "description": "Primary relational database."},
-                {"name": "Redis", "years": 1, "description": "Used for caching, session storage, and personal data store."},
-                {"name": "Docker", "years": 3, "description": "All projects containerized; deployed on Raspberry Pi via Docker."},
-                {"name": "SQLAlchemy", "years": 3, "description": "ORM for async database operations in FastAPI projects."},
-                {"name": "express.js", "years": 2, "description": "Node.js web framework for lightweight backend services."},
+                {
+                    "name": "Redis",
+                    "years": 1,
+                    "description": "Used for caching, session storage, and personal data store.",
+                },
+                {
+                    "name": "Docker",
+                    "years": 3,
+                    "description": "All projects containerized; deployed on Raspberry Pi via Docker.",
+                },
+                {
+                    "name": "SQLAlchemy",
+                    "years": 3,
+                    "description": "ORM for async database operations in FastAPI projects.",
+                },
+                {
+                    "name": "express.js",
+                    "years": 2,
+                    "description": "Node.js web framework for lightweight backend services.",
+                },
                 {"name": "English B2", "years": 0, "description": "Professional working proficiency."},
                 {"name": "Polish Native", "years": 0, "description": "Native language."},
             ],

@@ -7,12 +7,14 @@ from src.services.authorization.roles.models import UserRole
 
 class UserBase(BaseModel):
     """Base user schema with common fields."""
+
     email: EmailStr
     is_active: Optional[bool] = True
 
 
 class UserCreate(UserBase):
     """Schema for creating a new user."""
+
     password: Optional[str] = None
     role_id: UUID
 
@@ -25,21 +27,19 @@ class UserCreate(UserBase):
         if len(v) < 8:
             raise ValueError("Password must be at least 8 characters long")
         if not any(c.isupper() for c in v):
-            raise ValueError(
-                "Password must contain at least one uppercase letter")
+            raise ValueError("Password must contain at least one uppercase letter")
         if not any(c.islower() for c in v):
-            raise ValueError(
-                "Password must contain at least one lowercase letter")
+            raise ValueError("Password must contain at least one lowercase letter")
         if not any(c.isdigit() for c in v):
             raise ValueError("Password must contain at least one digit")
         if not any(c in "!@#$%^&*()_+-=[]{}|;:,.<>?" for c in v):
-            raise ValueError(
-                "Password must contain at least one special character")
+            raise ValueError("Password must contain at least one special character")
         return v
 
 
 class UserUpdate(BaseModel):
     """Schema for updating a user."""
+
     email: Optional[EmailStr] = None
     is_active: Optional[bool] = None
     role_id: Optional[UUID] = None
@@ -47,6 +47,7 @@ class UserUpdate(BaseModel):
 
 class UserInDBBase(UserBase):
     """Base schema for user data from database."""
+
     id: UUID
     role_id: UUID
     password_changed: bool
@@ -59,11 +60,13 @@ class UserInDBBase(UserBase):
 
 class User(UserInDBBase):
     """Public user schema without sensitive data."""
+
     pass
 
 
 class SimpleUserResponse(BaseModel):
     """Schema for user ID and email."""
+
     id: UUID
     email: EmailStr
 
@@ -73,16 +76,19 @@ class SimpleUserResponse(BaseModel):
 
 class UserInDB(UserInDBBase):
     """Internal user schema with password hash."""
+
     password_hash: str
 
 
 class UserWithRole(User):
     """User schema with role information."""
+
     role: UserRole
 
 
 class PasswordChangeRequest(BaseModel):
     """Schema for password change request."""
+
     current_password: str
     new_password: str
 
@@ -93,41 +99,43 @@ class PasswordChangeRequest(BaseModel):
         if len(v) < 8:
             raise ValueError("Password must be at least 8 characters long")
         if not any(c.isupper() for c in v):
-            raise ValueError(
-                "Password must contain at least one uppercase letter")
+            raise ValueError("Password must contain at least one uppercase letter")
         if not any(c.islower() for c in v):
-            raise ValueError(
-                "Password must contain at least one lowercase letter")
+            raise ValueError("Password must contain at least one lowercase letter")
         if not any(c.isdigit() for c in v):
             raise ValueError("Password must contain at least one digit")
         if not any(c in "!@#$%^&*()_+-=[]{}|;:,.<>?" for c in v):
-            raise ValueError(
-                "Password must contain at least one special character")
+            raise ValueError("Password must contain at least one special character")
         return v
 
 
 class UserPermissionAssign(BaseModel):
     """Schema for assigning permissions to user."""
+
     permission_ids: List[UUID]
 
 
 class UserPermissionRevoke(BaseModel):
     """Schema for revoking permission from user."""
+
     permission_id: UUID
 
 
 class PasswordResetRequest(BaseModel):
     """Schema for password reset request."""
+
     new_password: Optional[str] = None
 
 
 class PasswordResetResponse(BaseModel):
     """Schema for password reset response."""
+
     detail: str
     new_password: str
 
 
 class UserPermissionAssignResponse(BaseModel):
     """Response model for permission assignment endpoint."""
+
     detail: str
     assigned_permissions: int

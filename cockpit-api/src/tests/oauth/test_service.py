@@ -1,4 +1,5 @@
 """Unit tests for OAuth service."""
+
 import uuid, hashlib, base64
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -32,11 +33,16 @@ class TestNowNaive:
 class TestRegisterClient:
     async def test_creates_client(self, mock_db):
         with patch("src.services.oauth.service.repository.create_oauth_client", AsyncMock()):
-            result = await service.register_client(mock_db, ClientRegistrationRequest(
-                client_name="App", redirect_uris=["https://claude.ai/cb"],
-                grant_types=["authorization_code"], response_types=["code"],
-                token_endpoint_auth_method="none",
-            ))
+            result = await service.register_client(
+                mock_db,
+                ClientRegistrationRequest(
+                    client_name="App",
+                    redirect_uris=["https://claude.ai/cb"],
+                    grant_types=["authorization_code"],
+                    response_types=["code"],
+                    token_endpoint_auth_method="none",
+                ),
+            )
         assert result.client_name == "App"
         assert len(result.client_id) > 0
 
@@ -65,20 +71,26 @@ class TestValidateAuthorizeRequest:
 
     async def test_raises_400_redirect_mismatch(self, mock_db):
         import json
+
         client = MagicMock()
         client.is_active = True
         client.redirect_uris = json.dumps(["https://other.com"])
-        with patch("src.services.oauth.service.repository.get_oauth_client_by_client_id", AsyncMock(return_value=client)):
+        with patch(
+            "src.services.oauth.service.repository.get_oauth_client_by_client_id", AsyncMock(return_value=client)
+        ):
             with pytest.raises(HTTPException) as exc:
                 await service.validate_authorize_request(mock_db, "cid", "https://e.com", "code", "ch", "S256")
             assert exc.value.status_code == 400
 
     async def test_returns_client(self, mock_db):
         import json
+
         client = MagicMock()
         client.is_active = True
         client.redirect_uris = json.dumps(["https://e.com/cb"])
-        with patch("src.services.oauth.service.repository.get_oauth_client_by_client_id", AsyncMock(return_value=client)):
+        with patch(
+            "src.services.oauth.service.repository.get_oauth_client_by_client_id", AsyncMock(return_value=client)
+        ):
             result = await service.validate_authorize_request(mock_db, "cid", "https://e.com/cb", "code", "ch", "S256")
         assert result is client
 
@@ -110,7 +122,10 @@ class TestExchangeCodeForToken:
         ac.id = uuid.uuid4()
         ac.is_used = True
         ac.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5)
-        with patch("src.services.oauth.service.repository.revoke_grant", AsyncMock()), patch("src.services.oauth.service.repository.get_authorization_code", AsyncMock(return_value=ac)):
+        with (
+            patch("src.services.oauth.service.repository.revoke_grant", AsyncMock()),
+            patch("src.services.oauth.service.repository.get_authorization_code", AsyncMock(return_value=ac)),
+        ):
             with pytest.raises(HTTPException):
                 await service.exchange_code_for_token(mock_db, "code", "https://e.com", "cid", "v")
 
@@ -165,9 +180,11 @@ class TestExchangeCodeForToken:
         ac.id = uuid.uuid4()
         ac.user_id = str(uuid.uuid4())
         ac.scope = "read"
-        with patch("src.services.oauth.service.repository.get_authorization_code", AsyncMock(return_value=ac)), \
-             patch("src.services.oauth.service.repository.consume_authorization_code", AsyncMock()), \
-             patch("src.services.oauth.service.repository.create_oauth_access_token", AsyncMock()):
+        with (
+            patch("src.services.oauth.service.repository.get_authorization_code", AsyncMock(return_value=ac)),
+            patch("src.services.oauth.service.repository.consume_authorization_code", AsyncMock()),
+            patch("src.services.oauth.service.repository.create_oauth_access_token", AsyncMock()),
+        ):
             result = await service.exchange_code_for_token(mock_db, "code", "https://e.com/cb", "cid", v)
         assert result.access_token
         assert result.token_type == "Bearer"
@@ -175,7 +192,10 @@ class TestExchangeCodeForToken:
 
 class TestRefreshOAuthToken:
     async def test_raises_400_not_found(self, mock_db):
-        with patch("src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token", AsyncMock(return_value=None)):
+        with patch(
+            "src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token",
+            AsyncMock(return_value=None),
+        ):
             with pytest.raises(HTTPException) as exc:
                 await service.refresh_oauth_token(mock_db, "bad", "cid")
             assert exc.value.status_code == 400
@@ -185,7 +205,13 @@ class TestRefreshOAuthToken:
         r.client_id = "cid"
         r.refresh_token_is_revoked = True
         r.grant_id = str(uuid.uuid4())
-        with patch("src.services.oauth.service.repository.revoke_grant", AsyncMock()), patch("src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token", AsyncMock(return_value=r)):
+        with (
+            patch("src.services.oauth.service.repository.revoke_grant", AsyncMock()),
+            patch(
+                "src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token",
+                AsyncMock(return_value=r),
+            ),
+        ):
             with pytest.raises(HTTPException):
                 await service.refresh_oauth_token(mock_db, "revoked", "cid")
 
@@ -194,7 +220,9 @@ class TestRefreshOAuthToken:
         r.client_id = "cid"
         r.refresh_token_is_revoked = False
         r.refresh_token_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1)
-        with patch("src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token", AsyncMock(return_value=r)):
+        with patch(
+            "src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token", AsyncMock(return_value=r)
+        ):
             with pytest.raises(HTTPException):
                 await service.refresh_oauth_token(mock_db, "expired", "cid")
 
@@ -206,9 +234,14 @@ class TestRefreshOAuthToken:
         r.client_id = str(uuid.uuid4())
         r.user_id = str(uuid.uuid4())
         r.scope = "read"
-        with patch("src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token", AsyncMock(return_value=r)), \
-             patch("src.services.oauth.service.repository.revoke_refresh_token", AsyncMock()), \
-             patch("src.services.oauth.service.repository.create_oauth_access_token", AsyncMock()):
+        with (
+            patch(
+                "src.services.oauth.service.repository.get_oauth_access_token_by_refresh_token",
+                AsyncMock(return_value=r),
+            ),
+            patch("src.services.oauth.service.repository.revoke_refresh_token", AsyncMock()),
+            patch("src.services.oauth.service.repository.create_oauth_access_token", AsyncMock()),
+        ):
             result = await service.refresh_oauth_token(mock_db, "valid", r.client_id)
         assert result.access_token
         assert result.token_type == "Bearer"

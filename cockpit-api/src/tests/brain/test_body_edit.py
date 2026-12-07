@@ -1,4 +1,5 @@
 """Patch and append-to-section."""
+
 import pytest
 
 from src.services.brain import body_edit
@@ -36,7 +37,8 @@ class TestPatchBody:
             body_edit.patch_body(NOTE, [("text", "x"), ("missing", "y")])
         assert e.value.code == "patch_failed"
         assert e.value.details["failed_edits"] == [
-            {"index": 1, "reason": "not_found", "occurrences": 0, "old_preview": "missing"}]
+            {"index": 1, "reason": "not_found", "occurrences": 0, "old_preview": "missing"}
+        ]
 
     def test_ambiguous_is_rejected(self):
         with pytest.raises(BrainError) as e:

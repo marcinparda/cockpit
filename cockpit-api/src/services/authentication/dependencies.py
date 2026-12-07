@@ -9,10 +9,7 @@ from src.services.users import service as users_service
 from src.services.users.models import User
 
 
-async def get_current_user(
-    access_token: Optional[str] = Cookie(None),
-    db: AsyncSession = Depends(get_db)
-) -> User:
+async def get_current_user(access_token: Optional[str] = Cookie(None), db: AsyncSession = Depends(get_db)) -> User:
     """
     Get current authenticated user from cookie.
 

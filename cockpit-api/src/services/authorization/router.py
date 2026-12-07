@@ -8,20 +8,8 @@ from src.services.authorization.user_permissions.router import router as user_pe
 
 router = APIRouter()
 
-router.include_router(
-    roles_router,
-    prefix="/roles",
-    tags=["authorization/roles"]
-)
+router.include_router(roles_router, prefix="/roles", tags=["authorization/roles"])
 
-router.include_router(
-    permissions_router,
-    prefix="/permissions",
-    tags=["authorization/permissions"]
-)
+router.include_router(permissions_router, prefix="/permissions", tags=["authorization/permissions"])
 
-router.include_router(
-    user_permissions_router,
-    prefix="/user-permissions",
-    tags=["authorization/user-permissions"]
-)
+router.include_router(user_permissions_router, prefix="/user-permissions", tags=["authorization/user-permissions"])

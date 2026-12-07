@@ -18,8 +18,9 @@ class UserRole(BaseModel):
 
     __tablename__ = "user_roles"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True,
-                                     server_default=text('uuid_generate_v4()'), init=False)
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
+    )
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, default=None)
 

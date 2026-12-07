@@ -20,28 +20,23 @@ class User(BaseModel):
 
     __tablename__ = "users"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True,
-                                     server_default=text('uuid_generate_v4()'), init=False)
-    email: Mapped[str] = mapped_column(
-        String(255), unique=True, nullable=False, index=True)
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
+    )
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey(
-        "user_roles.id"), nullable=False)
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, nullable=False)
-    password_changed: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False)
-    created_by: Mapped[Optional[UUID]] = mapped_column(PG_UUID(as_uuid=True),
-                                                       ForeignKey("users.id"), nullable=True, default=None)
+    role_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("user_roles.id"), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    password_changed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_by: Mapped[Optional[UUID]] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, default=None
+    )
 
     # Relationships
     role = relationship("UserRole", back_populates="users")
-    permissions = relationship(
-        "UserPermission", back_populates="user", cascade="all, delete-orphan")
-    access_tokens = relationship(
-        "AccessToken", back_populates="user", cascade="all, delete-orphan")
-    refresh_tokens = relationship(
-        "RefreshToken", back_populates="user", cascade="all, delete-orphan")
+    permissions = relationship("UserPermission", back_populates="user", cascade="all, delete-orphan")
+    access_tokens = relationship("AccessToken", back_populates="user", cascade="all, delete-orphan")
+    refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
     # Self-referential relationship for created_by
     creator = relationship("User", remote_side=[id], backref="created_users")
 

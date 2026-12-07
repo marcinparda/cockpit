@@ -1,4 +1,5 @@
 """Unit tests for authorization permissions dependencies."""
+
 from unittest.mock import AsyncMock, patch
 
 import pytest

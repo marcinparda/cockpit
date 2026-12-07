@@ -14,8 +14,7 @@ from src.services.authentication.sessions.cookie_utils import set_auth_cookies, 
 from src.services.authentication.passwords import service as passwords_service
 
 
-async def login_user(db: AsyncSession, email: str, password: str, response: Response,
-                     client_ip: str) -> LoginResponse:
+async def login_user(db: AsyncSession, email: str, password: str, response: Response, client_ip: str) -> LoginResponse:
     """
     Complete login flow for user authentication with tokens.
 
@@ -45,9 +44,7 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
     login_throttle.record_success(client_ip)
 
     access_token, refresh_token = await tokens_service.create_tokens_with_storage(
-        user_id=UUID(str(user.id)),
-        email=str(user.email),
-        db=db
+        user_id=UUID(str(user.id)), email=str(user.email), db=db
     )
 
     set_auth_cookies(response, access_token, refresh_token)
@@ -55,7 +52,9 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
     return LoginResponse(detail="Login successful")
 
 
-async def logout(response, access_token_cookie: Optional[str], refresh_token_cookie: Optional[str], db: AsyncSession) -> LogoutResponse:
+async def logout(
+    response, access_token_cookie: Optional[str], refresh_token_cookie: Optional[str], db: AsyncSession
+) -> LogoutResponse:
     """Logout the user by invalidating their tokens and clearing cookies."""
     if access_token_cookie:
         await tokens_service.invalidate_token(access_token_cookie, db)

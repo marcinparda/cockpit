@@ -37,6 +37,7 @@ router = APIRouter()
 # Presets (mounted at /presets in main.py with prefix /api/v1)
 # ---------------------------------------------------------------------------
 
+
 @router.get("/presets", response_model=List[PresetHabitResponse])
 async def list_presets(
     _: User = Depends(require_permission(Features.HABITS, Actions.READ)),
@@ -50,6 +51,7 @@ async def list_presets(
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------
+
 
 @router.get("/habits/stats/today")
 async def get_today_stats(
@@ -103,6 +105,7 @@ async def get_monthly_highlights(
 # Settings
 # ---------------------------------------------------------------------------
 
+
 @router.get("/habits/settings/vapid-public-key", response_model=VapidPublicKeyResponse)
 async def get_vapid_public_key(
     _: User = Depends(require_permission(Features.HABITS, Actions.READ)),
@@ -135,6 +138,7 @@ async def update_settings(
 # ---------------------------------------------------------------------------
 # Categories
 # ---------------------------------------------------------------------------
+
 
 @router.get("/habits/categories", response_model=List[HabitCategoryResponse])
 async def list_categories(
@@ -169,9 +173,7 @@ async def update_category(
     db: AsyncSession = Depends(get_db),
 ) -> HabitCategoryResponse:
     """Update a habit category."""
-    cat = await service.update_category(
-        db, category_id, UUID(str(current_user.id)), data
-    )
+    cat = await service.update_category(db, category_id, UUID(str(current_user.id)), data)
     return HabitCategoryResponse.model_validate(cat)
 
 
@@ -191,6 +193,7 @@ async def delete_category(
 # ---------------------------------------------------------------------------
 # Habits CRUD
 # ---------------------------------------------------------------------------
+
 
 @router.get("/habits", response_model=List[HabitResponse])
 async def list_habits(
@@ -249,9 +252,7 @@ async def list_all_entries(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="end_date must not be before start_date",
         )
-    entries = await repository.list_entries_for_user(
-        db, UUID(str(current_user.id)), start_date, end_date
-    )
+    entries = await repository.list_entries_for_user(db, UUID(str(current_user.id)), start_date, end_date)
     return [HabitEntryResponse.model_validate(e) for e in entries]
 
 
@@ -303,6 +304,7 @@ async def delete_habit(
 # Entries
 # ---------------------------------------------------------------------------
 
+
 @router.get("/habits/{habit_id}/entries", response_model=List[HabitEntryResponse])
 async def list_entries(
     habit_id: UUID,
@@ -312,9 +314,7 @@ async def list_entries(
     db: AsyncSession = Depends(get_db),
 ) -> List[HabitEntryResponse]:
     """List entries for a habit."""
-    entries = await service.list_entries(
-        db, habit_id, UUID(str(current_user.id)), from_date, to_date
-    )
+    entries = await service.list_entries(db, habit_id, UUID(str(current_user.id)), from_date, to_date)
     return [HabitEntryResponse.model_validate(e) for e in entries]
 
 
@@ -361,6 +361,7 @@ async def delete_entry(
 # Streak
 # ---------------------------------------------------------------------------
 
+
 @router.get("/habits/{habit_id}/streak", response_model=StreakResponse)
 async def get_streak(
     habit_id: UUID,
@@ -375,6 +376,7 @@ async def get_streak(
 # Streak freeze
 # ---------------------------------------------------------------------------
 
+
 @router.post(
     "/habits/{habit_id}/freezes",
     response_model=HabitStreakFreezeResponse,
@@ -387,7 +389,5 @@ async def create_freeze(
     db: AsyncSession = Depends(get_db),
 ):
     """Apply a streak freeze for a specific date."""
-    freeze = await service.create_freeze(
-        db, habit_id, UUID(str(current_user.id)), freeze_date
-    )
+    freeze = await service.create_freeze(db, habit_id, UUID(str(current_user.id)), freeze_date)
     return freeze
