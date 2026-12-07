@@ -12,6 +12,9 @@
 
 # Generated files and build artifacts
 tmp/
+# API types: fetched and generated as-is by `npm run update:types`
+/libs/shared/types/api-types/src/openapi.json
+/libs/shared/types/api-types/src/lib/openapi-types.ts
 
 # GitHub templates and instructions
 .github/instructions/
