@@ -9,8 +9,6 @@ on:
         required: true
       RASPBERRY_PI_SSH_KEY:
         required: true
-      SSH_KNOWN_HOSTS:
-        required: true
 
 jobs:
   deploy-to-production:
@@ -22,23 +20,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Cloudflared
-        uses: ./.github/actions/setup-cloudflared
-
-      - name: Setup SSH Configuration
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.RASPBERRY_PI_SSH_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-          cat <<EOF > ~/.ssh/config
-          Host ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
-            User ${{ secrets.RASPBERRY_PI_USERNAME }}
-            IdentityFile ~/.ssh/id_ed25519
-            ProxyCommand cloudflared access ssh --hostname %h
-            StrictHostKeyChecking no
-          EOF
-          chmod 600 ~/.ssh/config
+      - name: Set up cloudflared and SSH to the Pi
+        uses: ./.github/actions/setup-pi-ssh
+        with:
+          host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
+          user: ${{ secrets.RASPBERRY_PI_USERNAME }}
+          ssh-key: ${{ secrets.RASPBERRY_PI_SSH_KEY }}
 
       - name: Copy deployment scripts to Pi
         run: |

@@ -1,6 +1,6 @@
 # GitHub Secrets (required on MarcinParda/cockpit)
 
-SSH: `RASPBERRY_PI_SSH_KEY`, `SSH_KNOWN_HOSTS`, `RASPBERRY_PI_USERNAME`, `CLOUDFLARE_TUNNEL_DOMAIN`
+SSH: `RASPBERRY_PI_SSH_KEY`, `RASPBERRY_PI_USERNAME`, `CLOUDFLARE_TUNNEL_DOMAIN`. The Pi's SSH host key is not a secret: it is pinned in the committed [`.github/actions/setup-pi-ssh/known_hosts`](../../.github/actions/setup-pi-ssh/known_hosts) ([how to rotate it](OVERVIEW.md#1-ssh-via-cloudflare-tunnel)). The old `SSH_KNOWN_HOSTS` secret is obsolete and can be deleted.
 
 API: `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_NAME`, `DB_PORT`, `CORS_ORIGINS`, `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_EXPIRE_HOURS`, `BCRYPT_ROUNDS`, `COOKIE_DOMAIN`, `REDIS_PASSWORD`, `VIKUNJA_USERNAME`, `VIKUNJA_PASSWORD`, `ACTUAL_HTTP_API_KEY`, `ACTUAL_BUDGET_SYNC_ID`, `OPEN_ROUTER_KEY`, `SERPER_API_KEY`, `BRAIN_NOTES_PATH`, `BRAIN_GIT_REMOTE`, `OAUTH_SERVER_URL`
 
