@@ -77,10 +77,16 @@ End-to-end tests use Playwright (`@playwright/test ^1.36.0`). Source: `nx.json` 
 ## Coverage Thresholds
 
 ### 80% Minimum Coverage Required
-Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. Coverage below 80% fails CI.
+Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. `make check-app` and `make check-api` enforce the thresholds on push and in CI ([quality gate](../global/quality-gate.md)).
 
-- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` under `test.coverage.thresholds`. CI runs `nx affected --targets=test -- --coverage` which enforces thresholds via Vitest.
+- **cockpit-app**: Thresholds set per-package in each `vite.config.mts` under `test.coverage.thresholds`; Vitest fails the run below them. To run one app's tests with coverage: `npx nx test <app> --coverage`.
 - **cockpit-api**: Threshold set in `pyproject.toml` under `[tool.coverage.report] fail_under = 80`. Coverage runs automatically via `addopts = "--cov=src"` in `[tool.pytest.ini_options]`.
+
+When a `cockpit-app` metric is below threshold:
+
+1. Find the lowest-covered files: `npx vitest run --config apps/<app>/vite.config.mts --coverage --coverage.reporter=json-summary` (from `cockpit-app/`), then inspect `coverage/apps/<app>/coverage-summary.json`.
+2. Add tests for the lowest-covered files and functions first: the biggest threshold gain per test.
+3. Re-run until all metrics pass.
 
 When adding a new `cockpit-app` package, include coverage thresholds in its Vite config:
 

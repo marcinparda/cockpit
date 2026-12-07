@@ -35,7 +35,7 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 - **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
 
 ### Ruff Formats and Lints
-ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. Fix commands: `make api-format`, `poetry run ruff check --fix`; the gate runs both checks ([quality gate](../global/quality-gate.md)).
+ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
 
 - A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
 - No per-file ignores for existing code. A `# noqa` names the code and says why, like `# type: ignore`.

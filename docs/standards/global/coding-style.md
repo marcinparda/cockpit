@@ -26,14 +26,4 @@ Extract repeated logic into reusable functions or modules.
 
 ## Project-Specific Formatting
 
-### 2-Space Indentation
-All files use 2-space indent with spaces (not tabs). Source: `.editorconfig`, `.prettierrc` tabWidth: 2.
-
-### UTF-8 Encoding
-All files encoded in UTF-8. Source: `.editorconfig` charset = utf-8.
-
-### Final Newline
-All files must end with a newline. Source: `.editorconfig` insert_final_newline = true.
-
-### No Trailing Whitespace
-Trim trailing whitespace from all lines except Markdown. Source: `.editorconfig` trim_trailing_whitespace = true (except [*.md]).
+Indentation, encoding, final newline and trailing whitespace: [formatting.md](formatting.md).

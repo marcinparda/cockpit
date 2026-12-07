@@ -76,7 +76,8 @@ jobs:
 
       # The base the affected checks diff against. On a PR: its merge-base with master, the same
       # base `make check` uses locally. Called from a deploy (workflow_call), that merge-base is the
-      # commit itself, so use the last successful Deploy App commit instead, as before.
+      # commit itself, so use the last successful Deploy App commit instead, as before. No workflow
+      # calls App Checks through workflow_call today: Deploy App runs its own nx affected checks.
       - name: Pick the base commit
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

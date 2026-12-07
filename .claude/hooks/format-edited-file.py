@@ -22,22 +22,23 @@ ESLINT_CONFIGS = ("eslint.config.mjs", "eslint.config.js", "eslint.config.cjs", 
 TIMEOUT = 90
 
 
-def run(cmd, cwd):
+def run(cmd: list[str], cwd: Path) -> tuple[int, str]:
+    """Run a command in cwd: (returncode, stdout + stderr stripped)."""
     result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
     return result.returncode, (result.stdout + result.stderr).strip()
 
 
-def note(message):
+def notify(message: str) -> int:
     """Tell the user without blocking Claude."""
     print(json.dumps({"systemMessage": f"format-edited-file: {message}"}))
     return 0
 
 
-def git_ignored(path):
+def git_ignored(path: Path) -> bool:
     return subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", str(path)]).returncode == 0
 
 
-def eslint_cwd(path):
+def eslint_cwd(path: Path) -> Path | None:
     """The nearest directory with an ESLint config: where `nx lint` runs ESLint for this file."""
     for directory in path.parents:
         if any((directory / name).exists() for name in ESLINT_CONFIGS):
@@ -47,18 +48,22 @@ def eslint_cwd(path):
     return None
 
 
-def format_app_file(path):
+def format_app_file(path: Path) -> tuple[list[str], str | None]:
+    """Prettier then ESLint --fix a cockpit-app file: (problems for Claude, note for the user or None)."""
     bin_dir = APP / "node_modules" / ".bin"
     if not (bin_dir / "prettier").exists():
-        return [], "cockpit-app dependencies are missing, so the edit was not formatted or linted. Run: make app-install"
-    problems = []
+        return [], (
+            "cockpit-app dependencies are missing, so the edit was not formatted or linted. Run: make app-install"
+        )
+    problems: list[str] = []
     rel = path.relative_to(APP)
     code, output = run([str(bin_dir / "prettier"), "--write", "--ignore-unknown", "--log-level", "warn", str(rel)], APP)
     if code != 0:
         problems.append(f"Prettier could not format {rel}:\n{output}")
     lint_dir = eslint_cwd(path) if path.suffix in JS_TS else None
     if lint_dir is not None:
-        code, output = run([str(bin_dir / "eslint"), "--fix", "--no-warn-ignored", str(path.relative_to(lint_dir))], lint_dir)
+        eslint = [str(bin_dir / "eslint"), "--fix", "--no-warn-ignored", str(path.relative_to(lint_dir))]
+        code, output = run(eslint, lint_dir)
         if code == 1:
             problems.append(f"ESLint problems it could not fix in {rel}:\n{output}")
         elif code != 0:
@@ -66,7 +71,8 @@ def format_app_file(path):
     return problems, None
 
 
-def find_ruff():
+def find_ruff() -> Path | None:
+    """cockpit-api's ruff: the in-project .venv first, then the venv `poetry env info` names; None if neither has it."""
     in_project = API / ".venv" / "bin" / "ruff"
     if in_project.exists():
         return in_project
@@ -78,10 +84,13 @@ def find_ruff():
     return ruff if code == 0 and ruff.exists() else None
 
 
-def format_api_file(path):
+def format_api_file(path: Path) -> tuple[list[str], str | None]:
+    """ruff format then ruff check --fix a cockpit-api file: (problems for Claude, note for the user or None)."""
     ruff = find_ruff()
     if ruff is None:
-        return [], "cockpit-api dev dependencies are missing, so the edit was not formatted or linted. Run: make api-install"
+        return [], (
+            "cockpit-api dev dependencies are missing, so the edit was not formatted or linted. Run: make api-install"
+        )
     rel = path.relative_to(API)
     code, output = run([str(ruff), "format", str(rel)], API)
     if code != 0:
@@ -95,7 +104,7 @@ def format_api_file(path):
     return [], None
 
 
-def main():
+def main() -> int:
     try:
         payload = json.load(sys.stdin)
     except ValueError:
@@ -115,14 +124,14 @@ def main():
     if git_ignored(path):
         return 0
     try:
-        problems, missing = handler(path)
+        problems, note = handler(path)
     except (OSError, subprocess.TimeoutExpired) as e:
-        return note(f"could not format {path.name}: {e}")
+        return notify(f"could not format {path.name}: {e}")
     if problems:
         print("\n\n".join(problems), file=sys.stderr)
         return 2
-    if missing:
-        return note(missing)
+    if note:
+        return notify(note)
     return 0
 
 

@@ -9,7 +9,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 - **Changed** means changed since `BASE`: committed since the merge-base with `origin/master`, uncommitted, or untracked and not ignored. Override with `make check BASE=<ref>`. A clone without `origin/master` fails with `git fetch origin master` as the fix.
 - **`make check-api`**: no bare `Column()` in `models.py`, `ruff format --check`, `ruff check`, `mypy src`, `pytest` with the 80% coverage threshold. It checks all of `cockpit-api`.
 - **`make check-app`**: Prettier (`nx format:check`) on the files changed since `BASE`, then lint, typecheck and test with coverage for the Nx projects affected since `BASE`.
-- Fix commands: `make app-format`, `make api-format`, `make api-lint` (ruff check). Missing dependencies fail with the install command (`make app-install`, `make api-install`).
+- Fix commands: `make app-format` (Prettier on the files changed since `BASE`), `make api-format` (`ruff format`), and `poetry run ruff check --fix` in `cockpit-api/` for the lint findings ruff can fix. `make api-lint` runs `ruff check` report-only. Missing dependencies fail with the install command (`make app-install`, `make api-install`).
 
 ### When It Runs
 
@@ -17,7 +17,8 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 |---|---|---|
 | Each file Claude edits | Format and lint that file only: Prettier `--write` + ESLint `--fix` in `cockpit-app`, `ruff format` + `ruff check --fix` for `cockpit-api` `.py` files. What the fixers leave goes back to Claude. No typecheck, no tests. | Claude Code `PostToolUse` hook, `.claude/hooks/format-edited-file.py` |
 | Every `git push` | `make check` on the working tree you push from; a failure aborts the push. A push that only deletes remote branches skips it. | `.githooks/pre-push`, enabled by `core.hooksPath=.githooks` |
-| Every PR, and deploys that call the checks | `make check-app BASE=<merge-base with master>` in App Checks, `make check-api` in API Checks; affected builds run as a separate App Checks step | `.github/workflows/app-checks.yml`, `api-checks.yml` ([CI/CD](../../deployment/CICD.md)) |
+| Every PR | `make check-app BASE=<merge-base with master>` in App Checks, `make check-api` in API Checks; affected builds run as a separate App Checks step | `.github/workflows/app-checks.yml`, `api-checks.yml` ([CI/CD](../../deployment/CICD.md)) |
+| Every deploy | Deploy API calls API Checks, which runs `make check-api`. Deploy App does not call App Checks: it runs its own `nx affected` lint, typecheck, build and test (without coverage) since the last successful Deploy App commit. | `.github/workflows/api-deploy.yml`, `app-deploy.yml` ([CI/CD](../../deployment/CICD.md)) |
 
 - `make install` (or `make hooks-install`) sets `core.hooksPath`. The Claude Code `SessionStart` hook sets it too, so fresh and cloud clones are gated without a manual step.
 - Claude Code blocks `git push --no-verify` (`PreToolUse` hook, `.claude/hooks/block-push-no-verify.py`). Fix what `make check` reports instead of skipping it.

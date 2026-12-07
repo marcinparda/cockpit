@@ -7,6 +7,7 @@ only reports what ran; the Claude Code hook scripts get sample hook JSON on stdi
 Run: make gate-test
 """
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -14,6 +15,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 REPO = Path(__file__).resolve().parents[2]
 CHECK_SH = REPO / "scripts" / "check.sh"
@@ -40,13 +42,16 @@ check-app:
 """
 
 
-def run(cmd, cwd, env=None, stdin=""):
+def run(
+    cmd: list[str], cwd: Path, env: dict[str, str] | None = None, stdin: str = ""
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=cwd, env=env, input=stdin, capture_output=True, text=True)
 
 
-def isolated_env(home):
+def isolated_env(home: Path) -> dict[str, str]:
     """The caller's environment minus anything that would leak the real repo or make run into a test."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in ("MAKEFLAGS", "MAKELEVEL", "MFLAGS")}
+    leaky = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in leaky}
     env.update(
         HOME=str(home),
         GIT_CONFIG_NOSYSTEM="1",
@@ -61,7 +66,7 @@ def isolated_env(home):
 class TempRepo:
     """A throwaway git repo shaped like this one: cockpit-api/, cockpit-app/ and a root Makefile."""
 
-    def __init__(self, tmp, makefile):
+    def __init__(self, tmp: Path, makefile: str) -> None:
         self.path = tmp / "repo"
         self.env = isolated_env(tmp)
         self.path.mkdir()
@@ -74,23 +79,23 @@ class TempRepo:
         self.commit("base")
         self.base = self.git("rev-parse", "HEAD").stdout.strip()
 
-    def git(self, *args):
+    def git(self, *args: str) -> subprocess.CompletedProcess[str]:
         result = run(["git", *args], cwd=self.path, env=self.env)
         if result.returncode != 0 and args[0] not in ("push",):
             raise AssertionError(f"git {' '.join(args)} failed: {result.stderr}")
         return result
 
-    def write(self, rel, text):
+    def write(self, rel: str, text: str) -> None:
         path = self.path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
-    def commit(self, message="change"):
+    def commit(self, message: str = "change") -> None:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
 
-def make_temp_dir(test):
+def make_temp_dir(test: unittest.TestCase) -> Path:
     tmp = tempfile.TemporaryDirectory()
     test.addCleanup(tmp.cleanup)
     return Path(tmp.name)
@@ -99,13 +104,13 @@ def make_temp_dir(test):
 class MakeCheckProjectSelectionTest(unittest.TestCase):
     """scripts/check.sh: `make check` runs a project's checks only when that project changed."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.repo = TempRepo(make_temp_dir(self), STUB_MAKEFILE)
 
-    def check(self, base=None):
+    def check(self, base: str | None = None) -> subprocess.CompletedProcess[str]:
         return run([str(CHECK_SH), base or self.repo.base], cwd=self.repo.path, env=self.repo.env)
 
-    def assertRan(self, result, *targets):
+    def assertRan(self, result: subprocess.CompletedProcess[str], *targets: str) -> None:
         ran = [line.split()[1] for line in result.stdout.splitlines() if line.startswith("ran ")]
         self.assertEqual(ran, list(targets), result.stdout + result.stderr)
 
@@ -174,7 +179,7 @@ class MakeCheckProjectSelectionTest(unittest.TestCase):
 class PrePushHookTest(unittest.TestCase):
     """.githooks/pre-push: `git push` runs `make check` and is rejected when it fails."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = make_temp_dir(self)
         self.repo = TempRepo(tmp, PRE_PUSH_MAKEFILE)
         self.remote = tmp / "remote.git"
@@ -183,12 +188,12 @@ class PrePushHookTest(unittest.TestCase):
         self.repo.git("push", "-q", "origin", "master")
         self.repo.git("config", "core.hooksPath", str(GITHOOKS))
 
-    def push(self, *args):
+    def push(self, *args: str) -> subprocess.CompletedProcess[str]:
         result = self.repo.git("push", *args)
         result.output = result.stdout + result.stderr
         return result
 
-    def remote_has(self, branch):
+    def remote_has(self, branch: str) -> bool:
         refs = run(["git", "branch", "--list", branch], cwd=self.remote, env=self.repo.env).stdout
         return bool(refs.strip())
 
@@ -222,10 +227,10 @@ class PrePushHookTest(unittest.TestCase):
 class SessionStartHookTest(unittest.TestCase):
     """.claude/hooks/set-git-hooks-path.sh: point the clone at the checked-in hooks."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.tmp = make_temp_dir(self)
 
-    def run_hook(self, project_dir):
+    def run_hook(self, project_dir: Path) -> subprocess.CompletedProcess[str]:
         env = isolated_env(self.tmp)
         env["CLAUDE_PROJECT_DIR"] = str(project_dir)
         payload = json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": str(project_dir)})
@@ -252,7 +257,7 @@ class SessionStartHookTest(unittest.TestCase):
 class PushGuardHookTest(unittest.TestCase):
     """.claude/hooks/block-push-no-verify.py: Claude cannot skip the pre-push hook."""
 
-    def decide(self, command, tool="Bash"):
+    def decide(self, command: str, tool: str = "Bash") -> subprocess.CompletedProcess[str]:
         payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}}
         return run(["python3", str(HOOKS / "block-push-no-verify.py")], cwd=REPO, stdin=json.dumps(payload))
 
@@ -264,6 +269,14 @@ class PushGuardHookTest(unittest.TestCase):
             "cd cockpit && git push --no-verify",
             "git status; git push --no-verif origin x",
             "bash -c 'git push --no-verify'",
+            "timeout 600 git push --no-verify",
+            "env git push --no-verify",
+            "env FOO=1 git push --no-verify",
+            "command git push --no-verify",
+            "nohup git push --no-verify",
+            "sudo git push --no-verify",
+            'bash -lc "git push --no-verify"',
+            "sh -ec 'git push --no-verify'",
         ]:
             with self.subTest(command):
                 result = self.decide(command)
@@ -293,10 +306,22 @@ class PushGuardHookTest(unittest.TestCase):
 
 FORMAT_HOOK = HOOKS / "format-edited-file.py"
 HAVE_APP_DEPS = (REPO / "cockpit-app" / "node_modules" / ".bin" / "prettier").exists()
-HAVE_API_DEPS = (REPO / "cockpit-api" / ".venv" / "bin" / "ruff").exists()
 
 
-def edit_event(path, tool="Edit"):
+def load_hook(path: Path) -> ModuleType:
+    """Import a hook script as a module (its filename has dashes, so a plain import cannot)."""
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    assert spec is not None and spec.loader is not None, path
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# Find ruff the way the hook does, so a Poetry-managed venv counts too.
+HAVE_API_DEPS = load_hook(FORMAT_HOOK).find_ruff() is not None
+
+
+def edit_event(path: Path, tool: str = "Edit") -> str:
     return json.dumps({"hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": {"file_path": str(path)}})
 
 
@@ -306,10 +331,12 @@ class FormatHookTest(unittest.TestCase):
     Uses the real Prettier, ESLint and ruff on scratch files inside the repo, removed afterwards.
     """
 
-    def edit(self, path, tool="Edit", hook=FORMAT_HOOK, cwd=REPO):
+    def edit(
+        self, path: Path, tool: str = "Edit", hook: Path = FORMAT_HOOK, cwd: Path = REPO
+    ) -> subprocess.CompletedProcess[str]:
         return run(["python3", str(hook)], cwd=cwd, stdin=edit_event(path, tool))
 
-    def scratch(self, rel, text, root=REPO):
+    def scratch(self, rel: str, text: str, root: Path = REPO) -> Path:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
@@ -325,7 +352,8 @@ class FormatHookTest(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_APP_DEPS, "cockpit-app dependencies not installed")
     def test_reports_eslint_errors_it_cannot_fix(self):
-        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.ts", "export function f() {\n  debugger;\n}\n")
+        text = "export function f() {\n  debugger;\n}\n"
+        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.ts", text)
         result = self.edit(path)
         self.assertEqual(result.returncode, 2)
         self.assertIn("no-debugger", result.stderr)

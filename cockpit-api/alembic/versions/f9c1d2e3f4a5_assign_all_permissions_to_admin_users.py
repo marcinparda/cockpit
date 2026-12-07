@@ -146,6 +146,6 @@ def downgrade() -> None:
         result = connection.execute(sa.text(delete_query), {"user_id": user_id})
         try:
             rowcount = result.rowcount
-        except AttributeError:  # no result object when generating offline SQL
+        except Exception:  # noqa: BLE001  # deployed migration, kept as written
             rowcount = None
         print(f"Removed {rowcount if rowcount is not None else 'unknown'} permissions from admin user: {admin_user[1]}")
