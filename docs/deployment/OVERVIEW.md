@@ -94,10 +94,11 @@ GitHub Actions cannot reach the Pi directly. SSH goes through Cloudflare Access:
 
 ```
 GitHub Actions Runner
-  → installs a pinned, SHA256-checked cloudflared (.github/actions/setup-cloudflared)
-  → writes the SSH key and config (.github/actions/setup-pi-ssh)
-      ProxyCommand = cloudflared access ssh --hostname <tunnel-domain>
-      host key checked strictly against the pinned key
+  → one step, .github/actions/setup-pi-ssh:
+      installs a pinned, SHA256-checked cloudflared (.github/actions/setup-cloudflared)
+      writes the SSH key and config:
+        ProxyCommand = cloudflared access ssh --hostname <tunnel-domain>
+        host key checked strictly against the pinned key
   → connects to Pi as $RASPBERRY_PI_USERNAME
 ```
 

@@ -12,10 +12,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Cloudflared
-        uses: ./.github/actions/setup-cloudflared
-
-      - name: Set up SSH to the Pi
+      - name: Set up cloudflared and SSH to the Pi
         uses: ./.github/actions/setup-pi-ssh
         with:
           host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}

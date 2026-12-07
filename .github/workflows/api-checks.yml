@@ -19,6 +19,7 @@ jobs:
     outputs:
       api: ${{ steps.filter.outputs.api }}
       scripts: ${{ steps.filter.outputs.scripts }}
+      actions: ${{ steps.filter.outputs.actions }}
     steps:
       - uses: dorny/paths-filter@v4
         id: filter
@@ -28,6 +29,8 @@ jobs:
               - 'cockpit-api/**'
             scripts:
               - 'deployment-scripts/**'
+            actions:
+              - '.github/actions/**'
 
   checks:
     needs: changes
@@ -84,12 +87,23 @@ jobs:
       - name: Round-trip backup.sh and restore.sh redis against a local Redis
         run: deployment-scripts/tests/redis-backup-restore.sh
 
+  local-actions-test:
+    needs: changes
+    if: needs.changes.outputs.actions == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Test the local actions (setup-pi-ssh config via ssh -G)
+        run: make actions-test
+
   # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always
   # runs, so PRs that don't touch the API still get a green check instead of a missing one.
   # Skipped jobs pass; failed or cancelled ones fail it.
   result:
     name: API Checks result
-    needs: [changes, checks, image-smoke-test, redis-backup-restore-test]
+    needs: [changes, checks, image-smoke-test, redis-backup-restore-test, local-actions-test]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

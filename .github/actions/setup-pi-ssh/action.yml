@@ -1,5 +1,5 @@
 name: Set up SSH to the Raspberry Pi
-description: Writes the SSH key and a ~/.ssh/config block for the Pi that goes through the Cloudflare tunnel and accepts only the host key pinned in this action's known_hosts.
+description: Installs cloudflared (via setup-cloudflared), then writes the SSH key and a ~/.ssh/config block for the Pi that goes through the Cloudflare tunnel and accepts only the host key pinned in this action's known_hosts. Needs actions/checkout first.
 
 inputs:
   host:
@@ -15,6 +15,10 @@ inputs:
 runs:
   using: composite
   steps:
+    # The ProxyCommand in the written config runs cloudflared.
+    - name: Set up cloudflared
+      uses: ./.github/actions/setup-cloudflared
+
     - name: Write SSH key and config
       shell: bash
       # When the Pi's host keys change (reinstall, key regeneration), ssh and scp fail with
