@@ -37,9 +37,10 @@ Personal agent platform — self-hosted on Raspberry Pi (arm64).
 Root Makefile orchestrates both projects:
 
 ```bash
-make install          # install deps for API + App
+make install          # install deps for API + App, enable the pre-push hook
 make run              # start API (docker, detached) + all frontend apps
 make test             # run all tests
+make check            # the quality gate: format, lint, typecheck, test for changed projects
 ```
 
 Full API dev commands: [`docs/backend/DEVELOPMENT_COMMANDS.md`](docs/backend/DEVELOPMENT_COMMANDS.md)
@@ -48,9 +49,10 @@ Full API dev commands: [`docs/backend/DEVELOPMENT_COMMANDS.md`](docs/backend/DEV
 
 - **Deployment**: Every merge to `master` auto-deploys affected projects via path-triggered GitHub Actions. No manual deploys.
 - **Backup**: Database volumes (`~/vikunja/db`, PostgreSQL) must have scheduled backups on the Pi. Verify restore periodically.
-- **Testing**: Target **80% coverage** (not yet enforced — will be gated in CI once reached). Write tests for new code.
+- **Testing**: coverage thresholds (80% for the API, per app for the frontend) are enforced by `make check` on push and in CI. Write tests for new code.
 - **Type safety**: API types auto-generated from OpenAPI spec → shared across all apps. No manual type duplication.
 - **Boundaries**: Nx module boundary rules enforced at lint time. No cross-layer imports.
+- **Quality gate**: format, lint, typecheck and tests run per edit, on push and in CI ([`docs/standards/global/quality-gate.md`](docs/standards/global/quality-gate.md)).
 - **Permissions**: All business endpoints require `require_permission` dependency. No unprotected routes.
 
 ## Disclaimer

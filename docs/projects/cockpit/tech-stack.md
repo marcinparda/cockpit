@@ -67,7 +67,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 
 ### CI/CD
 - **GitHub Actions** — Separate workflows for API and App:
-  - `api-checks.yml` / `app-checks.yml` — lint, typecheck, test on PR
+  - `api-checks.yml` / `app-checks.yml` — `make check-api` / `make check-app` (format, lint, typecheck, test) on PR
   - `api-deploy.yml` / `app-deploy.yml` — build & push Docker images to `ghcr.io`
   - `*-deploy-to-production.yml` — SSH deploy to Raspberry Pi
   - `app-validate-types.yml` + scheduled type check — OpenAPI type sync validation

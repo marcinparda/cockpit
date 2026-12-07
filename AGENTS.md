@@ -7,7 +7,7 @@ Personal agent platform. Two projects:
 
 ## Makefile
 
-Root `Makefile` wraps both projects. Read it when you need to run some commands.
+Root `Makefile` wraps both projects. Read it when you need to run some commands. `make check` is the quality gate: hooks run it on push and format each edited file ([`docs/standards/global/quality-gate.md`](docs/standards/global/quality-gate.md)).
 
 ## Documentation
 

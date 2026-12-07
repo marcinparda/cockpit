@@ -18,21 +18,15 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 See `.github/` dir.
 
-## Test Coverage Check (required before handover)
+## Test Coverage Thresholds
 
-Before handing a task off for commit/push, run coverage for every affected app and confirm thresholds pass:
-
-```
-npx nx test <app> --coverage
-```
+`make check-app` runs the affected tests with coverage on every push ([quality gate](../docs/standards/global/quality-gate.md)), so a missed threshold blocks the push. To run one app's: `npx nx test <app> --coverage`.
 
 Each app's `vite.config.mts` enforces per-metric thresholds (lines/functions/branches/statements — see `test.coverage.thresholds`). If any metric is below threshold:
 
 1. Find the lowest-covered files: `npx vitest run --config apps/<app>/vite.config.mts --coverage --coverage.reporter=json-summary`, then inspect `coverage/apps/<app>/coverage-summary.json`.
 2. Add tests for the lowest-coverage files/functions first — biggest threshold gain per test.
 3. Re-run until all metrics pass.
-
-Do not commit/push with failing coverage thresholds.
 
 ## Architecture Reference
 

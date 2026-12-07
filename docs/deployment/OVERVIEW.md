@@ -49,7 +49,7 @@ Developer pushes to master
 **Trigger:** push to `master` with changes in `cockpit-api/`
 
 **Step 1 — `api-deploy.yml` (Deploy API)**
-1. Runs `api-checks.yml` (mypy type check, tests, plus a smoke test of the `production` image) as a prerequisite job
+1. Runs `api-checks.yml` (`make check-api`: ruff, mypy, tests; plus a smoke test of the `production` image) as a prerequisite job
 2. Builds `ghcr.io/marcinparda/cockpit:latest` targeting the `production` stage in `cockpit-api/Dockerfile`
 3. Pushes to GitHub Container Registry (GHCR) for `linux/arm64` (Pi's architecture)
 4. Tags: `latest`, `master`, `sha-<commit>`

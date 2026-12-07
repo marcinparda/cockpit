@@ -10,8 +10,10 @@ Two independent pipelines triggered by path:
 
 PR checks: `api-checks.yml` and `app-checks.yml` run on every PR to `master`, with no workflow-level `paths:` filter. In each, a `changes` job ([dorny/paths-filter](https://github.com/dorny/paths-filter)) picks which jobs do work:
 
-- `api-checks.yml`: `cockpit-api/**` → mypy type check, API tests, image smoke test; `deployment-scripts/**` → Redis backup/restore round-trip test. When called from "Deploy API" it runs the API jobs only.
-- `app-checks.yml`: `cockpit-app/**` → `nx affected` lint, typecheck, build, test. When called via `workflow_call` it always runs.
+- `api-checks.yml`: `cockpit-api/**` → `make check-api` (column guard, ruff, mypy, tests), image smoke test; `deployment-scripts/**` → Redis backup/restore round-trip test. When called from "Deploy API" it runs the API jobs only.
+- `app-checks.yml`: `cockpit-app/**` → `make check-app` (Prettier, lint, typecheck, test with coverage), then an `nx affected` build. When called via `workflow_call` it always runs.
+
+The check workflows call the same make targets as the local pre-push hook ([quality gate](../standards/global/quality-gate.md)). App Checks passes `BASE`: on a PR, the merge-base with `master`; via `workflow_call`, the last successful "Deploy App" commit (a deploy's merge-base with `master` is the commit itself).
 
 Each workflow ends in a `result` job (`API Checks result`, `App Checks result`) that always runs. It fails if any job it needs failed or was cancelled, and passes when they succeeded or were skipped. These two names are the required status checks of the `master` ruleset ([`agents/branch-protection.md`](../agents/branch-protection.md)), so a PR that touches neither area still gets both checks green. Renaming a `result` job means updating `.github/rulesets/master.json`, re-applying it, and updating the names in this file and `branch-protection.md`.
 

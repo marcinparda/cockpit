@@ -51,7 +51,7 @@ scripts/smoke-test-image.sh
 ## Type Checking
 
 ```bash
-# Type-check app code and tests (same command as the api-checks CI step; must exit 0)
+# Type-check app code and tests (part of make check-api; must exit 0)
 poetry run mypy src
 
 # Same, via make
@@ -59,6 +59,21 @@ make typecheck
 ```
 
 Rules and per-module settings: [`python.md`](../standards/backend/python.md#mypy-strict-optional-enforced-in-ci).
+
+## Lint and Format
+
+```bash
+# Format (ruff format)
+make format
+
+# Lint (ruff check); add --fix to apply the safe fixes
+poetry run ruff check
+
+# Everything the push gate runs for the API: column guard, ruff, mypy, tests
+make -C .. check-api
+```
+
+What runs when: [quality gate](../standards/global/quality-gate.md).
 
 ## Dependencies
 

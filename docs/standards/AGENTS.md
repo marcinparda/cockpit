@@ -17,6 +17,7 @@ Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorep
 - [`error-handling.md`](global/error-handling.md)
 - [`formatting.md`](global/formatting.md)
 - [`minimal-implementation.md`](global/minimal-implementation.md)
+- [`quality-gate.md`](global/quality-gate.md): what enforces format, lint, typecheck and tests (`make check`, hooks, CI)
 - [`validation.md`](global/validation.md)
 
 ### Frontend (`docs/standards/frontend/`)
