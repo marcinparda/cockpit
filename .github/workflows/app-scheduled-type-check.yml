@@ -22,7 +22,7 @@ jobs:
     needs: [scheduled-type-check]
     runs-on: ubuntu-latest
     if: needs.scheduled-type-check.outputs.has_drift == 'true' || github.event.inputs.force-update == 'true'
-    # The push and the PR use BOT_TOKEN, not GITHUB_TOKEN: GitHub starts no
+    # The push and the PR use CI_BOT_PAT, not GITHUB_TOKEN: GitHub starts no
     # workflows for events GITHUB_TOKEN causes, so the required checks would
     # never report. GITHUB_TOKEN keeps read-only access.
     permissions:
@@ -32,20 +32,20 @@ jobs:
         working-directory: cockpit-app
 
     steps:
-      - name: Require BOT_TOKEN
+      - name: Require CI_BOT_PAT
         working-directory: .
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CI_BOT_PAT: ${{ secrets.CI_BOT_PAT }}
         run: |
-          if [ -z "$BOT_TOKEN" ]; then
-            echo "::error title=BOT_TOKEN missing::Repo secret BOT_TOKEN is unset or empty. Without it the type-drift PR gets no required checks. See docs/deployment/GITHUB_SECRETS.md."
+          if [ -z "$CI_BOT_PAT" ]; then
+            echo "::error title=CI_BOT_PAT missing::Repo secret CI_BOT_PAT is unset or empty. Without it the type-drift PR gets no required checks. See docs/deployment/GITHUB_SECRETS.md."
             exit 1
           fi
 
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          token: ${{ secrets.BOT_TOKEN }}
+          token: ${{ secrets.CI_BOT_PAT }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -116,7 +116,7 @@ jobs:
         if: steps.git-check.outputs.has-changes == 'true'
         uses: actions/github-script@v9
         with:
-          github-token: ${{ secrets.BOT_TOKEN }}
+          github-token: ${{ secrets.CI_BOT_PAT }}
           script: |
             const timestamp = '${{ steps.branch-info.outputs.timestamp }}';
             const trigger = '${{ github.event_name }}' === 'schedule' ? 'Scheduled daily check' : 'Manual workflow dispatch';

@@ -18,7 +18,7 @@ GitHub won't let a PR's author approve it. So agents work under a separate **bot
 |---|---|---|---|---|
 | Agent session | as marcinparda, branches only | as the bot (`GH_TOKEN`) | no: not a code owner | only once marcinparda has approved |
 | marcinparda | yes, branches only | as marcinparda | yes, on PRs marcinparda didn't author | yes, plus PR-only bypass |
-| Type-drift workflow | as the bot (`BOT_TOKEN`), `chore/update-api-types` only | as the bot (`BOT_TOKEN`) | no | no |
+| Type-drift workflow | as the bot (`CI_BOT_PAT`), `chore/update-api-types` only | as the bot (`CI_BOT_PAT`) | no | no |
 
 The bot authors the PRs, so marcinparda can approve them. The bot has no admin role, so it can't bypass the ruleset. Its approval never counts, because it isn't a code owner.
 
@@ -44,9 +44,9 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5
    `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
 
    Cloud sessions (claude.ai/code, the Claude app on a phone) work differently: `GH_TOKEN` doesn't help there. All GitHub traffic goes through Anthropic's proxy with the GitHub account connected to your claude.ai account. `gh pr` / `gh issue` get a 403 even when you set `GH_TOKEN` ([cloud environments](https://code.claude.com/docs/en/claude-code-on-the-web)). So PRs from cloud sessions are authored by whoever is connected, which today is marcinparda. You merge those with the PR-only bypass, like your own PRs.
-5. **Give the type-drift workflow its own token.** As the bot, create the `BOT_TOKEN` classic token described in [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md). Write collaborators can't manage Actions secrets, so marcinparda stores it:
+5. **Give the type-drift workflow its own token.** As the bot, create the `CI_BOT_PAT` classic token described in [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md). Write collaborators can't manage Actions secrets, so marcinparda stores it:
    ```bash
-   gh secret set BOT_TOKEN --repo marcinparda/cockpit
+   gh secret set CI_BOT_PAT --repo marcinparda/cockpit
    ```
 6. **Apply the ruleset:**
    ```bash
