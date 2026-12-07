@@ -22,18 +22,30 @@ jobs:
     needs: [scheduled-type-check]
     runs-on: ubuntu-latest
     if: needs.scheduled-type-check.outputs.has_drift == 'true' || github.event.inputs.force-update == 'true'
+    # The push and the PR use CI_BOT_PAT, not GITHUB_TOKEN: GitHub starts no
+    # workflows for events GITHUB_TOKEN causes, so the required checks would
+    # never report. GITHUB_TOKEN keeps read-only access.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     defaults:
       run:
         working-directory: cockpit-app
 
     steps:
+      - name: Require CI_BOT_PAT
+        working-directory: .
+        env:
+          CI_BOT_PAT: ${{ secrets.CI_BOT_PAT }}
+        run: |
+          if [ -z "$CI_BOT_PAT" ]; then
+            echo "::error title=CI_BOT_PAT missing::Repo secret CI_BOT_PAT is unset or empty. Without it the type-drift PR gets no required checks. See docs/deployment/GITHUB_SECRETS.md."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.CI_BOT_PAT }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -51,8 +63,8 @@ jobs:
           # Fixed branch name: each run refreshes the same branch/PR instead of opening a new one
           TIMESTAMP=$(date +%Y%m%d-%H%M%S)
           BRANCH_NAME="chore/update-api-types"
-          echo "branch-name=${BRANCH_NAME}" >> $GITHUB_OUTPUT
-          echo "timestamp=${TIMESTAMP}" >> $GITHUB_OUTPUT
+          echo "branch-name=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=${TIMESTAMP}" >> "$GITHUB_OUTPUT"
 
       - name: Create and switch to new branch
         run: |
@@ -76,10 +88,10 @@ jobs:
           git add -A
           if git diff --staged --quiet; then
             echo "No changes to commit"
-            echo "has-changes=false" >> $GITHUB_OUTPUT
+            echo "has-changes=false" >> "$GITHUB_OUTPUT"
           else
             echo "Changes detected"
-            echo "has-changes=true" >> $GITHUB_OUTPUT
+            echo "has-changes=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Commit changes
@@ -104,7 +116,7 @@ jobs:
         if: steps.git-check.outputs.has-changes == 'true'
         uses: actions/github-script@v9
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.CI_BOT_PAT }}
           script: |
             const timestamp = '${{ steps.branch-info.outputs.timestamp }}';
             const trigger = '${{ github.event_name }}' === 'schedule' ? 'Scheduled daily check' : 'Manual workflow dispatch';
