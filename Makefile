@@ -121,6 +121,11 @@ app-coverage-ui:
 scripts-test:
 	deployment-scripts/tests/redis-backup-restore.sh
 
+# ── Local GitHub Actions (.github/actions/) ───────────────────────────────────
+# Needs OpenSSH (ssh, ssh-keygen); no network.
+actions-test:
+	python3 -m unittest discover -s .github/actions/tests -v
+
 # ── Combined ──────────────────────────────────────────────────────────────────
 install:
 	$(MAKE) api-install
@@ -142,4 +147,4 @@ test:
 	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
-	scripts-test install hooks-install test
+	scripts-test actions-test install hooks-install test

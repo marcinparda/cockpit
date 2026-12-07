@@ -1,0 +1,26 @@
+name: Set up SSH to the Raspberry Pi
+description: Writes the SSH key and a ~/.ssh/config block for the Pi that goes through the Cloudflare tunnel and accepts only the host key pinned in this action's known_hosts.
+
+inputs:
+  host:
+    description: Tunnel hostname of the Pi (the CLOUDFLARE_TUNNEL_DOMAIN secret); the Host the config block is written for.
+    required: true
+  user:
+    description: SSH login user on the Pi (the RASPBERRY_PI_USERNAME secret).
+    required: true
+  ssh-key:
+    description: Private key that logs in to the Pi (the RASPBERRY_PI_SSH_KEY secret).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Write SSH key and config
+      shell: bash
+      # When the Pi's host keys change (reinstall, key regeneration), ssh and scp fail with
+      # "Host key verification failed" until known_hosts here holds the new key.
+      env:
+        PI_HOST: ${{ inputs.host }}
+        PI_USER: ${{ inputs.user }}
+        PI_SSH_KEY: ${{ inputs.ssh-key }}
+      run: bash "$GITHUB_ACTION_PATH/write-ssh-config.sh" ~/.ssh

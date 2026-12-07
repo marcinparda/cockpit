@@ -19,24 +19,12 @@ jobs:
       - name: Set up Cloudflared
         uses: ./.github/actions/setup-cloudflared
 
-      - name: Setup SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.RASPBERRY_PI_SSH_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-          chmod 644 ~/.ssh/known_hosts
-          cat <<EOF > ~/.ssh/config
-          Host ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
-            User ${{ secrets.RASPBERRY_PI_USERNAME }}
-            IdentityFile ~/.ssh/id_ed25519
-            ProxyCommand cloudflared access ssh --hostname %h
-            StrictHostKeyChecking no
-            ServerAliveInterval 30
-            ServerAliveCountMax 5
-          EOF
-          chmod 600 ~/.ssh/config
-        shell: bash
+      - name: Set up SSH to the Pi
+        uses: ./.github/actions/setup-pi-ssh
+        with:
+          host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
+          user: ${{ secrets.RASPBERRY_PI_USERNAME }}
+          ssh-key: ${{ secrets.RASPBERRY_PI_SSH_KEY }}
 
       - name: Copy deployment scripts to Pi
         run: |
