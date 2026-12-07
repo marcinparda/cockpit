@@ -103,7 +103,7 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
             )
         return
     except Exception:
-        logger.error("Push failed for user %s", user_id, exc_info=True)
+        logger.exception("Push failed for user %s", user_id)
         return
 
     user_settings.last_reminder_sent_on = local_date
@@ -146,4 +146,4 @@ async def send_due_push_notifications(db: AsyncSession, now: datetime | None = N
                 else:
                     await _send(db, user_settings, local_date)
         except Exception:
-            logger.error("Reminder failed for user %s", user_id, exc_info=True)
+            logger.exception("Reminder failed for user %s", user_id)
