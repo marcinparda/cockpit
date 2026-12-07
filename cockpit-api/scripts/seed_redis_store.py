@@ -60,10 +60,12 @@ CV_DATA: list[tuple[str, dict]] = [
             type_="cv_section",
             tags=["cv", "summary"],
             data=[
-                "Specialist with 5.5 years of experience, including over 2 years as a senior developer. "
-                "Acting as a code mentor and technical recruiter. Regular speaker inside organization and "
-                "seasoned speaker at external IT meetings and blogger. Active participant in events such as "
-                "Advent of Code and hackathons. More about me: https://www.parda.me/work",
+                (
+                    "Specialist with 5.5 years of experience, including over 2 years as a senior developer. "
+                    "Acting as a code mentor and technical recruiter. Regular speaker inside organization and "
+                    "seasoned speaker at external IT meetings and blogger. Active participant in events such as "
+                    "Advent of Code and hackathons. More about me: https://www.parda.me/work"
+                ),
             ],
         ),
     ),

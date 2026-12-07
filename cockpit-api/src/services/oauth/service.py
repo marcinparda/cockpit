@@ -35,7 +35,7 @@ def _is_allowed_redirect_uri(uri: str) -> bool:
     try:
         parsed = urlsplit(uri)
         hostname = parsed.hostname
-        parsed.port  # raises ValueError on a malformed port
+        _ = parsed.port  # raises ValueError on a malformed port
     except ValueError:
         return False
     if parsed.fragment or "#" in uri or parsed.username is not None or parsed.password is not None:

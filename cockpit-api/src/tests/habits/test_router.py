@@ -152,9 +152,9 @@ class TestFreezeQuota:
         with (
             patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
             patch("src.services.habits.service.repository.count_freezes_in_month", AsyncMock(return_value=2)),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.create_freeze(mock_db, habit_id, user_id, freeze_date)
+            await service.create_freeze(mock_db, habit_id, user_id, freeze_date)
 
         assert exc_info.value.status_code == 422
 
@@ -177,8 +177,10 @@ class TestTypeValidation:
 
         mock_habit = make_habit(id=habit_id, user_id=user_id, type="boolean")
 
-        with patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.upsert_entry(mock_db, habit_id, user_id, logged_at, numeric_value=5.0)
+        with (
+            patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            await service.upsert_entry(mock_db, habit_id, user_id, logged_at, numeric_value=5.0)
 
         assert exc_info.value.status_code == 422

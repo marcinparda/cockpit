@@ -75,7 +75,6 @@ def upgrade() -> None:
     general_projects = {}
     for user_row in users_data:
         user_id = user_row[0]
-        email = user_row[1]
 
         # Check if user already has a project
         result = conn.execute(text(f"SELECT id FROM todo_projects WHERE owner_id = '{user_id}' LIMIT 1"))

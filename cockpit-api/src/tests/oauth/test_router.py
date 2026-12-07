@@ -22,15 +22,15 @@ def client():
 
 
 def _form_kwargs(**overrides):
-    kwargs = dict(
-        client_id="cid",
-        redirect_uri="https://e.com/cb",
-        response_type="code",
-        code_challenge="ch",
-        code_challenge_method="S256",
-        scope="",
-        state="",
-    )
+    kwargs = {
+        "client_id": "cid",
+        "redirect_uri": "https://e.com/cb",
+        "response_type": "code",
+        "code_challenge": "ch",
+        "code_challenge_method": "S256",
+        "scope": "",
+        "state": "",
+    }
     kwargs.update(overrides)
     return kwargs
 

@@ -44,8 +44,8 @@ async def lifespan(app: FastAPI):
         await brain_search.init_index(settings.BRAIN_NOTES_PATH)
         await brain_service.rebuild_search_index(settings.BRAIN_NOTES_PATH)
         logger.info("Application startup completed")
-    except Exception as e:
-        logger.exception(f"Failed to start application: {e!s}")
+    except Exception:
+        logger.exception("Failed to start application")
         raise
 
     async with mcp_server.mcp.session_manager.run():
@@ -57,8 +57,8 @@ async def lifespan(app: FastAPI):
             await mcp_server.redis_client.aclose()
         await task_scheduler.stop()
         logger.info("Application shutdown completed")
-    except Exception as e:
-        logger.exception(f"Error during application shutdown: {e!s}")
+    except Exception:
+        logger.exception("Error during application shutdown")
 
 
 app = FastAPI(title="Cockpit API", version="0.1.0", docs_url="/api/docs", lifespan=lifespan)

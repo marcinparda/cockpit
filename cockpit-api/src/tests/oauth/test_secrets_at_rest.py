@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+# The star imports register each model's table on Base.metadata.
 from src.core.database import Base
 from src.services.authentication.tokens.models import *
 from src.services.authorization.permissions.models import *

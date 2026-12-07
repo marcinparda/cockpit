@@ -40,8 +40,8 @@ class TaskScheduler:
             self._running = True
             logger.info("Task scheduler started successfully")
 
-        except Exception as e:
-            logger.exception(f"Failed to start scheduler: {e!s}")
+        except Exception:
+            logger.exception("Failed to start scheduler")
             raise
 
     async def stop(self) -> None:
@@ -56,8 +56,8 @@ class TaskScheduler:
             self._running = False
             logger.info("Task scheduler stopped successfully")
 
-        except Exception as e:
-            logger.exception(f"Error stopping scheduler: {e!s}")
+        except Exception:
+            logger.exception("Error stopping scheduler")
 
     async def _register_token_cleanup_task(self) -> None:
         """Register the daily token cleanup task."""
@@ -91,8 +91,8 @@ class TaskScheduler:
 
             logger.info(f"Token cleanup task registered with schedule: {settings.TOKEN_CLEANUP_SCHEDULE}")
 
-        except Exception as e:
-            logger.exception(f"Failed to register token cleanup task: {e!s}")
+        except Exception:
+            logger.exception("Failed to register token cleanup task")
             raise
 
     async def _register_habits_push_task(self) -> None:
@@ -111,8 +111,8 @@ class TaskScheduler:
                 misfire_grace_time=30,
             )
             logger.info("Habits push notification task registered (every minute)")
-        except Exception as e:
-            logger.exception(f"Failed to register habits push task: {e!s}")
+        except Exception:
+            logger.exception("Failed to register habits push task")
             raise
 
     async def _habits_push_job(self) -> None:
@@ -123,8 +123,8 @@ class TaskScheduler:
         try:
             async with async_session_maker() as db:
                 await push_notification_service.send_due_push_notifications(db)
-        except Exception as e:
-            logger.exception(f"Habits push notification job error: {e!s}")
+        except Exception:
+            logger.exception("Habits push notification job error")
 
     async def _token_cleanup_job(self) -> None:
         """Execute the token cleanup job."""
@@ -144,8 +144,8 @@ class TaskScheduler:
             else:
                 logger.error(f"Token cleanup job failed: {cleanup_stats.get('error', 'Unknown error')}")
 
-        except Exception as e:
-            logger.exception(f"Token cleanup job encountered an error: {e!s}")
+        except Exception:
+            logger.exception("Token cleanup job encountered an error")
 
     def is_running(self) -> bool:
         """Check if the scheduler is running."""

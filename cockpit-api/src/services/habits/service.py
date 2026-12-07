@@ -207,7 +207,7 @@ async def create_freeze(
     user_id: UUID,
     freeze_date: date,
 ) -> HabitStreakFreeze:
-    habit = await _get_habit_or_404(db, habit_id, user_id)
+    await _get_habit_or_404(db, habit_id, user_id)
 
     count = await repository.count_freezes_in_month(db, habit_id, user_id, freeze_date.year, freeze_date.month)
     if count >= 2:

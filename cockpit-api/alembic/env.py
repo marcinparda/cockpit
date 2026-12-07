@@ -10,11 +10,9 @@ from alembic import context
 from src.core.config import settings
 from src.core.database import Base
 
-# Import all models from their new domain locations
+# Import every model, so Base.metadata knows all tables
 from src.services.authentication.tokens.models import *
 from src.services.authorization.permissions.models import *
-
-# Import authorization models from their new submodule locations
 from src.services.authorization.roles.models import *
 from src.services.authorization.user_permissions.models import *
 from src.services.oauth.models import *

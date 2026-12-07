@@ -35,7 +35,7 @@ def client(tmp_path: Path, monkeypatch):
 
 
 def test_properties_roundtrip_and_conflict(client):
-    c, vault = client
+    c, _ = client
     r = c.post("/notes", params={"path": "a"}, json={"title": "A", "body": "b", "properties": {"claimed_level": 2}})
     assert r.status_code == 201 and r.json()["properties"]["claimed_level"] == 2
     v = r.json()["version"]

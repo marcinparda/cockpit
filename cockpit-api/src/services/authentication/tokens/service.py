@@ -233,10 +233,7 @@ async def is_access_token_valid(db: AsyncSession, jti: str) -> bool:
         return False
 
     now = datetime.now(UTC).replace(tzinfo=None)
-    if token.expires_at <= now:
-        return False
-
-    return True
+    return token.expires_at > now
 
 
 async def is_refresh_token_valid(db: AsyncSession, jti: str) -> bool:
@@ -251,10 +248,7 @@ async def is_refresh_token_valid(db: AsyncSession, jti: str) -> bool:
 
     # Check if token is expired
     now = datetime.now(UTC).replace(tzinfo=None)
-    if token.expires_at <= now:
-        return False
-
-    return True
+    return token.expires_at > now
 
 
 async def update_access_token_last_used_timestamp(db: AsyncSession, jti: str) -> bool:

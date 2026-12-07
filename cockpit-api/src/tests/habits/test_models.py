@@ -59,7 +59,7 @@ class TestHabitModel:
         assert col is not None, "UserHabitSettings must have user_id column"
 
         has_unique_constraint = any(
-            isinstance(c, UniqueConstraint) and len(c.columns) == 1 and list(c.columns)[0].name == "user_id"
+            isinstance(c, UniqueConstraint) and len(c.columns) == 1 and next(iter(c.columns)).name == "user_id"
             for c in table.constraints
         )
         has_unique_column = col.unique is True

@@ -7,7 +7,7 @@ Create Date: 2025-08-23 10:42:14.871094
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
@@ -51,7 +51,7 @@ def upgrade() -> None:
     ).fetchall()
 
     # Create General project for each user without one
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     for user_row in users_without_general:
         user_id = user_row[0]  # id column
 

@@ -61,7 +61,6 @@ def upgrade() -> None:
 
     for admin_user in admin_users:
         user_id = admin_user[0]
-        user_email = admin_user[1]
 
         # Check existing permissions for this user
         existing_permissions_query = """

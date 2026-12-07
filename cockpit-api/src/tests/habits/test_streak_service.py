@@ -85,7 +85,6 @@ class TestFreezeDates:
         habit = HabitStub(streak_mode="soft", frequency_type="weekly")
         # Use a Monday so the freeze week is unambiguous
         # Week of 2026-05-11 (Mon) to 2026-05-17 (Sun)
-        week_monday = date(2026, 5, 11)
         # Freeze on Wednesday of that week
         freeze_date = date(2026, 5, 13)
         today = date(2026, 5, 21)

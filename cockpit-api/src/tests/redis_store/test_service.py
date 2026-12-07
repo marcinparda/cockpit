@@ -90,9 +90,11 @@ class TestListKeys:
 
 class TestResolveKey:
     async def test_raises_404_when_base_missing(self, mock_redis):
-        with patch("src.services.redis_store.service.repository.get_key", AsyncMock(return_value=None)):
-            with pytest.raises(HTTPException):
-                await service.resolve_key(mock_redis, "ov", "c", "k")
+        with (
+            patch("src.services.redis_store.service.repository.get_key", AsyncMock(return_value=None)),
+            pytest.raises(HTTPException),
+        ):
+            await service.resolve_key(mock_redis, "ov", "c", "k")
 
     async def test_returns_base_when_no_override(self, mock_redis):
         base = _envelope("base:c:k", {"base": True})

@@ -129,7 +129,7 @@ async def comprehensive_token_cleanup(
             logger.info(f"Token cleanup completed successfully. Total tokens deleted: {total_deleted}")
 
     except Exception as e:
-        logger.exception(f"Token cleanup failed: {e!s}")
+        logger.exception("Token cleanup failed")
         cleanup_stats["error"] = str(e)
         cleanup_stats["success"] = False
 
@@ -148,7 +148,7 @@ async def get_cleanup_statistics() -> dict[str, Any]:
             stats = await get_token_statistics(db)
             return {"success": True, "statistics": stats, "generated_at": datetime.now(UTC)}
     except Exception as e:
-        logger.exception(f"Failed to get token statistics: {e!s}")
+        logger.exception("Failed to get token statistics")
         return {"success": False, "error": str(e), "generated_at": datetime.now(UTC)}
 
 
@@ -167,7 +167,7 @@ async def validate_cleanup_health() -> dict[str, Any]:
     except Exception as e:
         health_status["healthy"] = False
         checks["database"] = {"status": "unhealthy", "message": f"Database connection failed: {e!s}"}
-        logger.exception(f"Health check failed: {e!s}")
+        logger.exception("Health check failed")
 
     return health_status
 
@@ -311,7 +311,7 @@ async def manual_token_cleanup(
         result["success"] = True
 
     except Exception as e:
-        logger.exception(f"[{task_id}] Manual cleanup failed: {e!s}")
+        logger.exception(f"[{task_id}] Manual cleanup failed")
         result["error"] = str(e)
         result["success"] = False
 

@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -158,7 +158,7 @@ async def update_oauth_access_token_last_used(db: AsyncSession, token: str) -> b
     result = await db.execute(
         update(OAuthAccessToken)
         .where(OAuthAccessToken.token_hash == hash_secret(token))
-        .values(last_used_at=datetime.utcnow())
+        .values(last_used_at=datetime.now(UTC).replace(tzinfo=None))
     )
     await db.commit()
     return result.rowcount > 0

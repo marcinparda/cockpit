@@ -315,8 +315,6 @@ def downgrade() -> None:
         print("Users table not present, skipping downgrade cleanup.")
         return
 
-    now = datetime.now()
-
     # Delete expenses with our auto-generated description prefix
     connection.execute(sa.text("DELETE FROM expenses WHERE description LIKE 'Auto expense for %'"))
 

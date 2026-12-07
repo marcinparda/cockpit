@@ -67,7 +67,7 @@ def _parse_dt(value: JsonValue) -> datetime | None:
     if value is None or isinstance(value, bool):
         return None
     try:
-        dtv = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        dtv = datetime.fromisoformat(str(value).strip())
     except ValueError:
         return None
     return dtv if dtv.tzinfo else dtv.replace(tzinfo=UTC)

@@ -15,7 +15,7 @@ from src.services.authentication.tokens import service as tokens_service
 class JWTValidationMiddleware(BaseHTTPMiddleware):
     """Middleware to validate JWT tokens using database token tracking."""
 
-    def __init__(self, app, exclude_paths: list[str] = []):
+    def __init__(self, app, exclude_paths: list[str] | None = None):
         super().__init__(app)
         self.exclude_paths = (
             [
@@ -35,7 +35,7 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
                 "/oauth/token",
                 "/oauth/clients",
             ]
-            if len(exclude_paths) == 0
+            if not exclude_paths
             else exclude_paths
         )
 
