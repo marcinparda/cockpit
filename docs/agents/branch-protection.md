@@ -44,11 +44,10 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5
    `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
 
    Cloud sessions (claude.ai/code, the Claude app on a phone) work differently: `GH_TOKEN` doesn't help there. All GitHub traffic goes through Anthropic's proxy with the GitHub account connected to your claude.ai account. `gh pr` / `gh issue` get a 403 even when you set `GH_TOKEN` ([cloud environments](https://code.claude.com/docs/en/claude-code-on-the-web)). So PRs from cloud sessions are authored by whoever is connected, which today is marcinparda. You merge those with the PR-only bypass, like your own PRs.
-5. **Give the type-drift workflow its own token.** As the bot, create a second classic token with scopes `repo` and `workflow`, with an expiry. Keep it separate from the agents' `GH_TOKEN`, so either can be rotated or revoked alone. `workflow` lets the force-push through after `master` changed files under `.github/workflows/`. Store it as a repo secret. Write collaborators can't manage Actions secrets, so marcinparda does this:
+5. **Give the type-drift workflow its own token.** As the bot, create the `BOT_TOKEN` classic token described in [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md). Write collaborators can't manage Actions secrets, so marcinparda stores it:
    ```bash
    gh secret set BOT_TOKEN --repo marcinparda/cockpit
    ```
-   `app-scheduled-type-check.yml` pushes its branch and opens its PR with it. GitHub starts no workflows for events caused by `GITHUB_TOKEN`, so with that token the required checks would never report. The job fails when the secret is missing. See [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md).
 6. **Apply the ruleset:**
    ```bash
    gh api --method POST repos/marcinparda/cockpit/rulesets --input .github/rulesets/master.json
