@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * List Users
-         * @description List all users with their roles.
+         * @description List all users and their roles.
          */
         get: operations["list_users_api_v1_users_get"];
         put?: never;
