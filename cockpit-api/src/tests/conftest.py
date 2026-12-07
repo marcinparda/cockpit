@@ -1,9 +1,11 @@
 """Shared test fixtures for cockpit-api."""
+
 import uuid
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.tests.factories import make_admin_role, make_admin_user, make_role, make_user
@@ -59,6 +61,7 @@ def mock_db() -> AsyncMock:
 def override_get_db(mock_db: AsyncMock):
     async def _get_db() -> AsyncGenerator[AsyncSession, None]:
         yield mock_db
+
     return _get_db
 
 
@@ -66,13 +69,14 @@ def override_get_db(mock_db: AsyncMock):
 def override_get_current_user(mock_user: MagicMock):
     async def _get_current_user():
         return mock_user
+
     return _get_current_user
 
 
 @pytest.fixture
 def test_app(override_get_db, override_get_current_user):
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
     from src.services.authentication.dependencies import get_current_user
 
     app.dependency_overrides[get_db] = override_get_db
@@ -85,13 +89,12 @@ def test_app(override_get_db, override_get_current_user):
 
 @pytest.fixture
 async def client(test_app) -> AsyncGenerator[AsyncClient, None]:
-    async with AsyncClient(
-        transport=ASGITransport(app=test_app), base_url="http://test"
-    ) as c:
+    async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as c:
         yield c
 
 
 @pytest.fixture
 def mock_redis():
     from fakeredis.aioredis import FakeRedis
+
     return FakeRedis()

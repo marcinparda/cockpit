@@ -1,23 +1,25 @@
 """Hashing at rest, single use and rotation of OAuth secrets, against a real (SQLite) database."""
+
 import asyncio
 import base64
 import hashlib
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+# The star imports register each model's table on Base.metadata.
 from src.core.database import Base
-from src.services.authentication.tokens.models import *  # noqa: F401,F403 - register tables
-from src.services.authorization.permissions.models import *  # noqa: F401,F403
-from src.services.authorization.roles.models import *  # noqa: F401,F403
-from src.services.authorization.user_permissions.models import *  # noqa: F401,F403
+from src.services.authentication.tokens.models import *
+from src.services.authorization.permissions.models import *
+from src.services.authorization.roles.models import *
+from src.services.authorization.user_permissions.models import *
 from src.services.oauth import repository, service
 from src.services.oauth.models import OAuthAccessToken, OAuthAuthorizationCode
-from src.services.users.models import *  # noqa: F401,F403
+from src.services.users.models import *
 
 _TABLES = ("user_roles", "users", "oauth_clients", "oauth_authorization_codes", "oauth_access_tokens")
 VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
@@ -52,8 +54,15 @@ async def db(session_maker):
 async def _issue_code(db: AsyncSession) -> str:
     code = "code-" + uuid.uuid4().hex
     await repository.create_authorization_code(
-        db, code, CLIENT, uuid.uuid4(), REDIRECT, "mcp", CHALLENGE, "S256",
-        datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5),
+        db,
+        code,
+        CLIENT,
+        uuid.uuid4(),
+        REDIRECT,
+        "mcp",
+        CHALLENGE,
+        "S256",
+        datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=5),
     )
     return code
 
@@ -71,10 +80,12 @@ async def test_rows_hold_no_raw_secret(db):
     code = await _issue_code(db)
     tokens = await _exchange(db, code)
 
-    dump = (await db.execute(text(
-        "SELECT code_hash FROM oauth_authorization_codes"))).scalars().all()
-    dump += [v for row in (await db.execute(text(
-        "SELECT token_hash, refresh_token_hash FROM oauth_access_tokens"))).all() for v in row]
+    dump = (await db.execute(text("SELECT code_hash FROM oauth_authorization_codes"))).scalars().all()
+    dump += [
+        v
+        for row in (await db.execute(text("SELECT token_hash, refresh_token_hash FROM oauth_access_tokens"))).all()
+        for v in row
+    ]
     assert dump
     for raw in (code, tokens.access_token, tokens.refresh_token):
         assert raw not in dump

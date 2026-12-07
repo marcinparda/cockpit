@@ -5,7 +5,14 @@ import type { Preset } from '@cockpit-app/cv-util';
 import { createCVDataMock } from '@cockpit-app/cv-util/testing';
 
 const mockCVData = createCVDataMock({
-  header: { name: 'Test', title: 'Dev', phone: '', email: '', linkedin: { url: '' }, location: '' },
+  header: {
+    name: 'Test',
+    title: 'Dev',
+    phone: '',
+    email: '',
+    linkedin: { url: '' },
+    location: '',
+  },
 });
 
 const defaultProps = {

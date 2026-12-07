@@ -1,10 +1,9 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from uuid import UUID
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
-
-from uuid import UUID
 
 from src.core.config import settings
 from src.services.authorization.permissions.enums import Actions, Features
@@ -34,7 +33,7 @@ class MCPOAuthMiddleware:
             await self._send_401(scope, receive, send)
             return
 
-        token = auth[len("Bearer "):]
+        token = auth[len("Bearer ") :]
 
         try:
             user_id = await self._validate_oauth_token(token)
@@ -56,8 +55,8 @@ class MCPOAuthMiddleware:
 
     async def _validate_oauth_token(self, token: str) -> UUID | None:
         """The token's user id when it is a stored, unrevoked, unexpired Access token (stamps its last use), else None."""
-        from src.services.oauth import repository as oauth_repository
         from src.core.database import async_session_maker
+        from src.services.oauth import repository as oauth_repository
 
         async with async_session_maker() as db:
             record = await oauth_repository.get_oauth_access_token(db, token)
@@ -65,7 +64,7 @@ class MCPOAuthMiddleware:
                 return None
             if record.is_revoked:
                 return None
-            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            now = datetime.now(UTC).replace(tzinfo=None)
             if record.expires_at <= now:
                 return None
             await oauth_repository.update_oauth_access_token_last_used(db, token)

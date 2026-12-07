@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from redis.asyncio import Redis
@@ -19,11 +19,9 @@ async def get_key(client: Redis, prefix: str, category: str, key: str) -> StoreE
     return envelope
 
 
-async def put_key(
-    client: Redis, prefix: str, category: str, key: str, body: StoreKeyCreate
-) -> StoreEnvelope:
+async def put_key(client: Redis, prefix: str, category: str, key: str, body: StoreKeyCreate) -> StoreEnvelope:
     redis_key = _build_redis_key(prefix, category, key)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     existing = await repository.get_key(client, redis_key)
     version = (existing.meta.version + 1) if existing else 1
@@ -44,9 +42,7 @@ async def put_key(
     return envelope
 
 
-async def patch_key(
-    client: Redis, prefix: str, category: str, key: str, body: StoreKeyPatch
-) -> StoreEnvelope:
+async def patch_key(client: Redis, prefix: str, category: str, key: str, body: StoreKeyPatch) -> StoreEnvelope:
     redis_key = _build_redis_key(prefix, category, key)
     existing = await repository.get_key(client, redis_key)
     if existing is None:
@@ -63,7 +59,7 @@ async def patch_key(
             type=existing.meta.type,
             version=existing.meta.version + 1,
             created_at=existing.meta.created_at,
-            updated_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(UTC),
             tags=existing.meta.tags,
         ),
         data=merged_data,

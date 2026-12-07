@@ -1,10 +1,11 @@
 """Parsed-note records with an mtime-keyed cache (fast metadata queries over ~1000 notes)."""
+
 import hashlib
 import logging
 import os
 import threading
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.services.brain import frontmatter_io as fio
@@ -29,6 +30,7 @@ def version_of(data: bytes | str) -> str:
 @dataclass
 class NoteRecord:
     """Everything parsed from one note file (cached by mtime): metadata, frontmatter, timestamps with sources, version, links."""
+
     path: str
     title: str
     type: str
@@ -65,10 +67,10 @@ def _parse_dt(value: JsonValue) -> datetime | None:
     if value is None or isinstance(value, bool):
         return None
     try:
-        dtv = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        dtv = datetime.fromisoformat(str(value).strip())
     except ValueError:
         return None
-    return dtv if dtv.tzinfo else dtv.replace(tzinfo=timezone.utc)
+    return dtv if dtv.tzinfo else dtv.replace(tzinfo=UTC)
 
 
 def _frontmatter_time(props: JsonMap, keys: tuple[str, ...]) -> datetime | None:
@@ -95,8 +97,8 @@ def build_record(rel: str, data: bytes, st: os.stat_result) -> NoteRecord:
     title = props.get("title")
     created = _frontmatter_time(props, _CREATED_KEYS)
     updated = _frontmatter_time(props, _UPDATED_KEYS)
-    file_created = datetime.fromtimestamp(min(st.st_mtime, st.st_ctime), tz=timezone.utc)
-    file_updated = datetime.fromtimestamp(st.st_mtime, tz=timezone.utc)
+    file_created = datetime.fromtimestamp(min(st.st_mtime, st.st_ctime), tz=UTC)
+    file_updated = datetime.fromtimestamp(st.st_mtime, tz=UTC)
     links = extract_property_links(props) + extract_body_links(parts.rest)
     return NoteRecord(
         path=rel,
@@ -153,7 +155,7 @@ def scan(root: str) -> list[NoteRecord]:
             rec = build_record(rel, full.read_bytes(), st)
             fresh[rel] = (st.st_mtime_ns, st.st_size, rec)
         except Exception as e:  # unreadable / non-utf8 file: skip, never break listings
-            logger.warning("Skipping %s: %s", rel, e)
+            logger.warning("Skipping %s: %s", rel, e, exc_info=True)
     with _cache_lock:
         _cache[root] = fresh
     return [v[2] for _, v in sorted(fresh.items())]

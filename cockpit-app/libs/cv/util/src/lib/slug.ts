@@ -7,7 +7,10 @@ export function generateSlug(label: string): string {
 
 const RESERVED_SLUGS = ['base', 'registry'];
 
-export function generateUniqueSlug(label: string, existingSlugs: string[]): string {
+export function generateUniqueSlug(
+  label: string,
+  existingSlugs: string[],
+): string {
   const base = generateSlug(label);
   const taken = [...existingSlugs, ...RESERVED_SLUGS];
   if (!taken.includes(base)) {

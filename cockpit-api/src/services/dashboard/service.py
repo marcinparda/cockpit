@@ -24,9 +24,7 @@ def tile_url(key: str) -> str:
 def _is_visible(tile: Tile, role_id: UUID, permission_ids: set[UUID]) -> bool:
     if tile.permission_id is not None and tile.permission_id not in permission_ids:
         return False
-    if tile.required_role_id is not None and tile.required_role_id != role_id:
-        return False
-    return True
+    return tile.required_role_id is None or tile.required_role_id == role_id
 
 
 async def _permission_ids(db: AsyncSession, user: User) -> set[UUID]:

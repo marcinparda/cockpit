@@ -25,7 +25,9 @@ describe('CoursesEditor', () => {
 
   it('renders Add Course button', () => {
     render(<CoursesEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add course/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add course/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when Add Course is clicked', () => {

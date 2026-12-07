@@ -45,6 +45,8 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).
 
+Checks are not a step you remember: hooks format each file Claude edits, and `git push` runs `make check` (`make install` enables the git hook; Claude Code sessions enable it themselves). See [`docs/standards/global/quality-gate.md`](docs/standards/global/quality-gate.md).
+
 ## Working from a phone
 
 Start a Claude Code session on the repo from the Claude app, then type e.g. `/implement-issue #123` or `/to-spec` with your idea. The skills come from the repo's `.claude/skills/`. Agents start only when you start a session; nothing picks up `ready-for-agent` issues on its own yet.

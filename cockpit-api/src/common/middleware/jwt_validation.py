@@ -1,21 +1,21 @@
 """JWT token validation middleware."""
 
-from typing import List
+import logging
+
 from fastapi import Request, status
+from jose import JWTError
+from sqlalchemy.exc import SQLAlchemyError as DatabaseError
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from sqlalchemy.exc import SQLAlchemyError as DatabaseError
-from jose import JWTError
 
-from src.services.authentication.tokens import service as tokens_service
 from src.core.database import async_session_maker
-import logging
+from src.services.authentication.tokens import service as tokens_service
 
 
 class JWTValidationMiddleware(BaseHTTPMiddleware):
     """Middleware to validate JWT tokens using database token tracking."""
 
-    def __init__(self, app, exclude_paths: List[str] = []):
+    def __init__(self, app, exclude_paths: list[str] | None = None):
         super().__init__(app)
         self.exclude_paths = (
             [
@@ -35,7 +35,8 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
                 "/oauth/token",
                 "/oauth/clients",
             ]
-            if len(exclude_paths) == 0 else exclude_paths
+            if not exclude_paths
+            else exclude_paths
         )
 
     async def dispatch(self, request: Request, call_next):
@@ -59,20 +60,15 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
                     if not is_valid:
                         return JSONResponse(
                             status_code=status.HTTP_401_UNAUTHORIZED,
-                            content={
-                                "detail": "Token has been invalidated or expired"},
-                            headers={"WWW-Authenticate": "Bearer"}
+                            content={"detail": "Token has been invalidated or expired"},
+                            headers={"WWW-Authenticate": "Bearer"},
                         )
 
                     await tokens_service.update_access_token_last_used_timestamp(db, token_id)
 
             except DatabaseError as db_error:
-                logging.getLogger(__name__).error(
-                    f"Database error during token validation: {str(db_error)}"
-                )
+                logging.getLogger(__name__).error(f"Database error during token validation: {db_error!s}")
             except JWTError as jwt_error:
-                logging.getLogger(__name__).warning(
-                    f"JWT error during token validation: {str(jwt_error)}"
-                )
+                logging.getLogger(__name__).warning(f"JWT error during token validation: {jwt_error!s}")
 
         return await call_next(request)

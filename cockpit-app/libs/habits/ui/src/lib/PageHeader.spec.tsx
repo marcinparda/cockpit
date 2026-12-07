@@ -6,7 +6,9 @@ import { PageHeader } from './PageHeader';
 describe('PageHeader', () => {
   it('renders the title as the page heading', () => {
     render(<PageHeader title="Stats" />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Stats' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Stats' }),
+    ).toBeInTheDocument();
   });
 
   it('renders description, leading content and actions', () => {

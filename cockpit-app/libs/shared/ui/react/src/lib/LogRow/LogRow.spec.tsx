@@ -48,7 +48,13 @@ describe('LogRow', () => {
   ] as const)('reflects %s state', (value, done, notDone) => {
     setup(value);
     expect(screen.getByTestId('log-row')).toHaveAttribute('data-value', value);
-    expect(screen.getByLabelText('Mark Run done')).toHaveAttribute('aria-pressed', done);
-    expect(screen.getByLabelText('Mark Run not done')).toHaveAttribute('aria-pressed', notDone);
+    expect(screen.getByLabelText('Mark Run done')).toHaveAttribute(
+      'aria-pressed',
+      done,
+    );
+    expect(screen.getByLabelText('Mark Run not done')).toHaveAttribute(
+      'aria-pressed',
+      notDone,
+    );
   });
 });

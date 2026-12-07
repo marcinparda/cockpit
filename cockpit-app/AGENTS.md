@@ -6,32 +6,21 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 ## Apps
 
-| App | Stack |
-|---|---|
-| cockpit | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 |
-| login | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 |
-| habits | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me) |
-| store | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit) |
-| cv | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 |
+| App     | Stack                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------- |
+| cockpit | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
+| login   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
+| habits  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me) |
+| store   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)    |
+| cv      | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
 
 ### Deployment
+
 See `.github/` dir.
 
-## Test Coverage Check (required before handover)
+## Test Coverage Thresholds
 
-Before handing a task off for commit/push, run coverage for every affected app and confirm thresholds pass:
-
-```
-npx nx test <app> --coverage
-```
-
-Each app's `vite.config.mts` enforces per-metric thresholds (lines/functions/branches/statements — see `test.coverage.thresholds`). If any metric is below threshold:
-
-1. Find the lowest-covered files: `npx vitest run --config apps/<app>/vite.config.mts --coverage --coverage.reporter=json-summary`, then inspect `coverage/apps/<app>/coverage-summary.json`.
-2. Add tests for the lowest-coverage files/functions first — biggest threshold gain per test.
-3. Re-run until all metrics pass.
-
-Do not commit/push with failing coverage thresholds.
+See [Coverage Thresholds](../docs/standards/testing/test-writing.md#coverage-thresholds), enforced by the [quality gate](../docs/standards/global/quality-gate.md).
 
 ## Architecture Reference
 

@@ -4,38 +4,50 @@ import { AchievementsEditor } from './AchievementsEditor';
 import { createCVDataMock } from '@cockpit-app/cv-util/testing';
 
 const baseCVData = createCVDataMock({
-  achievements: [{ title: 'Shipped v2', description: 'Full rewrite in 3 months.' }],
+  achievements: [
+    { title: 'Shipped v2', description: 'Full rewrite in 3 months.' },
+  ],
 });
 
 describe('AchievementsEditor', () => {
   it('renders title and description inputs for each achievement', () => {
     render(<AchievementsEditor cvData={baseCVData} setCVData={vi.fn()} />);
     expect(screen.getByDisplayValue('Shipped v2')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Full rewrite in 3 months.')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('Full rewrite in 3 months.'),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when title input changes', () => {
     const setCVData = vi.fn();
     render(<AchievementsEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('Shipped v2'), { target: { value: 'New title' } });
+    fireEvent.change(screen.getByDisplayValue('Shipped v2'), {
+      target: { value: 'New title' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 
   it('renders Add Achievement button', () => {
     render(<AchievementsEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add achievement/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add achievement/i }),
+    ).toBeInTheDocument();
   });
 
   it('renders empty state without crashing when achievements list is empty', () => {
     const data = { ...baseCVData, achievements: [] };
     render(<AchievementsEditor cvData={data} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add achievement/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add achievement/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when description input changes', () => {
     const setCVData = vi.fn();
     render(<AchievementsEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('Full rewrite in 3 months.'), { target: { value: 'Updated desc' } });
+    fireEvent.change(screen.getByDisplayValue('Full rewrite in 3 months.'), {
+      target: { value: 'Updated desc' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 

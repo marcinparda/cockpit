@@ -1,4 +1,5 @@
 """Unit tests for authorization permissions dependencies."""
+
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -26,12 +27,14 @@ class TestRequirePermission:
 
     async def test_raises_403_when_permission_denied(self, mock_db, mock_user):
         checker = require_permission(Features.USERS, Actions.READ)
-        with patch(
-            "src.services.authorization.permissions.dependencies.permissions_service.has_user_permission",
-            AsyncMock(return_value=False),
+        with (
+            patch(
+                "src.services.authorization.permissions.dependencies.permissions_service.has_user_permission",
+                AsyncMock(return_value=False),
+            ),
+            pytest.raises(HTTPException) as exc,
         ):
-            with pytest.raises(HTTPException) as exc:
-                await checker(current_user=mock_user, db=mock_db)
+            await checker(current_user=mock_user, db=mock_db)
         assert exc.value.status_code == 403
 
 

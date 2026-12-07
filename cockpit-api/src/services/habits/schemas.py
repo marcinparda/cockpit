@@ -3,19 +3,18 @@
 from datetime import date, time
 from typing import Optional
 from uuid import UUID
-
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, field_validator
-
 
 # ---------------------------------------------------------------------------
 # Category schemas
 # ---------------------------------------------------------------------------
 
+
 class HabitCategoryCreate(BaseModel):
     name: str
-    color: Optional[str] = None
+    color: str | None = None
     sort_order: int = 0
 
 
@@ -23,7 +22,7 @@ class HabitCategoryResponse(BaseModel):
     id: UUID
     user_id: UUID
     name: str
-    color: Optional[str] = None
+    color: str | None = None
     sort_order: int
 
     model_config = {"from_attributes": True}
@@ -33,32 +32,33 @@ class HabitCategoryResponse(BaseModel):
 # Habit schemas
 # ---------------------------------------------------------------------------
 
+
 class HabitCreate(BaseModel):
     name: str
     icon: str
     type: str  # boolean | numeric | text
-    color: Optional[str] = None
+    color: str | None = None
     frequency_type: str = "daily"
-    frequency_value: Optional[int] = None
-    target_value: Optional[float] = None
-    target_unit: Optional[str] = None
+    frequency_value: int | None = None
+    target_value: float | None = None
+    target_unit: str | None = None
     streak_mode: str = "soft"
-    category_id: Optional[UUID] = None
+    category_id: UUID | None = None
     sort_order: int = 0
 
 
 class HabitUpdate(BaseModel):
-    name: Optional[str] = None
-    icon: Optional[str] = None
-    color: Optional[str] = None
-    frequency_type: Optional[str] = None
-    frequency_value: Optional[int] = None
-    target_value: Optional[float] = None
-    target_unit: Optional[str] = None
-    streak_mode: Optional[str] = None
-    category_id: Optional[UUID] = None
-    is_archived: Optional[bool] = None
-    sort_order: Optional[int] = None
+    name: str | None = None
+    icon: str | None = None
+    color: str | None = None
+    frequency_type: str | None = None
+    frequency_value: int | None = None
+    target_value: float | None = None
+    target_unit: str | None = None
+    streak_mode: str | None = None
+    category_id: UUID | None = None
+    is_archived: bool | None = None
+    sort_order: int | None = None
 
 
 class HabitResponse(BaseModel):
@@ -67,18 +67,18 @@ class HabitResponse(BaseModel):
     name: str
     icon: str
     type: str
-    color: Optional[str] = None
+    color: str | None = None
     frequency_type: str
-    frequency_value: Optional[int] = None
-    target_value: Optional[float] = None
-    target_unit: Optional[str] = None
+    frequency_value: int | None = None
+    target_value: float | None = None
+    target_unit: str | None = None
     streak_mode: str
-    category_id: Optional[UUID] = None
+    category_id: UUID | None = None
     is_archived: bool
     sort_order: int
     best_streak: int
     current_streak: int = 0
-    category_name: Optional[str] = None
+    category_name: str | None = None
     today_entry: Optional["HabitEntryResponse"] = None
 
     model_config = {"from_attributes": True}
@@ -88,12 +88,13 @@ class HabitResponse(BaseModel):
 # Entry schemas
 # ---------------------------------------------------------------------------
 
+
 class HabitEntryCreate(BaseModel):
     logged_at: date
-    boolean_value: Optional[bool] = None
-    numeric_value: Optional[float] = None
-    numeric_unit: Optional[str] = None
-    text_value: Optional[str] = None
+    boolean_value: bool | None = None
+    numeric_value: float | None = None
+    numeric_unit: str | None = None
+    text_value: str | None = None
 
 
 class HabitEntryResponse(BaseModel):
@@ -101,10 +102,10 @@ class HabitEntryResponse(BaseModel):
     habit_id: UUID
     user_id: UUID
     logged_at: date
-    boolean_value: Optional[bool] = None
-    numeric_value: Optional[float] = None
-    numeric_unit: Optional[str] = None
-    text_value: Optional[str] = None
+    boolean_value: bool | None = None
+    numeric_value: float | None = None
+    numeric_unit: str | None = None
+    text_value: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -112,6 +113,7 @@ class HabitEntryResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Streak schemas
 # ---------------------------------------------------------------------------
+
 
 class StreakResponse(BaseModel):
     current_streak: int
@@ -123,15 +125,16 @@ class StreakResponse(BaseModel):
 # Settings schemas
 # ---------------------------------------------------------------------------
 
+
 class UserHabitSettingsUpdate(BaseModel):
-    push_subscription: Optional[dict] = None
-    notifications_enabled: Optional[bool] = None
-    reminder_time: Optional[time] = None
-    timezone: Optional[str] = None
+    push_subscription: dict | None = None
+    notifications_enabled: bool | None = None
+    reminder_time: time | None = None
+    timezone: str | None = None
 
     @field_validator("timezone")
     @classmethod
-    def _validate_timezone(cls, value: Optional[str]) -> Optional[str]:
+    def _validate_timezone(cls, value: str | None) -> str | None:
         if value is None:
             return value
         try:
@@ -144,10 +147,10 @@ class UserHabitSettingsUpdate(BaseModel):
 class UserHabitSettingsResponse(BaseModel):
     id: UUID
     user_id: UUID
-    push_subscription: Optional[dict] = None
+    push_subscription: dict | None = None
     notifications_enabled: bool
-    reminder_time: Optional[time] = None
-    timezone: Optional[str] = None
+    reminder_time: time | None = None
+    timezone: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -156,6 +159,7 @@ class UserHabitSettingsResponse(BaseModel):
 # VAPID schema
 # ---------------------------------------------------------------------------
 
+
 class VapidPublicKeyResponse(BaseModel):
     public_key: str
 
@@ -163,6 +167,7 @@ class VapidPublicKeyResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Streak freeze schema
 # ---------------------------------------------------------------------------
+
 
 class HabitStreakFreezeResponse(BaseModel):
     id: UUID
@@ -177,16 +182,17 @@ class HabitStreakFreezeResponse(BaseModel):
 # Preset schema
 # ---------------------------------------------------------------------------
 
+
 class PresetHabitResponse(BaseModel):
     id: UUID
     name: str
     icon: str
     type: str
     category_key: str
-    color: Optional[str] = None
+    color: str | None = None
     default_frequency_type: str
-    default_target_value: Optional[float] = None
-    default_target_unit: Optional[str] = None
+    default_target_value: float | None = None
+    default_target_unit: str | None = None
     sort_order: int
 
     model_config = {"from_attributes": True}

@@ -1,10 +1,10 @@
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
-from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
@@ -15,11 +15,13 @@ OrderBy = Literal["asc", "desc"]
 
 
 def register_task_tools(mcp: FastMCP) -> None:
-    from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
     import httpx
+
+    from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
 
     def _get_redis():
         from src.services.mcp import server
+
         return server.redis_client
 
     @mcp.tool(annotations=READ)
@@ -60,7 +62,14 @@ def register_task_tools(mcp: FastMCP) -> None:
         """
         token = await get_vikunja_token(_get_redis())
         params: dict[str, Any] = {}
-        for key, val in [("filter", filter), ("s", s), ("sort_by", sort_by), ("order_by", order_by), ("page", page), ("per_page", per_page)]:
+        for key, val in [
+            ("filter", filter),
+            ("s", s),
+            ("sort_by", sort_by),
+            ("order_by", order_by),
+            ("page", page),
+            ("per_page", per_page),
+        ]:
             if val is not None:
                 params[key] = val
 
@@ -153,7 +162,13 @@ def register_task_tools(mcp: FastMCP) -> None:
         """
         token = await get_vikunja_token(_get_redis())
         task: dict[str, Any] = {}
-        for key, val in [("title", title), ("description", description), ("done", done), ("due_date", due_date), ("priority", priority)]:
+        for key, val in [
+            ("title", title),
+            ("description", description),
+            ("done", done),
+            ("due_date", due_date),
+            ("priority", priority),
+        ]:
             if val is not None:
                 task[key] = val
 

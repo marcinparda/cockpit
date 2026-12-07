@@ -1,21 +1,20 @@
 """Client IP detection that cannot be spoofed through request headers."""
 
 import ipaddress
+from collections.abc import Iterable
 from functools import lru_cache
-from typing import Iterable, List, Tuple, Union
 
 from fastapi import Request
 
 from src.core.config import settings
 
-
-Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
+Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
 @lru_cache(maxsize=8)
-def _parse_networks(cidrs: Tuple[str, ...]) -> Tuple[Network, ...]:
+def _parse_networks(cidrs: tuple[str, ...]) -> tuple[Network, ...]:
     """Parse trusted-proxy CIDRs once per distinct setting value; invalid entries are skipped."""
-    nets: List[Network] = []
+    nets: list[Network] = []
     for cidr in cidrs:
         try:
             nets.append(ipaddress.ip_network(cidr.strip(), strict=False))

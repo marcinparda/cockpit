@@ -1,0 +1,31 @@
+## Quality Gate
+
+Formatting, lint, typecheck and tests are enforced by tooling, not by instructions to agents or people. This file is the one description of the gate; other docs link here. Decision record: [`adr/0006-quality-gate-enforced-by-hooks.md`](../../adr/0006-quality-gate-enforced-by-hooks.md).
+
+### `make check` Is the Gate
+
+`make check` (root `Makefile`) runs the checks of each project that changed and skips the others with one line. It exits 0 when nothing changed, and non-zero with the tool's own output on any failure.
+
+- **Changed** means changed since `BASE`: committed since the merge-base with `origin/master`, uncommitted, or untracked and not ignored. Override with `make check BASE=<ref>`. A clone without `origin/master` fails with `git fetch origin master` as the fix.
+- **`make check-api`**: no bare `Column()` in `models.py`, `ruff format --check`, `ruff check`, `mypy src`, `pytest` with the 80% coverage threshold. It checks all of `cockpit-api`.
+- **`make check-app`**: Prettier (`nx format:check`) on the files changed since `BASE`, then lint, typecheck and test with coverage for the Nx projects affected since `BASE`.
+- Fix commands: `make app-format` (Prettier on the files changed since `BASE`), `make api-format` (`ruff format`), and `poetry run ruff check --fix` in `cockpit-api/` for the lint findings ruff can fix. `make api-lint` runs `ruff check` report-only. Missing dependencies fail with the install command (`make app-install`, `make api-install`).
+
+### When It Runs
+
+| When | What | How |
+|---|---|---|
+| Each file Claude edits | Format and lint that file only: Prettier `--write` + ESLint `--fix` in `cockpit-app`, `ruff format` + `ruff check --fix` for `cockpit-api` `.py` files. What the fixers leave goes back to Claude. No typecheck, no tests. | Claude Code `PostToolUse` hook, `.claude/hooks/format-edited-file.py` |
+| Every `git push` | `make check` on the working tree you push from; a failure aborts the push. A push that only deletes remote branches skips it. | `.githooks/pre-push`, enabled by `core.hooksPath=.githooks` |
+| Every PR | `make check-app BASE=<merge-base with master>` in App Checks, `make check-api` in API Checks; affected builds run as a separate App Checks step | `.github/workflows/app-checks.yml`, `api-checks.yml` ([CI/CD](../../deployment/CICD.md)) |
+| Deploys | Deploy API runs `make check-api` through API Checks; the app deploys run their own checks ([CI/CD](../../deployment/CICD.md)) | `.github/workflows/api-deploy.yml`, `app-deploy.yml`, `app-deploy-all.yml` |
+
+- `make install` (or `make hooks-install`) sets `core.hooksPath`. The Claude Code `SessionStart` hook sets it too, so fresh and cloud clones are gated without a manual step.
+- Claude Code blocks `git push --no-verify` (`PreToolUse` hook, `.claude/hooks/block-push-no-verify.py`). Fix what `make check` reports instead of skipping it.
+- The hooks live in `.claude/settings.json`; their tests run with `make gate-test`.
+
+### Deliberately Absent
+
+- **No pre-commit hook**: commits stay cheap and local; the gate sits where code leaves the machine.
+- **No Claude Code `Stop` hook**: it would run at the end of every reply, plain conversation included.
+- **No check instructions in skills**: skills that need a pass/fail signal (`review-fix`, `resolving-merge-conflicts`) refer to `make check`; `tdd` runs the test it is writing, which is the method, not the gate.

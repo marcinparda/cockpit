@@ -1,15 +1,16 @@
 """Permission system business logic."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
-from src.services.authorization.permissions.models import Feature, Action, Permission
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.services.authorization.permissions import repository
-from src.services.authorization.permissions.enums import Features, Actions
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.authorization.permissions.models import Action, Feature, Permission
 from src.services.authorization.roles.enums import Roles
-from src.services.users import repository as users_repository
 from src.services.authorization.user_permissions import repository as user_permissions_repository
+from src.services.users import repository as users_repository
 
 
 async def get_feature_by_name(db: AsyncSession, feature_name: str) -> Feature | None:
@@ -22,21 +23,12 @@ async def get_action_by_name(db: AsyncSession, action_name: str) -> Action | Non
     return await repository.get_action_by_name(db, action_name)
 
 
-async def get_permission_by_feature_action(
-    db: AsyncSession,
-    feature_id: UUID,
-    action_id: UUID
-) -> Permission | None:
+async def get_permission_by_feature_action(db: AsyncSession, feature_id: UUID, action_id: UUID) -> Permission | None:
     """Get a permission by feature and action IDs."""
     return await repository.get_permission_by_feature_action(db, feature_id, action_id)
 
 
-async def has_user_permission(
-    db: AsyncSession,
-    user_id: UUID,
-    feature: Features,
-    action: Actions
-) -> bool:
+async def has_user_permission(db: AsyncSession, user_id: UUID, feature: Features, action: Actions) -> bool:
     """Check if a current user has permission to perform an action on a feature."""
     user = await users_repository.get_user_by_id(db, user_id)
 
@@ -57,9 +49,7 @@ async def has_user_permission(
         return False
 
     # Find the permission ID
-    permission = await repository.get_permission_by_feature_action(
-        db, feature_obj.id, action_obj.id
-    )
+    permission = await repository.get_permission_by_feature_action(db, feature_obj.id, action_obj.id)
     if not permission:
         return False
 
@@ -71,10 +61,7 @@ async def has_user_permission(
     return user_permission is not None
 
 
-async def get_user_permissions(
-    db: AsyncSession,
-    user_id: UUID
-) -> Sequence[Permission]:
+async def get_user_permissions(db: AsyncSession, user_id: UUID) -> Sequence[Permission]:
     """
     Get all permissions for a user.
 
@@ -101,8 +88,6 @@ async def get_all_permissions(db: AsyncSession) -> Sequence[Permission]:
     return await repository.get_all_permissions(db)
 
 
-async def get_admin_permissions(
-    db: AsyncSession
-) -> Sequence[Permission]:
+async def get_admin_permissions(db: AsyncSession) -> Sequence[Permission]:
     """Get permissions for admin role."""
     return await get_all_permissions(db)

@@ -5,19 +5,20 @@ Revises: c6b968468f37
 Create Date: 2026-03-19 12:00:00.000000
 
 """
-from typing import Sequence, Union
-from uuid import uuid4
-from datetime import datetime
 
-from alembic import op
+from collections.abc import Sequence
+from datetime import datetime
+from uuid import uuid4
+
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = 'a1b2c3d4e5f7'
-down_revision: Union[str, None] = 'c6b968468f37'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "a1b2c3d4e5f7"
+down_revision: str | None = "c6b968468f37"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 FEATURE_NAME = "redis_store"
 ACTIONS = ["create", "read", "update", "delete"]
@@ -29,8 +30,7 @@ def upgrade() -> None:
 
     # Insert redis_store feature
     existing = connection.execute(
-        sa.text("SELECT id FROM features WHERE name = :name"),
-        {"name": FEATURE_NAME}
+        sa.text("SELECT id FROM features WHERE name = :name"), {"name": FEATURE_NAME}
     ).fetchone()
 
     if existing:
@@ -47,8 +47,7 @@ def upgrade() -> None:
     # Create permissions for each action
     for action_name in ACTIONS:
         action_row = connection.execute(
-            sa.text("SELECT id FROM actions WHERE name = :name"),
-            {"name": action_name}
+            sa.text("SELECT id FROM actions WHERE name = :name"), {"name": action_name}
         ).fetchone()
         if action_row is None:
             continue
@@ -56,7 +55,7 @@ def upgrade() -> None:
 
         perm_exists = connection.execute(
             sa.text("SELECT id FROM permissions WHERE feature_id = :fid AND action_id = :aid"),
-            {"fid": feature_id, "aid": action_id}
+            {"fid": feature_id, "aid": action_id},
         ).fetchone()
 
         if perm_exists:
@@ -71,16 +70,14 @@ def upgrade() -> None:
 
     # Assign all redis_store permissions to Admin users
     admin_users = connection.execute(
-        sa.text(
-            "SELECT u.id FROM users u JOIN user_roles ur ON u.role_id = ur.id WHERE ur.name = 'Admin'"
-        )
+        sa.text("SELECT u.id FROM users u JOIN user_roles ur ON u.role_id = ur.id WHERE ur.name = 'Admin'")
     ).fetchall()
 
     perm_rows = connection.execute(
         sa.text(
             "SELECT p.id FROM permissions p WHERE p.feature_id = :fid",
         ),
-        {"fid": feature_id}
+        {"fid": feature_id},
     ).fetchall()
     perm_ids = [r[0] for r in perm_rows]
 
@@ -88,10 +85,8 @@ def upgrade() -> None:
         uid = user_row[0]
         for pid in perm_ids:
             already_assigned = connection.execute(
-                sa.text(
-                    "SELECT id FROM user_permissions WHERE user_id = :uid AND permission_id = :pid"
-                ),
-                {"uid": uid, "pid": pid}
+                sa.text("SELECT id FROM user_permissions WHERE user_id = :uid AND permission_id = :pid"),
+                {"uid": uid, "pid": pid},
             ).fetchone()
             if already_assigned:
                 continue
@@ -107,8 +102,7 @@ def downgrade() -> None:
     connection = op.get_bind()
 
     feature_row = connection.execute(
-        sa.text("SELECT id FROM features WHERE name = :name"),
-        {"name": FEATURE_NAME}
+        sa.text("SELECT id FROM features WHERE name = :name"), {"name": FEATURE_NAME}
     ).fetchone()
 
     if feature_row is None:
@@ -117,23 +111,13 @@ def downgrade() -> None:
     feature_id = feature_row[0]
 
     perm_rows = connection.execute(
-        sa.text("SELECT id FROM permissions WHERE feature_id = :fid"),
-        {"fid": feature_id}
+        sa.text("SELECT id FROM permissions WHERE feature_id = :fid"), {"fid": feature_id}
     ).fetchall()
     perm_ids = [r[0] for r in perm_rows]
 
     for pid in perm_ids:
-        connection.execute(
-            sa.text("DELETE FROM user_permissions WHERE permission_id = :pid"),
-            {"pid": pid}
-        )
+        connection.execute(sa.text("DELETE FROM user_permissions WHERE permission_id = :pid"), {"pid": pid})
 
-    connection.execute(
-        sa.text("DELETE FROM permissions WHERE feature_id = :fid"),
-        {"fid": feature_id}
-    )
+    connection.execute(sa.text("DELETE FROM permissions WHERE feature_id = :fid"), {"fid": feature_id})
 
-    connection.execute(
-        sa.text("DELETE FROM features WHERE id = :fid"),
-        {"fid": feature_id}
-    )
+    connection.execute(sa.text("DELETE FROM features WHERE id = :fid"), {"fid": feature_id})

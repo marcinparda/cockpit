@@ -28,7 +28,9 @@ describe('SkillsEditor', () => {
 
   it('renders Add Skill button', () => {
     render(<SkillsEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add skill/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add skill/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when Add Skill is clicked', () => {

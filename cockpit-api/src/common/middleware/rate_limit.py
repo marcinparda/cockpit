@@ -1,10 +1,11 @@
 """Rate limiting middleware for FastAPI applications."""
 
 import time
-from typing import Dict, Optional, Any
+from typing import Any
+
 from fastapi import Request, Response, status
+from jose import JWTError
 from starlette.middleware.base import BaseHTTPMiddleware
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
 from src.common.login_throttle import login_throttle
@@ -14,10 +15,11 @@ LOGIN_PATHS = ("/api/v1/auth/login", "/oauth/authorize")
 # Import at module level to make it patchable in tests
 try:
     from src.services.authentication.tokens import service as _tokens_service
+
     parse_token_payload = _tokens_service.parse_token_payload
 except ImportError:
     # Handle the case where jwt module is not available during testing
-    def parse_token_payload(token: str) -> Dict[str, Any]:
+    def parse_token_payload(token: str) -> dict[str, Any]:
         """Placeholder function when jwt module is not available."""
         return {}
 
@@ -37,8 +39,7 @@ class RateLimitEntry:
 
         # Remove old requests outside the window
         cutoff_time = current_time - self.window_seconds
-        self.requests = [
-            req_time for req_time in self.requests if req_time > cutoff_time]
+        self.requests = [req_time for req_time in self.requests if req_time > cutoff_time]
 
         # Check if we're under the limit
         if len(self.requests) < self.max_requests:
@@ -61,7 +62,7 @@ class RateLimitStore:
     """In-memory store for rate limit tracking."""
 
     def __init__(self) -> None:
-        self.store: Dict[str, RateLimitEntry] = {}
+        self.store: dict[str, RateLimitEntry] = {}
         self.cleanup_interval = 300  # 5 minutes
         self.last_cleanup = time.time()
 
@@ -103,12 +104,12 @@ class RateLimitStore:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware with configurable rules."""
 
-    def __init__(self, app, rate_limit_rules: Optional[Dict[str, Dict[str, int]]] = None):
+    def __init__(self, app, rate_limit_rules: dict[str, dict[str, int]] | None = None):
         super().__init__(app)
         self.store = RateLimitStore()
         self.rate_limit_rules = rate_limit_rules or self._get_default_rules()
 
-    def _get_default_rules(self) -> Dict[str, Dict[str, int]]:
+    def _get_default_rules(self) -> dict[str, dict[str, int]]:
         """Get default rate limiting rules."""
         return {
             # Authentication endpoints
@@ -120,7 +121,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "POST:/api/v1/auth/change-password": {"window": 60, "max_requests": 3},
             # 10 per minute per user
             "POST:/api/v1/auth/refresh": {"window": 60, "max_requests": 10},
-
             # User management endpoints
             # 10 per minute for admins
             "POST:/api/v1/users": {"window": 60, "max_requests": 10},
@@ -128,11 +128,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "PUT:/api/v1/users": {"window": 60, "max_requests": 5},
             # 5 per minute for admins
             "DELETE:/api/v1/users": {"window": 60, "max_requests": 5},
-
             # Password reset endpoints
             # 3 per minute for admins
             "POST:/api/v1/users/*/reset-password": {"window": 60, "max_requests": 3},
-
             # General API endpoints
             # 100 per minute per IP
             "GET:*": {"window": 60, "max_requests": 100},
@@ -157,8 +155,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             blocked_for = login_throttle.retry_after(get_client_ip(request))
             if blocked_for:
                 return self._rate_limited_response(
-                    f"Too many failed login attempts. Try again in {blocked_for} seconds.",
-                    blocked_for)
+                    f"Too many failed login attempts. Try again in {blocked_for} seconds.", blocked_for
+                )
 
         # Get rate limit rule for this endpoint
         rule = self._get_rate_limit_rule(request)
@@ -169,11 +167,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         rate_limit_key = await self._generate_rate_limit_key(request, rule)
 
         # Check rate limit
-        entry = self.store.get_or_create(
-            rate_limit_key,
-            rule["window"],
-            rule["max_requests"]
-        )
+        entry = self.store.get_or_create(rate_limit_key, rule["window"], rule["max_requests"])
 
         if not entry.is_allowed():
             # Rate limit exceeded
@@ -186,8 +180,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     "X-RateLimit-Limit": str(rule["max_requests"]),
                     "X-RateLimit-Remaining": "0",
                     "X-RateLimit-Reset": str(int(time.time()) + retry_after),
-                    "Retry-After": str(retry_after)
-                }
+                    "Retry-After": str(retry_after),
+                },
             )
 
         # Process request
@@ -197,12 +191,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         remaining = rule["max_requests"] - len(entry.requests)
         response.headers["X-RateLimit-Limit"] = str(rule["max_requests"])
         response.headers["X-RateLimit-Remaining"] = str(remaining)
-        response.headers["X-RateLimit-Reset"] = str(
-            int(time.time()) + rule["window"])
+        response.headers["X-RateLimit-Reset"] = str(int(time.time()) + rule["window"])
 
         return response
 
-    def _get_rate_limit_rule(self, request: Request) -> Optional[Dict[str, int]]:
+    def _get_rate_limit_rule(self, request: Request) -> dict[str, int] | None:
         """Get rate limit rule for request."""
         method = request.method
         path = request.url.path
@@ -225,16 +218,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         return None
 
-    async def _generate_rate_limit_key(self, request: Request, rule: Dict[str, int]) -> str:
+    async def _generate_rate_limit_key(self, request: Request, rule: dict[str, int]) -> str:
         """Generate unique rate limit key based on request."""
         method = request.method
         path = request.url.path
 
         # For user-specific endpoints, use user ID if available
-        user_specific_endpoints = [
-            "/api/v1/auth/change-password",
-            "/api/v1/auth/refresh"
-        ]
+        user_specific_endpoints = ["/api/v1/auth/change-password", "/api/v1/auth/refresh"]
 
         if any(endpoint in path for endpoint in user_specific_endpoints):
             # Try to extract user ID from JWT token
@@ -243,9 +233,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return f"{method}:{path}:user:{user_id}"
 
         # For admin endpoints, use user ID if available
-        admin_endpoints = [
-            "/api/v1/users"
-        ]
+        admin_endpoints = ["/api/v1/users"]
 
         if any(endpoint in path for endpoint in admin_endpoints):
             user_id = await self._extract_user_id_from_token(request)
@@ -256,7 +244,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         client_ip = get_client_ip(request)
         return f"{method}:{path}:ip:{client_ip}"
 
-    async def _extract_user_id_from_token(self, request: Request) -> Optional[str]:
+    async def _extract_user_id_from_token(self, request: Request) -> str | None:
         """Extract user ID from JWT token."""
         try:
             auth_header = request.headers.get("Authorization")
@@ -266,7 +254,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             token = auth_header.split(" ")[1]
             payload = parse_token_payload(token)
             return payload.get("sub")
-        except Exception:
+        except JWTError:  # parse_token_payload raises nothing else
             return None
 
     @staticmethod
@@ -275,6 +263,5 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return Response(
             content=f'{{"detail": "{detail}"}}',
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            headers={"Content-Type": "application/json",
-                     "Retry-After": str(retry_after)},
+            headers={"Content-Type": "application/json", "Retry-After": str(retry_after)},
         )

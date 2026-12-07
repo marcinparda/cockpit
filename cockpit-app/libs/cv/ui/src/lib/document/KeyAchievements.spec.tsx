@@ -4,7 +4,10 @@ import { KeyAchievements } from './KeyAchievements';
 import type { Achievement } from '@cockpit-app/cv-util';
 
 const achievements: Achievement[] = [
-  { title: 'Reduced load time by 40%', description: 'Optimised bundle splitting.' },
+  {
+    title: 'Reduced load time by 40%',
+    description: 'Optimised bundle splitting.',
+  },
 ];
 
 describe('KeyAchievements', () => {

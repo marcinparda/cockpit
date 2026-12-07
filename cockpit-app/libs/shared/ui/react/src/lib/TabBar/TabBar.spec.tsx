@@ -27,28 +27,42 @@ function Tabs({ initial = 'quick-add' }: { initial?: TabId }) {
 
 describe('TabBar', () => {
   it('renders a tablist with one tab per item', () => {
-    render(<TabBar idBase="t" tabs={TABS} value="quick-add" onChange={vi.fn()} />);
+    render(
+      <TabBar idBase="t" tabs={TABS} value="quick-add" onChange={vi.fn()} />,
+    );
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
   });
 
   it('marks the active tab as selected', () => {
     render(<TabBar idBase="t" tabs={TABS} value="browse" onChange={vi.fn()} />);
-    expect(screen.getByRole('tab', { name: 'Browse Templates' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Quick Add' })).toHaveAttribute('aria-selected', 'false');
+    expect(
+      screen.getByRole('tab', { name: 'Browse Templates' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Quick Add' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 
   it('reports the clicked tab id', () => {
     const onChange = vi.fn();
-    render(<TabBar idBase="t" tabs={TABS} value="quick-add" onChange={onChange} />);
+    render(
+      <TabBar idBase="t" tabs={TABS} value="quick-add" onChange={onChange} />,
+    );
     fireEvent.click(screen.getByRole('tab', { name: 'Browse Templates' }));
     expect(onChange).toHaveBeenCalledWith('browse');
   });
 
   it('keeps only the active tab in the Tab order', () => {
     render(<Tabs initial="browse" />);
-    expect(screen.getByRole('tab', { name: 'Browse Templates' })).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('tab', { name: 'Quick Add' })).toHaveAttribute('tabindex', '-1');
+    expect(
+      screen.getByRole('tab', { name: 'Browse Templates' }),
+    ).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('tab', { name: 'Quick Add' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    );
   });
 
   it('moves selection and focus with the arrow keys, wrapping at the ends', async () => {
@@ -57,7 +71,9 @@ describe('TabBar', () => {
 
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Browse Templates' })).toHaveFocus();
-    expect(screen.getByRole('tab', { name: 'Browse Templates' })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      screen.getByRole('tab', { name: 'Browse Templates' }),
+    ).toHaveAttribute('aria-selected', 'true');
 
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Recent' })).toHaveFocus();

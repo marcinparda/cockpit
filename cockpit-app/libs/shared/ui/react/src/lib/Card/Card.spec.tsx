@@ -1,11 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from './Card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './Card';
 
 describe('Card components', () => {
   it('Card renders children', () => {

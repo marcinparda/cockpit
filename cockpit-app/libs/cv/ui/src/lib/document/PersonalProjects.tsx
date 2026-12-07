@@ -16,7 +16,10 @@ function renderCodeLinks(code: string) {
       <React.Fragment key={index}>
         {index > 0 && ' & '}
         {isUrl ? (
-          <a href={part} className="text-sm wrap-break-word text-blue-600 underline">
+          <a
+            href={part}
+            className="text-sm wrap-break-word text-blue-600 underline"
+          >
             {part.replace('https://github.com/marcinparda/', '')}
           </a>
         ) : (

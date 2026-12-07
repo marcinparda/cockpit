@@ -33,7 +33,9 @@ describe('ExperienceEditor', () => {
 
   it('renders Add Experience button', () => {
     render(<ExperienceEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add experience/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add experience/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when Add Experience is clicked', () => {
@@ -46,14 +48,18 @@ describe('ExperienceEditor', () => {
   it('calls setCVData when company input changes', () => {
     const setCVData = vi.fn();
     render(<ExperienceEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('Acme'), { target: { value: 'NewCorp' } });
+    fireEvent.change(screen.getByDisplayValue('Acme'), {
+      target: { value: 'NewCorp' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 
   it('calls setCVData when description input changes', () => {
     const setCVData = vi.fn();
     render(<ExperienceEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('Built React apps'), { target: { value: 'Updated' } });
+    fireEvent.change(screen.getByDisplayValue('Built React apps'), {
+      target: { value: 'Updated' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 
@@ -80,14 +86,18 @@ describe('ExperienceEditor', () => {
   it('calls setCVData when date input changes', () => {
     const setCVData = vi.fn();
     render(<ExperienceEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('2020-2023'), { target: { value: '2021-2024' } });
+    fireEvent.change(screen.getByDisplayValue('2020-2023'), {
+      target: { value: '2021-2024' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 
   it('calls setCVData when location input changes', () => {
     const setCVData = vi.fn();
     render(<ExperienceEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('Remote'), { target: { value: 'Krakow' } });
+    fireEvent.change(screen.getByDisplayValue('Remote'), {
+      target: { value: 'Krakow' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 });

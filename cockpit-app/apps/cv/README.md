@@ -42,11 +42,11 @@ libs/cv/
 
 ## Redis key conventions
 
-| Key | Content |
-|-----|---------|
-| `base:cv:{section}` | Base CV section data |
-| `{preset-id}:cv:{section}` | Preset override for a section |
-| `registry:cv:presets` | `Preset[]` — preset list (archived presets included, filtered client-side) |
+| Key                        | Content                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `base:cv:{section}`        | Base CV section data                                                       |
+| `{preset-id}:cv:{section}` | Preset override for a section                                              |
+| `registry:cv:presets`      | `Preset[]` — preset list (archived presets included, filtered client-side) |
 
 Seed `registry:cv:presets` with `[]` on first run if the key doesn't exist.
 

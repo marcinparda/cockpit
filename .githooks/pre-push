@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Git pre-push hook: run the quality gate (`make check`) and abort the push when it fails.
+# Installed by `make install` and the Claude Code SessionStart hook (core.hooksPath=.githooks).
+# The gate: docs/standards/global/quality-gate.md
+set -u
+
+# stdin: one line per ref, "<local ref> <local sha> <remote ref> <remote sha>".
+# A ref being deleted has an all-zero local sha; a push of deletions only has nothing to check.
+pushes_commits=false
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case $local_sha in
+    *[!0]*) pushes_commits=true ;;
+  esac
+done
+[ "$pushes_commits" = true ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "pre-push: running make check (docs/standards/global/quality-gate.md)"
+if ! make --no-print-directory check </dev/null; then
+  echo "pre-push: make check failed, push aborted. Fix what it reports above, then push again." >&2
+  exit 1
+fi

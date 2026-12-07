@@ -1,13 +1,15 @@
 """Integration tests for health endpoints."""
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
 def health_app():
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     async def _get_db():
         yield AsyncMock()
@@ -36,13 +38,21 @@ class TestHealthEndpoint:
         mock_job.id = "j1"
         mock_job.name = "J"
         mock_job.next_run_time = None
-        with patch("src.services.health.service.token_cleanup_service.validate_cleanup_health", AsyncMock(return_value={"healthy": True, "checks": {}})), \
-             patch("src.services.health.service.task_scheduler.is_running", return_value=True), \
-             patch("src.services.health.service.task_scheduler.get_jobs", return_value=[mock_job]):
+        with (
+            patch(
+                "src.services.health.service.token_cleanup_service.validate_cleanup_health",
+                AsyncMock(return_value={"healthy": True, "checks": {}}),
+            ),
+            patch("src.services.health.service.task_scheduler.is_running", return_value=True),
+            patch("src.services.health.service.task_scheduler.get_jobs", return_value=[mock_job]),
+        ):
             response = await health_client.get("/health/cleanup")
         assert response.status_code == 200
 
     async def test_cleanup_health_500_on_exception(self, health_client):
-        with patch("src.services.health.service.token_cleanup_service.validate_cleanup_health", AsyncMock(side_effect=Exception("DB down"))):
+        with patch(
+            "src.services.health.service.token_cleanup_service.validate_cleanup_health",
+            AsyncMock(side_effect=Exception("DB down")),
+        ):
             response = await health_client.get("/health/cleanup")
         assert response.status_code == 500

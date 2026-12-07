@@ -1,8 +1,8 @@
-from typing import cast
-from pydantic_settings import BaseSettings
 from os import getenv
-from typing import List, Union, Literal
+from typing import Literal, cast
+
 from pydantic import AnyHttpUrl, field_validator
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -50,9 +50,13 @@ class Settings(BaseSettings):
 
     # Reverse proxies whose X-Forwarded-For / X-Real-IP headers are trusted (IPs or CIDRs).
     # Defaults: loopback and Docker/private ranges the Cloudflare tunnel connects from.
-    TRUSTED_PROXIES: List[str] = [
-        "127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12",
-        "192.168.0.0/16", "fc00::/7",
+    TRUSTED_PROXIES: list[str] = [
+        "127.0.0.0/8",
+        "::1/128",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "fc00::/7",
     ]
 
     # CV company search (MCP search_company tool)
@@ -93,14 +97,14 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"  # production, development, test
 
     # CORS Settings
-    CORS_ORIGINS: Union[List[AnyHttpUrl], List[str], str] = []
+    CORS_ORIGINS: list[AnyHttpUrl] | list[str] | str = []
     CORS_ALLOW_CREDENTIALS: bool = True
-    CORS_ALLOW_METHODS: List[str] = ["*"]
-    CORS_ALLOW_HEADERS: List[str] = ["*"]
+    CORS_ALLOW_METHODS: list[str] = ["*"]
+    CORS_ALLOW_HEADERS: list[str] = ["*"]
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
-    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> Union[List[str], str]:
+    def assemble_cors_origins(cls, v: str | list[str]) -> list[str] | str:
         if isinstance(v, str) and not v.startswith("["):
             return [i.strip() for i in v.split(",")]
         elif isinstance(v, (list, str)):
@@ -119,8 +123,7 @@ DB_NAME = getenv("DB_NAME", "dockert")
 DB_PORT = int(getenv("DB_PORT", "5432"))
 
 # JWT settings from environment
-JWT_SECRET_KEY = getenv(
-    "JWT_SECRET_KEY", "your-secret-key-here-change-in-production")
+JWT_SECRET_KEY = getenv("JWT_SECRET_KEY", "your-secret-key-here-change-in-production")
 JWT_ALGORITHM = getenv("JWT_ALGORITHM", "HS256")
 JWT_EXPIRE_HOURS = int(getenv("JWT_EXPIRE_HOURS", "24"))
 BCRYPT_ROUNDS = int(getenv("BCRYPT_ROUNDS", "12"))
@@ -133,16 +136,12 @@ ENVIRONMENT = getenv("ENVIRONMENT", "development")
 
 # Validate and cast COOKIE_SAMESITE value
 if COOKIE_SAMESITE_STR in ["strict", "lax", "none"]:
-    COOKIE_SAMESITE = cast(
-        Literal["strict", "lax", "none"], COOKIE_SAMESITE_STR)
+    COOKIE_SAMESITE = cast(Literal["strict", "lax", "none"], COOKIE_SAMESITE_STR)
 else:
     COOKIE_SAMESITE = "strict"
 
 # CORS settings from environment
-CORS_ORIGINS_STR = getenv(
-    "CORS_ORIGINS",
-    "http://localhost:*"
-)
+CORS_ORIGINS_STR = getenv("CORS_ORIGINS", "http://localhost:*")
 CORS_ORIGINS = CORS_ORIGINS_STR.split(",")
 
 REDIS_STORE_URL = getenv("REDIS_STORE_URL", "redis://cockpit_redis:6379")

@@ -1,14 +1,17 @@
+from datetime import UTC
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
-from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WEB_READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
-DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
+DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+)
 
 CV_SECTIONS = ["header", "summary", "skills", "achievements", "experience", "education", "projects", "courses"]
 
@@ -18,6 +21,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
 
     def _get_redis():
         from src.services.mcp import server
+
         return server.redis_client
 
     @mcp.tool(annotations=WEB_READ)
@@ -96,15 +100,15 @@ def register_cv_tools(mcp: FastMCP) -> None:
             name: Preset name
             sections: CV sections dict to persist
         """
-        from datetime import date
+        from datetime import date, datetime
+
         from src.services.redis_store import repository as redis_repo
         from src.services.redis_store.schemas import StoreEnvelope, StoreKeyCreate, StoreMeta
-        from datetime import datetime, timezone
 
         redis_client = _get_redis()
         preset_id = _name_to_id(name)
         sections = _sanitize_sections(sections)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for section_key, data in sections.items():
             if section_key not in CV_SECTIONS:
@@ -112,7 +116,9 @@ def register_cv_tools(mcp: FastMCP) -> None:
             redis_key = f"{preset_id}:cv:{section_key}"
             body = StoreKeyCreate(type="cv_section", tags=["cv", section_key], data=data)
             envelope = StoreEnvelope(
-                meta=StoreMeta(key=redis_key, type=body.type, version=1, created_at=now, updated_at=now, tags=body.tags),
+                meta=StoreMeta(
+                    key=redis_key, type=body.type, version=1, created_at=now, updated_at=now, tags=body.tags
+                ),
                 data=data,
             )
             await redis_repo.set_key(redis_client, redis_key, envelope)
@@ -124,7 +130,9 @@ def register_cv_tools(mcp: FastMCP) -> None:
             registry.append({"id": preset_id, "label": name, "created_at": date.today().isoformat(), "archived": False})
             body_reg = StoreKeyCreate(type="cv_registry", tags=["cv", "presets"], data=registry)
             envelope_reg = StoreEnvelope(
-                meta=StoreMeta(key=registry_key, type=body_reg.type, version=1, created_at=now, updated_at=now, tags=body_reg.tags),
+                meta=StoreMeta(
+                    key=registry_key, type=body_reg.type, version=1, created_at=now, updated_at=now, tags=body_reg.tags
+                ),
                 data=registry,
             )
             await redis_repo.set_key(redis_client, registry_key, envelope_reg)
@@ -134,6 +142,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
 
 def _name_to_id(name: str) -> str:
     import re
+
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower())
     return slug.strip("-")
 
@@ -155,7 +164,8 @@ def _sanitize_sections(sections: dict[str, Any]) -> dict[str, Any]:
             items = data if isinstance(data, list) else []
             result[key] = [
                 {**item, "description": _coerce_str_list(item.get("description", []))}
-                if isinstance(item, dict) else item
+                if isinstance(item, dict)
+                else item
                 for item in items
             ]
         elif key in ("skills", "achievements", "education"):

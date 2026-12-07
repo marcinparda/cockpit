@@ -5,21 +5,21 @@ Revises: 05eac51d9014
 Create Date: 2025-08-21 12:00:00.000000
 
 """
-from typing import Sequence, Union
+
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.sql import text
+
+from alembic import op
 from src.services.authorization.permissions.enums import Actions
 
-
 # revision identifiers, used by Alembic.
-revision: str = 'e9a1c3b2d4f5'
-down_revision: Union[str, None] = '05eac51d9014'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "e9a1c3b2d4f5"
+down_revision: str | None = "05eac51d9014"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -49,28 +49,27 @@ def upgrade() -> None:
 
     action_data = [
         {
-            'id': action_ids[action],
-            'name': action,
-            'created_at': now,
-            'updated_at': now,
+            "id": action_ids[action],
+            "name": action,
+            "created_at": now,
+            "updated_at": now,
         }
         for action in actions
     ]
 
     op.bulk_insert(
         sa.table(
-            'actions',
-            sa.Column('id', sa.UUID()),
-            sa.Column('name', sa.String(50)),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "actions",
+            sa.Column("id", sa.UUID()),
+            sa.Column("name", sa.String(50)),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        action_data
+        action_data,
     )
 
     # 4. Build permissions for each existing feature x action
-    features = connection.execute(
-        sa.text("SELECT id, name FROM features")).fetchall()
+    features = connection.execute(sa.text("SELECT id, name FROM features")).fetchall()
     if not features:
         # No features to create permissions for
         return
@@ -79,24 +78,26 @@ def upgrade() -> None:
     for feature_row in features:
         feature_id = feature_row[0]
         for action in actions:
-            permission_data.append({
-                'id': str(uuid.uuid4()),
-                'feature_id': feature_id,
-                'action_id': action_ids[action],
-                'created_at': now,
-                'updated_at': now,
-            })
+            permission_data.append(
+                {
+                    "id": str(uuid.uuid4()),
+                    "feature_id": feature_id,
+                    "action_id": action_ids[action],
+                    "created_at": now,
+                    "updated_at": now,
+                }
+            )
 
     op.bulk_insert(
         sa.table(
-            'permissions',
-            sa.Column('id', sa.UUID()),
-            sa.Column('feature_id', sa.UUID()),
-            sa.Column('action_id', sa.UUID()),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "permissions",
+            sa.Column("id", sa.UUID()),
+            sa.Column("feature_id", sa.UUID()),
+            sa.Column("action_id", sa.UUID()),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        permission_data
+        permission_data,
     )
 
 

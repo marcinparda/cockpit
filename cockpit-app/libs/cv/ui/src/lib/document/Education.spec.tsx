@@ -2,7 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { Education } from './Education';
 
-const item = { degree: 'B.Sc. Computer Science', university: 'AGH', years: '2018-2022' };
+const item = {
+  degree: 'B.Sc. Computer Science',
+  university: 'AGH',
+  years: '2018-2022',
+};
 
 describe('Education', () => {
   it('renders the section title', () => {

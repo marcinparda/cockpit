@@ -1,6 +1,7 @@
 """Tests for the daily habit reminder job."""
+
 import uuid
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -49,8 +50,9 @@ def run(mock_db):
     async def _run(rows, now, unlogged=True, webpush_mock=None):
         mock_db.execute = AsyncMock(return_value=_scalars_result(rows))
         wp = webpush_mock or MagicMock()
-        with patch(f"{MODULE}.webpush", wp), patch(
-            f"{MODULE}._has_unlogged_due_habit", AsyncMock(return_value=unlogged)
+        with (
+            patch(f"{MODULE}.webpush", wp),
+            patch(f"{MODULE}._has_unlogged_due_habit", AsyncMock(return_value=unlogged)),
         ):
             await svc.send_due_push_notifications(mock_db, now=now)
         return wp
@@ -58,7 +60,7 @@ def run(mock_db):
     return _run
 
 
-UTC_9 = datetime(2026, 11, 22, 9, 0, tzinfo=timezone.utc)
+UTC_9 = datetime(2026, 11, 22, 9, 0, tzinfo=UTC)
 
 
 class TestSend:
@@ -71,7 +73,7 @@ class TestSend:
 
     async def test_non_utc_timezone(self, run):
         s = _settings(timezone="Europe/Warsaw")  # UTC+1 in November
-        wp = await run([s], datetime(2026, 11, 22, 8, 0, tzinfo=timezone.utc))
+        wp = await run([s], datetime(2026, 11, 22, 8, 0, tzinfo=UTC))
         wp.assert_called_once()
         assert s.last_reminder_sent_on == date(2026, 11, 22)
 
@@ -80,19 +82,21 @@ class TestSend:
         wp.assert_not_called()
 
     async def test_late_tick_within_window_still_sends(self, run):
-        wp = await run([_settings()], datetime(2026, 11, 22, 9, 3, tzinfo=timezone.utc))
+        wp = await run([_settings()], datetime(2026, 11, 22, 9, 3, tzinfo=UTC))
         wp.assert_called_once()
 
     async def test_before_and_long_after_window_skipped(self, run):
-        for minute_now in (datetime(2026, 11, 22, 8, 59, tzinfo=timezone.utc),
-                           datetime(2026, 11, 22, 9, 10, tzinfo=timezone.utc)):
+        for minute_now in (
+            datetime(2026, 11, 22, 8, 59, tzinfo=UTC),
+            datetime(2026, 11, 22, 9, 10, tzinfo=UTC),
+        ):
             wp = await run([_settings()], minute_now)
             wp.assert_not_called()
 
     async def test_once_per_local_day(self, run):
         s = _settings()
         wp = await run([s], UTC_9)
-        wp = await run([s], datetime(2026, 11, 22, 9, 1, tzinfo=timezone.utc), webpush_mock=wp)
+        wp = await run([s], datetime(2026, 11, 22, 9, 1, tzinfo=UTC), webpush_mock=wp)
         assert wp.call_count == 1
 
 
@@ -155,16 +159,12 @@ class TestUnloggedDueHabit:
 
     async def test_false_when_all_done(self, mock_db):
         a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(
-            side_effect=[_scalars_result([a, b]), _scalars_result([a, b])]
-        )
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a, b])])
         assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is False
 
     async def test_true_when_one_missing(self, mock_db):
         a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(
-            side_effect=[_scalars_result([a, b]), _scalars_result([a])]
-        )
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a])])
         assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is True
 
 
@@ -177,6 +177,7 @@ class TestSettingsSchema:
 
     def test_invalid_timezone_rejected(self):
         from pydantic import ValidationError
+
         from src.services.habits.schemas import UserHabitSettingsUpdate
 
         with pytest.raises(ValidationError):

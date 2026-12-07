@@ -1,9 +1,8 @@
 """Background task scheduler for the FastAPI application."""
 
 import logging
-import asyncio
 from contextlib import asynccontextmanager
-from typing import Optional
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -18,7 +17,7 @@ class TaskScheduler:
     """Task scheduler for background operations."""
 
     def __init__(self) -> None:
-        self.scheduler: Optional[AsyncIOScheduler] = None
+        self.scheduler: AsyncIOScheduler | None = None
         self._running = False
 
     async def start(self) -> None:
@@ -41,8 +40,8 @@ class TaskScheduler:
             self._running = True
             logger.info("Task scheduler started successfully")
 
-        except Exception as e:
-            logger.error(f"Failed to start scheduler: {str(e)}", exc_info=True)
+        except Exception:
+            logger.exception("Failed to start scheduler")
             raise
 
     async def stop(self) -> None:
@@ -57,8 +56,8 @@ class TaskScheduler:
             self._running = False
             logger.info("Task scheduler stopped successfully")
 
-        except Exception as e:
-            logger.error(f"Error stopping scheduler: {str(e)}", exc_info=True)
+        except Exception:
+            logger.exception("Error stopping scheduler")
 
     async def _register_token_cleanup_task(self) -> None:
         """Register the daily token cleanup task."""
@@ -74,29 +73,26 @@ class TaskScheduler:
             trigger = CronTrigger(
                 minute=int(cron_parts[0]),
                 hour=int(cron_parts[1]),
-                day=cron_parts[2] if cron_parts[2] != '*' else None,
-                month=cron_parts[3] if cron_parts[3] != '*' else None,
-                day_of_week=cron_parts[4] if cron_parts[4] != '*' else None,
-                timezone='UTC'
+                day=cron_parts[2] if cron_parts[2] != "*" else None,
+                month=cron_parts[3] if cron_parts[3] != "*" else None,
+                day_of_week=cron_parts[4] if cron_parts[4] != "*" else None,
+                timezone="UTC",
             )
 
             self.scheduler.add_job(
                 func=self._token_cleanup_job,
                 trigger=trigger,
-                id='daily_token_cleanup',
-                name='Daily Token Cleanup',
+                id="daily_token_cleanup",
+                name="Daily Token Cleanup",
                 max_instances=1,  # Prevent concurrent executions
-                coalesce=True,    # Combine missed executions
-                misfire_grace_time=3600  # Allow 1 hour grace period for missed jobs
+                coalesce=True,  # Combine missed executions
+                misfire_grace_time=3600,  # Allow 1 hour grace period for missed jobs
             )
 
-            logger.info(
-                f"Token cleanup task registered with schedule: {settings.TOKEN_CLEANUP_SCHEDULE}"
-            )
+            logger.info(f"Token cleanup task registered with schedule: {settings.TOKEN_CLEANUP_SCHEDULE}")
 
-        except Exception as e:
-            logger.error(
-                f"Failed to register token cleanup task: {str(e)}", exc_info=True)
+        except Exception:
+            logger.exception("Failed to register token cleanup task")
             raise
 
     async def _register_habits_push_task(self) -> None:
@@ -115,10 +111,8 @@ class TaskScheduler:
                 misfire_grace_time=30,
             )
             logger.info("Habits push notification task registered (every minute)")
-        except Exception as e:
-            logger.error(
-                f"Failed to register habits push task: {str(e)}", exc_info=True
-            )
+        except Exception:
+            logger.exception("Failed to register habits push task")
             raise
 
     async def _habits_push_job(self) -> None:
@@ -129,10 +123,8 @@ class TaskScheduler:
         try:
             async with async_session_maker() as db:
                 await push_notification_service.send_due_push_notifications(db)
-        except Exception as e:
-            logger.error(
-                f"Habits push notification job error: {str(e)}", exc_info=True
-            )
+        except Exception:
+            logger.exception("Habits push notification job error")
 
     async def _token_cleanup_job(self) -> None:
         """Execute the token cleanup job."""
@@ -140,8 +132,7 @@ class TaskScheduler:
 
         try:
             cleanup_stats = await token_cleanup_service.comprehensive_token_cleanup(
-                retention_days=settings.TOKEN_CLEANUP_RETENTION_DAYS,
-                batch_size=settings.TOKEN_CLEANUP_BATCH_SIZE
+                retention_days=settings.TOKEN_CLEANUP_RETENTION_DAYS, batch_size=settings.TOKEN_CLEANUP_BATCH_SIZE
             )
 
             if cleanup_stats["success"]:
@@ -151,13 +142,10 @@ class TaskScheduler:
                     f"Total deleted: {cleanup_stats['total_deleted']}"
                 )
             else:
-                logger.error(
-                    f"Token cleanup job failed: {cleanup_stats.get('error', 'Unknown error')}"
-                )
+                logger.error(f"Token cleanup job failed: {cleanup_stats.get('error', 'Unknown error')}")
 
-        except Exception as e:
-            logger.error(
-                f"Token cleanup job encountered an error: {str(e)}", exc_info=True)
+        except Exception:
+            logger.exception("Token cleanup job encountered an error")
 
     def is_running(self) -> bool:
         """Check if the scheduler is running."""

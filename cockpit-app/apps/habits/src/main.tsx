@@ -7,7 +7,9 @@ import App from './app/app';
 import './styles.css';
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(err => console.error('SW registration failed:', err));
+  navigator.serviceWorker
+    .register('/sw.js')
+    .catch((err) => console.error('SW registration failed:', err));
 }
 
 const root = ReactDOM.createRoot(

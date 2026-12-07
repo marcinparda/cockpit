@@ -25,7 +25,9 @@ describe('SummaryEditor', () => {
 
   it('renders Add Paragraph button', () => {
     render(<SummaryEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add paragraph/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add paragraph/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when Add Paragraph is clicked', () => {

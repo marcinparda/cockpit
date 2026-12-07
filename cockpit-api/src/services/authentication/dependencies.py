@@ -1,6 +1,6 @@
-from typing import Optional
 from uuid import UUID
-from fastapi import Depends, HTTPException, status, Cookie
+
+from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_db
@@ -9,10 +9,7 @@ from src.services.users import service as users_service
 from src.services.users.models import User
 
 
-async def get_current_user(
-    access_token: Optional[str] = Cookie(None),
-    db: AsyncSession = Depends(get_db)
-) -> User:
+async def get_current_user(access_token: str | None = Cookie(None), db: AsyncSession = Depends(get_db)) -> User:
     """
     Get current authenticated user from cookie.
 
@@ -49,11 +46,11 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token format",
         )
-    except Exception:
+    except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
-        )
+        ) from e
 
     user = await users_service.get_user_by_id(db, user_id)
 

@@ -1,4 +1,5 @@
 """brain neighbourhood walk (get_neighbors): BFS over the link graph."""
+
 from pathlib import Path
 from typing import TypedDict, cast
 from unittest.mock import patch
@@ -6,8 +7,8 @@ from unittest.mock import patch
 import pytest
 
 from src.services.brain import service
-from src.services.brain.json_types import JsonMap
 from src.services.brain.errors import BrainError, NoteNotFound
+from src.services.brain.json_types import JsonMap
 from src.tests.factories import make_note_file
 from src.tests.json_results import untyped_json
 
@@ -15,7 +16,9 @@ from src.tests.json_results import untyped_json
 @pytest.fixture
 def vault(tmp_path: Path) -> Path:
     # A -part_of-> B -requires-> C -body-> D ; C -part_of-> A (cycle A→B→C→A) ; E -body-> A ; A -body-> [[Missing]]
-    make_note_file(tmp_path, "A.md", body="Mentions [[Missing]].\n", title="A", type="skill", tags="[x]", part_of='"[[B]]"')
+    make_note_file(
+        tmp_path, "A.md", body="Mentions [[Missing]].\n", title="A", type="skill", tags="[x]", part_of='"[[B]]"'
+    )
     make_note_file(tmp_path, "B.md", title="B", type="skill", requires='["[[C]]"]')
     make_note_file(tmp_path, "C.md", body="See [[D]].\n", title="C", type="concept", part_of='"[[A]]"')
     make_note_file(tmp_path, "D.md", title="D")
@@ -65,7 +68,9 @@ class TestGetNeighbors:
 
     async def test_duplicate_mentions_collapse_to_one_edge(self, vault):
         r = untyped_json(await service.get_neighbors(str(vault), "A.md", depth=1, direction="in"))
-        assert [(e["from_path"], e["resolved_path"]) for e in r["edges"] if e["from_path"] == "E.md"] == [("E.md", "A.md")]
+        assert [(e["from_path"], e["resolved_path"]) for e in r["edges"] if e["from_path"] == "E.md"] == [
+            ("E.md", "A.md")
+        ]
 
     async def test_links_to_different_headings_stay_separate_edges(self, vault):
         make_note_file(vault, "H.md", body="See [[B#Setup]] and [[B#Usage]] and [[B#Setup]].\n", title="H")
@@ -74,20 +79,27 @@ class TestGetNeighbors:
         assert {e["resolved_path"] for e in r["edges"]} == {"B.md"}
         assert _nodes(r) == {"H.md": 0, "B.md": 1}
 
-    @pytest.mark.parametrize("direction,expected", [
-        ("out", {"A.md": 0, "B.md": 1, "C.md": 2}),
-        ("in", {"A.md": 0, "C.md": 1, "E.md": 1, "B.md": 2}),
-        ("both", {"A.md": 0, "B.md": 1, "C.md": 1, "E.md": 1, "D.md": 2}),
-    ])
+    @pytest.mark.parametrize(
+        "direction,expected",
+        [
+            ("out", {"A.md": 0, "B.md": 1, "C.md": 2}),
+            ("in", {"A.md": 0, "C.md": 1, "E.md": 1, "B.md": 2}),
+            ("both", {"A.md": 0, "B.md": 1, "C.md": 1, "E.md": 1, "D.md": 2}),
+        ],
+    )
     async def test_direction(self, vault, direction, expected):
         r = untyped_json(await service.get_neighbors(str(vault), "A.md", direction=direction))
         assert _nodes(r) == expected
 
     async def test_relations_filter(self, vault):
-        r = untyped_json(await service.get_neighbors(str(vault), "A.md", depth=3, direction="out", relations=["part_of", "requires"]))
+        r = untyped_json(
+            await service.get_neighbors(str(vault), "A.md", depth=3, direction="out", relations=["part_of", "requires"])
+        )
         assert _nodes(r) == {"A.md": 0, "B.md": 1, "C.md": 2}
         assert {e["relation"] for e in r["edges"]} <= {"part_of", "requires"}
-        r = untyped_json(await service.get_neighbors(str(vault), "A.md", depth=3, direction="out", relations=["part_of"]))
+        r = untyped_json(
+            await service.get_neighbors(str(vault), "A.md", depth=3, direction="out", relations=["part_of"])
+        )
         assert _nodes(r) == {"A.md": 0, "B.md": 1}
         r = untyped_json(await service.get_neighbors(str(vault), "A.md", depth=3, direction="out", relations=None))
         assert "D.md" in _nodes(r)
@@ -95,9 +107,16 @@ class TestGetNeighbors:
     async def test_unresolved_link_is_edge_without_target_and_not_walked(self, vault):
         r = untyped_json(await service.get_neighbors(str(vault), "A.md", depth=1, direction="out"))
         [miss] = [e for e in r["edges"] if e["resolved_path"] is None]
-        assert miss == {"from_path": "A.md", "resolved_path": None, "target": "Missing", "heading": None,
-                        "relation": "body", "source": "body",
-                        "resolved_by": None, "ambiguous": False}
+        assert miss == {
+            "from_path": "A.md",
+            "resolved_path": None,
+            "target": "Missing",
+            "heading": None,
+            "relation": "body",
+            "source": "body",
+            "resolved_by": None,
+            "ambiguous": False,
+        }
         assert None not in _nodes(r)
 
     async def test_ambiguous_link_flagged_and_walked(self, vault):
@@ -123,7 +142,9 @@ class TestGetNeighbors:
 
     async def test_scans_index_once_per_call(self, vault):
         real = service._scan
-        with patch.object(service, "_scan", side_effect=real) as scan, \
-             patch.object(service, "_resolver", side_effect=service._resolver) as resolver:
+        with (
+            patch.object(service, "_scan", side_effect=real) as scan,
+            patch.object(service, "_resolver", side_effect=service._resolver) as resolver,
+        ):
             await service.get_neighbors(str(vault), "A.md", depth=3)
         assert scan.call_count == 1 and resolver.call_count == 1

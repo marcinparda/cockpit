@@ -3,21 +3,21 @@ import { vi } from 'vitest';
 
 vi.mock('sonner', () => {
   const React = require('react');
-  const toast = Object.assign(
-    vi.fn(),
-    {
-      success: vi.fn(),
-      error: vi.fn(),
-      warning: vi.fn(),
-      info: vi.fn(),
-      loading: vi.fn(),
-      dismiss: vi.fn(),
-      custom: vi.fn(),
-      promise: vi.fn(),
-    }
-  );
+  const toast = Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(),
+    dismiss: vi.fn(),
+    custom: vi.fn(),
+    promise: vi.fn(),
+  });
   const Toaster = ({ richColors }: { richColors?: boolean }) => (
-    <div data-testid="sonner-toaster" data-rich-colors={richColors ? 'true' : 'false'} />
+    <div
+      data-testid="sonner-toaster"
+      data-rich-colors={richColors ? 'true' : 'false'}
+    />
   );
   return { Toaster, toast };
 });

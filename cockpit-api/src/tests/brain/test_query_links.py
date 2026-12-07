@@ -1,4 +1,5 @@
 """Metadata query, link resolution, link graph."""
+
 import time
 from pathlib import Path
 
@@ -13,21 +14,47 @@ from src.tests.json_results import untyped_json
 
 @pytest.fixture
 def vault(tmp_path: Path) -> Path:
-    make_note_file(tmp_path, "g/SSE (skill).md", body="See [[HTTP (skill)|http]] and [[Streams (skill)#Intro]].\n",
-                   title="SSE", type="skill", claimed_level="3", current_level="2.5", priority="high",
-                   needs_recheck="true", requires='["[[HTTP (skill)]]", "[[Streams (skill)]]"]')
-    make_note_file(tmp_path, "g/HTTP (skill).md", title="HTTP", type="skill", claimed_level="4", priority="low",
-                   needs_recheck="false", aliases="[Hypertext]")
+    make_note_file(
+        tmp_path,
+        "g/SSE (skill).md",
+        body="See [[HTTP (skill)|http]] and [[Streams (skill)#Intro]].\n",
+        title="SSE",
+        type="skill",
+        claimed_level="3",
+        current_level="2.5",
+        priority="high",
+        needs_recheck="true",
+        requires='["[[HTTP (skill)]]", "[[Streams (skill)]]"]',
+    )
+    make_note_file(
+        tmp_path,
+        "g/HTTP (skill).md",
+        title="HTTP",
+        type="skill",
+        claimed_level="4",
+        priority="low",
+        needs_recheck="false",
+        aliases="[Hypertext]",
+    )
     make_note_file(tmp_path, "g/Streams (skill).md", title="Streams", type="skill", claimed_level="1")
-    make_note_file(tmp_path, "other/Case 1.md", body="Used [[SSE (skill)]] in prod. `[[Ignored]]`\n```\n[[AlsoIgnored]]\n```\n",
-                   title="Case 1", type="case", evidence='["[[SSE (skill)]]"]', tags="[prod]")
+    make_note_file(
+        tmp_path,
+        "other/Case 1.md",
+        body="Used [[SSE (skill)]] in prod. `[[Ignored]]`\n```\n[[AlsoIgnored]]\n```\n",
+        title="Case 1",
+        type="case",
+        evidence='["[[SSE (skill)]]"]',
+        tags="[prod]",
+    )
     make_note_file(tmp_path, "notes/HTTP (skill).md", title="HTTP dup", type="note")
     return tmp_path
 
 
 class TestQuery:
     async def test_folder_type_fields(self, vault):
-        r = untyped_json(await service.query_notes(str(vault), folder="g", type="skill", fields=["claimed_level", "requires"]))
+        r = untyped_json(
+            await service.query_notes(str(vault), folder="g", type="skill", fields=["claimed_level", "requires"])
+        )
         assert [i["path"] for i in r["items"]] == ["g/HTTP (skill).md", "g/SSE (skill).md", "g/Streams (skill).md"]
         assert r["items"][1]["claimed_level"] == 3 and r["items"][1]["requires"][0] == "[[HTTP (skill)]]"
         assert r["total"] == 3 and r["next_cursor"] is None
@@ -41,26 +68,35 @@ class TestQuery:
         r = untyped_json(await service.query_notes(str(vault), folder="g"))
         assert all(i["path"].startswith("g/") for i in r["items"])
 
-    @pytest.mark.parametrize("cond,expected", [
-        (C(key="claimed_level", op="eq", value=3), ["SSE"]),
-        (C(key="claimed_level", op="eq", value="3"), []),
-        (C(key="claimed_level", op="neq", value=3), ["HTTP", "Streams"]),
-        (C(key="priority", op="in", value=["high", "low"]), ["HTTP", "SSE"]),
-        (C(key="priority", op="exists"), ["HTTP", "SSE"]),
-        (C(key="priority", op="missing"), ["Streams"]),
-        (C(key="claimed_level", op="lt", value=3), ["Streams"]),
-        (C(key="claimed_level", op="gt", value=3), ["HTTP"]),
-        (C(key="current_level", op="gt", value=2), ["SSE"]),
-        (C(key="needs_recheck", op="eq", value=True), ["SSE"]),
-        (C(key="requires", op="contains", value="[[HTTP (skill)]]"), ["SSE"]),
-        (C(key="aliases", op="contains", value="Hypertext"), ["HTTP"]),
-    ])
+    @pytest.mark.parametrize(
+        "cond,expected",
+        [
+            (C(key="claimed_level", op="eq", value=3), ["SSE"]),
+            (C(key="claimed_level", op="eq", value="3"), []),
+            (C(key="claimed_level", op="neq", value=3), ["HTTP", "Streams"]),
+            (C(key="priority", op="in", value=["high", "low"]), ["HTTP", "SSE"]),
+            (C(key="priority", op="exists"), ["HTTP", "SSE"]),
+            (C(key="priority", op="missing"), ["Streams"]),
+            (C(key="claimed_level", op="lt", value=3), ["Streams"]),
+            (C(key="claimed_level", op="gt", value=3), ["HTTP"]),
+            (C(key="current_level", op="gt", value=2), ["SSE"]),
+            (C(key="needs_recheck", op="eq", value=True), ["SSE"]),
+            (C(key="requires", op="contains", value="[[HTTP (skill)]]"), ["SSE"]),
+            (C(key="aliases", op="contains", value="Hypertext"), ["HTTP"]),
+        ],
+    )
     async def test_conditions(self, vault, cond, expected):
         r = untyped_json(await service.query_notes(str(vault), folder="g", where=[cond], fields=["title"]))
         assert sorted(i["title"] for i in r["items"]) == sorted(expected)
 
     async def test_conditions_are_anded(self, vault):
-        r = untyped_json(await service.query_notes(str(vault), type="skill", where=[C(key="priority", op="exists"), C(key="claimed_level", op="gt", value=3)]))
+        r = untyped_json(
+            await service.query_notes(
+                str(vault),
+                type="skill",
+                where=[C(key="priority", op="exists"), C(key="claimed_level", op="gt", value=3)],
+            )
+        )
         assert [i["path"] for i in r["items"]] == ["g/HTTP (skill).md"]
 
     async def test_tag_filter(self, vault):
@@ -99,9 +135,20 @@ class TestQuery:
 
     async def test_thousand_notes_cold_scan_is_fast(self, tmp_path):
         for i in range(1000):
-            make_note_file(tmp_path, f"d{i % 20}/n{i}.md", body=f"body {i} [[n{(i + 1) % 1000}]]\n", title=f"N{i}", type="skill", claimed_level=str(i % 5))
+            make_note_file(
+                tmp_path,
+                f"d{i % 20}/n{i}.md",
+                body=f"body {i} [[n{(i + 1) % 1000}]]\n",
+                title=f"N{i}",
+                type="skill",
+                claimed_level=str(i % 5),
+            )
         t = time.perf_counter()
-        r = untyped_json(await service.query_notes(str(tmp_path), type="skill", where=[C(key="claimed_level", op="gt", value=2)], limit=500))
+        r = untyped_json(
+            await service.query_notes(
+                str(tmp_path), type="skill", where=[C(key="claimed_level", op="gt", value=2)], limit=500
+            )
+        )
         cold = time.perf_counter() - t
         t = time.perf_counter()
         await service.query_notes(str(tmp_path), type="skill")
@@ -170,7 +217,9 @@ class TestGetLinks:
     async def test_incoming_backlinks_grouped(self, vault):
         r = untyped_json(await service.get_links(str(vault), "g/SSE (skill).md", "in"))
         assert sorted((l["from_path"], l["source"]) for l in self._flat(r["incoming"])) == [
-            ("other/Case 1.md", "body"), ("other/Case 1.md", "frontmatter:evidence")]
+            ("other/Case 1.md", "body"),
+            ("other/Case 1.md", "frontmatter:evidence"),
+        ]
         assert set(r["incoming"]) == {"body", "evidence"}
 
     async def test_rel_filter_outgoing_and_incoming(self, vault):
@@ -185,7 +234,9 @@ class TestGetLinks:
         assert r["outgoing"] == {} and r["incoming"] == {}
 
     async def test_frontmatter_map_and_alias_keep_rel(self, vault):
-        make_note_file(vault, "m/Map.md", title="Map", part_of='"[[SSE (skill)|the sse]]"', evidence_map='{k: "[[SSE (skill)]]"}')
+        make_note_file(
+            vault, "m/Map.md", title="Map", part_of='"[[SSE (skill)|the sse]]"', evidence_map='{k: "[[SSE (skill)]]"}'
+        )
         r = untyped_json(await service.get_links(str(vault), "g/SSE (skill).md", "in", relation="part_of"))
         assert [(l["from_path"], l["alias"]) for l in r["incoming"]["part_of"]] == [("m/Map.md", "the sse")]
         r = untyped_json(await service.get_links(str(vault), "g/SSE (skill).md", "in", relation="evidence_map"))

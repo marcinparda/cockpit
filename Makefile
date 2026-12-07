@@ -1,10 +1,44 @@
 API_DIR = cockpit-api
 APP_DIR = cockpit-app
 
+# Base commit for `make check`'s change detection and `nx affected`: the merge-base with
+# origin/master. Override it with `make check BASE=<ref>` (CI passes its own).
+BASE ?= $(shell git merge-base origin/master HEAD 2>/dev/null)
+
 # ── Root: run everything ──────────────────────────────────────────────────────
 run:
 	$(MAKE) api-up-d
 	cd $(APP_DIR) && npm run start:all
+
+# ── Checks: the quality gate (docs/standards/global/quality-gate.md) ──────────
+# Runs check-api and/or check-app for the projects changed since BASE.
+check: require-base
+	@scripts/check.sh "$(BASE)"
+
+# Bare Column() guard, ruff format check and lint, mypy, pytest (with coverage).
+check-api:
+	@$(MAKE) --no-print-directory -C $(API_DIR) check
+
+# Prettier on the files changed since BASE, then lint, typecheck and test (with coverage) for the
+# Nx projects affected since BASE. NX_OUTPUT_STYLE prints failing tasks in full: Nx's default for an AI
+# agent prints only a log file path. Tests run 4 projects at a time: each vitest run spawns a
+# worker per core, and more parallel projects than cores starves jsdom tests past their timeout.
+NX_OUTPUT_STYLE = --outputStyle=static-failures-only
+check-app: require-base require-app-deps
+	cd $(APP_DIR) && npx nx format:check --base=$(BASE) \
+		|| { echo "Prettier: the files above are not formatted. Run: make app-format" >&2; exit 1; }
+	cd $(APP_DIR) && npx nx affected -t lint typecheck --base=$(BASE) --parallel=8 $(NX_OUTPUT_STYLE)
+	cd $(APP_DIR) && npx nx affected -t test --base=$(BASE) --parallel=4 $(NX_OUTPUT_STYLE) -- --coverage
+
+require-base:
+	@test -n "$(BASE)" || { echo "No BASE: origin/master is missing. Run 'git fetch origin master', or pass BASE=<ref>." >&2; exit 2; }
+
+require-app-deps:
+	@test -x $(APP_DIR)/node_modules/.bin/nx || { echo "cockpit-app: dependencies are missing. Run: make app-install" >&2; exit 1; }
+
+# Tests for the gate's own tooling (scripts/, .githooks/, .claude/hooks/).
+gate-test:
+	python3 -m unittest discover -s scripts/tests -v
 
 # ── API (cockpit-api) ─────────────────────────────────────────────────────────
 api-up:
@@ -44,6 +78,12 @@ api-test-cov:
 api-typecheck:
 	$(MAKE) -C $(API_DIR) typecheck
 
+api-lint:
+	$(MAKE) -C $(API_DIR) lint
+
+api-format:
+	$(MAKE) -C $(API_DIR) format
+
 api-shell:
 	$(MAKE) -C $(API_DIR) shell
 
@@ -55,7 +95,14 @@ app-run:
 	cd $(APP_DIR) && npm run start:all
 
 app-lint:
-	cd $(APP_DIR) && npm run build:all
+	cd $(APP_DIR) && npm run lint:all
+
+app-typecheck:
+	cd $(APP_DIR) && npm run typecheck:all
+
+# Prettier --write on the files changed since BASE.
+app-format: require-base
+	cd $(APP_DIR) && npx nx format:write --base=$(BASE)
 
 app-test:
 	cd $(APP_DIR) && npm run test:all
@@ -78,16 +125,21 @@ scripts-test:
 install:
 	$(MAKE) api-install
 	$(MAKE) app-install
+	$(MAKE) hooks-install
+
+# Point this clone at the checked-in git hooks (.githooks/pre-push runs make check).
+hooks-install:
+	git config core.hooksPath .githooks
 
 test:
 	$(MAKE) api-test
 	$(MAKE) app-test
 
 .PHONY: run \
+	check check-api check-app require-base require-app-deps gate-test \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
-	api-test api-test-cov api-typecheck api-shell \
-	app-install app-run \
-	app-run-cockpit app-run-login app-run-cv app-run-store \
-	app-build app-test app-update-types app-validate-types app-coverage-ui \
-	scripts-test install test
+	api-test api-test-cov api-typecheck api-lint api-format api-shell \
+	app-install app-run app-lint app-typecheck app-format app-test \
+	app-update-types app-validate-types app-coverage-ui \
+	scripts-test install hooks-install test

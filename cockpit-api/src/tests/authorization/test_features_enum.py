@@ -3,10 +3,7 @@ from pathlib import Path
 
 from src.services.authorization.permissions.enums import Features
 
-MIGRATION = (
-    Path(__file__).resolve().parents[3]
-    / "alembic/versions/d4e5f6a7b8c9_add_mcp_actual_cv_store_features.py"
-)
+MIGRATION = Path(__file__).resolve().parents[3] / "alembic/versions/d4e5f6a7b8c9_add_mcp_actual_cv_store_features.py"
 
 
 def test_features_include_gated_services():

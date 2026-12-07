@@ -96,5 +96,11 @@ export function useHabitMutations() {
     onSuccess: () => void invalidate(),
   });
 
-  return { createHabit, updateHabit, deleteHabit, archiveHabit, updateSortOrder };
+  return {
+    createHabit,
+    updateHabit,
+    deleteHabit,
+    archiveHabit,
+    updateSortOrder,
+  };
 }

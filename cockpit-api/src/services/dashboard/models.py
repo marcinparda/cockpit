@@ -1,6 +1,5 @@
 """ORM models for the dashboard service: the Tile catalog and per-User Favorite tiles."""
 
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, Integer, String
@@ -25,10 +24,10 @@ class Tile(BaseModel):
     icon: Mapped[str] = mapped_column(String(50), nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False)
     # Both null: visible to any authenticated User.
-    permission_id: Mapped[Optional[UUID]] = mapped_column(
+    permission_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("permissions.id"), nullable=True, index=True, default=None
     )
-    required_role_id: Mapped[Optional[UUID]] = mapped_column(
+    required_role_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("user_roles.id"), nullable=True, index=True, default=None
     )
 

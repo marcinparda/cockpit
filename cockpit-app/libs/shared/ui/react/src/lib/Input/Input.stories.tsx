@@ -10,4 +10,6 @@ export default meta;
 type Story = StoryObj<typeof Input>;
 
 export const Default: Story = { args: { placeholder: 'Type here...' } };
-export const Disabled: Story = { args: { placeholder: 'Disabled', disabled: true } };
+export const Disabled: Story = {
+  args: { placeholder: 'Disabled', disabled: true },
+};

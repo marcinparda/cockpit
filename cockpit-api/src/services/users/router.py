@@ -1,35 +1,38 @@
 """User management endpoints for admin operations."""
 
-from typing import List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.authentication.dependencies import get_current_user
 from src.core.database import get_db
-from .schemas import (
-    UserCreate, UserUpdate, UserWithRole,
-    UserPermissionAssign,
-    UserPermissionAssignResponse, SimpleUserResponse
-)
-from src.services.authorization.permissions.schemas import Permission
-from src.services.users import service
-from src.services.authorization.user_permissions import service as user_permissions_service
+from src.services.authentication.dependencies import get_current_user
 from src.services.authorization.permissions.dependencies import require_admin_role
+from src.services.authorization.permissions.schemas import Permission
+from src.services.authorization.user_permissions import service as user_permissions_service
+from src.services.users import service
 from src.services.users.models import User as UserModel
 from src.services.users.schemas import User as UserSchema
+
+from .schemas import (
+    SimpleUserResponse,
+    UserCreate,
+    UserPermissionAssign,
+    UserPermissionAssignResponse,
+    UserUpdate,
+    UserWithRole,
+)
 
 router = APIRouter()
 
 
-@router.get("", response_model=List[SimpleUserResponse])
+@router.get("", response_model=list[SimpleUserResponse])
 async def list_users(
     skip: int = Query(0, ge=0, description="Number of users to skip"),
-    limit: int = Query(100, ge=1, le=1000,
-                       description="Maximum number of users to return"),
+    limit: int = Query(100, ge=1, le=1000, description="Maximum number of users to return"),
     _current_user: UserModel = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-) -> List[SimpleUserResponse]:
+    db: AsyncSession = Depends(get_db),
+) -> list[SimpleUserResponse]:
     """List all users with their roles."""
     users = await service.get_all_users(db, skip=skip, limit=limit)
     return [SimpleUserResponse.model_validate(user, from_attributes=True) for user in users]
@@ -37,9 +40,7 @@ async def list_users(
 
 @router.post("", response_model=UserSchema, status_code=status.HTTP_201_CREATED)
 async def create_new_user(
-    user_data: UserCreate,
-    admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    user_data: UserCreate, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
 ) -> UserModel:
     """Create a new user account (admin only)."""
     return await service.onboard_new_user(
@@ -47,15 +48,13 @@ async def create_new_user(
         email=user_data.email,
         role_id=user_data.role_id,
         created_by_id=UUID(str(admin_user.id)),
-        temporary_password=user_data.password
+        temporary_password=user_data.password,
     )
 
 
 @router.get("/{user_id}", response_model=UserSchema)
 async def get_user_details(
-    user_id: UUID,
-    admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    user_id: UUID, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
 ) -> UserModel:
     """Get detailed user information including permissions (admin only)."""
     user = await service.get_user_by_id(db, user_id)
@@ -67,31 +66,22 @@ async def update_user_info(
     user_id: UUID,
     user_data: UserUpdate,
     admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> UserModel:
     """Update user information (admin only)."""
     return await service.update_user(
-        db=db,
-        user_id=user_id,
-        email=user_data.email,
-        is_active=user_data.is_active,
-        role_id=user_data.role_id
+        db=db, user_id=user_id, email=user_data.email, is_active=user_data.is_active, role_id=user_data.role_id
     )
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user_account(
-    user_id: UUID,
-    admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    user_id: UUID, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
 ) -> None:
     """Delete user account (admin only)."""
     deleted = await service.delete_user(db, user_id)
     if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
 
 @router.put("/{user_id}/role", response_model=UserWithRole)
@@ -99,7 +89,7 @@ async def change_user_role(
     user_id: UUID,
     role_id: UUID,
     admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> UserModel:
     """Change user's role (admin only)."""
     return await service.assign_role_to_user(db, user_id, role_id)
@@ -110,15 +100,12 @@ async def assign_permissions_to_user(
     user_id: UUID,
     permission_data: UserPermissionAssign,
     admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> UserPermissionAssignResponse:
     """Assign permissions to user (admin only)."""
-    assignments = await service.assign_permissions_to_user(
-        db, user_id, permission_data.permission_ids
-    )
+    assignments = await service.assign_permissions_to_user(db, user_id, permission_data.permission_ids)
     return UserPermissionAssignResponse(
-        detail=f"Successfully assigned {len(assignments)} permissions to user",
-        assigned_permissions=len(assignments)
+        detail=f"Successfully assigned {len(assignments)} permissions to user", assigned_permissions=len(assignments)
     )
 
 
@@ -127,17 +114,15 @@ async def revoke_permission_from_user(
     user_id: UUID,
     permission_id: UUID,
     admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> None:
     """Revoke specific permission from user (admin only)."""
     await service.revoke_user_permission(db, user_id, permission_id)
 
 
-@router.get("/{user_id}/permissions", response_model=List[Permission])
+@router.get("/{user_id}/permissions", response_model=list[Permission])
 async def get_user_permissions_endpoint(
-    user_id: UUID,
-    admin_user: UserModel = Depends(require_admin_role),
-    db: AsyncSession = Depends(get_db)
+    user_id: UUID, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
 ):
     """Get all permissions assigned to a user (admin only)."""
     return await user_permissions_service.get_user_permissions(db, user_id)

@@ -1,7 +1,9 @@
 """Integration tests for authentication endpoints."""
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from src.services.authentication.passwords.service import hash_password, verify_password
 from src.tests.factories import make_user
@@ -9,8 +11,8 @@ from src.tests.factories import make_user
 
 @pytest.fixture
 def auth_app():
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     mock_db = AsyncMock()
     mock_db.refresh = AsyncMock()
@@ -34,27 +36,57 @@ class TestLoginEndpoint:
     async def test_returns_200_on_valid_credentials(self, auth_client):
         client, _ = auth_client
         mock_user = make_user(email="u@e.com", password_hash="$2b$04$x")
-        with patch("src.services.authentication.sessions.service.users_service.get_user_by_email", AsyncMock(return_value=mock_user)), \
-             patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True), \
-             patch("src.services.authentication.tokens.service.repository.create_access_token_record", AsyncMock(return_value=MagicMock())), \
-             patch("src.services.authentication.tokens.service.repository.create_refresh_token_record", AsyncMock(return_value=MagicMock())):
-            response = await client.post("/api/v1/authentication/sessions/login", json={"email": "u@e.com", "password": "Pass@123"})
+        with (
+            patch(
+                "src.services.authentication.sessions.service.users_service.get_user_by_email",
+                AsyncMock(return_value=mock_user),
+            ),
+            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True),
+            patch(
+                "src.services.authentication.tokens.service.repository.create_access_token_record",
+                AsyncMock(return_value=MagicMock()),
+            ),
+            patch(
+                "src.services.authentication.tokens.service.repository.create_refresh_token_record",
+                AsyncMock(return_value=MagicMock()),
+            ),
+        ):
+            response = await client.post(
+                "/api/v1/authentication/sessions/login", json={"email": "u@e.com", "password": "Pass@123"}
+            )
         assert response.status_code == 200
 
     async def test_returns_401_on_bad_credentials(self, auth_client):
         client, _ = auth_client
-        with patch("src.services.authentication.sessions.service.users_service.get_user_by_email", AsyncMock(return_value=None)):
-            response = await client.post("/api/v1/authentication/sessions/login", json={"email": "bad@e.com", "password": "wrong"})
+        with patch(
+            "src.services.authentication.sessions.service.users_service.get_user_by_email", AsyncMock(return_value=None)
+        ):
+            response = await client.post(
+                "/api/v1/authentication/sessions/login", json={"email": "bad@e.com", "password": "wrong"}
+            )
         assert response.status_code == 401
 
     async def test_sets_access_token_cookie(self, auth_client):
         client, _ = auth_client
         mock_user = make_user(email="u@e.com", password_hash="$2b$04$x")
-        with patch("src.services.authentication.sessions.service.users_service.get_user_by_email", AsyncMock(return_value=mock_user)), \
-             patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True), \
-             patch("src.services.authentication.tokens.service.repository.create_access_token_record", AsyncMock(return_value=MagicMock())), \
-             patch("src.services.authentication.tokens.service.repository.create_refresh_token_record", AsyncMock(return_value=MagicMock())):
-            response = await client.post("/api/v1/authentication/sessions/login", json={"email": "u@e.com", "password": "Pass@123"})
+        with (
+            patch(
+                "src.services.authentication.sessions.service.users_service.get_user_by_email",
+                AsyncMock(return_value=mock_user),
+            ),
+            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True),
+            patch(
+                "src.services.authentication.tokens.service.repository.create_access_token_record",
+                AsyncMock(return_value=MagicMock()),
+            ),
+            patch(
+                "src.services.authentication.tokens.service.repository.create_refresh_token_record",
+                AsyncMock(return_value=MagicMock()),
+            ),
+        ):
+            response = await client.post(
+                "/api/v1/authentication/sessions/login", json={"email": "u@e.com", "password": "Pass@123"}
+            )
         assert "access_token" in response.cookies
 
 
@@ -75,6 +107,7 @@ class TestMeEndpoint:
         client, _ = auth_client
         from src.main import app
         from src.services.authentication.dependencies import get_current_user
+
         mock_user = make_user(email="me@e.com")
         app.dependency_overrides[get_current_user] = lambda: mock_user
         try:
@@ -104,8 +137,10 @@ class TestPasswordChangeEndpoint:
     async def test_returns_200_with_detail_when_password_changed(self, client, mock_user):
         mock_user.password_hash = hash_password("Old@Pass1")
         update_user = AsyncMock(return_value=mock_user)
-        with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)), \
-             patch("src.services.users.service.repository.update_user", update_user):
+        with (
+            patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)),
+            patch("src.services.users.service.repository.update_user", update_user),
+        ):
             response = await client.post(self.URL, json={"current_password": "Old@Pass1", "new_password": "New@Pass1"})
         assert response.status_code == 200
         assert response.json() == {"detail": "Password changed successfully"}
@@ -115,9 +150,13 @@ class TestPasswordChangeEndpoint:
     async def test_returns_400_when_current_password_is_wrong(self, client, mock_user):
         mock_user.password_hash = hash_password("Old@Pass1")
         update_user = AsyncMock()
-        with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)), \
-             patch("src.services.users.service.repository.update_user", update_user):
-            response = await client.post(self.URL, json={"current_password": "Wrong@Pass1", "new_password": "New@Pass1"})
+        with (
+            patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)),
+            patch("src.services.users.service.repository.update_user", update_user),
+        ):
+            response = await client.post(
+                self.URL, json={"current_password": "Wrong@Pass1", "new_password": "New@Pass1"}
+            )
         assert response.status_code == 400
         assert response.json() == {"detail": "Current password is incorrect"}
         update_user.assert_not_awaited()
@@ -128,7 +167,9 @@ class TestPasswordChangeEndpoint:
         assert response.json()["detail"][0]["loc"] == ["body", "new_password"]
 
     async def test_returns_500_when_service_fails_unexpectedly(self, client):
-        with patch("src.services.users.service.repository.get_user_by_id", AsyncMock(side_effect=RuntimeError("db down"))):
+        with patch(
+            "src.services.users.service.repository.get_user_by_id", AsyncMock(side_effect=RuntimeError("db down"))
+        ):
             response = await client.post(self.URL, json={"current_password": "Old@Pass1", "new_password": "New@Pass1"})
         assert response.status_code == 500
         assert response.json() == {"detail": "Password change service temporarily unavailable"}

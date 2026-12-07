@@ -4,6 +4,7 @@ cockpit-api/__pycache__/
 cockpit-api/**/__pycache__/
 cockpit-api/backups/
 cockpit-api/.venv/
+cockpit-api/.coverage
 
 # cockpit-app
 cockpit-app/node_modules/
@@ -13,6 +14,7 @@ cockpit-app/.nx/cache/
 
 .claude/*
 !.claude/skills
+!.claude/hooks
 !.claude/settings.json
 .mypy_cache
 .playwright-mcp

@@ -27,12 +27,19 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 ### MyPy Strict Optional, Enforced in CI
 `strict_optional = true`, `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
 
-`poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. The `api-checks` CI job runs the same command, and any error fails the PR, so a type error blocks like a failing test. Run it before opening a PR.
+`poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. It is part of `make check-api`, so a type error blocks a push and a PR like a failing test ([quality gate](../global/quality-gate.md)).
 
 - **Tests** (`src.tests.*` override, `check_untyped_defs = true`): test functions and fixtures may stay unannotated, and mypy still checks their bodies (calls, attributes, `Optional` narrowing), the same as annotated code. To assert on a JSON-shaped result (`JsonMap`/`JsonValue`), pass it through `untyped_json(...)` from `src/tests/json_results.py`: it returns the value as `Any` (reason in its docstring), while the service call that produced it stays checked. For example, `r = untyped_json(await service.query_notes(...))`. Narrow other `Optional` results with `assert x is not None`. Build pydantic models from raw input with `Model.model_validate({...})` when the test is about parsing. An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
 - **Untyped libraries**: add the `types-*` stub package as a dev dependency when one exists. Otherwise add a `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` and a comment naming the library. Source: `pyproject.toml [[tool.mypy.overrides]]`.
 - **Framework typing gaps**: when a library's stubs are wrong (e.g. redis-py types JSON commands as sync on the asyncio client), `cast(...)` to the real type and say why in a comment.
 - **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
+
+### Ruff Formats and Lints
+ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
+
+- A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
+- No per-file ignores for existing code. A `# noqa` names the code and says why, like `# type: ignore`.
+- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`.
 
 ### Poetry for Dependency Management
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.

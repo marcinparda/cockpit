@@ -1,4 +1,5 @@
 """Recursive JSON-shaped value types shared by the brain modules (frontmatter values, error details, payloads)."""
+
 from collections.abc import Iterable
 from typing import Any
 

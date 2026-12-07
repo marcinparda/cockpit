@@ -16,7 +16,9 @@ describe('Summary', () => {
 
   it('renders URLs as anchor links', () => {
     render(<Summary summary={['Visit https://example.com for more.']} />);
-    expect(screen.getByRole('link', { name: 'https://example.com' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'https://example.com' }),
+    ).toBeInTheDocument();
   });
 
   it('renders nothing when summary is empty', () => {

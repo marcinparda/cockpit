@@ -74,37 +74,33 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Get last successful commit SHA from this workflow
-        id: last_success
+      # The base the affected checks diff against. On a PR: its merge-base with master, the same
+      # base `make check` uses locally. Called from a deploy (workflow_call), that merge-base is the
+      # commit itself, so use the last successful Deploy App commit instead, as before. Deploy App
+      # does not call App Checks; it runs its own nx affected checks.
+      - name: Pick the base commit
         run: |
-          echo "Trying to find last successful SHA for workflow 'Deploy App' on branch ${{ github.ref_name }}"
-
-          gh run list \
-            --workflow="Deploy App" \
-            --branch=${{ github.ref_name }} \
-            --status=success \
-            --json headSha \
-            --limit 1 > result.json
-
-          LAST_SUCCESSFUL_SHA=$(jq -r '.[0].headSha // empty' result.json)
-
-          if [ -z "$LAST_SUCCESSFUL_SHA" ]; then
-            echo "⚠️ No successful run found. Falling back to origin/master"
-            git fetch origin master
-            LAST_SUCCESSFUL_SHA=$(git rev-parse origin/master)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE=$(git merge-base origin/master HEAD)
+          else
+            BASE=$(gh run list --workflow="Deploy App" --branch="${{ github.ref_name }}" \
+              --status=success --json headSha --limit 1 --jq '.[0].headSha // empty')
+            if [ -z "$BASE" ]; then
+              echo "No successful Deploy App run found. Falling back to origin/master"
+              BASE=$(git rev-parse origin/master)
+            fi
           fi
-
-          echo "🔍 Last successful/known good SHA for affected check: $LAST_SUCCESSFUL_SHA"
-          echo "LAST_SUCCESSFUL_SHA=$LAST_SUCCESSFUL_SHA" >> $GITHUB_ENV
+          echo "Base for affected checks: $BASE"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Run affected checks
-        run: npx nx affected --targets=lint,typecheck,build --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=8
-      - name: Run affected tests with coverage
-        # Each vitest run spawns a worker per core; more parallel projects than
-        # runner cores starves jsdom tests past their 5s timeout.
-        run: npx nx affected --targets=test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=4 -- --coverage
+      - name: Format, lint, typecheck and test with coverage (make check-app)
+        working-directory: .
+        run: make check-app BASE=$BASE
+
+      - name: Build affected projects
+        run: npx nx affected --targets=build --base=$BASE --head=HEAD --parallel=8
 
   # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always
   # runs, so PRs that don't touch the app still get a green check instead of a missing one.

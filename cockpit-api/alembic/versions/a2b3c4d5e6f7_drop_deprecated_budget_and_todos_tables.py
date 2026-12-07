@@ -5,13 +5,11 @@ Revises: 901cfdcb8a1d
 Create Date: 2026-04-24
 
 """
-from typing import Union
 
-import sqlalchemy as sa
 from alembic import op
 
-revision: str = 'a2b3c4d5e6f7'
-down_revision: Union[str, None] = '901cfdcb8a1d'
+revision: str = "a2b3c4d5e6f7"
+down_revision: str | None = "901cfdcb8a1d"
 branch_labels = None
 depends_on = None
 
@@ -45,14 +43,14 @@ def upgrade() -> None:
     )
 
     # Drop todos tables (order matters due to FK constraints)
-    op.drop_table('todo_project_collaborators')
-    op.drop_table('todo_items')
-    op.drop_table('todo_projects')
+    op.drop_table("todo_project_collaborators")
+    op.drop_table("todo_items")
+    op.drop_table("todo_projects")
 
     # Drop budget tables
-    op.drop_table('expenses')
-    op.drop_table('categories')
-    op.drop_table('payment_methods')
+    op.drop_table("expenses")
+    op.drop_table("categories")
+    op.drop_table("payment_methods")
 
 
 def downgrade() -> None:

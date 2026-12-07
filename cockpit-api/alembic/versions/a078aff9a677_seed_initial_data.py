@@ -5,22 +5,23 @@ Revises: 6cce1c565859
 Create Date: 2025-05-03 15:01:10.554014
 
 """
-from typing import Sequence, Union
-import uuid
+
 import secrets
+import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.sql import text
-from src.services.authorization.permissions.enums import Actions, Features
 
+from alembic import op
+from src.services.authorization.permissions.enums import Features
 
 # revision identifiers, used by Alembic.
-revision: str = 'a078aff9a677'
-down_revision: Union[str, None] = '6cce1c565859'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "a078aff9a677"
+down_revision: str | None = "6cce1c565859"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -30,14 +31,17 @@ def upgrade() -> None:
 
     # 1. Insert initial payment methods
     payment_methods = sa.table(
-        'payment_methods',
-        sa.column('name', sa.String),
-        sa.column('created_at', sa.DateTime),
-        sa.column('updated_at', sa.DateTime)
+        "payment_methods",
+        sa.column("name", sa.String),
+        sa.column("created_at", sa.DateTime),
+        sa.column("updated_at", sa.DateTime),
     )
-    op.bulk_insert(payment_methods, [
-        {'name': 'Cash', 'created_at': now, 'updated_at': now},
-    ])
+    op.bulk_insert(
+        payment_methods,
+        [
+            {"name": "Cash", "created_at": now, "updated_at": now},
+        ],
+    )
 
     # 2. Insert features
     features = [feature.value for feature in Features]
@@ -47,19 +51,17 @@ def upgrade() -> None:
         feature_ids[feature] = feature_id
 
     feature_data = [
-        {'id': feature_ids[feature], 'name': feature,
-         'created_at': now, 'updated_at': now}
-        for feature in features
+        {"id": feature_ids[feature], "name": feature, "created_at": now, "updated_at": now} for feature in features
     ]
     op.bulk_insert(
         sa.table(
-            'features',
-            sa.Column('id', sa.UUID()),
-            sa.Column('name', sa.String(50)),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "features",
+            sa.Column("id", sa.UUID()),
+            sa.Column("name", sa.String(50)),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        feature_data
+        feature_data,
     )
 
     # 3. Insert actions
@@ -70,19 +72,17 @@ def upgrade() -> None:
         action_ids[action] = action_id
 
     action_data = [
-        {'id': action_ids[action], 'name': action,
-         'created_at': now, 'updated_at': now}
-        for action in actions
+        {"id": action_ids[action], "name": action, "created_at": now, "updated_at": now} for action in actions
     ]
     op.bulk_insert(
         sa.table(
-            'actions',
-            sa.Column('id', sa.UUID()),
-            sa.Column('name', sa.String(50)),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "actions",
+            sa.Column("id", sa.UUID()),
+            sa.Column("name", sa.String(50)),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        action_data
+        action_data,
     )
 
     # 4. Insert permissions
@@ -92,24 +92,26 @@ def upgrade() -> None:
         for action in actions:
             permission_id = str(uuid.uuid4())
             permission_ids[(feature, action)] = permission_id
-            permission_data.append({
-                'id': permission_id,
-                'feature_id': feature_ids[feature],
-                'action_id': action_ids[action],
-                'created_at': now,
-                'updated_at': now
-            })
+            permission_data.append(
+                {
+                    "id": permission_id,
+                    "feature_id": feature_ids[feature],
+                    "action_id": action_ids[action],
+                    "created_at": now,
+                    "updated_at": now,
+                }
+            )
 
     op.bulk_insert(
         sa.table(
-            'permissions',
-            sa.Column('id', sa.UUID()),
-            sa.Column('feature_id', sa.UUID()),
-            sa.Column('action_id', sa.UUID()),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "permissions",
+            sa.Column("id", sa.UUID()),
+            sa.Column("feature_id", sa.UUID()),
+            sa.Column("action_id", sa.UUID()),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        permission_data
+        permission_data,
     )
 
     # 5. Create admin API key
@@ -125,35 +127,24 @@ def upgrade() -> None:
         INSERT INTO api_keys (id, key, is_active, created_at, updated_at)
         VALUES (:id, :key, :is_active, :created_at, :updated_at)
         """),
-        {
-            "id": api_key_id,
-            "key": api_key_string,
-            "is_active": True,
-            "created_at": now,
-            "updated_at": now
-        }
+        {"id": api_key_id, "key": api_key_string, "is_active": True, "created_at": now, "updated_at": now},
     )
 
     # 6. Associate all permissions with admin API key
     api_key_permission_data = [
-        {
-            'api_key_id': api_key_id,
-            'permission_id': permission_id,
-            'created_at': now,
-            'updated_at': now
-        }
-        for permission_id in [p['id'] for p in permission_data]
+        {"api_key_id": api_key_id, "permission_id": permission_id, "created_at": now, "updated_at": now}
+        for permission_id in [p["id"] for p in permission_data]
     ]
 
     op.bulk_insert(
         sa.table(
-            'api_key_permissions',
-            sa.Column('api_key_id', sa.UUID()),
-            sa.Column('permission_id', sa.UUID()),
-            sa.Column('created_at', sa.DateTime()),
-            sa.Column('updated_at', sa.DateTime()),
+            "api_key_permissions",
+            sa.Column("api_key_id", sa.UUID()),
+            sa.Column("permission_id", sa.UUID()),
+            sa.Column("created_at", sa.DateTime()),
+            sa.Column("updated_at", sa.DateTime()),
         ),
-        api_key_permission_data
+        api_key_permission_data,
     )
 
     # Print the API key for initial setup

@@ -5,21 +5,21 @@ Revises: e5be391de3fe
 Create Date: 2025-07-17 09:36:10.406839
 
 """
-from typing import Sequence, Union
-from datetime import datetime
+
 import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy import text
 
 from alembic import op
-import sqlalchemy as sa
-from sqlalchemy import text
 from src.services.authorization.permissions.enums import Actions
 
-
 # revision identifiers, used by Alembic.
-revision: str = 'f8f54e6ca6b7'
-down_revision: Union[str, None] = 'e5be391de3fe'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "f8f54e6ca6b7"
+down_revision: str | None = "e5be391de3fe"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -34,12 +34,7 @@ def upgrade() -> None:
         INSERT INTO features (id, name, created_at, updated_at)
         VALUES (:id, :name, :created_at, :updated_at)
         """),
-        {
-            "id": utils_feature_id,
-            "name": "utils",
-            "created_at": now,
-            "updated_at": now
-        }
+        {"id": utils_feature_id, "name": "utils", "created_at": now, "updated_at": now},
     )
 
     # 2. Get all action IDs
@@ -47,10 +42,7 @@ def upgrade() -> None:
     action_ids = {}
 
     for action in actions:
-        result = connection.execute(
-            text("SELECT id FROM actions WHERE name = :name"),
-            {"name": action.value}
-        )
+        result = connection.execute(text("SELECT id FROM actions WHERE name = :name"), {"name": action.value})
         # When running in Alembic offline/static SQL generation, execute() may return None.
         if result is None:
             continue
@@ -74,14 +66,12 @@ def upgrade() -> None:
                     "feature_id": utils_feature_id,
                     "action_id": action_ids[action.value],
                     "created_at": now,
-                    "updated_at": now
-                }
+                    "updated_at": now,
+                },
             )
 
     # 4. Grant all utils permissions to existing admin API keys
-    admin_keys_result = connection.execute(
-        text("SELECT id FROM api_keys WHERE is_active = true")
-    )
+    admin_keys_result = connection.execute(text("SELECT id FROM api_keys WHERE is_active = true"))
     if admin_keys_result is None:
         admin_keys = []
     else:
@@ -96,7 +86,7 @@ def upgrade() -> None:
                 SELECT 1 FROM api_key_permissions 
                 WHERE api_key_id = :api_key_id AND permission_id = :permission_id
                 """),
-                {"api_key_id": api_key_id, "permission_id": permission_id}
+                {"api_key_id": api_key_id, "permission_id": permission_id},
             )
 
             exists = False
@@ -110,12 +100,7 @@ def upgrade() -> None:
                     INSERT INTO api_key_permissions (api_key_id, permission_id, created_at, updated_at)
                     VALUES (:api_key_id, :permission_id, :created_at, :updated_at)
                     """),
-                    {
-                        "api_key_id": api_key_id,
-                        "permission_id": permission_id,
-                        "created_at": now,
-                        "updated_at": now
-                    }
+                    {"api_key_id": api_key_id, "permission_id": permission_id, "created_at": now, "updated_at": now},
                 )
 
 
@@ -124,9 +109,7 @@ def downgrade() -> None:
     connection = op.get_bind()
 
     # 1. Get utils feature ID
-    result = connection.execute(
-        text("SELECT id FROM features WHERE name = 'utils'")
-    )
+    result = connection.execute(text("SELECT id FROM features WHERE name = 'utils'"))
     feature_row = None
     if result is not None:
         feature_row = result.fetchone()
@@ -142,17 +125,13 @@ def downgrade() -> None:
                 SELECT id FROM permissions WHERE feature_id = :feature_id
             )
             """),
-            {"feature_id": utils_feature_id}
+            {"feature_id": utils_feature_id},
         )
 
         # 3. Remove permissions for utils feature
         connection.execute(
-            text("DELETE FROM permissions WHERE feature_id = :feature_id"),
-            {"feature_id": utils_feature_id}
+            text("DELETE FROM permissions WHERE feature_id = :feature_id"), {"feature_id": utils_feature_id}
         )
 
         # 4. Remove utils feature
-        connection.execute(
-            text("DELETE FROM features WHERE id = :id"),
-            {"id": utils_feature_id}
-        )
+        connection.execute(text("DELETE FROM features WHERE id = :id"), {"id": utils_feature_id})

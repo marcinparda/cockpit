@@ -34,7 +34,14 @@ describe('Header', () => {
   });
 
   it('falls back to url when linkedin text is omitted', () => {
-    render(<Header headerData={{ ...headerData, linkedin: { url: 'linkedin.com/in/johndoe' } }} />);
+    render(
+      <Header
+        headerData={{
+          ...headerData,
+          linkedin: { url: 'linkedin.com/in/johndoe' },
+        }}
+      />,
+    );
     expect(screen.getByText('linkedin.com/in/johndoe')).toBeInTheDocument();
   });
 });

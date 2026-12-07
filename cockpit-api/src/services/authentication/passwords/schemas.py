@@ -5,6 +5,7 @@ from pydantic import BaseModel, field_validator
 
 class PasswordChangeRequest(BaseModel):
     """Schema for password change request."""
+
     current_password: str
     new_password: str
 
@@ -16,11 +17,11 @@ class PasswordChangeRequest(BaseModel):
 
         is_valid, errors = passwords_service.validate_password_strength(v)
         if not is_valid:
-            raise ValueError(
-                f"Password validation failed: {', '.join(errors)}")
+            raise ValueError(f"Password validation failed: {', '.join(errors)}")
         return v
 
 
 class PasswordChangeResponse(BaseModel):
     """Response model for password change endpoint."""
+
     detail: str

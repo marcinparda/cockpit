@@ -5,19 +5,19 @@ Revises: dbabd2c046b5
 Create Date: 2025-07-18 01:34:15.103626
 
 """
-from typing import Sequence, Union
+
+from collections.abc import Sequence
+
 import bcrypt
+import sqlalchemy as sa
 
 from alembic import op
-import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 
 # revision identifiers, used by Alembic.
-revision: str = '1230ffc57f64'
-down_revision: Union[str, None] = 'dbabd2c046b5'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "1230ffc57f64"
+down_revision: str | None = "dbabd2c046b5"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -26,9 +26,7 @@ def upgrade() -> None:
     connection = op.get_bind()
 
     # Get the Admin role ID
-    admin_role_result = connection.execute(
-        sa.text("SELECT id FROM user_roles WHERE name = 'Admin'")
-    )
+    admin_role_result = connection.execute(sa.text("SELECT id FROM user_roles WHERE name = 'Admin'"))
     admin_role_row = None
     if admin_role_result is not None:
         admin_role_row = admin_role_result.fetchone()
@@ -46,13 +44,11 @@ def upgrade() -> None:
     default_password = "Admin123!"
     # Use bcrypt to hash the password properly (same as the auth system)
     salt = bcrypt.gensalt(rounds=12)  # Default rounds from config
-    bcrypt_hash = bcrypt.hashpw(default_password.encode('utf-8'), salt)
-    password_hash = bcrypt_hash.decode('utf-8')
+    bcrypt_hash = bcrypt.hashpw(default_password.encode("utf-8"), salt)
+    password_hash = bcrypt_hash.decode("utf-8")
 
     # Check if admin user already exists
-    existing_admin = connection.execute(
-        sa.text("SELECT id FROM users WHERE email = 'admin@example.com'")
-    )
+    existing_admin = connection.execute(sa.text("SELECT id FROM users WHERE email = 'admin@example.com'"))
 
     existing_admin_row = None
     if existing_admin is not None:
@@ -74,10 +70,7 @@ def upgrade() -> None:
                     now()
                 )
             """),
-            {
-                "password_hash": password_hash,
-                "role_id": admin_role_id
-            }
+            {"password_hash": password_hash, "role_id": admin_role_id},
         )
 
         print("✅ Default admin user created successfully!")
@@ -93,8 +86,6 @@ def downgrade() -> None:
     # Remove the default admin user
     connection = op.get_bind()
 
-    connection.execute(
-        sa.text("DELETE FROM users WHERE email = 'admin@example.com'")
-    )
+    connection.execute(sa.text("DELETE FROM users WHERE email = 'admin@example.com'"))
 
     print("🗑️  Default admin user removed.")

@@ -9,8 +9,8 @@ PROACTIVE_TYPES = {"context", "reference"}
 
 
 def register_brain_resources(mcp: FastMCP) -> None:
-    from src.services.brain import service as brain_service
     from src.core.config import settings
+    from src.services.brain import service as brain_service
 
     @mcp.resource("brain://notes")
     @requires_resource(Features.BRAIN, Actions.READ)
@@ -23,7 +23,7 @@ def register_brain_resources(mcp: FastMCP) -> None:
         proactive = [n for n in notes if n.type in PROACTIVE_TYPES]
         if not proactive:
             return "No context or reference notes found."
-        lines = [f"## Brain Notes (context & reference)\n"]
+        lines = ["## Brain Notes (context & reference)\n"]
         for n in proactive:
             tags = ", ".join(n.tags) if n.tags else "none"
             lines.append(f"- [{n.type}] {n.title} — `{n.path}` (tags: {tags})")

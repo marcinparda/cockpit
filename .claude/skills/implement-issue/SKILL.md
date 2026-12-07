@@ -29,7 +29,7 @@ The working tree must be clean; report anything dirty and wait. Then branch off 
 
 ## 3. Build
 
-Use /tdd where possible. The seams the spec lists are the pre-agreed seams: the user approved them with the spec. Run typechecking regularly, single test files regularly, lint before finishing, and the full suite once at the end. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
+Use /tdd where possible. The seams the spec lists are the pre-agreed seams: the user approved them with the spec. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
 
 ## 4. Docs
 

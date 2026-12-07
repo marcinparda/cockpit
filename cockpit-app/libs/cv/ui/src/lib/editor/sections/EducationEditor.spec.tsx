@@ -26,7 +26,9 @@ describe('EducationEditor', () => {
 
   it('renders Add Education button', () => {
     render(<EducationEditor cvData={baseCVData} setCVData={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /add education/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /add education/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls setCVData when Add Education is clicked', () => {
@@ -39,7 +41,9 @@ describe('EducationEditor', () => {
   it('calls setCVData when university changes', () => {
     const setCVData = vi.fn();
     render(<EducationEditor cvData={baseCVData} setCVData={setCVData} />);
-    fireEvent.change(screen.getByDisplayValue('AGH'), { target: { value: 'MIT' } });
+    fireEvent.change(screen.getByDisplayValue('AGH'), {
+      target: { value: 'MIT' },
+    });
     expect(setCVData).toHaveBeenCalledOnce();
   });
 

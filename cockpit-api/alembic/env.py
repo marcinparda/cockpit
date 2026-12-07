@@ -1,19 +1,21 @@
 import asyncio
 from logging.config import fileConfig
+
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
+
 from alembic import context
 
 # Import your Base and settings
 from src.core.config import settings
-# Import all models from their new domain locations
-from src.services.authentication.tokens.models import *
-from src.services.oauth.models import *
-# Import authorization models from their new submodule locations
-from src.services.authorization.roles.models import *
-from src.services.authorization.permissions.models import *
-from src.services.authorization.user_permissions.models import *
 from src.core.database import Base
+
+# Import every model, so Base.metadata knows all tables
+from src.services.authentication.tokens.models import *
+from src.services.authorization.permissions.models import *
+from src.services.authorization.roles.models import *
+from src.services.authorization.user_permissions.models import *
+from src.services.oauth.models import *
 
 # Alembic Config object, provides access to .ini values
 config = context.config

@@ -23,10 +23,17 @@ interface LineBarChartProps {
   color?: string;
 }
 
-export function LineBarChart({ data, targetValue, color = DEFAULT_SWATCH_COLOR }: LineBarChartProps) {
+export function LineBarChart({
+  data,
+  targetValue,
+  color = DEFAULT_SWATCH_COLOR,
+}: LineBarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={200}>
-      <ComposedChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+      <ComposedChart
+        data={data}
+        margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+      >
         <CartesianGrid strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="date" tick={{ fontSize: 10 }} />
         <YAxis tick={{ fontSize: 10 }} />

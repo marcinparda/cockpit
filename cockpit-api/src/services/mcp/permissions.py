@@ -5,6 +5,7 @@ The MCP auth middleware resolves the OAuth token to its user and stores the id i
 (tools) or `@requires_resource` (resources) and the check reuses `permissions_service.has_user_permission`,
 the same service behind REST `require_permission`, including the Admin bypass and the inactive-user rule.
 """
+
 import functools
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -65,7 +66,11 @@ def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
     )
 
 
-def requires[**P](feature: Features, action: Actions) -> Callable[[Callable[P, Awaitable[Any]]], Callable[P, Awaitable[Any]]]:  # Any: tools return anything FastMCP can serialise
+def requires[**P](
+    feature: Features, action: Actions
+) -> Callable[
+    [Callable[P, Awaitable[Any]]], Callable[P, Awaitable[Any]]
+]:  # Any: tools return anything FastMCP can serialise
     """Declare the permission an MCP tool needs. Put it directly under `@mcp.tool`; denial returns an `isError` result without running the tool."""
 
     def decorator(fn: Callable[P, Awaitable[Any]]) -> Callable[P, Awaitable[Any]]:
@@ -84,7 +89,9 @@ def requires[**P](feature: Features, action: Actions) -> Callable[[Callable[P, A
     return decorator
 
 
-def requires_resource[**P](feature: Features, action: Actions) -> Callable[[Callable[P, Awaitable[str]]], Callable[P, Awaitable[str]]]:
+def requires_resource[**P](
+    feature: Features, action: Actions
+) -> Callable[[Callable[P, Awaitable[str]]], Callable[P, Awaitable[str]]]:
     """Declare the permission an MCP resource needs. Put it directly under `@mcp.resource`; denial raises."""
 
     def decorator(fn: Callable[P, Awaitable[str]]) -> Callable[P, Awaitable[str]]:

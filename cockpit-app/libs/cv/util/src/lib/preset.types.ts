@@ -10,7 +10,7 @@ export const CV_SECTIONS = [
   'courses',
 ] as const;
 
-export type SectionKey = typeof CV_SECTIONS[number];
+export type SectionKey = (typeof CV_SECTIONS)[number];
 
 export interface Preset {
   id: string;

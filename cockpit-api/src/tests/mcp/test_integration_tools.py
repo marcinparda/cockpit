@@ -1,4 +1,5 @@
 """Budget, tasks and CV MCP tools through a real in-memory MCP client session."""
+
 import json
 from collections.abc import Iterator
 from typing import Any
@@ -17,17 +18,29 @@ SYNC_ID = "budget-1"
 BUDGET = f"{ACTUAL_URL}/v1/budgets/{SYNC_ID}"
 
 READ_TOOLS = {
-    "actual_list_accounts", "actual_list_categories", "actual_list_payees", "actual_search_transactions",
-    "vikunja_list_projects", "vikunja_get_tasks", "vikunja_list_users",
-    "get_cv_base_preset", "preview_cv_preset",
+    "actual_list_accounts",
+    "actual_list_categories",
+    "actual_list_payees",
+    "actual_search_transactions",
+    "vikunja_list_projects",
+    "vikunja_get_tasks",
+    "vikunja_list_users",
+    "get_cv_base_preset",
+    "preview_cv_preset",
 }
 WRITE_TOOLS = {
-    "actual_create_account", "actual_create_transaction", "actual_batch_create_transactions",
-    "vikunja_create_task", "vikunja_assign_user_to_task",
+    "actual_create_account",
+    "actual_create_transaction",
+    "actual_batch_create_transactions",
+    "vikunja_create_task",
+    "vikunja_assign_user_to_task",
 }
 DESTRUCTIVE_TOOLS = {
-    "actual_update_transaction", "actual_delete_transaction",
-    "vikunja_update_task", "vikunja_delete_task", "vikunja_remove_assignee",
+    "actual_update_transaction",
+    "actual_delete_transaction",
+    "vikunja_update_task",
+    "vikunja_delete_task",
+    "vikunja_remove_assignee",
 }
 
 
@@ -125,7 +138,16 @@ class TestDescriptionContracts:
         tools = await list_tools()
         assert "absent sections are omitted" in desc(tools["get_cv_base_preset"])
         preview = desc(tools["preview_cv_preset"])
-        for section in ("header", "summary", "skills", "achievements", "experience", "education", "projects", "courses"):
+        for section in (
+            "header",
+            "summary",
+            "skills",
+            "achievements",
+            "experience",
+            "education",
+            "projects",
+            "courses",
+        ):
             assert section in preview
         assert "dropped" in preview
         assert "overwrites" in desc(tools["save_cv_preset"])
@@ -154,7 +176,9 @@ def actual(monkeypatch: pytest.MonkeyPatch) -> Iterator[respx.MockRouter]:
     monkeypatch.setattr(settings, "ACTUAL_HTTP_API_URL", ACTUAL_URL)
     monkeypatch.setattr(settings, "ACTUAL_BUDGET_SYNC_ID", SYNC_ID)
     with respx.mock(assert_all_called=False) as router:
-        router.patch(f"{BUDGET}/transactions/t1", name="patch").mock(return_value=httpx.Response(200, json={"data": "ok"}))
+        router.patch(f"{BUDGET}/transactions/t1", name="patch").mock(
+            return_value=httpx.Response(200, json={"data": "ok"})
+        )
         yield router
 
 
@@ -164,9 +188,17 @@ def sent_json(route: respx.Route) -> dict[str, Any]:
 
 class TestUpdateTransactionPayee:
     async def test_existing_payee_matched_case_insensitively_and_id_sent(self, actual: respx.MockRouter) -> None:
-        actual.get(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": [
-            {"id": "p1", "name": "Biedronka"}, {"id": "p2", "name": "Lidl"},
-        ]}))
+        actual.get(f"{BUDGET}/payees").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "p1", "name": "Biedronka"},
+                        {"id": "p2", "name": "Lidl"},
+                    ]
+                },
+            )
+        )
         create = actual.post(f"{BUDGET}/payees")
         r = await call("actual_update_transaction", {"transaction_id": "t1", "payee_name": "LIDL"})
         assert not r.isError
@@ -174,7 +206,9 @@ class TestUpdateTransactionPayee:
         assert sent_json(actual.routes["patch"]) == {"transaction": {"payee": "p2"}}
 
     async def test_unknown_payee_is_created_and_its_id_sent(self, actual: respx.MockRouter) -> None:
-        actual.get(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": [{"id": "p1", "name": "Biedronka"}]}))
+        actual.get(f"{BUDGET}/payees").mock(
+            return_value=httpx.Response(200, json={"data": [{"id": "p1", "name": "Biedronka"}]})
+        )
         create = actual.post(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": "new-id"}))
         r = await call("actual_update_transaction", {"transaction_id": "t1", "payee_name": "Żabka", "notes": "x"})
         assert not r.isError
@@ -182,9 +216,16 @@ class TestUpdateTransactionPayee:
         assert sent_json(actual.routes["patch"]) == {"transaction": {"payee": "new-id", "notes": "x"}}
 
     async def test_transfer_payee_with_same_name_is_not_reused(self, actual: respx.MockRouter) -> None:
-        actual.get(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": [
-            {"id": "transfer-p", "name": "mBank", "transfer_acct": "acct-1"},
-        ]}))
+        actual.get(f"{BUDGET}/payees").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "transfer-p", "name": "mBank", "transfer_acct": "acct-1"},
+                    ]
+                },
+            )
+        )
         create = actual.post(f"{BUDGET}/payees").mock(return_value=httpx.Response(200, json={"data": "new-id"}))
         r = await call("actual_update_transaction", {"transaction_id": "t1", "payee_name": "mbank"})
         assert not r.isError

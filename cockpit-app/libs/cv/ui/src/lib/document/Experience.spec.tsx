@@ -25,7 +25,9 @@ describe('Experience', () => {
   });
 
   it('renders optional details when provided', () => {
-    render(<Experience experience={[{ ...item, details: 'Tech lead role' }]} />);
+    render(
+      <Experience experience={[{ ...item, details: 'Tech lead role' }]} />,
+    );
     expect(screen.getByText('Tech lead role')).toBeInTheDocument();
   });
 

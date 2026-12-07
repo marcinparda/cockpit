@@ -43,9 +43,9 @@ The **ledger**, `<scratchpad>/review-fix-ledger.md`, holds a finding line per fi
 
 ## 1. Pin the inputs
 
-Resolve the fixed point (`git rev-parse <fixed-point>`) and read the spec. A spec given in the conversation is written to `<scratchpad>/review-fix-spec.md`, so `/code-review` can take it as a path. Read the root `Makefile` and the touched areas' `AGENTS.md` for the typecheck, lint and test commands of every project the diff touches.
+Resolve the fixed point (`git rev-parse <fixed-point>`) and read the spec. A spec given in the conversation is written to `<scratchpad>/review-fix-spec.md`, so `/code-review` can take it as a path.
 
-Done when the fixed point resolves, the spec is a number or a path, and the check commands are written down.
+Done when the fixed point resolves and the spec is a number or a path.
 
 ## 2. Review
 
@@ -69,11 +69,11 @@ Record `git rev-parse HEAD` as this round's **pre-fix commit**, then fix every f
 
 Group the findings by the files they touch, joining any two groups that share a file. Under 3 groups, fix them yourself one after another. With 3 or more groups, fix them in parallel: one sub-agent per group, all in this checkout. Each sub-agent gets its findings, its files, the standards they cite, and the instruction to update any doc its fix makes stale; it edits only its own files and leaves every change uncommitted for the round commit.
 
-Then run typecheck, lint and the full suite for every touched project. Repair what a fix broke. A fix that cannot be made green is reverted, and its finding moves to Needs a decision; it no longer counts as fixed.
+Then run `make check`. Repair what a fix broke. A fix that cannot make `make check` pass is reverted, and its finding moves to Needs a decision; it no longer counts as fixed.
 
 Commit once: `fix(<scope>): address review round <n>`. Write the round's fixed findings as finding lines to `<scratchpad>/review-fix-round-<n>.md`.
 
-Done when the checks pass, the round has one commit, and `review-fix-round-<n>.md` lists every finding it fixed; or the round fixed nothing and has neither.
+Done when `make check` passes, the round has one commit, and `review-fix-round-<n>.md` lists every finding it fixed; or the round fixed nothing and has neither.
 
 ## 5. Next round or stop
 

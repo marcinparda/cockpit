@@ -5,7 +5,9 @@ import { Footer } from './Footer';
 describe('Footer', () => {
   it('renders the GDPR consent text', () => {
     render(<Footer />);
-    expect(screen.getByText(/processing of personal data/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/processing of personal data/i),
+    ).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

@@ -1,4 +1,5 @@
 """Tests for the entries-by-date-range endpoint and the shared completion rule."""
+
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date
@@ -13,8 +14,8 @@ from src.tests.factories import make_habit_entry
 @pytest.fixture
 async def admin_client(mock_db, mock_admin_user) -> AsyncIterator[AsyncClient]:
     """Client authenticated as an admin (passes every permission check)."""
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
     from src.services.authentication.dependencies import get_current_user
 
     async def _get_db():
@@ -32,8 +33,8 @@ async def admin_client(mock_db, mock_admin_user) -> AsyncIterator[AsyncClient]:
 
 @pytest.fixture
 async def unauthenticated_client(mock_db) -> AsyncIterator[AsyncClient]:
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     async def _get_db():
         yield mock_db
@@ -45,9 +46,7 @@ async def unauthenticated_client(mock_db) -> AsyncIterator[AsyncClient]:
 
 
 class TestListAllEntries:
-    async def test_returns_entries_across_habits_with_habit_id(
-        self, admin_client: AsyncClient, mock_admin_user
-    ):
+    async def test_returns_entries_across_habits_with_habit_id(self, admin_client: AsyncClient, mock_admin_user):
         e1 = make_habit_entry(user_id=mock_admin_user.id, logged_at=date(2026, 5, 20), boolean_value=True)
         e2 = make_habit_entry(user_id=mock_admin_user.id, logged_at=date(2026, 5, 21), boolean_value=False)
         for e in (e1, e2):
@@ -102,6 +101,7 @@ class TestListAllEntries:
 
     async def test_query_is_scoped_to_user_and_inclusive_range(self):
         from sqlalchemy.dialects import postgresql
+
         from src.services.habits import repository
 
         db = AsyncMock()
@@ -109,9 +109,7 @@ class TestListAllEntries:
         result.scalars.return_value.all.return_value = []
         db.execute = AsyncMock(return_value=result)
 
-        await repository.list_entries_for_user(
-            db, uuid.uuid4(), date(2026, 5, 20), date(2026, 5, 21)
-        )
+        await repository.list_entries_for_user(db, uuid.uuid4(), date(2026, 5, 20), date(2026, 5, 21))
 
         sql = str(db.execute.call_args.args[0].compile(dialect=postgresql.dialect()))
         assert "habit_entries.user_id =" in sql
@@ -133,6 +131,7 @@ class TestCompletionRuleInQueries:
     )
     async def test_query_excludes_not_done_boolean_entries(self, name, args):
         from sqlalchemy.dialects import postgresql
+
         from src.services.habits import repository
 
         db = AsyncMock()

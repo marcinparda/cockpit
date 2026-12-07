@@ -1,6 +1,6 @@
 """Database queries for the dashboard service."""
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -16,16 +16,14 @@ async def list_tiles(db: AsyncSession) -> Sequence[Tile]:
     return result.scalars().all()
 
 
-async def get_tile(db: AsyncSession, key: str) -> Optional[Tile]:
+async def get_tile(db: AsyncSession, key: str) -> Tile | None:
     """A Tile by key, or None."""
     return await db.get(Tile, key)
 
 
 async def list_favorite_tile_keys(db: AsyncSession, user_id: UUID) -> set[str]:
     """Keys of the User's Favorite tiles, including Tiles the User can no longer see."""
-    result = await db.execute(
-        select(FavoriteTile.tile_key).where(FavoriteTile.user_id == user_id)
-    )
+    result = await db.execute(select(FavoriteTile.tile_key).where(FavoriteTile.user_id == user_id))
     return set(result.scalars().all())
 
 
@@ -41,9 +39,5 @@ async def add_favorite(db: AsyncSession, user_id: UUID, tile_key: str) -> None:
 
 async def remove_favorite(db: AsyncSession, user_id: UUID, tile_key: str) -> None:
     """Un-favorite a Tile; a no-op when it is not a favorite."""
-    await db.execute(
-        delete(FavoriteTile).where(
-            FavoriteTile.user_id == user_id, FavoriteTile.tile_key == tile_key
-        )
-    )
+    await db.execute(delete(FavoriteTile).where(FavoriteTile.user_id == user_id, FavoriteTile.tile_key == tile_key))
     await db.commit()

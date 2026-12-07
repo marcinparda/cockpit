@@ -118,10 +118,17 @@ describe('usePresets', () => {
 
   it('should load presets from fetchRegistry on mount', async () => {
     const mockPresets = [
-      { id: 'preset-1', label: 'Preset 1', archived: false, created_at: '2024-01-01' },
+      {
+        id: 'preset-1',
+        label: 'Preset 1',
+        archived: false,
+        created_at: '2024-01-01',
+      },
     ];
     vi.mocked(fetchRegistry).mockResolvedValue(mockPresets);
-    const { result } = renderHook(() => usePresets(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => usePresets(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(fetchRegistry).toHaveBeenCalled();
@@ -130,16 +137,30 @@ describe('usePresets', () => {
 
   it('should return empty presets initially while loading', () => {
     vi.mocked(fetchRegistry).mockResolvedValue([]);
-    const { result } = renderHook(() => usePresets(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => usePresets(), {
+      wrapper: createWrapper(),
+    });
     expect(result.current.presets).toEqual([]);
   });
 
   it('should filter out archived presets', async () => {
     vi.mocked(fetchRegistry).mockResolvedValue([
-      { id: 'active', label: 'Active', archived: false, created_at: '2024-01-01' },
-      { id: 'archived', label: 'Archived', archived: true, created_at: '2024-01-01' },
+      {
+        id: 'active',
+        label: 'Active',
+        archived: false,
+        created_at: '2024-01-01',
+      },
+      {
+        id: 'archived',
+        label: 'Archived',
+        archived: true,
+        created_at: '2024-01-01',
+      },
     ]);
-    const { result } = renderHook(() => usePresets(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => usePresets(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.presets).toHaveLength(1);
@@ -149,7 +170,9 @@ describe('usePresets', () => {
   it('should call saveRegistry and fetchRegistry when createPreset is called', async () => {
     vi.mocked(fetchRegistry).mockResolvedValue([]);
     vi.mocked(saveRegistry).mockResolvedValue(undefined);
-    const { result } = renderHook(() => usePresets(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => usePresets(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 

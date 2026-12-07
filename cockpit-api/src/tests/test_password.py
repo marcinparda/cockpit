@@ -2,8 +2,8 @@
 
 from src.services.authentication.passwords.service import (
     hash_password,
-    verify_password,
     validate_password_strength,
+    verify_password,
 )
 
 

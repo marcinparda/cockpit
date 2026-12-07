@@ -1,4 +1,5 @@
 """REST brain router: new fields flow through and BrainError maps to HTTP statuses."""
+
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -26,13 +27,15 @@ def client(tmp_path: Path, monkeypatch):
         for dep in route.dependant.dependencies:
             assert dep.call is not None
             app.dependency_overrides[dep.call] = lambda: None
-    with patch("src.services.brain.service.search_index.upsert_note", AsyncMock()), \
-         patch("src.services.brain.service.search_index.delete_note", AsyncMock()):
+    with (
+        patch("src.services.brain.service.search_index.upsert_note", AsyncMock()),
+        patch("src.services.brain.service.search_index.delete_note", AsyncMock()),
+    ):
         yield TestClient(app), tmp_path
 
 
 def test_properties_roundtrip_and_conflict(client):
-    c, vault = client
+    c, _ = client
     r = c.post("/notes", params={"path": "a"}, json={"title": "A", "body": "b", "properties": {"claimed_level": 2}})
     assert r.status_code == 201 and r.json()["properties"]["claimed_level"] == 2
     v = r.json()["version"]

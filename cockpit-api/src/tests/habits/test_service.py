@@ -1,4 +1,5 @@
 """Tests for habits service — covers CRUD paths, stats, category, settings, and user scoping."""
+
 import uuid
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -9,10 +10,10 @@ from fastapi import HTTPException
 from src.services.habits import service
 from src.tests.factories import make_habit as _make_habit_factory
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_habit(habit_id: uuid.UUID, user_id: uuid.UUID, habit_type: str = "boolean") -> MagicMock:
     return _make_habit_factory(id=habit_id, user_id=user_id, type=habit_type)
@@ -21,6 +22,7 @@ def _make_habit(habit_id: uuid.UUID, user_id: uuid.UUID, habit_type: str = "bool
 # ---------------------------------------------------------------------------
 # _get_habit_or_404 — user scoping
 # ---------------------------------------------------------------------------
+
 
 class TestGetHabitOr404:
     async def test_returns_404_when_habit_belongs_to_other_user(self, mock_db):
@@ -31,12 +33,14 @@ class TestGetHabitOr404:
 
         mock_habit = _make_habit(habit_id, other_user_id)
 
-        with patch(
-            "src.services.habits.service.repository.get_habit_by_id",
-            AsyncMock(return_value=mock_habit),
+        with (
+            patch(
+                "src.services.habits.service.repository.get_habit_by_id",
+                AsyncMock(return_value=mock_habit),
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.get_habit(mock_db, habit_id, requesting_user_id)
+            await service.get_habit(mock_db, habit_id, requesting_user_id)
 
         assert exc_info.value.status_code == 404
 
@@ -45,12 +49,14 @@ class TestGetHabitOr404:
         habit_id = uuid.uuid4()
         user_id = uuid.uuid4()
 
-        with patch(
-            "src.services.habits.service.repository.get_habit_by_id",
-            AsyncMock(return_value=None),
+        with (
+            patch(
+                "src.services.habits.service.repository.get_habit_by_id",
+                AsyncMock(return_value=None),
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.get_habit(mock_db, habit_id, user_id)
+            await service.get_habit(mock_db, habit_id, user_id)
 
         assert exc_info.value.status_code == 404
 
@@ -58,6 +64,7 @@ class TestGetHabitOr404:
 # ---------------------------------------------------------------------------
 # create_habit / update_habit / delete_habit
 # ---------------------------------------------------------------------------
+
 
 class TestHabitCRUD:
     async def test_create_habit_returns_persisted_habit(self, mock_db):
@@ -136,6 +143,7 @@ class TestHabitCRUD:
 # delete_entry — entry not found
 # ---------------------------------------------------------------------------
 
+
 class TestDeleteEntry:
     async def test_delete_entry_returns_404_when_entry_missing(self, mock_db):
         """delete_entry raises 404 when the entry does not exist."""
@@ -153,9 +161,9 @@ class TestDeleteEntry:
                 "src.services.habits.service.repository.get_entry_by_id",
                 AsyncMock(return_value=None),
             ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.delete_entry(mock_db, habit_id, entry_id, user_id)
+            await service.delete_entry(mock_db, habit_id, entry_id, user_id)
 
         assert exc_info.value.status_code == 404
 
@@ -163,6 +171,7 @@ class TestDeleteEntry:
 # ---------------------------------------------------------------------------
 # Stats
 # ---------------------------------------------------------------------------
+
 
 class TestStats:
     async def test_get_today_stats_returns_zero_when_no_habits(self, mock_db):
@@ -221,6 +230,7 @@ class TestStats:
 # Category CRUD
 # ---------------------------------------------------------------------------
 
+
 class TestCategoryCRUD:
     async def test_update_category_returns_404_when_category_missing(self, mock_db):
         """update_category raises 404 when category does not exist."""
@@ -228,12 +238,14 @@ class TestCategoryCRUD:
         user_id = uuid.uuid4()
         data = MagicMock()
 
-        with patch(
-            "src.services.habits.service.repository.get_category_by_id",
-            AsyncMock(return_value=None),
+        with (
+            patch(
+                "src.services.habits.service.repository.get_category_by_id",
+                AsyncMock(return_value=None),
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.update_category(mock_db, category_id, user_id, data)
+            await service.update_category(mock_db, category_id, user_id, data)
 
         assert exc_info.value.status_code == 404
 
@@ -242,12 +254,14 @@ class TestCategoryCRUD:
         category_id = uuid.uuid4()
         user_id = uuid.uuid4()
 
-        with patch(
-            "src.services.habits.service.repository.get_category_by_id",
-            AsyncMock(return_value=None),
+        with (
+            patch(
+                "src.services.habits.service.repository.get_category_by_id",
+                AsyncMock(return_value=None),
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.delete_category(mock_db, category_id, user_id)
+            await service.delete_category(mock_db, category_id, user_id)
 
         assert exc_info.value.status_code == 404
 
@@ -255,6 +269,7 @@ class TestCategoryCRUD:
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
+
 
 class TestSettings:
     async def test_get_settings_creates_defaults_when_missing(self, mock_db):
@@ -296,6 +311,7 @@ class TestSettings:
 # ---------------------------------------------------------------------------
 # Remaining service paths for coverage
 # ---------------------------------------------------------------------------
+
 
 class TestRemainingPaths:
     async def test_list_habits_delegates_to_repository(self, mock_db):
@@ -459,14 +475,14 @@ class TestRemainingPaths:
         user_id = uuid.uuid4()
         mock_habit = _make_habit(habit_id, user_id, "boolean")
 
-        with patch(
-            "src.services.habits.service.repository.get_habit_by_id",
-            AsyncMock(return_value=mock_habit),
+        with (
+            patch(
+                "src.services.habits.service.repository.get_habit_by_id",
+                AsyncMock(return_value=mock_habit),
+            ),
+            pytest.raises(HTTPException) as exc_info,
         ):
-            with pytest.raises(HTTPException) as exc_info:
-                await service.upsert_entry(
-                    mock_db, habit_id, user_id, date.today(), text_value="hello"
-                )
+            await service.upsert_entry(mock_db, habit_id, user_id, date.today(), text_value="hello")
 
         assert exc_info.value.status_code == 422
 
@@ -520,7 +536,6 @@ class TestRemainingPaths:
 
     async def test_upsert_entry_updates_best_streak_when_improved(self, mock_db):
         """upsert_entry calls update_habit_best_streak when the new streak exceeds stored best."""
-        from datetime import timedelta
 
         habit_id = uuid.uuid4()
         user_id = uuid.uuid4()
@@ -558,9 +573,7 @@ class TestRemainingPaths:
                 mock_update_best_streak,
             ),
         ):
-            result = await service.upsert_entry(
-                mock_db, habit_id, user_id, logged_at, boolean_value=True
-            )
+            result = await service.upsert_entry(mock_db, habit_id, user_id, logged_at, boolean_value=True)
 
         assert result is mock_entry
         mock_update_best_streak.assert_called_once()
