@@ -304,7 +304,7 @@ async def seed() -> None:
     try:
         await client.ping()
         print(f"Connected to Redis at {REDIS_URL}")
-    except Exception as e:
+    except redis.RedisError as e:
         print(f"Failed to connect to Redis: {e}")
         return
 

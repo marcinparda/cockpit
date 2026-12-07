@@ -108,7 +108,7 @@ async def verify_token(token: str, db: AsyncSession) -> dict[str, Any]:
     except ValueError as e:
         raise JWTError(f"Invalid token format: {e}")
     except Exception as e:
-        raise JWTError(f"Token verification failed: {e!s}")
+        raise JWTError(f"Token verification failed: {e!s}") from e
 
 
 async def invalidate_token(token: str, db: AsyncSession) -> bool:
@@ -154,7 +154,7 @@ def parse_token_payload(token: str) -> dict[str, Any]:
     except ValueError as e:
         raise JWTError(f"Invalid token format: {e}")
     except Exception as e:
-        raise JWTError(f"Token parsing failed: {e!s}")
+        raise JWTError(f"Token parsing failed: {e!s}") from e
 
 
 def _create_token_data(user_id: UUID, email: str) -> dict[str, str]:
@@ -317,4 +317,6 @@ async def refresh_access_token(refresh_token: str, db: AsyncSession):
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid user ID format: {e}")
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Token refresh failed: {e!s}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Token refresh failed: {e!s}"
+        ) from e

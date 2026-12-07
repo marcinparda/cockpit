@@ -18,7 +18,7 @@ from alembic import op
 # Use application password hasher so hashes match production expectations
 try:
     from src.services.authentication.passwords.service import hash_password
-except Exception:
+except ImportError:
     # Fallback: simple noop if import not possible (e.g. offline SQL generation)
     def hash_password(p: str) -> str:  # type: ignore
         return p

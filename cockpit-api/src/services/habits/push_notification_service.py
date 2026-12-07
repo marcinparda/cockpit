@@ -11,7 +11,7 @@ import json
 import logging
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pywebpush import WebPushException, webpush
 from sqlalchemy import and_, select
@@ -32,7 +32,7 @@ PAYLOAD = {"title": "Habit reminder", "body": "Time to log your habits"}
 def _resolve_tz(name: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(name or "UTC")
-    except Exception:
+    except (ZoneInfoNotFoundError, ValueError):
         logger.warning("Invalid timezone %r — falling back to UTC", name)
         return ZoneInfo("UTC")
 

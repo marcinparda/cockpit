@@ -95,7 +95,7 @@ def upgrade() -> None:
                     {"id": pid, "fid": fid, "aid": aid, "created_at": now, "updated_at": now},
                 )
                 permission_ids_for_feature_action[key] = pid
-            except Exception as e:
+            except sa.exc.SQLAlchemyError as e:
                 # If insertion fails (e.g., concurrent creation), try to re-select
                 print(f"Warning: could not insert permission for {fname}/{aname}: {e}")
                 retry = connection.execute(
@@ -165,7 +165,7 @@ def upgrade() -> None:
                         },
                     )
                     assigned_count += 1
-                except Exception as e:
+                except sa.exc.SQLAlchemyError as e:
                     # ignore unique constraint errors if inserted concurrently
                     print(f"Warning: could not assign permission {pid} to user {uid}: {e}")
 

@@ -46,11 +46,11 @@ async def get_current_user(access_token: str | None = Cookie(None), db: AsyncSes
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token format",
         )
-    except Exception:
+    except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
-        )
+        ) from e
 
     user = await users_service.get_user_by_id(db, user_id)
 

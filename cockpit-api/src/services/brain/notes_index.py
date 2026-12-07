@@ -155,7 +155,7 @@ def scan(root: str) -> list[NoteRecord]:
             rec = build_record(rel, full.read_bytes(), st)
             fresh[rel] = (st.st_mtime_ns, st.st_size, rec)
         except Exception as e:  # unreadable / non-utf8 file: skip, never break listings
-            logger.warning("Skipping %s: %s", rel, e)
+            logger.warning("Skipping %s: %s", rel, e, exc_info=True)
     with _cache_lock:
         _cache[root] = fresh
     return [v[2] for _, v in sorted(fresh.items())]

@@ -4,6 +4,7 @@ import time
 from typing import Any
 
 from fastapi import Request, Response, status
+from jose import JWTError
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.common.client_ip import get_client_ip
@@ -253,7 +254,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             token = auth_header.split(" ")[1]
             payload = parse_token_payload(token)
             return payload.get("sub")
-        except Exception:
+        except JWTError:  # parse_token_payload raises nothing else
             return None
 
     @staticmethod

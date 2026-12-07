@@ -715,7 +715,7 @@ async def _reindex(notes_path: str, results: list[JsonMap]) -> None:
                 },
             )
         except Exception as e:
-            logger.warning("search reindex failed for %s: %s", r["path"], e)
+            logger.warning("search reindex failed for %s: %s", r["path"], e, exc_info=True)
 
 
 async def apply_batch(notes_path: str, ops: list[NoteOp]) -> list[JsonMap]:
@@ -792,8 +792,8 @@ async def search_notes(
         try:
             note = await get_note(notes_path, row["path"])
             results.append(NoteSearchResult(**note.model_dump(exclude={"body", "properties"}), excerpt=row["excerpt"]))
-        except Exception:
-            pass
+        except Exception as e:  # stale or unreadable hit: leave it out of the results
+            logger.warning("search hit %s skipped: %s", row["path"], e, exc_info=True)
     return results
 
 
@@ -835,7 +835,7 @@ async def rebuild_search_index(notes_path: str) -> None:
                     }
                 )
             except Exception as e:
-                logger.warning("Skipping %s during index rebuild: %s", rel, e)
+                logger.warning("Skipping %s during index rebuild: %s", rel, e, exc_info=True)
         return notes
 
     notes = await asyncio.to_thread(work)

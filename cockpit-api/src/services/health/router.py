@@ -28,4 +28,4 @@ async def cleanup_health_check():
     try:
         return await HealthService.get_cleanup_health()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get cleanup health status: {e!s}")
+        raise HTTPException(status_code=500, detail=f"Failed to get cleanup health status: {e!s}") from e

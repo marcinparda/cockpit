@@ -52,7 +52,7 @@ def upgrade() -> None:
     if result is not None:
         try:
             default_owner_row = result.fetchone()
-        except Exception:
+        except sa.exc.SQLAlchemyError:
             default_owner_row = None
 
     default_owner_id = default_owner_row[0] if default_owner_row else None
@@ -67,7 +67,7 @@ def upgrade() -> None:
     if result is not None:
         try:
             users_data = result.fetchall() or []
-        except Exception:
+        except sa.exc.SQLAlchemyError:
             users_data = []
 
     now = datetime.now().isoformat()
@@ -83,7 +83,7 @@ def upgrade() -> None:
         if result is not None:
             try:
                 existing_project = result.fetchone()
-            except Exception:
+            except sa.exc.SQLAlchemyError:
                 existing_project = None
 
         if not existing_project:
@@ -98,7 +98,7 @@ def upgrade() -> None:
             if result is not None:
                 try:
                     new_project = result.fetchone()
-                except Exception:
+                except sa.exc.SQLAlchemyError:
                     new_project = None
 
             if new_project:
@@ -117,7 +117,7 @@ def upgrade() -> None:
             if result is not None:
                 try:
                     general_project = result.fetchone()
-                except Exception:
+                except sa.exc.SQLAlchemyError:
                     general_project = None
 
             if general_project:
@@ -129,7 +129,7 @@ def upgrade() -> None:
     if result is not None:
         try:
             orphaned_items = result.fetchall() or []
-        except Exception:
+        except sa.exc.SQLAlchemyError:
             orphaned_items = []
 
     if orphaned_items and default_owner_id:
@@ -145,7 +145,7 @@ def upgrade() -> None:
             if result is not None:
                 try:
                     general_project = result.fetchone()
-                except Exception:
+                except sa.exc.SQLAlchemyError:
                     general_project = None
 
             if general_project:
@@ -162,7 +162,7 @@ def upgrade() -> None:
                 if result is not None:
                     try:
                         new_project = result.fetchone()
-                    except Exception:
+                    except sa.exc.SQLAlchemyError:
                         new_project = None
                 if new_project:
                     general_projects[str(default_owner_id)] = new_project[0]
