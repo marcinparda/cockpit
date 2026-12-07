@@ -277,6 +277,10 @@ class PushGuardHookTest(unittest.TestCase):
             "sudo git push --no-verify",
             'bash -lc "git push --no-verify"',
             "sh -ec 'git push --no-verify'",
+            "echo feature | xargs -n1 git push --no-verify origin",
+            "sudo -u root git push --no-verify",
+            "timeout -s KILL 600 git push --no-verify",
+            "time -p git push --no-verify",
         ]:
             with self.subTest(command):
                 result = self.decide(command)
@@ -294,6 +298,12 @@ class PushGuardHookTest(unittest.TestCase):
             "git commit -m 'mention --no-verify in a message' && git push",
             "echo git push --no-verify",
             "git commit --no-verify -m wip",
+            "timeout 600 git push",
+            "env FOO=1 git push -u origin HEAD",
+            "sudo -u root git push",
+            "time -p git push -n",
+            "bash -lc 'git push'",
+            "echo feature | xargs -n1 git push origin",
         ]:
             with self.subTest(command):
                 result = self.decide(command)

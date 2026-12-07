@@ -15,4 +15,5 @@ Format, lint, typecheck and tests run through one entry point, `make check`, whi
 - Claude Code blocks `git push --no-verify`, the common way around the pre-push hook. It does not block every way (for example `git -c core.hooksPath=... push`), and humans can still use `--no-verify`; CI is the backstop.
 - The gate checks the working tree you push from, not the pushed ref.
 - ruff 0.17's default rule set is broad (bugbear, pyupgrade, simplify and more, not only pyflakes); adopting it meant hand fixes such as narrowing blind `except Exception` handlers.
+- Deployed migrations keep their blind `except Exception` handlers under a line-level `# noqa: BLE001`, because migrations are never changed after deployment; formatting them changed no behaviour.
 - Generated files (`openapi.json`, `openapi-types.ts`) are excluded from Prettier so the type-drift bot's PRs pass.

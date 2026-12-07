@@ -39,6 +39,7 @@ ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length
 
 - A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
 - No per-file ignores for existing code. A `# noqa` names the code and says why, like `# type: ignore`.
+- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`.
 
 ### Poetry for Dependency Management
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.
