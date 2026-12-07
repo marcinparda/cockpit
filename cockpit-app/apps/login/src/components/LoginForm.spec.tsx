@@ -15,8 +15,18 @@ vi.mock('@cockpit-app/shared-utils', () => ({
 }));
 
 vi.mock('@cockpit-app/shared-react-ui', () => ({
-  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
-  Input: ({ id, name, type, placeholder, required, disabled, autoComplete }: any) => (
+  Label: ({ children, htmlFor }: any) => (
+    <label htmlFor={htmlFor}>{children}</label>
+  ),
+  Input: ({
+    id,
+    name,
+    type,
+    placeholder,
+    required,
+    disabled,
+    autoComplete,
+  }: any) => (
     <input
       id={id}
       name={name}
@@ -28,7 +38,12 @@ vi.mock('@cockpit-app/shared-react-ui', () => ({
     />
   ),
   Button: ({ children, type, disabled, className, onClick }: any) => (
-    <button type={type} disabled={disabled} className={className} onClick={onClick}>
+    <button
+      type={type}
+      disabled={disabled}
+      className={className}
+      onClick={onClick}
+    >
       {children}
     </button>
   ),
@@ -49,7 +64,10 @@ describe('LoginForm', () => {
 
   it('renders password input', () => {
     render(<LoginForm />);
-    expect(screen.getByRole('textbox', { hidden: true }) || document.querySelector('input[type="password"]')).toBeTruthy();
+    expect(
+      screen.getByRole('textbox', { hidden: true }) ||
+        document.querySelector('input[type="password"]'),
+    ).toBeTruthy();
     const passwordInput = document.querySelector('input[type="password"]');
     expect(passwordInput).toBeInTheDocument();
   });
@@ -65,15 +83,22 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText('Email'), 'test@example.com');
-    await user.type(document.querySelector('input[type="password"]')!, 'wrongpassword');
+    await user.type(
+      document.querySelector('input[type="password"]')!,
+      'wrongpassword',
+    );
     await user.click(screen.getByRole('button', { name: /login/i }));
 
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Invalid email or password'),
+    ).toBeInTheDocument();
   });
 
   it('does not show error message initially', () => {
     render(<LoginForm />);
-    expect(screen.queryByText('Invalid email or password')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Invalid email or password'),
+    ).not.toBeInTheDocument();
   });
 
   it('shows success message when login succeeds', async () => {
@@ -87,7 +112,10 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     await user.type(screen.getByLabelText('Email'), 'test@example.com');
-    await user.type(document.querySelector('input[type="password"]')!, 'correctpassword');
+    await user.type(
+      document.querySelector('input[type="password"]')!,
+      'correctpassword',
+    );
     await user.click(screen.getByRole('button', { name: /login/i }));
 
     expect(await screen.findByText('Login successful!')).toBeInTheDocument();

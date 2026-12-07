@@ -9,5 +9,9 @@ export default meta;
 
 type Story = StoryObj<typeof Textarea>;
 
-export const Default: Story = { args: { placeholder: 'Write your diary entry...' } };
-export const Disabled: Story = { args: { placeholder: 'Disabled', disabled: true } };
+export const Default: Story = {
+  args: { placeholder: 'Write your diary entry...' },
+};
+export const Disabled: Story = {
+  args: { placeholder: 'Disabled', disabled: true },
+};

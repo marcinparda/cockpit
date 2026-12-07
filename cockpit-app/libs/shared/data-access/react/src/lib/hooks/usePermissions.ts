@@ -22,7 +22,11 @@ export function useHasPermission(feature: string, action: string) {
 }
 
 export function useIsAdmin() {
-  const { data: roles = [], isLoading, isError } = useQuery({
+  const {
+    data: roles = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryFn: getCurrentUserRoles,
     queryKey: [queryKeys.userRoles],
   });

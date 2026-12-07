@@ -65,8 +65,14 @@ describe('cvStoreApi', () => {
   it('should call putRequest for each CV section on putCVData', async () => {
     mockPutRequest.mockResolvedValue(mockEnvelope);
     const mockCVData = {
-      header: {}, summary: {}, skills: {}, achievements: {},
-      experience: {}, education: {}, personalProjects: {}, courses: {},
+      header: {},
+      summary: {},
+      skills: {},
+      achievements: {},
+      experience: {},
+      education: {},
+      personalProjects: {},
+      courses: {},
     } as never;
     await putCVData(mockCVData, 'base');
     expect(mockPutRequest).toHaveBeenCalledWith(

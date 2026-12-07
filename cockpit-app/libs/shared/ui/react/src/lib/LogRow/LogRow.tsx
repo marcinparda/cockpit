@@ -55,7 +55,7 @@ export function LogRow({
       <button
         type="button"
         onClick={onRowClick}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px]"
       >
         <span
           className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
@@ -74,7 +74,7 @@ export function LogRow({
             {title}
           </span>
           {subtitle != null && (
-            <span className="block text-xs text-muted-foreground">
+            <span className="text-muted-foreground block text-xs">
               {subtitle}
             </span>
           )}

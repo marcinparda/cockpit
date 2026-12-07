@@ -18,7 +18,7 @@ export function Checkbox({
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-center gap-2 text-sm text-muted-foreground',
+        'text-muted-foreground flex cursor-pointer items-center gap-2 text-sm',
         className,
       )}
     >
@@ -26,7 +26,7 @@ export function Checkbox({
         type="checkbox"
         checked={checked}
         onChange={(e) => onCheckedChange(e.target.checked)}
-        className="h-4 w-4 rounded border-input accent-primary"
+        className="border-input accent-primary h-4 w-4 rounded"
       />
       {children}
     </label>

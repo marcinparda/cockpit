@@ -1,5 +1,10 @@
 import type { CVData, Experience } from '@cockpit-app/cv-util';
-import { AddButton, PointsField, RemoveButton, TextField } from './SectionControls';
+import {
+  AddButton,
+  PointsField,
+  RemoveButton,
+  TextField,
+} from './SectionControls';
 import { SortableItem, SortableList } from './SortableList';
 
 interface ExperienceEditorProps {
@@ -9,10 +14,7 @@ interface ExperienceEditorProps {
 
 type ExperienceTextField = Exclude<keyof Experience, 'description'>;
 
-export function ExperienceEditor({
-  cvData,
-  setCVData,
-}: ExperienceEditorProps) {
+export function ExperienceEditor({ cvData, setCVData }: ExperienceEditorProps) {
   function updateExperience(
     index: number,
     field: keyof Experience,

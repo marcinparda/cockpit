@@ -24,30 +24,32 @@ const mockCVData = createCVDataMock({
 
 describe('CVPreview', () => {
   it('renders the Preview heading', () => {
-    render(<CVPreview cvData={mockCVData} presetId='base' />);
+    render(<CVPreview cvData={mockCVData} presetId="base" />);
     expect(screen.getByText('Preview')).toBeInTheDocument();
   });
 
   it('renders CV content with user name', () => {
-    render(<CVPreview cvData={mockCVData} presetId='base' />);
+    render(<CVPreview cvData={mockCVData} presetId="base" />);
     expect(screen.getByText('Preview User')).toBeInTheDocument();
   });
 
   it('renders Export PDF button', () => {
-    render(<CVPreview cvData={mockCVData} presetId='base' />);
-    expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
+    render(<CVPreview cvData={mockCVData} presetId="base" />);
+    expect(
+      screen.getByRole('button', { name: /export pdf/i }),
+    ).toBeInTheDocument();
   });
 
   it('prints the CV when Export PDF is clicked', () => {
-    render(<CVPreview cvData={mockCVData} presetId='base' />);
+    render(<CVPreview cvData={mockCVData} presetId="base" />);
     fireEvent.click(screen.getByRole('button', { name: /export pdf/i }));
     expect(mockPrint).toHaveBeenCalledOnce();
   });
 
   it('pins the CV document to the light theme under a dark ancestor', () => {
     render(
-      <div className='dark'>
-        <CVPreview cvData={mockCVData} presetId='base' />
+      <div className="dark">
+        <CVPreview cvData={mockCVData} presetId="base" />
       </div>,
     );
     const root = document.getElementById('cv-preview-content');

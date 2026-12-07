@@ -30,7 +30,11 @@ export function ColorSwatchPicker({
     <div
       role={ariaLabel ? 'group' : undefined}
       aria-label={ariaLabel}
-      className={cn('flex flex-wrap', size === 'sm' ? 'gap-1' : 'gap-2', className)}
+      className={cn(
+        'flex flex-wrap',
+        size === 'sm' ? 'gap-1' : 'gap-2',
+        className,
+      )}
     >
       {colors.map((c) => {
         const selected = value === c;
@@ -42,7 +46,7 @@ export function ColorSwatchPicker({
             aria-pressed={selected}
             onClick={() => onChange(c)}
             className={cn(
-              'rounded-full border-2 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-visible:ring-ring rounded-full border-2 transition-transform focus-visible:ring-2 focus-visible:outline-none',
               SIZE_CLASSES[size],
               selected ? 'border-foreground' : 'border-transparent',
               selected && size !== 'sm' && 'scale-110',

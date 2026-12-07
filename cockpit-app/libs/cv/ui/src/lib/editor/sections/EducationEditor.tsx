@@ -1,5 +1,10 @@
 import type { CVData, Education } from '@cockpit-app/cv-util';
-import { AddButton, ITEM_CARD_CLASS, RemoveButton, TextField } from './SectionControls';
+import {
+  AddButton,
+  ITEM_CARD_CLASS,
+  RemoveButton,
+  TextField,
+} from './SectionControls';
 
 interface EducationEditorProps {
   cvData: CVData;

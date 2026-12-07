@@ -8,7 +8,10 @@ import {
 } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as dataAccess from '@cockpit-app/cv-data-access';
-import { createCVDataMock, createPresetMock } from '@cockpit-app/cv-util/testing';
+import {
+  createCVDataMock,
+  createPresetMock,
+} from '@cockpit-app/cv-util/testing';
 import { CVEditor } from './CVEditor';
 
 vi.mock('@cockpit-app/cv-data-access', async (importOriginal) => ({
@@ -97,7 +100,9 @@ describe('CVEditor', () => {
     expect(
       screen.getByRole('heading', { name: 'CV Editor' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Preview' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Preview' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
   });
 

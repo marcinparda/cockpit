@@ -25,11 +25,13 @@ export function PageHeader({
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">{title}</h1>
           {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="text-muted-foreground text-sm">{description}</p>
           )}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 items-center gap-3">{actions}</div>
+      )}
     </div>
   );
 }

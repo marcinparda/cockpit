@@ -41,7 +41,7 @@ async function fetchPresetCVData(presetId: string): Promise<CVData> {
         data = await fetchPresetSection('base', section);
       }
       return { section, data };
-    })
+    }),
   );
 
   const cvData: Partial<CVData> = {};
@@ -103,7 +103,7 @@ export function useCVData(presetId = 'base') {
           const field = sectionToField(section);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return savePresetSection(presetId, section, (data as any)[field]);
-        })
+        }),
       );
     },
     onSuccess: () => {

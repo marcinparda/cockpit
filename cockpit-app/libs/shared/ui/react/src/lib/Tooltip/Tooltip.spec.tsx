@@ -1,5 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './Tooltip';
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from './Tooltip';
 
 describe('Tooltip', () => {
   it('renders trigger content', () => {
@@ -15,7 +20,11 @@ describe('Tooltip', () => {
   });
 
   it('TooltipProvider renders without crashing', () => {
-    const { container } = render(<TooltipProvider><div>child</div></TooltipProvider>);
+    const { container } = render(
+      <TooltipProvider>
+        <div>child</div>
+      </TooltipProvider>,
+    );
     expect(container.firstChild).toBeInTheDocument();
   });
 
@@ -29,7 +38,9 @@ describe('Tooltip', () => {
       </TooltipProvider>,
     );
     const elements = screen.getAllByText('Info');
-    const visibleEl = elements.find((el) => el.tagName !== 'SPAN' || !el.id.startsWith('radix'));
+    const visibleEl = elements.find(
+      (el) => el.tagName !== 'SPAN' || !el.id.startsWith('radix'),
+    );
     expect(visibleEl).toHaveClass('custom-tooltip');
   });
 });

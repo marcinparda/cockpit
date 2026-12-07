@@ -10,6 +10,8 @@ describe('Toaster (real sonner)', () => {
     });
 
     const message = await screen.findByText('Saved');
-    expect(message.closest('[data-sonner-toast]')?.getAttribute('data-rich-colors')).toBe('true');
+    expect(
+      message.closest('[data-sonner-toast]')?.getAttribute('data-rich-colors'),
+    ).toBe('true');
   });
 });

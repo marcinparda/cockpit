@@ -14,14 +14,16 @@ A dedicated React application providing secure authentication services for the C
 ## Current Features
 
 ### Authentication Flow
+
 - 🔐 **Secure Login** - User authentication with session management
 - 🔄 **Auto-redirect** - Seamless redirect to cockpit dashboard when authenticated
 - 🛡️ **Session Validation** - Automatic login state checking on app load
 - 📱 **Responsive UI** - Mobile-friendly login interface
 
 ### Security Patterns
+
 - **Session Management** - Persistent authentication state across applications
-- **Error Handling** - Graceful handling of authentication failures  
+- **Error Handling** - Graceful handling of authentication failures
 - **Environment Integration** - Dynamic redirect URLs based on environment
 - **Shared Authentication** - Integration with ecosystem-wide auth system
 
@@ -51,6 +53,7 @@ The application implements a comprehensive authentication flow:
 ## Development
 
 ### Local Development
+
 ```bash
 # Start login app in development mode
 nx serve login
@@ -66,6 +69,7 @@ nx typecheck login
 ```
 
 ### Production Build
+
 ```bash
 # Build for production
 nx build login
@@ -99,4 +103,4 @@ Planned enhancements for the authentication system:
 
 ---
 
-*A secure authentication gateway providing seamless access control for the CockpitApp ecosystem.*
+_A secure authentication gateway providing seamless access control for the CockpitApp ecosystem._

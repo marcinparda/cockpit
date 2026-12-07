@@ -40,7 +40,9 @@ describe('PresetDropdown', () => {
   it('shows New Preset option in the open dropdown', () => {
     render(<PresetDropdown {...defaultProps} />);
     fireEvent.click(screen.getByRole('button', { name: /base/i }));
-    expect(screen.getByRole('button', { name: /new preset/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /new preset/i }),
+    ).toBeInTheDocument();
   });
 
   it('calls onCreateNew when New Preset is clicked', () => {
@@ -81,7 +83,9 @@ describe('PresetDropdown', () => {
   });
 
   it('shows dirty indicator when isDirty is true', () => {
-    const { container } = render(<PresetDropdown {...defaultProps} isDirty={true} />);
+    const { container } = render(
+      <PresetDropdown {...defaultProps} isDirty={true} />,
+    );
     // The dirty indicator is a small dot element
     expect(container.querySelector('.bg-amber-500')).toBeInTheDocument();
   });

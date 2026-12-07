@@ -25,20 +25,28 @@ describe('useUser', () => {
 
   it('should use the correct queryKey', () => {
     vi.mocked(getCurrentUser).mockResolvedValue({} as never);
-    const { result } = renderHook(() => useUser(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useUser(), {
+      wrapper: createWrapper(),
+    });
     expect(result.current).toBeDefined();
   });
 
   it('should call getCurrentUser with withRedirect=true by default', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ email: 'test@test.com' } as never);
-    const { result } = renderHook(() => useUser(), { wrapper: createWrapper() });
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      email: 'test@test.com',
+    } as never);
+    const { result } = renderHook(() => useUser(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(getCurrentUser).toHaveBeenCalledWith(true);
   });
 
   it('should call getCurrentUser with withRedirect=false when specified', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ email: 'test@test.com' } as never);
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      email: 'test@test.com',
+    } as never);
     const { result } = renderHook(() => useUser({ withRedirect: false }), {
       wrapper: createWrapper(),
     });
@@ -50,7 +58,9 @@ describe('useUser', () => {
   it('should return data from getCurrentUser', async () => {
     const mockUser = { email: 'user@test.com', id: '1' };
     vi.mocked(getCurrentUser).mockResolvedValue(mockUser as never);
-    const { result } = renderHook(() => useUser(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useUser(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(mockUser);
@@ -58,7 +68,9 @@ describe('useUser', () => {
 
   it('should be in loading state initially', () => {
     vi.mocked(getCurrentUser).mockResolvedValue({} as never);
-    const { result } = renderHook(() => useUser(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useUser(), {
+      wrapper: createWrapper(),
+    });
     expect(result.current.isLoading).toBe(true);
   });
 });

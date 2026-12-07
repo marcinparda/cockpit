@@ -72,7 +72,9 @@ describe('useIsAdmin', () => {
     vi.mocked(getCurrentUserRoles).mockResolvedValue([
       { name: 'Admin' },
     ] as never);
-    const { result } = renderHook(() => useIsAdmin(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useIsAdmin(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAdmin).toBe(true);
@@ -83,7 +85,9 @@ describe('useIsAdmin', () => {
     vi.mocked(getCurrentUserRoles).mockResolvedValue([
       { name: 'User' },
     ] as never);
-    const { result } = renderHook(() => useIsAdmin(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useIsAdmin(), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAdmin).toBe(false);

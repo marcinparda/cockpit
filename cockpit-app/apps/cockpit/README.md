@@ -16,11 +16,13 @@ A React-based dashboard application providing a central hub for accessing and ma
 ## Current Features
 
 ### Core Components
+
 - 🏠 **App shell** - Shared `AppShell` (`@cockpit-app/shared-react-ui`) with `appName="Dashboard"` and no nav items
 - 👤 **User** - `RequireUser` redirects to Login without a session; `UserMenu` shows the email and Logout once, in the shell
 - 📱 **Apps Overview** - App launcher cards (`AppCard` from `@cockpit-app/cockpit-ui`), filtered by Permission
 
 ### Architecture Patterns
+
 - **Provider Pattern** - Centralized providers for React Query and routing
 - **Shared Components** - Leverages `@cockpit-app/cockpit-ui` library
 - **Type-safe API** - Integration with `@cockpit-app/api-types`
@@ -41,11 +43,12 @@ apps/cockpit/src/
 ## Development
 
 ### Local Development
+
 ```bash
 # Start cockpit app in development mode
 nx serve cockpit
 
-# Run tests  
+# Run tests
 nx test cockpit
 
 # Lint code
@@ -56,6 +59,7 @@ nx typecheck cockpit
 ```
 
 ### Production Build
+
 ```bash
 # Build for production
 nx build cockpit
@@ -76,10 +80,10 @@ nx preview cockpit
 This dashboard serves as the central control panel for the CockpitApp ecosystem. Planned enhancements include:
 
 - **Service Monitoring** - Real-time status of connected applications
-- **User Analytics** - Usage metrics and application insights  
+- **User Analytics** - Usage metrics and application insights
 - **Admin Controls** - User and application management interfaces
 - **Customizable Widgets** - Personalized dashboard components
 
 ---
 
-*A modern React dashboard providing centralized access to the CockpitApp ecosystem.*
+_A modern React dashboard providing centralized access to the CockpitApp ecosystem._

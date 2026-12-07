@@ -39,7 +39,9 @@ describe('useCVData', () => {
 
   it('should be in loading state initially', () => {
     vi.mocked(getCVData).mockResolvedValue(null);
-    const { result } = renderHook(() => useCVData(), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCVData(), {
+      wrapper: createWrapper(),
+    });
     expect(result.current.isLoading).toBe(true);
   });
 

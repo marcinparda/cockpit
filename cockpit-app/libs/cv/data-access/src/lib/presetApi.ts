@@ -18,7 +18,10 @@ const REGISTRY_ENDPOINT = '/api/v1/store/registry/cv/presets';
 
 export async function fetchRegistry(): Promise<PresetRegistry> {
   try {
-    const envelope = await baseApi.getRequest(REGISTRY_ENDPOINT, storeEnvelopeSchema);
+    const envelope = await baseApi.getRequest(
+      REGISTRY_ENDPOINT,
+      storeEnvelopeSchema,
+    );
     return envelope.data as PresetRegistry;
   } catch (error) {
     if (error instanceof Error && error.message.includes('HTTP 404')) {
@@ -38,7 +41,7 @@ export async function saveRegistry(registry: PresetRegistry): Promise<void> {
 
 export async function fetchPresetSection(
   presetId: string,
-  section: SectionKey
+  section: SectionKey,
 ): Promise<unknown | null> {
   const endpoint = `/api/v1/store/${presetId}/cv/${section}`;
   try {
@@ -55,7 +58,7 @@ export async function fetchPresetSection(
 export async function savePresetSection(
   presetId: string,
   section: SectionKey,
-  data: unknown
+  data: unknown,
 ): Promise<void> {
   const endpoint = `/api/v1/store/${presetId}/cv/${section}`;
   await baseApi.putRequest(endpoint, storeEnvelopeSchema, {
@@ -68,10 +71,10 @@ export async function savePresetSection(
 export async function clonePresetSections(
   sourceId: string,
   targetId: string,
-  sections: SectionKey[]
+  sections: SectionKey[],
 ): Promise<void> {
   const fetched = await Promise.all(
-    sections.map((section) => fetchPresetSection(sourceId, section))
+    sections.map((section) => fetchPresetSection(sourceId, section)),
   );
 
   const toSave = sections
@@ -79,6 +82,8 @@ export async function clonePresetSections(
     .filter(({ data }) => data !== null);
 
   await Promise.all(
-    toSave.map(({ section, data }) => savePresetSection(targetId, section, data))
+    toSave.map(({ section, data }) =>
+      savePresetSection(targetId, section, data),
+    ),
   );
 }

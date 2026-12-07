@@ -12,12 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@cockpit-app/habits-ui';
-import {
-  Button,
-  Input,
-  Label,
-  Textarea,
-} from '@cockpit-app/shared-react-ui';
+import { Button, Input, Label, Textarea } from '@cockpit-app/shared-react-ui';
 
 interface HabitSheetProps {
   habit: Habit;
@@ -36,9 +31,7 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
   const [numericValue, setNumericValue] = useState<string>(
     entry?.numeric_value?.toString() ?? '',
   );
-  const [textValue, setTextValue] = useState<string>(
-    entry?.text_value ?? '',
-  );
+  const [textValue, setTextValue] = useState<string>(entry?.text_value ?? '');
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   /** Diary text last sent, so blur followed by close saves once. */
@@ -109,7 +102,7 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
             </div>
             {habit.target_value != null && numericValue !== '' && (
               <div className="space-y-1">
-                <div className="flex justify-between text-sm text-muted-foreground">
+                <div className="text-muted-foreground flex justify-between text-sm">
                   <span>{numericValue}</span>
                   <span>
                     {habit.target_value} {habit.unit}

@@ -22,7 +22,13 @@ vi.mock('@cockpit-app/common-shared-data-access', () => ({
 }));
 
 const mockEnvelope = createEnvelopeMock({
-  data: [createPresetMock({ id: 'preset-1', label: 'Preset 1', created_at: '2024-01-01' })],
+  data: [
+    createPresetMock({
+      id: 'preset-1',
+      label: 'Preset 1',
+      created_at: '2024-01-01',
+    }),
+  ],
 });
 
 describe('presetApi', () => {

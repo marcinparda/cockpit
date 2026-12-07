@@ -20,7 +20,9 @@ describe('PersonalProjects', () => {
   it('renders project name, live URL, and description', () => {
     render(<PersonalProjects projects={[project]} />);
     expect(screen.getByText('My App')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'https://myapp.example.com' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'https://myapp.example.com' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Built with React')).toBeInTheDocument();
   });
 

@@ -26,9 +26,7 @@ describe('LineBarChart', () => {
       { date: '2025-01-02', value: 20, avg: 15 },
     ];
 
-    render(
-      <LineBarChart data={data} targetValue={30} />,
-    );
+    render(<LineBarChart data={data} targetValue={30} />);
 
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
     expect(screen.getByTestId('composed-chart')).toBeInTheDocument();

@@ -34,4 +34,6 @@ export function selectEnvironments(isProduction: boolean): Environments {
   return isProduction ? productionEnvironments : developmentEnvironments;
 }
 
-export const environments: Environments = selectEnvironments(import.meta.env.PROD);
+export const environments: Environments = selectEnvironments(
+  import.meta.env.PROD,
+);

@@ -6,7 +6,10 @@ describe('HABIT_ICONS', () => {
     const seen = new Map<unknown, string>();
     for (const [key, Icon] of Object.entries(HABIT_ICONS)) {
       const dupeKey = seen.get(Icon);
-      expect(dupeKey, `${key} duplicates icon already used by ${dupeKey}`).toBeUndefined();
+      expect(
+        dupeKey,
+        `${key} duplicates icon already used by ${dupeKey}`,
+      ).toBeUndefined();
       seen.set(Icon, key);
     }
   });

@@ -1,5 +1,10 @@
 import type { CVData, PersonalProject } from '@cockpit-app/cv-util';
-import { AddButton, PointsField, RemoveButton, TextField } from './SectionControls';
+import {
+  AddButton,
+  PointsField,
+  RemoveButton,
+  TextField,
+} from './SectionControls';
 import { SortableItem, SortableList } from './SortableList';
 
 interface PersonalProjectsEditorProps {

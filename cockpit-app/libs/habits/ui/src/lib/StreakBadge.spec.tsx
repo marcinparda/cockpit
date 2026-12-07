@@ -37,6 +37,8 @@ describe('StreakBadge', () => {
 
   it('names the streak for screen readers', () => {
     render(<StreakBadge streakMode="soft" currentStreak={3} />);
-    expect(screen.getByTestId('streak-badge')).toHaveAccessibleName('3 day streak');
+    expect(screen.getByTestId('streak-badge')).toHaveAccessibleName(
+      '3 day streak',
+    );
   });
 });

@@ -47,7 +47,11 @@ export function SortableList<T>({
   function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
     onReorder(
-      arrayMove(items, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))),
+      arrayMove(
+        items,
+        ids.indexOf(String(active.id)),
+        ids.indexOf(String(over.id)),
+      ),
     );
   }
 
@@ -59,7 +63,9 @@ export function SortableList<T>({
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {items.map((item, index) => (
-          <Fragment key={ids[index]}>{renderItem(item, index, ids[index])}</Fragment>
+          <Fragment key={ids[index]}>
+            {renderItem(item, index, ids[index])}
+          </Fragment>
         ))}
       </SortableContext>
     </DndContext>
@@ -89,7 +95,7 @@ export function SortableItem({ id, className, children }: SortableItemProps) {
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}
-        className={`text-muted-foreground hover:text-foreground flex shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing min-w-11 md:min-w-0 ${TOUCH_ROW_CLASS}`}
+        className={`text-muted-foreground hover:text-foreground flex min-w-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:min-w-0 ${TOUCH_ROW_CLASS}`}
       >
         <GripVertical aria-hidden className="h-5 w-5" />
       </button>

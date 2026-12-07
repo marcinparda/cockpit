@@ -9,7 +9,9 @@ describe('DayStrip', () => {
 
   it('renders each day as a shared Button', () => {
     render(<DayStrip {...base} selected="2026-11-18" completion={{}} />);
-    const days = screen.getAllByRole('button').filter((b) => b.hasAttribute('data-completion'));
+    const days = screen
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('data-completion'));
     for (const day of days) expect(day).toHaveAttribute('data-slot', 'button');
   });
 
@@ -21,7 +23,9 @@ describe('DayStrip', () => {
         completion={{ '2026-11-16': 'full', '2026-11-17': 'partial' }}
       />,
     );
-    const days = screen.getAllByRole('button').filter((b) => b.hasAttribute('data-completion'));
+    const days = screen
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('data-completion'));
     expect(days).toHaveLength(7);
     expect(days[0]).toHaveAttribute('data-completion', 'full');
     expect(days[1]).toHaveAttribute('data-completion', 'partial');
@@ -33,21 +37,31 @@ describe('DayStrip', () => {
 
   it('arrows move by one day; crossing a week shifts the strip', () => {
     const onSelect = vi.fn();
-    render(<DayStrip {...base} onSelect={onSelect} selected="2026-11-16" completion={{}} />);
+    render(
+      <DayStrip
+        {...base}
+        onSelect={onSelect}
+        selected="2026-11-16"
+        completion={{}}
+      />,
+    );
     fireEvent.click(screen.getByLabelText('Previous day'));
     expect(onSelect).toHaveBeenCalledWith('2026-11-15');
   });
 
   it('next arrow disabled on today; Today control only when elsewhere', () => {
-    const { rerender } = render(<DayStrip {...base} selected="2026-11-18" completion={{}} />);
+    const { rerender } = render(
+      <DayStrip {...base} selected="2026-11-18" completion={{}} />,
+    );
     expect(screen.getByLabelText('Next day')).toBeDisabled();
     expect(screen.queryByText('Today')).not.toBeInTheDocument();
     rerender(<DayStrip {...base} selected="2026-11-15" completion={{}} />);
     fireEvent.click(screen.getByText('Today'));
     expect(base.onToday).toHaveBeenCalled();
-    expect(screen.getAllByRole('button').filter((b) => b.hasAttribute('data-completion'))[0]).toHaveAttribute(
-      'aria-label',
-      'Monday, November 9',
-    );
+    expect(
+      screen
+        .getAllByRole('button')
+        .filter((b) => b.hasAttribute('data-completion'))[0],
+    ).toHaveAttribute('aria-label', 'Monday, November 9');
   });
 });

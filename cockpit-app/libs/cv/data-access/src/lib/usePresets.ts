@@ -75,7 +75,10 @@ export function usePresets(): UsePresetsResult {
     setRawParamId(id);
   }
 
-  async function createPreset(label: string, description?: string): Promise<Preset> {
+  async function createPreset(
+    label: string,
+    description?: string,
+  ): Promise<Preset> {
     const freshRegistry = await fetchRegistry();
 
     const existingSlugs = freshRegistry.map((p) => p.id);
