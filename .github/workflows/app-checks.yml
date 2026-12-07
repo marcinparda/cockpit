@@ -3,12 +3,31 @@ name: App Checks
 on:
   pull_request:
     branches: [master]
-    paths:
-      - 'cockpit-app/**'
+    # No `paths:` filter: the `result` job is a required check on master and must report on
+    # every PR. The `changes` job below decides whether `checks` does work.
   workflow_call:
 
 jobs:
+  # On PRs, run `checks` only when cockpit-app/ changed. Callers (workflow_call) skip this job
+  # and always run `checks`.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            app:
+              - 'cockpit-app/**'
+
   checks:
+    needs: changes
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.app == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -86,3 +105,18 @@ jobs:
         # Each vitest run spawns a worker per core; more parallel projects than
         # runner cores starves jsdom tests past their 5s timeout.
         run: npx nx affected --targets=test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=4 -- --coverage
+
+  # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always
+  # runs, so PRs that don't touch the app still get a green check instead of a missing one.
+  # Skipped jobs pass; failed or cancelled ones fail it.
+  result:
+    name: App Checks result
+    needs: [changes, checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any check failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "One or more app checks failed or were cancelled."
+          exit 1

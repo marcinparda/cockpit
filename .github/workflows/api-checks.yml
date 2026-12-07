@@ -5,9 +5,8 @@ on:
   pull_request:
     branches: [master]
     types: [opened, synchronize, reopened]
-    paths:
-      - 'cockpit-api/**'
-      - 'deployment-scripts/**'
+    # No `paths:` filter: the `result` job is a required check on master and must report on
+    # every PR. The `changes` job below picks which jobs actually do work.
 
 jobs:
   # On PRs, run each job only for the area it covers. Other callers (deploy) skip this job,
@@ -97,3 +96,18 @@ jobs:
 
       - name: Round-trip backup.sh and restore.sh redis against a local Redis
         run: deployment-scripts/tests/redis-backup-restore.sh
+
+  # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always
+  # runs, so PRs that don't touch the API still get a green check instead of a missing one.
+  # Skipped jobs pass; failed or cancelled ones fail it.
+  result:
+    name: API Checks result
+    needs: [changes, checks, image-smoke-test, redis-backup-restore-test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any check failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "One or more API checks failed or were cancelled."
+          exit 1
