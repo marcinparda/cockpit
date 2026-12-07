@@ -18,6 +18,7 @@ GitHub won't let a PR's author approve it. So agents work under a separate **bot
 |---|---|---|---|---|
 | Agent session | as marcinparda, branches only | as the bot (`GH_TOKEN`) | no: not a code owner | only once marcinparda has approved |
 | marcinparda | yes, branches only | as marcinparda | yes, on PRs marcinparda didn't author | yes, plus PR-only bypass |
+| Type-drift workflow | as the bot (`BOT_TOKEN`), `chore/update-api-types` only | as the bot (`BOT_TOKEN`) | no | no |
 
 The bot authors the PRs, so marcinparda can approve them. The bot has no admin role, so it can't bypass the ruleset. Its approval never counts, because it isn't a code owner.
 
@@ -27,7 +28,7 @@ PRs marcinparda opens have no second approver. marcinparda merges those with the
 
 ## Setup
 
-Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–4 can happen in any order. Step 5 needs `.github/CODEOWNERS` and both gate jobs already on `master`; without them, every PR is blocked.
+Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5 can happen in any order. Step 6 needs `.github/CODEOWNERS` and both gate jobs already on `master`; without them, every PR is blocked.
 
 1. **Create the bot account.** Sign up a new GitHub user (e.g. `marcinparda-bot`) with a separate email (a `+bot` Gmail alias works). GitHub allows one free machine account per person.
 2. **Invite it with Write access:**
@@ -43,7 +44,12 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–4
    `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
 
    Cloud sessions (claude.ai/code, the Claude app on a phone) work differently: `GH_TOKEN` doesn't help there. All GitHub traffic goes through Anthropic's proxy with the GitHub account connected to your claude.ai account. `gh pr` / `gh issue` get a 403 even when you set `GH_TOKEN` ([cloud environments](https://code.claude.com/docs/en/claude-code-on-the-web)). So PRs from cloud sessions are authored by whoever is connected, which today is marcinparda. You merge those with the PR-only bypass, like your own PRs.
-5. **Apply the ruleset:**
+5. **Give the type-drift workflow its own token.** As the bot, create a second classic token with scopes `repo` and `workflow`, with an expiry. Keep it separate from the agents' `GH_TOKEN`, so either can be rotated or revoked alone. `workflow` lets the force-push through after `master` changed files under `.github/workflows/`. Store it as a repo secret. Write collaborators can't manage Actions secrets, so marcinparda does this:
+   ```bash
+   gh secret set BOT_TOKEN --repo marcinparda/cockpit
+   ```
+   `app-scheduled-type-check.yml` pushes its branch and opens its PR with it. GitHub starts no workflows for events caused by `GITHUB_TOKEN`, so with that token the required checks would never report. The job fails when the secret is missing. See [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md).
+6. **Apply the ruleset:**
    ```bash
    gh api --method POST repos/marcinparda/cockpit/rulesets --input .github/rulesets/master.json
    ```
@@ -58,9 +64,9 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–4
 - Rules active: `gh api repos/marcinparda/cockpit/rules/branches/master --jq '.[].type'` lists `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`.
 - Direct push rejected: `git commit --allow-empty -m "test: ruleset" && git push origin HEAD:master` fails with `GH013: Repository rule violations`. Undo the local commit with `git reset --hard HEAD~1`.
 - Agent flow: a PR an agent opens shows the bot as author, your review as requested, and both `... Checks result` checks. Merge is blocked until you approve.
+- Type-drift flow: `gh workflow run app-scheduled-type-check.yml -f force-update=true`. The PR on `chore/update-api-types` shows the bot as author, and `API Checks result` and `App Checks result` report on it. Each later daily push dismisses your approval and re-runs them.
 
 ## Known gaps
 
-- **Type-drift PRs get no checks.** `app-scheduled-type-check.yml` opens its PR with `GITHUB_TOKEN`, and GitHub doesn't start workflows for events that token causes. The required checks never report. Close and reopen the PR yourself, which re-runs the checks, or merge it with the bypass.
 - **`@me` means the bot in agent sessions.** `gh issue edit --add-assignee @me` (wayfinder claim) assigns the bot, not marcinparda.
 - **The guard is the token, not the machine.** An agent session still runs on a machine where `gh` is logged in as marcinparda. A session that unsets `GH_TOKEN` gets admin rights back, including the PR bypass. This rule guards against accidental merges, not against a hostile agent.
