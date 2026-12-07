@@ -40,7 +40,7 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
 2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
 3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, review with clear-cut fixes, PR with `Closes #<n>`, open findings posted on the PR.
-4. Human review: you read the PR (implementation review, "Using simpler words", open-findings comment), then approve and merge, or decline and leave comments. `master` accepts nothing else: PR only, your approval, green `API Checks result` / `App Checks result`. Agents open PRs as a bot account so you can approve them ([`docs/agents/branch-protection.md`](docs/agents/branch-protection.md)). The issue closes itself on merge; the issue thread is the work log.
+4. Human review: you read the PR (implementation review, "Using simpler words", open-findings comment), then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).
 

@@ -6,8 +6,8 @@
 
 - **No direct pushes.** Every change to `master` lands through a pull request. Force pushes and branch deletion are blocked.
 - **marcinparda approves.** A PR needs 1 approving review from a code owner. [`.github/CODEOWNERS`](../../.github/CODEOWNERS) makes `marcinparda` the owner of every file, so only marcinparda's approval counts. Opening a PR auto-requests that review.
-- **New commits reset approval.** A push after the approval dismisses it, so the approved code is always the merged code.
-- **Checks are green.** `API Checks result` and `App Checks result` must pass. These are the always-running gate jobs of `api-checks.yml` and `app-checks.yml` ([CI/CD](../deployment/CICD.md)), so a docs-only PR still gets both checks.
+- **New commits reset approval.** A push after the approval dismisses it, so the approved code is always the merged code. `require_last_push_approval` stays `false`: agent pushes go over SSH as marcinparda, and that rule would stop marcinparda from approving them.
+- **Checks are green.** `API Checks result` and `App Checks result` must pass. These are the gate jobs described in [CI/CD](../deployment/CICD.md).
 - **Bypass is PR-only and admin-only.** The repository admin role (`marcinparda`) may merge a PR without meeting the rules ("bypass rules" on the merge button). The ruleset still rejects the admin's direct pushes.
 
 ## Who opens PRs
@@ -27,7 +27,7 @@ PRs marcinparda opens have no second approver. marcinparda merges those with the
 
 ## Setup
 
-Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5 can happen in any order. Step 6 needs this file's PR merged first, because CODEOWNERS and the gate jobs have to be on `master`.
+Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–4 can happen in any order. Step 5 needs `.github/CODEOWNERS` and both gate jobs already on `master`; without them, every PR is blocked.
 
 1. **Create the bot account.** Sign up a new GitHub user (e.g. `marcinparda-bot`) with a separate email (a `+bot` Gmail alias works). GitHub allows one free machine account per person.
 2. **Invite it with Write access:**
@@ -41,8 +41,7 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5
    { "env": { "GH_TOKEN": "<bot token>" } }
    ```
    `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. For cloud sessions (Claude app on a phone), add `GH_TOKEN` to that environment's variables. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
-5. **Check `.github/CODEOWNERS` is on `master`.** Merging this file's PR does that.
-6. **Apply the ruleset:**
+5. **Apply the ruleset:**
    ```bash
    gh api --method POST repos/marcinparda/cockpit/rulesets --input .github/rulesets/master.json
    ```
