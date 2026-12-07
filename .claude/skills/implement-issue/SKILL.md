@@ -45,9 +45,9 @@ Done when /review-fix has returned its report.
 
 ## 6. Open the PR with /pr
 
-Run /pr. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unresolved high** section, ask /pr to open the PR as a draft.
+Run /pr. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unresolved high** section, or a High finding under **Needs a decision**, ask /pr to open the PR as a draft.
 
-Done when /pr has printed the PR URL, and the PR is a draft exactly when the report has an Unresolved high section.
+Done when /pr has printed the PR URL, and the PR is a draft exactly when the report holds a High in either section.
 
 ## 7. Post review
 

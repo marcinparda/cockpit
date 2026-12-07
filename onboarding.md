@@ -27,7 +27,7 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | Slice it | `/to-tickets` | tracer-bullet ticket issues with blocking links |
 | Sort incoming issues | `/triage` | triage labels applied |
 | Build | `/implement` (drives `/tdd`, ends with `/review-fix`) | commits on a branch, review report in chat |
-| Issue to PR | `/implement-issue #<n>` (branch, `/tdd`, docs, `/review-fix`, PR with `Closes #<n>`, review report posted on the PR) | reviewed PR, a draft while a High finding is unresolved |
+| Issue to PR | `/implement-issue #<n>` (see The loop, step 3) | reviewed PR with its review report |
 | Review | `/code-review` | standards + spec review of the diff |
 | Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, grouped report of what is left |
 | Hard bug | `/diagnosing-bugs` | root cause, regression test |
@@ -40,7 +40,7 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
 2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
-3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds until no High finding is left to fix, PR with `Closes #<n>` (a draft when a High stays unresolved), the review report posted on the PR.
+3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High finding is unresolved or awaits a decision), the review report posted on the PR.
 4. Human review: you read the PR (implementation review, "Using simpler words", review report comment), answer its Needs-a-decision findings, and turn Follow-up lines into issues as you see fit, then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).

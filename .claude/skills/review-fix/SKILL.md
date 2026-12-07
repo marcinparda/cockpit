@@ -33,7 +33,7 @@ Every other finding goes to exactly one group: the first row it matches. **In sc
 | In scope, dictated, High | fixed | yes |
 | In scope, dictated, Medium | fixed | no |
 
-The **round cap** is 5 rounds in total, round 1 included.
+The **round cap** is 3 rounds in total, round 1 included.
 
 ## Finding lines
 
@@ -61,8 +61,6 @@ Done when every finding of the round carries a severity tag.
 
 Apply the two rules, then the table, to every finding of the round, and add each one to the ledger.
 
-On the round that reaches the round cap, in-scope dictated High findings stay unfixed: no round is left to re-review their fixes. They go to **Unresolved high**.
-
 Done when every finding of the round sits in the ledger in exactly one group.
 
 ## 4. Fix
@@ -81,6 +79,8 @@ Done when the checks pass, the round has one commit, and `review-fix-round-<n>.m
 
 Run another round from step 2 only when this round fixed at least one High and the round cap is not reached. Otherwise stop.
 
+When the round cap stopped the loop, every High that last round fixed is **unverified**: no round is left to re-review its fix. Each one goes to **Unresolved high**, marked unverified, its fix left in the code.
+
 Done when step 2 has started the next round, or the stop condition holds.
 
 ## 6. Report
@@ -95,4 +95,4 @@ Write the report to `<scratchpad>/review-fix-report.md` and return it. Sections 
 
 Each finding is a finding line. A Follow-up line stands on its own, so it can be copied into an issue as it is. A Dismissed line ends with its one-line reason. Close with one line counting the rounds run and the findings fixed. Issues are created by the user, from the Follow-up lines.
 
-Done when every ledger entry not sorted as fixed appears in exactly one section.
+Done when every ledger entry not sorted as fixed, and every unverified High, appears in exactly one section.
