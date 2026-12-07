@@ -1,0 +1,4 @@
+# Every file is owned by marcinparda, so the master ruleset's code-owner review means
+# "marcinparda approved it". An approval from the agent bot account doesn't count.
+# See docs/agents/branch-protection.md.
+* @marcinparda
