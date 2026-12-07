@@ -19,8 +19,11 @@ jobs:
       deployment-status: ${{ steps.wait.outcome }}
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
       - name: Set up Cloudflared
-        uses: AnimMouse/setup-cloudflared@v2
+        uses: ./.github/actions/setup-cloudflared
 
       - name: Setup SSH Configuration
         run: |
@@ -36,9 +39,6 @@ jobs:
             StrictHostKeyChecking no
           EOF
           chmod 600 ~/.ssh/config
-
-      - name: Checkout code
-        uses: actions/checkout@v7
 
       - name: Copy deployment scripts to Pi
         run: |
