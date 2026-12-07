@@ -26,9 +26,10 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | Write the spec | `/to-spec` | spec issue on GitHub |
 | Slice it | `/to-tickets` | tracer-bullet ticket issues with blocking links |
 | Sort incoming issues | `/triage` | triage labels applied |
-| Build | `/implement` (drives `/tdd`, ends with `/code-review`) | commits on a branch |
-| Issue to PR | `/implement-issue #<n>` (branch, `/tdd`, docs, `/code-review` + clear-cut fixes, PR with `Closes #<n>`, open findings posted on the PR) | reviewed PR |
+| Build | `/implement` (drives `/tdd`, ends with `/review-fix`) | commits on a branch, review report in chat |
+| Issue to PR | `/implement-issue #<n>` (branch, `/tdd`, docs, `/review-fix`, PR with `Closes #<n>`, review report posted on the PR) | reviewed PR, a draft while a High finding is unresolved |
 | Review | `/code-review` | standards + spec review of the diff |
+| Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, grouped report of what is left |
 | Hard bug | `/diagnosing-bugs` | root cause, regression test |
 | Big, fuzzy chunk of work | `/wayfinder` | map issue + decision tickets |
 | Not sure which | `/ask-matt` | router |
@@ -39,8 +40,8 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
 2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
-3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, review with clear-cut fixes, PR with `Closes #<n>`, open findings posted on the PR.
-4. Human review: you read the PR (implementation review, "Using simpler words", open-findings comment), then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
+3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds until no High finding is left to fix, PR with `Closes #<n>` (a draft when a High stays unresolved), the review report posted on the PR.
+4. Human review: you read the PR (implementation review, "Using simpler words", review report comment), answer its Needs-a-decision findings, and turn Follow-up lines into issues as you see fit, then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).
 

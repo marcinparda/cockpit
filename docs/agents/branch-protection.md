@@ -21,7 +21,7 @@ GitHub won't let a PR's author approve it. So agents work under a separate **bot
 
 The bot authors the PRs, so marcinparda can approve them. The bot has no admin role, so it can't bypass the ruleset. Its approval never counts, because it isn't a code owner.
 
-Agent flow: the agent opens the PR as the bot → GitHub requests marcinparda's review → marcinparda approves → marcinparda (or the agent) merges → deploy runs.
+Agent flow: the agent opens the PR as the bot → GitHub requests marcinparda's review → marcinparda approves → marcinparda (or the agent) merges → deploy runs. A PR opened as a draft (`/implement-issue` does this when a High review finding stays unresolved) requests the review only once it is marked ready for review.
 
 PRs marcinparda opens have no second approver. marcinparda merges those with the admin bypass, and the bypass click is the sign-off.
 
