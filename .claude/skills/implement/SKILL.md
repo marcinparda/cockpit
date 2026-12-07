@@ -12,4 +12,4 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Commit your work to the current branch.
 
-Once done, run /review-fix with the branch's base as the fixed point and the spec or tickets as the spec source. Give its report to the user in the chat.
+Once done, run /review-fix with the branch's base as the fixed point and the spec or tickets as the spec source (an issue number, a path, or the spec as given in the conversation). Give its report to the user in the chat.

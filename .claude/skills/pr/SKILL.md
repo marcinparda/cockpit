@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Open or update a pull request on marcinparda/cockpit, with an implementation-review body, conventional title, marcinparda as assignee and labels from the repo's own list, optionally as a draft. Use when the user asks to open a PR, or to update a PR's body or labels, and when implement-issue reaches its PR step."
+description: "Open or update a pull request on marcinparda/cockpit, with an implementation-review body, conventional title, marcinparda as assignee and labels from the repo's own list. Use when the user asks to open a PR, or to update a PR's body or labels, and when implement-issue reaches its PR step."
 ---
 
 Open a pull request for the current branch, or update the one that exists. `$ARGUMENTS` is an optional issue number the PR closes, and an optional request to open the PR as a **draft**.
@@ -51,7 +51,7 @@ gh pr create --base master --title "<conventional title>" --body-file <scratchpa
 - Assignee is `marcinparda` unless the user names someone else.
 - Merge closes the issue through `Closes #<n>`; closing by hand is never needed.
 
-Done when `gh pr create` has printed the PR URL, with an issue `Closes #<n>` is in the body, and a requested draft is a draft.
+Done when `gh pr create` has printed the PR URL, the body has `Closes #<n>` when an issue is given, and the PR is a draft when one was requested.
 
 ## 4. Update an existing PR
 
