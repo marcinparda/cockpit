@@ -40,7 +40,9 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–4
    ```json
    { "env": { "GH_TOKEN": "<bot token>" } }
    ```
-   `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. For cloud sessions (Claude app on a phone), add `GH_TOKEN` to that environment's variables. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
+   `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
+
+   Cloud sessions (claude.ai/code, the Claude app on a phone) work differently: `GH_TOKEN` doesn't help there. All GitHub traffic goes through Anthropic's proxy with the GitHub account connected to your claude.ai account. `gh pr` / `gh issue` get a 403 even when you set `GH_TOKEN` ([cloud environments](https://code.claude.com/docs/en/claude-code-on-the-web)). So PRs from cloud sessions are authored by whoever is connected, which today is marcinparda. You merge those with the PR-only bypass, like your own PRs.
 5. **Apply the ruleset:**
    ```bash
    gh api --method POST repos/marcinparda/cockpit/rulesets --input .github/rulesets/master.json
