@@ -291,5 +291,88 @@ class PushGuardHookTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
+FORMAT_HOOK = HOOKS / "format-edited-file.py"
+HAVE_APP_DEPS = (REPO / "cockpit-app" / "node_modules" / ".bin" / "prettier").exists()
+HAVE_API_DEPS = (REPO / "cockpit-api" / ".venv" / "bin" / "ruff").exists()
+
+
+def edit_event(path, tool="Edit"):
+    return json.dumps({"hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": {"file_path": str(path)}})
+
+
+class FormatHookTest(unittest.TestCase):
+    """.claude/hooks/format-edited-file.py: format and lint the file Claude just edited.
+
+    Uses the real Prettier, ESLint and ruff on scratch files inside the repo, removed afterwards.
+    """
+
+    def edit(self, path, tool="Edit", hook=FORMAT_HOOK, cwd=REPO):
+        return run(["python3", str(hook)], cwd=cwd, stdin=edit_event(path, tool))
+
+    def scratch(self, rel, text, root=REPO):
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        self.addCleanup(path.unlink, missing_ok=True)
+        return path
+
+    @unittest.skipUnless(HAVE_APP_DEPS, "cockpit-app dependencies not installed")
+    def test_formats_an_edited_tsx_file(self):
+        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.tsx", 'export const x = "a"\n')
+        result = self.edit(path, tool="Write")
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(path.read_text(), "export const x = 'a';\n")
+
+    @unittest.skipUnless(HAVE_APP_DEPS, "cockpit-app dependencies not installed")
+    def test_reports_eslint_errors_it_cannot_fix(self):
+        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.ts", "export function f() {\n  debugger;\n}\n")
+        result = self.edit(path)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no-debugger", result.stderr)
+
+    @unittest.skipUnless(HAVE_API_DEPS, "cockpit-api dependencies not installed")
+    def test_formats_and_fixes_an_edited_py_file(self):
+        path = self.scratch("cockpit-api/src/gate_scratch.py", "import os\nimport sys\nx = {'a':1}\nprint(sys.argv)\n")
+        result = self.edit(path, tool="MultiEdit")
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(path.read_text(), 'import sys\n\nx = {"a": 1}\nprint(sys.argv)\n')
+
+    @unittest.skipUnless(HAVE_API_DEPS, "cockpit-api dependencies not installed")
+    def test_reports_ruff_errors_it_cannot_fix(self):
+        path = self.scratch("cockpit-api/src/gate_scratch.py", "def f():\n    return undefined_name\n")
+        result = self.edit(path)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("F821", result.stderr)
+
+    def test_leaves_files_outside_both_projects_alone(self):
+        text = "#  Title\n\n\n\nbody\n"
+        path = self.scratch("docs/gate-scratch.md", text)
+        result = self.edit(path)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(path.read_text(), text)
+
+    def test_leaves_ignored_files_alone(self):
+        text = 'export function f() { debugger; return "x" }\n'
+        path = self.scratch("cockpit-app/tmp/gate-scratch.ts", text)  # git- and prettier-ignored
+        result = self.edit(path)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(path.read_text(), text)
+
+    def test_missing_tooling_never_blocks(self):
+        # A copy of the hook in a clone without node_modules or a Python env.
+        root = make_temp_dir(self) / "clone"
+        hook = self.scratch(".claude/hooks/format-edited-file.py", FORMAT_HOOK.read_text(), root=root)
+        run(["git", "init", "-q"], cwd=root, env=isolated_env(root.parent))
+        for rel, text in [("cockpit-app/x.tsx", 'export const x = "a"\n'), ("cockpit-api/x.py", "x = {'a':1}\n")]:
+            with self.subTest(rel):
+                path = self.scratch(rel, text, root=root)
+                result = self.edit(path, hook=hook, cwd=root)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                note = json.loads(result.stdout)["systemMessage"]
+                self.assertNotIn("\n", note)
+                self.assertIn("make ", note)  # names the install command
+                self.assertEqual(path.read_text(), text)
+
+
 if __name__ == "__main__":
     unittest.main()
