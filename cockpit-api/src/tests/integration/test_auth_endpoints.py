@@ -1,8 +1,9 @@
 """Integration tests for authentication endpoints."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from src.services.authentication.passwords.service import hash_password, verify_password
 from src.tests.factories import make_user
@@ -10,8 +11,8 @@ from src.tests.factories import make_user
 
 @pytest.fixture
 def auth_app():
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     mock_db = AsyncMock()
     mock_db.refresh = AsyncMock()

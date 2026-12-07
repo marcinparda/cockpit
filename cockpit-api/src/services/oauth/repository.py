@@ -1,6 +1,5 @@
 import hashlib
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -37,7 +36,7 @@ async def create_oauth_client(
     return client
 
 
-async def get_oauth_client_by_client_id(db: AsyncSession, client_id: str) -> Optional[OAuthClient]:
+async def get_oauth_client_by_client_id(db: AsyncSession, client_id: str) -> OAuthClient | None:
     result = await db.execute(select(OAuthClient).where(OAuthClient.client_id == client_id))
     return result.scalar_one_or_none()
 
@@ -48,7 +47,7 @@ async def create_authorization_code(
     client_id: str,
     user_id: UUID,
     redirect_uri: str,
-    scope: Optional[str],
+    scope: str | None,
     code_challenge: str,
     code_challenge_method: str,
     expires_at: datetime,
@@ -69,7 +68,7 @@ async def create_authorization_code(
     return auth_code
 
 
-async def get_authorization_code(db: AsyncSession, code: str) -> Optional[OAuthAuthorizationCode]:
+async def get_authorization_code(db: AsyncSession, code: str) -> OAuthAuthorizationCode | None:
     result = await db.execute(
         select(OAuthAuthorizationCode).where(OAuthAuthorizationCode.code_hash == hash_secret(code))
     )
@@ -95,10 +94,10 @@ async def create_oauth_access_token(
     token: str,
     client_id: str,
     user_id: UUID,
-    scope: Optional[str],
+    scope: str | None,
     expires_at: datetime,
-    refresh_token: Optional[str],
-    refresh_token_expires_at: Optional[datetime],
+    refresh_token: str | None,
+    refresh_token_expires_at: datetime | None,
     grant_id: UUID,
 ) -> OAuthAccessToken:
     record = OAuthAccessToken()
@@ -119,12 +118,12 @@ async def create_oauth_access_token(
     return record
 
 
-async def get_oauth_access_token(db: AsyncSession, token: str) -> Optional[OAuthAccessToken]:
+async def get_oauth_access_token(db: AsyncSession, token: str) -> OAuthAccessToken | None:
     result = await db.execute(select(OAuthAccessToken).where(OAuthAccessToken.token_hash == hash_secret(token)))
     return result.scalar_one_or_none()
 
 
-async def get_oauth_access_token_by_refresh_token(db: AsyncSession, refresh_token: str) -> Optional[OAuthAccessToken]:
+async def get_oauth_access_token_by_refresh_token(db: AsyncSession, refresh_token: str) -> OAuthAccessToken | None:
     result = await db.execute(
         select(OAuthAccessToken).where(OAuthAccessToken.refresh_token_hash == hash_secret(refresh_token))
     )

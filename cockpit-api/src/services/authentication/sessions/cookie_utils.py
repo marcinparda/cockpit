@@ -1,6 +1,7 @@
 """Cookie configuration utilities for authentication."""
 
 from fastapi import Response
+
 from src.core.config import settings
 
 

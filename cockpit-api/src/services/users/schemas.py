@@ -1,7 +1,8 @@
 from datetime import datetime
-from typing import Optional, List
 from uuid import UUID
+
 from pydantic import BaseModel, EmailStr, field_validator
+
 from src.services.authorization.roles.models import UserRole
 
 
@@ -9,18 +10,18 @@ class UserBase(BaseModel):
     """Base user schema with common fields."""
 
     email: EmailStr
-    is_active: Optional[bool] = True
+    is_active: bool | None = True
 
 
 class UserCreate(UserBase):
     """Schema for creating a new user."""
 
-    password: Optional[str] = None
+    password: str | None = None
     role_id: UUID
 
     @field_validator("password")
     @classmethod
-    def validate_password(cls, v: Optional[str]) -> Optional[str]:
+    def validate_password(cls, v: str | None) -> str | None:
         """Validate password strength if provided."""
         if v is None:
             return v
@@ -40,9 +41,9 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     """Schema for updating a user."""
 
-    email: Optional[EmailStr] = None
-    is_active: Optional[bool] = None
-    role_id: Optional[UUID] = None
+    email: EmailStr | None = None
+    is_active: bool | None = None
+    role_id: UUID | None = None
 
 
 class UserInDBBase(UserBase):
@@ -51,7 +52,7 @@ class UserInDBBase(UserBase):
     id: UUID
     role_id: UUID
     password_changed: bool
-    created_by: Optional[UUID] = None
+    created_by: UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -60,8 +61,6 @@ class UserInDBBase(UserBase):
 
 class User(UserInDBBase):
     """Public user schema without sensitive data."""
-
-    pass
 
 
 class SimpleUserResponse(BaseModel):
@@ -112,7 +111,7 @@ class PasswordChangeRequest(BaseModel):
 class UserPermissionAssign(BaseModel):
     """Schema for assigning permissions to user."""
 
-    permission_ids: List[UUID]
+    permission_ids: list[UUID]
 
 
 class UserPermissionRevoke(BaseModel):
@@ -124,7 +123,7 @@ class UserPermissionRevoke(BaseModel):
 class PasswordResetRequest(BaseModel):
     """Schema for password reset request."""
 
-    new_password: Optional[str] = None
+    new_password: str | None = None
 
 
 class PasswordResetResponse(BaseModel):

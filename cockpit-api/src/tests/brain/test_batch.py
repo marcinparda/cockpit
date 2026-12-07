@@ -111,16 +111,15 @@ class TestBatch:
                 raise OSError("disk full")
             return real_replace(src, dst)
 
-        with patch("src.services.brain.service.os.replace", flaky):
-            with pytest.raises(BrainError) as e:
-                await service.apply_batch(
-                    str(vault),
-                    [
-                        NoteOp(op="update", path="a.md", title="A2"),
-                        NoteOp(op="update", path="b.md", title="B2"),
-                        NoteOp(op="create", path="c.md", title="C", body="x"),
-                    ],
-                )
+        with patch("src.services.brain.service.os.replace", flaky), pytest.raises(BrainError) as e:
+            await service.apply_batch(
+                str(vault),
+                [
+                    NoteOp(op="update", path="a.md", title="A2"),
+                    NoteOp(op="update", path="b.md", title="B2"),
+                    NoteOp(op="create", path="c.md", title="C", body="x"),
+                ],
+            )
         assert e.value.code == "write_failed"
         assert _snapshot(vault) == before  # a restored, c never created, no temp files left
 
@@ -158,9 +157,8 @@ class TestBatch:
             (vault / "a.md").write_text("---\ntitle: edited in obsidian\n---\n")
             return out
 
-        with patch("src.services.brain.service._edit_text", sneaky):
-            with pytest.raises(BrainError) as e:
-                await service.apply_batch(str(vault), [NoteOp(op="update", path="a.md", title="A2")])
+        with patch("src.services.brain.service._edit_text", sneaky), pytest.raises(BrainError) as e:
+            await service.apply_batch(str(vault), [NoteOp(op="update", path="a.md", title="A2")])
         assert e.value.code == "version_conflict"
         assert "edited in obsidian" in (vault / "a.md").read_text()
 

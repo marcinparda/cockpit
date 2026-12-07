@@ -1,10 +1,10 @@
 """Rate limiting middleware for FastAPI applications."""
 
 import time
-from typing import Dict, Optional, Any
+from typing import Any
+
 from fastapi import Request, Response, status
 from starlette.middleware.base import BaseHTTPMiddleware
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
 from src.common.login_throttle import login_throttle
@@ -18,7 +18,7 @@ try:
     parse_token_payload = _tokens_service.parse_token_payload
 except ImportError:
     # Handle the case where jwt module is not available during testing
-    def parse_token_payload(token: str) -> Dict[str, Any]:
+    def parse_token_payload(token: str) -> dict[str, Any]:
         """Placeholder function when jwt module is not available."""
         return {}
 
@@ -61,7 +61,7 @@ class RateLimitStore:
     """In-memory store for rate limit tracking."""
 
     def __init__(self) -> None:
-        self.store: Dict[str, RateLimitEntry] = {}
+        self.store: dict[str, RateLimitEntry] = {}
         self.cleanup_interval = 300  # 5 minutes
         self.last_cleanup = time.time()
 
@@ -103,12 +103,12 @@ class RateLimitStore:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware with configurable rules."""
 
-    def __init__(self, app, rate_limit_rules: Optional[Dict[str, Dict[str, int]]] = None):
+    def __init__(self, app, rate_limit_rules: dict[str, dict[str, int]] | None = None):
         super().__init__(app)
         self.store = RateLimitStore()
         self.rate_limit_rules = rate_limit_rules or self._get_default_rules()
 
-    def _get_default_rules(self) -> Dict[str, Dict[str, int]]:
+    def _get_default_rules(self) -> dict[str, dict[str, int]]:
         """Get default rate limiting rules."""
         return {
             # Authentication endpoints
@@ -194,7 +194,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         return response
 
-    def _get_rate_limit_rule(self, request: Request) -> Optional[Dict[str, int]]:
+    def _get_rate_limit_rule(self, request: Request) -> dict[str, int] | None:
         """Get rate limit rule for request."""
         method = request.method
         path = request.url.path
@@ -217,7 +217,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         return None
 
-    async def _generate_rate_limit_key(self, request: Request, rule: Dict[str, int]) -> str:
+    async def _generate_rate_limit_key(self, request: Request, rule: dict[str, int]) -> str:
         """Generate unique rate limit key based on request."""
         method = request.method
         path = request.url.path
@@ -243,7 +243,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         client_ip = get_client_ip(request)
         return f"{method}:{path}:ip:{client_ip}"
 
-    async def _extract_user_id_from_token(self, request: Request) -> Optional[str]:
+    async def _extract_user_id_from_token(self, request: Request) -> str | None:
         """Extract user ID from JWT token."""
         try:
             auth_header = request.headers.get("Authorization")

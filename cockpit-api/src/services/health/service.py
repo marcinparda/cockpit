@@ -1,11 +1,12 @@
 """Health check service with business logic."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from src.services.authentication.tokens import token_cleanup_service
-from src.core.scheduler import task_scheduler
 from src.core.config import settings
-from .schemas import HealthCheckResponse, CleanupHealthResponse, SchedulerInfo, ConfigInfo, JobInfo
+from src.core.scheduler import task_scheduler
+from src.services.authentication.tokens import token_cleanup_service
+
+from .schemas import CleanupHealthResponse, ConfigInfo, HealthCheckResponse, JobInfo, SchedulerInfo
 
 
 class HealthService:
@@ -52,7 +53,7 @@ class HealthService:
 
         return CleanupHealthResponse(
             status="healthy" if health_status["healthy"] else "unhealthy",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             health_checks=health_status["checks"],
             scheduler=scheduler_info,
             configuration=config_info,

@@ -14,8 +14,8 @@ from src.tests.factories import make_habit_entry
 @pytest.fixture
 async def admin_client(mock_db, mock_admin_user) -> AsyncIterator[AsyncClient]:
     """Client authenticated as an admin (passes every permission check)."""
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
     from src.services.authentication.dependencies import get_current_user
 
     async def _get_db():
@@ -33,8 +33,8 @@ async def admin_client(mock_db, mock_admin_user) -> AsyncIterator[AsyncClient]:
 
 @pytest.fixture
 async def unauthenticated_client(mock_db) -> AsyncIterator[AsyncClient]:
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     async def _get_db():
         yield mock_db
@@ -101,6 +101,7 @@ class TestListAllEntries:
 
     async def test_query_is_scoped_to_user_and_inclusive_range(self):
         from sqlalchemy.dialects import postgresql
+
         from src.services.habits import repository
 
         db = AsyncMock()
@@ -130,6 +131,7 @@ class TestCompletionRuleInQueries:
     )
     async def test_query_excludes_not_done_boolean_entries(self, name, args):
         from sqlalchemy.dialects import postgresql
+
         from src.services.habits import repository
 
         db = AsyncMock()

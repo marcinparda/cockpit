@@ -7,9 +7,9 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+from src.common.client_ip import get_client_ip
 from src.common.login_throttle import login_throttle
 from src.common.middleware.rate_limit import RateLimitMiddleware
-from src.common.client_ip import get_client_ip
 from src.core.database import get_db
 from src.services.authentication.sessions import service
 from src.services.oauth.router import router

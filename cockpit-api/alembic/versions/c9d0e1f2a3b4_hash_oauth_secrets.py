@@ -8,16 +8,17 @@ Existing rows are hashed in place (SHA-256 hex), so tokens issued before this mi
 Each existing access token becomes its own grant, because the chain it came from is unknown.
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 revision: str = "c9d0e1f2a3b4"
-down_revision: Union[str, None] = "b8c9d0e1f2a3"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "b8c9d0e1f2a3"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 _HASH = "encode(sha256(convert_to({col}, 'UTF8')), 'hex')"
 

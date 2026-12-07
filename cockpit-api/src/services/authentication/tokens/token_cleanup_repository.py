@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import and_, select, delete, func
+
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.authentication.tokens.models import AccessToken, RefreshToken

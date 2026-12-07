@@ -4,9 +4,9 @@ from collections.abc import Callable
 
 import pytest
 from mcp.server.fastmcp.resources import FunctionResource
+from mcp.shared.memory import create_connected_server_and_client_session
 from mcp.types import TextContent
 from pydantic import AnyUrl
-from mcp.shared.memory import create_connected_server_and_client_session
 
 from src.core.config import settings
 from src.services.authorization.permissions.enums import Actions, Features

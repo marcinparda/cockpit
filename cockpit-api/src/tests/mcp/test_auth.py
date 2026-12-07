@@ -1,8 +1,8 @@
 """Unit tests for the MCP OAuth middleware."""
 
-from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
 import uuid
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,7 +25,7 @@ def _scope(headers: dict | None = None) -> dict:
 
 
 def _record(*, expires_in: timedelta = timedelta(hours=1), revoked: bool = False):
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked, user_id=uuid.uuid4())
 
 

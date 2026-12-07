@@ -4,7 +4,7 @@ import asyncio
 import base64
 import hashlib
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
@@ -12,13 +12,13 @@ from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.core.database import Base
-from src.services.authentication.tokens.models import *  # noqa: F401,F403 - register tables
-from src.services.authorization.permissions.models import *  # noqa: F401,F403
-from src.services.authorization.roles.models import *  # noqa: F401,F403
-from src.services.authorization.user_permissions.models import *  # noqa: F401,F403
+from src.services.authentication.tokens.models import *
+from src.services.authorization.permissions.models import *
+from src.services.authorization.roles.models import *
+from src.services.authorization.user_permissions.models import *
 from src.services.oauth import repository, service
 from src.services.oauth.models import OAuthAccessToken, OAuthAuthorizationCode
-from src.services.users.models import *  # noqa: F401,F403
+from src.services.users.models import *
 
 _TABLES = ("user_roles", "users", "oauth_clients", "oauth_authorization_codes", "oauth_access_tokens")
 VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
@@ -61,7 +61,7 @@ async def _issue_code(db: AsyncSession) -> str:
         "mcp",
         CHALLENGE,
         "S256",
-        datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5),
+        datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=5),
     )
     return code
 

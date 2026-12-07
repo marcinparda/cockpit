@@ -1,16 +1,17 @@
 """User service for user management operations."""
 
-from typing import Optional, Sequence, List
-from uuid import UUID
-from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
 import secrets
 import string
+from collections.abc import Sequence
+from uuid import UUID
 
-from src.services.users.models import User
-from src.services.users import repository
-from src.services.authorization.user_permissions.models import UserPermission
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.services.authentication.passwords import service as passwords_service
+from src.services.authorization.user_permissions.models import UserPermission
+from src.services.users import repository
+from src.services.users.models import User
 
 
 async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User:
@@ -21,7 +22,7 @@ async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User:
     return user
 
 
-async def get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
+async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
     """
     Get user by email address.
 
@@ -121,7 +122,7 @@ async def _validate_role_exists(db: AsyncSession, role_id: UUID) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found")
 
 
-async def _prepare_user_password(temporary_password: Optional[str] = None) -> str:
+async def _prepare_user_password(temporary_password: str | None = None) -> str:
     """Prepare and validate user password."""
     if not temporary_password:
         temporary_password = generate_temporary_password()
@@ -136,7 +137,7 @@ async def _prepare_user_password(temporary_password: Optional[str] = None) -> st
 
 
 async def create_user(
-    db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: Optional[str] = None
+    db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: str | None = None
 ) -> User:
     """Create a new user (admin only)."""
     await _validate_email_not_exists(db, email)
@@ -164,7 +165,7 @@ async def _validate_email_update(db: AsyncSession, user: User, new_email: str) -
 
 
 async def _apply_user_updates(
-    user: User, email: Optional[str] = None, is_active: Optional[bool] = None, role_id: Optional[UUID] = None
+    user: User, email: str | None = None, is_active: bool | None = None, role_id: UUID | None = None
 ) -> None:
     """Apply updates to user object."""
     if email is not None:
@@ -178,9 +179,9 @@ async def _apply_user_updates(
 async def update_user(
     db: AsyncSession,
     user_id: UUID,
-    email: Optional[str] = None,
-    is_active: Optional[bool] = None,
-    role_id: Optional[UUID] = None,
+    email: str | None = None,
+    is_active: bool | None = None,
+    role_id: UUID | None = None,
 ) -> User:
     """Update user information (admin only)."""
     user = await repository.get_user_by_id(db, user_id)
@@ -243,14 +244,14 @@ async def assign_role_to_user(db: AsyncSession, user_id: UUID, role_id: UUID) ->
     return user
 
 
-async def _validate_permissions_exist(db: AsyncSession, permission_ids: List[UUID]) -> None:
+async def _validate_permissions_exist(db: AsyncSession, permission_ids: list[UUID]) -> None:
     """Validate that all permissions exist."""
     permissions = await repository.get_permissions_by_ids(db, permission_ids)
     if len(permissions) != len(permission_ids):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="One or more permissions not found")
 
 
-async def _validate_permissions_not_assigned(db: AsyncSession, user_id: UUID, permission_ids: List[UUID]) -> None:
+async def _validate_permissions_not_assigned(db: AsyncSession, user_id: UUID, permission_ids: list[UUID]) -> None:
     """Validate that permissions are not already assigned to user."""
     existing_permissions = await repository.get_existing_user_permissions(db, user_id, permission_ids)
     if existing_permissions:
@@ -259,14 +260,14 @@ async def _validate_permissions_not_assigned(db: AsyncSession, user_id: UUID, pe
         )
 
 
-async def _create_permission_assignments(user_id: UUID, permission_ids: List[UUID]) -> List[UserPermission]:
+async def _create_permission_assignments(user_id: UUID, permission_ids: list[UUID]) -> list[UserPermission]:
     """Create UserPermission objects for assignment."""
     return [UserPermission(user_id=user_id, permission_id=permission_id) for permission_id in permission_ids]
 
 
 async def assign_permissions_to_user(
-    db: AsyncSession, user_id: UUID, permission_ids: List[UUID]
-) -> List[UserPermission]:
+    db: AsyncSession, user_id: UUID, permission_ids: list[UUID]
+) -> list[UserPermission]:
     """Assign permissions to user (admin only)."""
     await _validate_permissions_exist(db, permission_ids)
     await _validate_permissions_not_assigned(db, user_id, permission_ids)
@@ -300,7 +301,7 @@ async def revoke_user_permission(db: AsyncSession, user_id: UUID, permission_id:
 
 
 async def onboard_new_user(
-    db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: Optional[str] = None
+    db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: str | None = None
 ) -> User:
     new_user = await create_user(
         db=db, email=email, role_id=role_id, created_by_id=created_by_id, temporary_password=temporary_password

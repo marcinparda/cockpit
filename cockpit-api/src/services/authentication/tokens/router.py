@@ -1,15 +1,13 @@
 """Token management endpoints for token refresh."""
 
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_db
-from src.services.authentication.tokens.schemas import SimpleRefreshResponse
-from src.services.authentication.tokens import service as tokens_service
-from src.services.authentication.sessions.cookie_utils import set_auth_cookies
 from src.services.authentication.exception_utils import token_refresh_exception_handler
-
+from src.services.authentication.sessions.cookie_utils import set_auth_cookies
+from src.services.authentication.tokens import service as tokens_service
+from src.services.authentication.tokens.schemas import SimpleRefreshResponse
 
 router = APIRouter()
 
@@ -17,7 +15,7 @@ router = APIRouter()
 @router.post("/refresh", response_model=SimpleRefreshResponse)
 @token_refresh_exception_handler
 async def refresh_tokens(
-    response: Response, refresh_token: Optional[str] = Cookie(None), db: AsyncSession = Depends(get_db)
+    response: Response, refresh_token: str | None = Cookie(None), db: AsyncSession = Depends(get_db)
 ) -> SimpleRefreshResponse:
     """Refresh access token using refresh token from cookie."""
 

@@ -1,37 +1,38 @@
 """User management endpoints for admin operations."""
 
-from typing import List
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.authentication.dependencies import get_current_user
 from src.core.database import get_db
-from .schemas import (
-    UserCreate,
-    UserUpdate,
-    UserWithRole,
-    UserPermissionAssign,
-    UserPermissionAssignResponse,
-    SimpleUserResponse,
-)
-from src.services.authorization.permissions.schemas import Permission
-from src.services.users import service
-from src.services.authorization.user_permissions import service as user_permissions_service
+from src.services.authentication.dependencies import get_current_user
 from src.services.authorization.permissions.dependencies import require_admin_role
+from src.services.authorization.permissions.schemas import Permission
+from src.services.authorization.user_permissions import service as user_permissions_service
+from src.services.users import service
 from src.services.users.models import User as UserModel
 from src.services.users.schemas import User as UserSchema
+
+from .schemas import (
+    SimpleUserResponse,
+    UserCreate,
+    UserPermissionAssign,
+    UserPermissionAssignResponse,
+    UserUpdate,
+    UserWithRole,
+)
 
 router = APIRouter()
 
 
-@router.get("", response_model=List[SimpleUserResponse])
+@router.get("", response_model=list[SimpleUserResponse])
 async def list_users(
     skip: int = Query(0, ge=0, description="Number of users to skip"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of users to return"),
     _current_user: UserModel = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[SimpleUserResponse]:
+) -> list[SimpleUserResponse]:
     """List all users with their roles."""
     users = await service.get_all_users(db, skip=skip, limit=limit)
     return [SimpleUserResponse.model_validate(user, from_attributes=True) for user in users]
@@ -119,7 +120,7 @@ async def revoke_permission_from_user(
     await service.revoke_user_permission(db, user_id, permission_id)
 
 
-@router.get("/{user_id}/permissions", response_model=List[Permission])
+@router.get("/{user_id}/permissions", response_model=list[Permission])
 async def get_user_permissions_endpoint(
     user_id: UUID, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
 ):

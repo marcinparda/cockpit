@@ -6,18 +6,19 @@ Create Date: 2026-05-21 00:02:00.000000
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import uuid4
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3d4e5f6a7b9"
-down_revision: Union[str, None] = "b2c3d4e5f6a9"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "b2c3d4e5f6a9"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 # ~25 preset habits across 5 categories
 PRESET_HABITS = [

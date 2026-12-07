@@ -1,17 +1,17 @@
 """Session management service."""
 
-from typing import Optional
 from uuid import UUID
+
+from fastapi import HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import Response, HTTPException, status
 
 from src.common.login_throttle import login_throttle
-from src.services.users.models import User
-from src.services.users import service as users_service
+from src.services.authentication.passwords import service as passwords_service
+from src.services.authentication.sessions.cookie_utils import clear_auth_cookies, set_auth_cookies
 from src.services.authentication.sessions.schemas import LoginResponse, LogoutResponse
 from src.services.authentication.tokens import service as tokens_service
-from src.services.authentication.sessions.cookie_utils import set_auth_cookies, clear_auth_cookies
-from src.services.authentication.passwords import service as passwords_service
+from src.services.users import service as users_service
+from src.services.users.models import User
 
 
 async def login_user(db: AsyncSession, email: str, password: str, response: Response, client_ip: str) -> LoginResponse:
@@ -53,7 +53,7 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
 
 
 async def logout(
-    response, access_token_cookie: Optional[str], refresh_token_cookie: Optional[str], db: AsyncSession
+    response, access_token_cookie: str | None, refresh_token_cookie: str | None, db: AsyncSession
 ) -> LogoutResponse:
     """Logout the user by invalidating their tokens and clearing cookies."""
     if access_token_cookie:
@@ -67,7 +67,7 @@ async def logout(
     return LogoutResponse(detail="Logout successful")
 
 
-async def authenticate_user(db: AsyncSession, email: str, password: str) -> Optional[User]:
+async def authenticate_user(db: AsyncSession, email: str, password: str) -> User | None:
     """
     Authenticate a user by email and password.
 

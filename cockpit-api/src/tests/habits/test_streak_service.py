@@ -2,9 +2,6 @@
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Optional
-
-import pytest
 
 
 @dataclass
@@ -13,7 +10,7 @@ class HabitStub:
 
     streak_mode: str
     frequency_type: str
-    frequency_value: Optional[int] = None
+    frequency_value: int | None = None
     best_streak: int = 0
 
 

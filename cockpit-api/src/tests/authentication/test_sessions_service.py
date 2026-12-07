@@ -1,8 +1,10 @@
 """Unit tests for authentication sessions service."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from fastapi import HTTPException
+
 from src.services.authentication.sessions import service
 
 

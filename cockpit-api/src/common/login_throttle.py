@@ -7,7 +7,6 @@ let an attacker lock the owner out.
 import math
 import time
 from dataclasses import dataclass
-from typing import Dict, Optional
 
 FAILURE_THRESHOLD = 5  # failures before the first block
 BASE_DELAY_SECONDS = 30  # first block; doubles with each further failure
@@ -26,9 +25,9 @@ class LoginThrottle:
     """Tracks failed password logins per IP and the resulting backoff."""
 
     def __init__(self) -> None:
-        self._records: Dict[str, _Record] = {}
+        self._records: dict[str, _Record] = {}
 
-    def retry_after(self, ip: str) -> Optional[int]:
+    def retry_after(self, ip: str) -> int | None:
         """Seconds the IP must still wait, or None when it may try."""
         record = self._records.get(ip)
         if not record:

@@ -1,7 +1,9 @@
 """Unit tests for brain search index."""
 
 from pathlib import Path
+
 import pytest
+
 from src.services.brain import search
 
 

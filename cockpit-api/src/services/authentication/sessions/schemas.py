@@ -1,6 +1,7 @@
 """Session management schemas."""
 
 from uuid import UUID
+
 from pydantic import BaseModel, EmailStr
 
 

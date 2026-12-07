@@ -1,6 +1,7 @@
 """Unit tests for health service."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 from src.services.health.service import HealthService
 
 

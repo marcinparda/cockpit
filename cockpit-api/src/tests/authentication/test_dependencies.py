@@ -2,8 +2,10 @@
 
 import uuid
 from unittest.mock import AsyncMock, patch
+
 import pytest
 from fastapi import HTTPException
+
 from src.services.authentication.dependencies import get_current_user
 
 
@@ -14,12 +16,14 @@ class TestGetCurrentUser:
         assert exc.value.status_code == 401
 
     async def test_raises_401_on_invalid_token(self, mock_db):
-        with patch(
-            "src.services.authentication.dependencies.tokens_service.verify_token",
-            AsyncMock(side_effect=Exception("bad")),
+        with (
+            patch(
+                "src.services.authentication.dependencies.tokens_service.verify_token",
+                AsyncMock(side_effect=Exception("bad")),
+            ),
+            pytest.raises(HTTPException) as exc,
         ):
-            with pytest.raises(HTTPException) as exc:
-                await get_current_user(access_token="bad.token.here", db=mock_db)
+            await get_current_user(access_token="bad.token.here", db=mock_db)
         assert exc.value.status_code == 401
 
     async def test_raises_401_when_user_not_found(self, mock_db):
@@ -31,9 +35,9 @@ class TestGetCurrentUser:
             patch(
                 "src.services.authentication.dependencies.users_service.get_user_by_id", AsyncMock(return_value=None)
             ),
+            pytest.raises(HTTPException) as exc,
         ):
-            with pytest.raises(HTTPException) as exc:
-                await get_current_user(access_token="valid.token.here", db=mock_db)
+            await get_current_user(access_token="valid.token.here", db=mock_db)
         assert exc.value.status_code == 401
 
     async def test_raises_401_when_inactive(self, mock_db, mock_user):
@@ -47,9 +51,9 @@ class TestGetCurrentUser:
                 "src.services.authentication.dependencies.users_service.get_user_by_id",
                 AsyncMock(return_value=mock_user),
             ),
+            pytest.raises(HTTPException) as exc,
         ):
-            with pytest.raises(HTTPException) as exc:
-                await get_current_user(access_token="valid.token.here", db=mock_db)
+            await get_current_user(access_token="valid.token.here", db=mock_db)
         assert exc.value.status_code == 401
 
     async def test_returns_user_on_valid_token(self, mock_db, mock_user):

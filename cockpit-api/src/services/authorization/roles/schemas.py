@@ -1,28 +1,26 @@
 """Role-related Pydantic schemas."""
 
-from pydantic import BaseModel
 from uuid import UUID
-from typing import Optional
+
+from pydantic import BaseModel
 
 
 class UserRoleBase(BaseModel):
     """Base schema for user roles."""
 
     name: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class UserRoleCreate(UserRoleBase):
     """Schema for creating a user role."""
 
-    pass
-
 
 class UserRoleUpdate(BaseModel):
     """Schema for updating a user role."""
 
-    name: Optional[str] = None
-    description: Optional[str] = None
+    name: str | None = None
+    description: str | None = None
 
 
 class UserRole(UserRoleBase):

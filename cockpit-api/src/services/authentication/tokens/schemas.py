@@ -1,15 +1,15 @@
 """Token management schemas."""
 
-from typing import Optional
 from uuid import UUID
+
 from pydantic import BaseModel
 
 
 class TokenData(BaseModel):
     """Token data model for JWT payload."""
 
-    user_id: Optional[UUID] = None
-    email: Optional[str] = None
+    user_id: UUID | None = None
+    email: str | None = None
 
 
 class TokenResponse(BaseModel):
@@ -27,7 +27,7 @@ class TokenPayload(BaseModel):
     email: str
     exp: int  # expiration timestamp
     iat: int  # issued at timestamp
-    jti: Optional[str] = None  # JWT ID for blacklist tracking
+    jti: str | None = None  # JWT ID for blacklist tracking
 
 
 class RefreshTokenResponse(BaseModel):

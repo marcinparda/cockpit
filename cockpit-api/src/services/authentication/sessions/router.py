@@ -1,18 +1,17 @@
 """Session management endpoints for user login, logout, and user info."""
 
 from uuid import UUID
-from typing import Optional
-from fastapi import APIRouter, Depends, Request, Response, Cookie
+
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
 from src.core.database import get_db
-from src.services.authentication.sessions.schemas import LoginRequest, LoginResponse, LogoutResponse, UserInfoResponse
-from src.services.authentication.sessions import service
 from src.services.authentication.dependencies import get_current_user
 from src.services.authentication.exception_utils import login_exception_handler, logout_exception_handler
+from src.services.authentication.sessions import service
+from src.services.authentication.sessions.schemas import LoginRequest, LoginResponse, LogoutResponse, UserInfoResponse
 from src.services.users.models import User
-
 
 router = APIRouter()
 
@@ -48,8 +47,8 @@ async def get_current_user_info(current_user: User = Depends(get_current_user)):
 @logout_exception_handler
 async def logout(
     response: Response,
-    access_token_cookie: Optional[str] = Cookie(None, alias="access_token"),
-    refresh_token_cookie: Optional[str] = Cookie(None, alias="refresh_token"),
+    access_token_cookie: str | None = Cookie(None, alias="access_token"),
+    refresh_token_cookie: str | None = Cookie(None, alias="refresh_token"),
     db: AsyncSession = Depends(get_db),
 ):
     return await service.logout(response, access_token_cookie, refresh_token_cookie, db)

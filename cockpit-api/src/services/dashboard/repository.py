@@ -1,6 +1,6 @@
 """Database queries for the dashboard service."""
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -16,7 +16,7 @@ async def list_tiles(db: AsyncSession) -> Sequence[Tile]:
     return result.scalars().all()
 
 
-async def get_tile(db: AsyncSession, key: str) -> Optional[Tile]:
+async def get_tile(db: AsyncSession, key: str) -> Tile | None:
     """A Tile by key, or None."""
     return await db.get(Tile, key)
 

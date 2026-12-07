@@ -1,8 +1,8 @@
 """Unit tests for user_permissions service."""
 
-from src.services.authorization.user_permissions import schemas as up_schemas
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
+
 from src.services.authorization.user_permissions import service
 
 
@@ -54,8 +54,9 @@ class TestGetUserPermission:
 class TestUserPermissionModel:
     def test_repr_returns_readable_string(self):
         """UserPermission.__repr__ returns a string with id, user_id, permission_id."""
-        from src.services.authorization.user_permissions.models import UserPermission
         import uuid as _uuid
+
+        from src.services.authorization.user_permissions.models import UserPermission
 
         perm = MagicMock(spec=UserPermission)
         perm.id = _uuid.UUID("00000000-0000-0000-0000-000000000001")

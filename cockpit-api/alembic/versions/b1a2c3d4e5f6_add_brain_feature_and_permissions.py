@@ -6,18 +6,18 @@ Create Date: 2026-04-26 10:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import uuid4
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision: str = "b1a2c3d4e5f6"
-down_revision: Union[str, None] = "a2b3c4d5e6f7"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "a2b3c4d5e6f7"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 FEATURE_NAME = "brain"
 ACTIONS = ["create", "read", "update", "delete"]

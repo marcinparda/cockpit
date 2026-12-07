@@ -1,16 +1,12 @@
 """User permission models."""
 
-from typing import TYPE_CHECKING
 from uuid import UUID
+
 from sqlalchemy import ForeignKey, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.common.models import BaseModel
-
-if TYPE_CHECKING:
-    from src.services.users.models import User
-    from src.services.authorization.permissions.models import Permission
 
 
 class UserPermission(BaseModel):

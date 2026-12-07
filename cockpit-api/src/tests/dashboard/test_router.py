@@ -5,7 +5,7 @@ so the tests exercise real service rules through the HTTP seam.
 """
 
 import uuid
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -29,7 +29,7 @@ class FakeCatalog:
     async def list_tiles(self, _db) -> list[MagicMock]:
         return sorted(self.tiles.values(), key=lambda t: t.sort_order)
 
-    async def get_tile(self, _db, key: str) -> Optional[MagicMock]:
+    async def get_tile(self, _db, key: str) -> MagicMock | None:
         return self.tiles.get(key)
 
     async def list_favorite_tile_keys(self, _db, user_id: uuid.UUID) -> set[str]:

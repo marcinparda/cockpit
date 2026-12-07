@@ -1,8 +1,8 @@
 """Vault path safety: every user-supplied path goes through here."""
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 from src.services.brain.errors import BrainError
 

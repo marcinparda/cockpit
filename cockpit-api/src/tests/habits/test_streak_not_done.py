@@ -3,7 +3,6 @@ and when past entries are added, changed or removed."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Optional
 
 from src.services.habits.streak_service import calculate_streak
 
@@ -14,7 +13,7 @@ TODAY = date(2026, 5, 21)  # Thursday
 class HabitStub:
     streak_mode: str = "hard"
     frequency_type: str = "daily"
-    frequency_value: Optional[int] = None
+    frequency_value: int | None = None
     best_streak: int = 0
 
 

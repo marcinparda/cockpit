@@ -1,5 +1,4 @@
 import html
-from typing import Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
@@ -132,8 +131,8 @@ async def authorize_get(
     response_type: str,
     code_challenge: str,
     code_challenge_method: str = "S256",
-    scope: Optional[str] = None,
-    state: Optional[str] = None,
+    scope: str | None = None,
+    state: str | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> HTMLResponse:
     try:
@@ -172,8 +171,8 @@ async def authorize_post(
     response_type: str = Form(...),
     code_challenge: str = Form(...),
     code_challenge_method: str = Form("S256"),
-    scope: Optional[str] = Form(None),
-    state: Optional[str] = Form(None),
+    scope: str | None = Form(None),
+    state: str | None = Form(None),
     email: str = Form(...),
     password: str = Form(...),
     db: AsyncSession = Depends(get_db),
@@ -233,11 +232,11 @@ async def authorize_post(
 @router.post("/oauth/token", response_model=TokenResponse)
 async def token_endpoint(
     grant_type: str = Form(...),
-    code: Optional[str] = Form(None),
-    redirect_uri: Optional[str] = Form(None),
-    client_id: Optional[str] = Form(None),
-    code_verifier: Optional[str] = Form(None),
-    refresh_token: Optional[str] = Form(None),
+    code: str | None = Form(None),
+    redirect_uri: str | None = Form(None),
+    client_id: str | None = Form(None),
+    code_verifier: str | None = Form(None),
+    refresh_token: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     if grant_type == "authorization_code":

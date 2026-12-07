@@ -1,16 +1,14 @@
 """Authentication models for JWT tokens."""
 
-from typing import TYPE_CHECKING
-from sqlalchemy.orm import Mapped, relationship
-
-from src.common.models import BaseModel
 from datetime import datetime
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from uuid import UUID as UUIDType
 
-from sqlalchemy import DateTime, String, Boolean, ForeignKey, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from src.common.models import BaseModel
 
 if TYPE_CHECKING:
     from src.services.users.models import User
@@ -30,7 +28,7 @@ class BaseTokenModel(BaseModel):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True, init=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True, init=False)
-    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, default=None, init=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None, init=False)
 
 
 class AccessToken(BaseTokenModel):

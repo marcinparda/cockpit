@@ -1,10 +1,11 @@
+from datetime import UTC
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
-from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WEB_READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
@@ -99,15 +100,15 @@ def register_cv_tools(mcp: FastMCP) -> None:
             name: Preset name
             sections: CV sections dict to persist
         """
-        from datetime import date
+        from datetime import date, datetime
+
         from src.services.redis_store import repository as redis_repo
         from src.services.redis_store.schemas import StoreEnvelope, StoreKeyCreate, StoreMeta
-        from datetime import datetime, timezone
 
         redis_client = _get_redis()
         preset_id = _name_to_id(name)
         sections = _sanitize_sections(sections)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for section_key, data in sections.items():
             if section_key not in CV_SECTIONS:

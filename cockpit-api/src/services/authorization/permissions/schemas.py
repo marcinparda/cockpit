@@ -1,8 +1,8 @@
 """Permission system Pydantic schemas."""
 
-from pydantic import BaseModel
 from uuid import UUID
-from typing import Optional
+
+from pydantic import BaseModel
 
 
 class FeatureBase(BaseModel):
@@ -45,15 +45,13 @@ class PermissionBase(BaseModel):
 class PermissionCreate(PermissionBase):
     """Schema for creating a permission."""
 
-    pass
-
 
 class Permission(PermissionBase):
     """Complete permission schema."""
 
     id: UUID
-    feature: Optional[Feature] = None
-    action: Optional[Action] = None
+    feature: Feature | None = None
+    action: Action | None = None
 
     class Config:
         from_attributes = True

@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, HTTPException
 
+from .schemas import CleanupHealthResponse, HealthCheckResponse
 from .service import HealthService
-from .schemas import HealthCheckResponse, CleanupHealthResponse
 
 router = APIRouter()
 
@@ -28,4 +28,4 @@ async def cleanup_health_check():
     try:
         return await HealthService.get_cleanup_health()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get cleanup health status: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to get cleanup health status: {e!s}")

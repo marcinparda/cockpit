@@ -1,7 +1,7 @@
 """Business logic for the habits service."""
 
+from collections.abc import Sequence
 from datetime import date
-from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -19,8 +19,6 @@ from src.services.habits.models import (
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCreate,
-    HabitEntryResponse,
-    HabitResponse,
     HabitUpdate,
     StreakResponse,
     UserHabitSettingsUpdate,
@@ -40,9 +38,9 @@ _FORBIDDEN_FIELDS: dict[str, list[str]] = {
 
 def _validate_entry_type(
     habit_type: str,
-    boolean_value: Optional[bool],
-    numeric_value: Optional[float],
-    text_value: Optional[str],
+    boolean_value: bool | None,
+    numeric_value: float | None,
+    text_value: str | None,
 ) -> None:
     """Raise HTTP 422 if the entry values are incompatible with the habit type."""
     forbidden = _FORBIDDEN_FIELDS.get(habit_type, [])
@@ -78,7 +76,7 @@ async def _get_habit_or_404(db: AsyncSession, habit_id: UUID, user_id: UUID) -> 
 async def list_habits(
     db: AsyncSession,
     user_id: UUID,
-    archived: Optional[bool] = False,
+    archived: bool | None = False,
 ) -> Sequence[Habit]:
     return await repository.list_habits(db, user_id, archived=archived)
 
@@ -128,10 +126,10 @@ async def upsert_entry(
     habit_id: UUID,
     user_id: UUID,
     logged_at: date,
-    boolean_value: Optional[bool] = None,
-    numeric_value: Optional[float] = None,
-    numeric_unit: Optional[str] = None,
-    text_value: Optional[str] = None,
+    boolean_value: bool | None = None,
+    numeric_value: float | None = None,
+    numeric_unit: str | None = None,
+    text_value: str | None = None,
 ) -> HabitEntry:
     habit = await _get_habit_or_404(db, habit_id, user_id)
 
@@ -163,8 +161,8 @@ async def list_entries(
     db: AsyncSession,
     habit_id: UUID,
     user_id: UUID,
-    from_date: Optional[date] = None,
-    to_date: Optional[date] = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
 ) -> Sequence[HabitEntry]:
     await _get_habit_or_404(db, habit_id, user_id)
     return await repository.list_entries(db, habit_id, user_id, from_date, to_date)
@@ -306,7 +304,6 @@ async def get_streak_ranking(db: AsyncSession, user_id: UUID) -> Sequence[Habit]
 
 async def get_monthly_highlights(db: AsyncSession, user_id: UUID) -> dict:
     """Return a simple monthly summary."""
-    from datetime import timedelta
 
     today = date.today()
     first_of_month = today.replace(day=1)

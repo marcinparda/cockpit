@@ -1,10 +1,10 @@
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
-from mcp.types import ToolAnnotations
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
@@ -15,8 +15,9 @@ OrderBy = Literal["asc", "desc"]
 
 
 def register_task_tools(mcp: FastMCP) -> None:
-    from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
     import httpx
+
+    from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
 
     def _get_redis():
         from src.services.mcp import server

@@ -7,8 +7,8 @@ from unittest.mock import patch
 import pytest
 
 from src.services.brain import service
-from src.services.brain.json_types import JsonMap
 from src.services.brain.errors import BrainError, NoteNotFound
+from src.services.brain.json_types import JsonMap
 from src.tests.factories import make_note_file
 from src.tests.json_results import untyped_json
 

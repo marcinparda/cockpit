@@ -1,15 +1,16 @@
 """Permission system business logic."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
-from src.services.authorization.permissions.models import Feature, Action, Permission
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.services.authorization.permissions import repository
-from src.services.authorization.permissions.enums import Features, Actions
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.authorization.permissions.models import Action, Feature, Permission
 from src.services.authorization.roles.enums import Roles
-from src.services.users import repository as users_repository
 from src.services.authorization.user_permissions import repository as user_permissions_repository
+from src.services.users import repository as users_repository
 
 
 async def get_feature_by_name(db: AsyncSession, feature_name: str) -> Feature | None:

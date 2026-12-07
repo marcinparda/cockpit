@@ -18,7 +18,8 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.common.models import BaseModel
@@ -45,7 +46,7 @@ class HabitCategory(BaseModel):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(String(50), nullable=False)
-    color: Mapped[Optional[str]] = mapped_column(String(7), nullable=True, default=None)
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True, default=None)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     # Relationships
@@ -83,7 +84,7 @@ class Habit(BaseModel):
         nullable=False,
     )
     # Fields with defaults follow
-    color: Mapped[Optional[str]] = mapped_column(String(7), nullable=True, default=None)
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True, default=None)
     frequency_type: Mapped[str] = mapped_column(
         sa.Enum(
             "daily",
@@ -96,15 +97,15 @@ class Habit(BaseModel):
         nullable=False,
         default="daily",
     )
-    frequency_value: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=None)
-    target_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True, default=None)
-    target_unit: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
+    frequency_value: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    target_value: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    target_unit: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     streak_mode: Mapped[str] = mapped_column(
         sa.Enum("none", "soft", "hard", name="streak_mode_enum", create_type=False),
         nullable=False,
         default="soft",
     )
-    category_id: Mapped[Optional[UUID]] = mapped_column(
+    category_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("habit_categories.id"),
         nullable=True,
@@ -151,10 +152,10 @@ class HabitEntry(BaseModel):
         nullable=False,
     )
     logged_at: Mapped[date] = mapped_column(Date, nullable=False)
-    boolean_value: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True, default=None)
-    numeric_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True, default=None)
-    numeric_unit: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
-    text_value: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
+    boolean_value: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
+    numeric_value: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    numeric_unit: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
+    text_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
 
     # Relationships
     habit: Mapped["Habit"] = relationship("Habit", back_populates="entries", init=False)
@@ -208,11 +209,11 @@ class UserHabitSettings(BaseModel):
         nullable=False,
         unique=True,
     )
-    push_subscription: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True, default=None)
+    push_subscription: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=None)
     notifications_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    reminder_time: Mapped[Optional[time]] = mapped_column(Time, nullable=True, default=None)
-    timezone: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default=None)
-    last_reminder_sent_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True, default=None)
+    reminder_time: Mapped[time | None] = mapped_column(Time, nullable=True, default=None)
+    timezone: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+    last_reminder_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True, default=None)
 
 
 class PresetHabit(BaseModel):
@@ -235,7 +236,7 @@ class PresetHabit(BaseModel):
     )
     category_key: Mapped[str] = mapped_column(String(50), nullable=False)
     # Fields with defaults follow
-    color: Mapped[Optional[str]] = mapped_column(String(7), nullable=True, default=None)
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True, default=None)
     default_frequency_type: Mapped[str] = mapped_column(
         sa.Enum(
             "daily",
@@ -248,6 +249,6 @@ class PresetHabit(BaseModel):
         nullable=False,
         default="daily",
     )
-    default_target_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True, default=None)
-    default_target_unit: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
+    default_target_value: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    default_target_unit: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

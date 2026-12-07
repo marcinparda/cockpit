@@ -2,6 +2,7 @@
 
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
+
 from src.services.authorization.permissions import service
 from src.services.authorization.permissions.enums import Actions, Features
 

@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
+
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,13 +35,13 @@ async def create_refresh_token_record(db: AsyncSession, jti: str, user_id: UUID,
     return token
 
 
-async def get_access_token_by_jti(db: AsyncSession, jti: str) -> Optional[AccessToken]:
+async def get_access_token_by_jti(db: AsyncSession, jti: str) -> AccessToken | None:
     """Get access token by JTI."""
     result = await db.execute(select(AccessToken).where(AccessToken.jti == jti))
     return result.scalar_one_or_none()
 
 
-async def get_refresh_token_by_jti(db: AsyncSession, jti: str) -> Optional[RefreshToken]:
+async def get_refresh_token_by_jti(db: AsyncSession, jti: str) -> RefreshToken | None:
     """Get refresh token by JTI."""
     result = await db.execute(select(RefreshToken).where(RefreshToken.jti == jti))
     return result.scalar_one_or_none()

@@ -3,11 +3,11 @@
 No business logic — pure DB query layer.
 """
 
+from collections.abc import Sequence
 from datetime import date
-from typing import Optional, Sequence
 from uuid import UUID
 
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,6 @@ from src.services.habits.models import (
     UserHabitSettings,
 )
 
-
 # A boolean Entry with boolean_value == False is "not done". It is stored but
 # is not a completion. All completion queries (streaks, stats) must use this.
 COMPLETED_ENTRY = HabitEntry.boolean_value.is_distinct_from(False)
@@ -31,7 +30,7 @@ COMPLETED_ENTRY = HabitEntry.boolean_value.is_distinct_from(False)
 # ---------------------------------------------------------------------------
 
 
-async def get_habit_by_id(db: AsyncSession, habit_id: UUID) -> Optional[Habit]:
+async def get_habit_by_id(db: AsyncSession, habit_id: UUID) -> Habit | None:
     """Get a single habit by primary key."""
     result = await db.execute(select(Habit).where(Habit.id == habit_id))
     return result.scalars().first()
@@ -40,7 +39,7 @@ async def get_habit_by_id(db: AsyncSession, habit_id: UUID) -> Optional[Habit]:
 async def list_habits(
     db: AsyncSession,
     user_id: UUID,
-    archived: Optional[bool] = False,
+    archived: bool | None = False,
 ) -> Sequence[Habit]:
     """List habits for a user, optionally filtering by archived status."""
     stmt = select(Habit).where(Habit.user_id == user_id)
@@ -90,10 +89,10 @@ async def upsert_entry(
     habit_id: UUID,
     user_id: UUID,
     logged_at: date,
-    boolean_value: Optional[bool] = None,
-    numeric_value: Optional[float] = None,
-    numeric_unit: Optional[str] = None,
-    text_value: Optional[str] = None,
+    boolean_value: bool | None = None,
+    numeric_value: float | None = None,
+    numeric_unit: str | None = None,
+    text_value: str | None = None,
 ) -> HabitEntry:
     """Insert or update an entry for (habit_id, logged_at) using PostgreSQL upsert."""
     values = {
@@ -129,8 +128,8 @@ async def list_entries(
     db: AsyncSession,
     habit_id: UUID,
     user_id: UUID,
-    from_date: Optional[date] = None,
-    to_date: Optional[date] = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
 ) -> Sequence[HabitEntry]:
     """List entries for a habit within an optional date range."""
     stmt = select(HabitEntry).where(and_(HabitEntry.habit_id == habit_id, HabitEntry.user_id == user_id))
@@ -161,7 +160,7 @@ async def list_entries_for_user(
     return result.scalars().all()
 
 
-async def get_entry_by_id(db: AsyncSession, entry_id: UUID, user_id: UUID) -> Optional[HabitEntry]:
+async def get_entry_by_id(db: AsyncSession, entry_id: UUID, user_id: UUID) -> HabitEntry | None:
     """Get a single entry by primary key, scoped to user."""
     result = await db.execute(select(HabitEntry).where(and_(HabitEntry.id == entry_id, HabitEntry.user_id == user_id)))
     return result.scalars().first()
@@ -243,7 +242,7 @@ async def list_categories(db: AsyncSession, user_id: UUID) -> Sequence[HabitCate
     return result.scalars().all()
 
 
-async def get_category_by_id(db: AsyncSession, category_id: UUID, user_id: UUID) -> Optional[HabitCategory]:
+async def get_category_by_id(db: AsyncSession, category_id: UUID, user_id: UUID) -> HabitCategory | None:
     """Get a single category by primary key, scoped to user."""
     result = await db.execute(
         select(HabitCategory).where(
@@ -299,9 +298,7 @@ async def count_completed_today(db: AsyncSession, user_id: UUID, today: date) ->
 async def count_active_habits(db: AsyncSession, user_id: UUID) -> int:
     """Count non-archived habits for the user."""
     result = await db.execute(
-        select(func.count(Habit.id)).where(
-            and_(Habit.user_id == user_id, Habit.is_archived == False)  # noqa: E712
-        )
+        select(func.count(Habit.id)).where(and_(Habit.user_id == user_id, Habit.is_archived == False))
     )
     return result.scalar_one()
 
@@ -330,7 +327,7 @@ async def get_streak_ranking(db: AsyncSession, user_id: UUID, limit: int = 10) -
     """Return habits ordered by best_streak descending."""
     result = await db.execute(
         select(Habit)
-        .where(and_(Habit.user_id == user_id, Habit.is_archived == False))  # noqa: E712
+        .where(and_(Habit.user_id == user_id, Habit.is_archived == False))
         .order_by(Habit.best_streak.desc())
         .limit(limit)
     )
@@ -342,7 +339,7 @@ async def get_streak_ranking(db: AsyncSession, user_id: UUID, limit: int = 10) -
 # ---------------------------------------------------------------------------
 
 
-async def get_settings(db: AsyncSession, user_id: UUID) -> Optional[UserHabitSettings]:
+async def get_settings(db: AsyncSession, user_id: UUID) -> UserHabitSettings | None:
     """Get user habit settings record."""
     result = await db.execute(select(UserHabitSettings).where(UserHabitSettings.user_id == user_id))
     return result.scalars().first()

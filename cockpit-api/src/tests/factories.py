@@ -7,7 +7,7 @@ module-level defaults). Overrides are applied last so they always win, e.g.:
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 from src.services.brain.json_types import JsonValue
@@ -163,7 +163,7 @@ def make_store_envelope(
     """
     if data is None:
         data = {"x": 1}
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     meta_defaults = {
         "key": key,

@@ -6,19 +6,19 @@ Create Date: 2025-08-22 13:30:00.000000
 
 """
 
-from typing import Sequence, Union
-from uuid import uuid4
+from collections.abc import Sequence
 from datetime import datetime
+from uuid import uuid4
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c3d4e5f6a7b8"
-down_revision: Union[str, None] = "a1b2c3d4e5f6"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "a1b2c3d4e5f6"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _table_exists(connection: sa.engine.Connection, table_name: str) -> bool:
@@ -112,7 +112,7 @@ def upgrade() -> None:
     user_permission_ids = []
     testuser_permission_ids = []
 
-    for fname in features.keys():
+    for fname in features:
         if fname in ("roles", "users"):
             # For 'roles' and 'users' features: User role gets only read
             if (fname, read_action) in permission_ids_for_feature_action:

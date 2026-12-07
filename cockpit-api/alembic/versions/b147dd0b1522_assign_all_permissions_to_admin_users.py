@@ -6,19 +6,19 @@ Create Date: 2025-07-18 13:32:21.836679
 
 """
 
-from typing import Sequence, Union
-from uuid import uuid4
+from collections.abc import Sequence
 from datetime import datetime
+from uuid import uuid4
+
+import sqlalchemy as sa
 
 from alembic import op
-import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "b147dd0b1522"
-down_revision: Union[str, None] = "1230ffc57f64"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "1230ffc57f64"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

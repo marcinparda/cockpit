@@ -9,8 +9,7 @@ due Habit is still not completed today.
 import asyncio
 import json
 import logging
-from datetime import date, datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -30,7 +29,7 @@ GONE_STATUS_CODES = {404, 410}
 PAYLOAD = {"title": "Habit reminder", "body": "Time to log your habits"}
 
 
-def _resolve_tz(name: Optional[str]) -> ZoneInfo:
+def _resolve_tz(name: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(name or "UTC")
     except Exception:
@@ -45,19 +44,13 @@ def _is_reminder_time(local_now: datetime, user_settings: UserHabitSettings) -> 
     return timedelta(0) <= local_now - target < SEND_WINDOW
 
 
-async def _has_unlogged_due_habit(db: AsyncSession, user_id: UUID, today: date) -> Optional[bool]:
+async def _has_unlogged_due_habit(db: AsyncSession, user_id: UUID, today: date) -> bool | None:
     """True if some due Habit has no completed Entry today; None if none are due.
 
     Due today = every non-archived Habit, matching the Today page and stats.
     """
     habit_ids = (
-        (
-            await db.execute(
-                select(Habit.id).where(
-                    and_(Habit.user_id == user_id, Habit.is_archived == False)  # noqa: E712
-                )
-            )
-        )
+        (await db.execute(select(Habit.id).where(and_(Habit.user_id == user_id, Habit.is_archived == False))))
         .scalars()
         .all()
     )
@@ -118,13 +111,13 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
     logger.info("Daily habit reminder sent to user %s", user_id)
 
 
-async def send_due_push_notifications(db: AsyncSession, now: Optional[datetime] = None) -> None:
+async def send_due_push_notifications(db: AsyncSession, now: datetime | None = None) -> None:
     """Send the daily reminder to every user whose reminder time has come."""
     if not settings.VAPID_PRIVATE_KEY or not settings.VAPID_PUBLIC_KEY:
         logger.debug("VAPID keys not configured — skipping reminders")
         return
 
-    now_utc = now or datetime.now(tz=timezone.utc)
+    now_utc = now or datetime.now(tz=UTC)
     rows = (
         (await db.execute(select(UserHabitSettings).where(UserHabitSettings.reminder_time.isnot(None)))).scalars().all()
     )

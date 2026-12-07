@@ -1,8 +1,8 @@
 """Unit tests for token cleanup service."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
-import pytest
+
 from src.services.authentication.tokens import token_cleanup_service as service
 
 
@@ -103,7 +103,7 @@ class TestGetTokenStatistics:
 
 class TestComprehensiveTokenCleanup:
     async def test_returns_success(self, mock_db):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired = {"expired_access_tokens_deleted": 5, "expired_refresh_tokens_deleted": 3, "cleanup_time": now}
         revoked = {
             "old_revoked_access_tokens_deleted": 2,
@@ -198,8 +198,8 @@ class TestDailyTokenCleanupTask:
             "duration": 0.5,
             "expired_cleanup": {},
             "revoked_cleanup": {},
-            "end_time": datetime.now(timezone.utc),
-            "start_time": datetime.now(timezone.utc),
+            "end_time": datetime.now(UTC),
+            "start_time": datetime.now(UTC),
         }
         with (
             patch(
@@ -237,8 +237,8 @@ class TestManualTokenCleanup:
         cleanup = {
             "success": True,
             "total_deleted": 5,
-            "end_time": datetime.now(timezone.utc),
-            "start_time": datetime.now(timezone.utc),
+            "end_time": datetime.now(UTC),
+            "start_time": datetime.now(UTC),
             "duration": 0.1,
         }
         with patch(
@@ -259,7 +259,7 @@ class TestManualTokenCleanup:
 
 class TestDailyCleanupEdgeCases:
     async def test_raises_when_cleanup_operation_fails(self):
-        from datetime import datetime, timezone as tz
+        from datetime import datetime
 
         health = {"healthy": True, "checks": {}}
         cleanup_fail = {
@@ -267,8 +267,8 @@ class TestDailyCleanupEdgeCases:
             "error": "DB timeout",
             "total_deleted": 0,
             "duration": 0.0,
-            "end_time": datetime.now(tz.utc),
-            "start_time": datetime.now(tz.utc),
+            "end_time": datetime.now(UTC),
+            "start_time": datetime.now(UTC),
             "expired_cleanup": {},
             "revoked_cleanup": {},
         }
@@ -287,13 +287,13 @@ class TestDailyCleanupEdgeCases:
 
     async def test_partial_cleanup_when_only_one_flag_set(self):
         """cleanup_expired=True, cleanup_revoked=False → else branch (line 347) still calls comprehensive."""
-        from datetime import datetime, timezone as tz
+        from datetime import datetime
 
         cleanup = {
             "success": True,
             "total_deleted": 2,
-            "end_time": datetime.now(tz.utc),
-            "start_time": datetime.now(tz.utc),
+            "end_time": datetime.now(UTC),
+            "start_time": datetime.now(UTC),
             "duration": 0.0,
         }
         with patch(

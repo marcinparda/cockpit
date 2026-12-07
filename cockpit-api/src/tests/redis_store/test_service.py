@@ -1,8 +1,10 @@
 """Unit tests for redis_store service."""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from fastapi import HTTPException
+
 from src.services.redis_store import service
 from src.services.redis_store.schemas import StoreKeyCreate, StoreKeyPatch
 from src.tests.factories import make_store_envelope as _envelope

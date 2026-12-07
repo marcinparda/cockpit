@@ -1,10 +1,11 @@
 """Shared test fixtures for cockpit-api."""
 
 import uuid
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.tests.factories import make_admin_role, make_admin_user, make_role, make_user
@@ -74,8 +75,8 @@ def override_get_current_user(mock_user: MagicMock):
 
 @pytest.fixture
 def test_app(override_get_db, override_get_current_user):
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
     from src.services.authentication.dependencies import get_current_user
 
     app.dependency_overrides[get_db] = override_get_db

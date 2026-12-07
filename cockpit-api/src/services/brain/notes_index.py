@@ -5,7 +5,7 @@ import logging
 import os
 import threading
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.services.brain import frontmatter_io as fio
@@ -70,7 +70,7 @@ def _parse_dt(value: JsonValue) -> datetime | None:
         dtv = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dtv if dtv.tzinfo else dtv.replace(tzinfo=timezone.utc)
+    return dtv if dtv.tzinfo else dtv.replace(tzinfo=UTC)
 
 
 def _frontmatter_time(props: JsonMap, keys: tuple[str, ...]) -> datetime | None:
@@ -97,8 +97,8 @@ def build_record(rel: str, data: bytes, st: os.stat_result) -> NoteRecord:
     title = props.get("title")
     created = _frontmatter_time(props, _CREATED_KEYS)
     updated = _frontmatter_time(props, _UPDATED_KEYS)
-    file_created = datetime.fromtimestamp(min(st.st_mtime, st.st_ctime), tz=timezone.utc)
-    file_updated = datetime.fromtimestamp(st.st_mtime, tz=timezone.utc)
+    file_created = datetime.fromtimestamp(min(st.st_mtime, st.st_ctime), tz=UTC)
+    file_updated = datetime.fromtimestamp(st.st_mtime, tz=UTC)
     links = extract_property_links(props) + extract_body_links(parts.rest)
     return NoteRecord(
         path=rel,

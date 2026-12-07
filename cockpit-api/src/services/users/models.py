@@ -1,18 +1,12 @@
 """User models for user management."""
 
-from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
-from sqlalchemy import String, Boolean, ForeignKey, text
+from sqlalchemy import Boolean, ForeignKey, String, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import relationship, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.common.models import BaseModel
-
-if TYPE_CHECKING:
-    from src.services.authorization.roles.models import UserRole
-    from src.services.authorization.user_permissions.models import UserPermission
-    from src.services.authentication.tokens.models import AccessToken, RefreshToken
 
 
 class User(BaseModel):
@@ -28,7 +22,7 @@ class User(BaseModel):
     role_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("user_roles.id"), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     password_changed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_by: Mapped[Optional[UUID]] = mapped_column(
+    created_by: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, default=None
     )
 

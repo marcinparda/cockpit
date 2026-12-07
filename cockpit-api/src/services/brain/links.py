@@ -1,13 +1,13 @@
 """Wikilink extraction and Obsidian-style resolution."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 from src.services.brain.json_types import JsonMap, JsonValue
 
 _WIKILINK = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")
-_FENCED = re.compile(r"(^|\n)(```|~~~).*?(\n(```|~~~)[^\n]*|\Z)", re.S)
+_FENCED = re.compile(r"(^|\n)(```|~~~).*?(\n(```|~~~)[^\n]*|\Z)", re.DOTALL)
 _INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 

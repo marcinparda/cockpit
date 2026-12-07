@@ -2,8 +2,10 @@
 
 import uuid
 from unittest.mock import AsyncMock, patch
+
 import pytest
 from fastapi import HTTPException
+
 from src.services.authorization.roles import service
 
 
@@ -44,12 +46,14 @@ class TestGetAllRoles:
 
 class TestGetUserRolesById:
     async def test_raises_when_user_not_found(self, mock_db):
-        with patch(
-            "src.services.authorization.roles.service.users_service.get_user_by_id",
-            AsyncMock(side_effect=HTTPException(status_code=404)),
+        with (
+            patch(
+                "src.services.authorization.roles.service.users_service.get_user_by_id",
+                AsyncMock(side_effect=HTTPException(status_code=404)),
+            ),
+            pytest.raises(HTTPException),
         ):
-            with pytest.raises(HTTPException):
-                await service.get_user_roles_by_id(mock_db, uuid.uuid4())
+            await service.get_user_roles_by_id(mock_db, uuid.uuid4())
 
     async def test_returns_role(self, mock_db, mock_user, mock_role):
         with (

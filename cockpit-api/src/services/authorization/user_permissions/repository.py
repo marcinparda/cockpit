@@ -1,19 +1,19 @@
 """User permission database repository."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from sqlalchemy import and_
-from sqlalchemy.orm import joinedload
-from typing import Sequence, Optional
+from collections.abc import Sequence
 from uuid import UUID
 
-from src.services.authorization.user_permissions.models import UserPermission
+from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
+
 from src.services.authorization.permissions.models import Permission
+from src.services.authorization.user_permissions.models import UserPermission
 
 
 async def get_user_permission_by_user_and_permission(
     db: AsyncSession, user_id: UUID, permission_id: UUID
-) -> Optional[UserPermission]:
+) -> UserPermission | None:
     """Get user permission by user ID and permission ID."""
     result = await db.execute(
         select(UserPermission).where(UserPermission.user_id == user_id, UserPermission.permission_id == permission_id)

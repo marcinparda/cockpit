@@ -4,11 +4,11 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from src.tests.factories import make_habit, make_habit_entry
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -23,8 +23,8 @@ def habit_id() -> uuid.UUID:
 @pytest.fixture
 def unauthenticated_app():
     """App with DB override but NO current_user override (simulates no auth token)."""
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     mock_db = AsyncMock()
     mock_db.refresh = AsyncMock()
@@ -140,6 +140,7 @@ class TestFreezeQuota:
     async def test_third_freeze_in_month_raises_422(self, mock_db):
         """3rd freeze in the same calendar month raises HTTP 422."""
         from fastapi import HTTPException
+
         from src.services.habits import service
 
         habit_id = uuid.uuid4()
@@ -167,6 +168,7 @@ class TestTypeValidation:
     async def test_numeric_value_on_boolean_habit_raises_422(self, mock_db):
         """Providing numeric_value for a boolean habit raises HTTP 422."""
         from fastapi import HTTPException
+
         from src.services.habits import service
 
         habit_id = uuid.uuid4()

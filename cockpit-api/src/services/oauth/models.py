@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 from uuid import UUID as UUIDType
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, text
@@ -38,7 +37,7 @@ class OAuthAuthorizationCode(BaseModel):
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True, init=False
     )
     redirect_uri: Mapped[str] = mapped_column(String(2048), nullable=False, init=False)
-    scope: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True, default=None, init=False)
+    scope: Mapped[str | None] = mapped_column(String(1024), nullable=True, default=None, init=False)
     code_challenge: Mapped[str] = mapped_column(String(255), nullable=False, init=False)
     code_challenge_method: Mapped[str] = mapped_column(String(10), nullable=False, default="S256", init=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True, init=False)
@@ -58,15 +57,13 @@ class OAuthAccessToken(BaseModel):
     user_id: Mapped[UUIDType] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True, init=False
     )
-    scope: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True, default=None, init=False)
+    scope: Mapped[str | None] = mapped_column(String(1024), nullable=True, default=None, init=False)
     grant_id: Mapped[UUIDType] = mapped_column(PG_UUID(as_uuid=True), nullable=False, index=True, init=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True, init=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, init=False)
-    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, default=None, init=False)
-    refresh_token_hash: Mapped[Optional[str]] = mapped_column(
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None, init=False)
+    refresh_token_hash: Mapped[str | None] = mapped_column(
         String(255), nullable=True, unique=True, index=True, default=None, init=False
     )
-    refresh_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime, nullable=True, default=None, init=False
-    )
+    refresh_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None, init=False)
     refresh_token_is_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, init=False)

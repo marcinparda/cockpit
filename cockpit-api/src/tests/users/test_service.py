@@ -2,8 +2,10 @@
 
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from fastapi import HTTPException
+
 from src.services.users import service
 
 
@@ -171,8 +173,9 @@ class TestGenerateTemporaryPassword:
 class TestUserModel:
     def test_repr_returns_readable_string(self):
         """User.__repr__ returns a string with id, email, is_active."""
-        from src.services.users.models import User
         import uuid as _uuid
+
+        from src.services.users.models import User
 
         user = MagicMock(spec=User)
         user.id = _uuid.UUID("00000000-0000-0000-0000-000000000001")

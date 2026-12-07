@@ -1,7 +1,7 @@
 """Unit tests for authentication tokens service."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,16 +16,18 @@ class TestCreateAccessTokenJwt:
         assert len(token.split(".")) == 3
 
     def test_includes_jti_claim(self):
-        from src.core.config import settings
         from jose import jwt
+
+        from src.core.config import settings
 
         token = service.create_access_token_jwt({"sub": "user-id"})
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
         assert "jti" in payload
 
     def test_unique_jti_per_token(self):
-        from src.core.config import settings
         from jose import jwt
+
+        from src.core.config import settings
 
         t1 = service.create_access_token_jwt({"sub": "user-id"})
         t2 = service.create_access_token_jwt({"sub": "user-id"})
@@ -40,8 +42,9 @@ class TestCreateRefreshTokenJwt:
         assert len(token.split(".")) == 3
 
     def test_has_refresh_token_type(self):
-        from src.core.config import settings
         from jose import jwt
+
+        from src.core.config import settings
 
         token = service.create_refresh_token_jwt({"sub": "user-id"})
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
@@ -95,7 +98,7 @@ class TestIsAccessTokenValid:
     async def test_returns_false_when_revoked(self, mock_db):
         token = MagicMock()
         token.is_revoked = True
-        token.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
+        token.expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1)
         with patch(
             "src.services.authentication.tokens.service.repository.get_access_token_by_jti",
             AsyncMock(return_value=token),
@@ -105,7 +108,7 @@ class TestIsAccessTokenValid:
     async def test_returns_false_when_expired(self, mock_db):
         token = MagicMock()
         token.is_revoked = False
-        token.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1)
+        token.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=1)
         with patch(
             "src.services.authentication.tokens.service.repository.get_access_token_by_jti",
             AsyncMock(return_value=token),
@@ -115,7 +118,7 @@ class TestIsAccessTokenValid:
     async def test_returns_true_for_valid(self, mock_db):
         token = MagicMock()
         token.is_revoked = False
-        token.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
+        token.expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1)
         with patch(
             "src.services.authentication.tokens.service.repository.get_access_token_by_jti",
             AsyncMock(return_value=token),

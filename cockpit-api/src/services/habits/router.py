@@ -1,7 +1,6 @@
 """HTTP router for the habits service."""
 
 from datetime import date
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -12,7 +11,6 @@ from src.core.database import get_db
 from src.services.authorization.permissions.dependencies import require_permission
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.habits import repository, service
-from src.services.habits.streak_service import calculate_streak
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCategoryResponse,
@@ -28,6 +26,7 @@ from src.services.habits.schemas import (
     UserHabitSettingsUpdate,
     VapidPublicKeyResponse,
 )
+from src.services.habits.streak_service import calculate_streak
 from src.services.users.models import User
 
 router = APIRouter()
@@ -38,11 +37,11 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 
 
-@router.get("/presets", response_model=List[PresetHabitResponse])
+@router.get("/presets", response_model=list[PresetHabitResponse])
 async def list_presets(
     _: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[PresetHabitResponse]:
+) -> list[PresetHabitResponse]:
     """List all preset habit templates."""
     presets = await service.list_presets(db)
     return [PresetHabitResponse.model_validate(p) for p in presets]
@@ -71,11 +70,11 @@ async def get_weekly_stats(
     return await service.get_weekly_stats(db, UUID(str(current_user.id)))
 
 
-@router.get("/habits/stats/streaks", response_model=List[HabitResponse])
+@router.get("/habits/stats/streaks", response_model=list[HabitResponse])
 async def get_streak_ranking(
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[HabitResponse]:
+) -> list[HabitResponse]:
     """Streak ranking — top habits by current_streak desc."""
     user_id = UUID(str(current_user.id))
     habits = await service.get_streak_ranking(db, user_id)
@@ -140,11 +139,11 @@ async def update_settings(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/habits/categories", response_model=List[HabitCategoryResponse])
+@router.get("/habits/categories", response_model=list[HabitCategoryResponse])
 async def list_categories(
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[HabitCategoryResponse]:
+) -> list[HabitCategoryResponse]:
     """List habit categories."""
     cats = await service.list_categories(db, UUID(str(current_user.id)))
     return [HabitCategoryResponse.model_validate(c) for c in cats]
@@ -195,17 +194,17 @@ async def delete_category(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/habits", response_model=List[HabitResponse])
+@router.get("/habits", response_model=list[HabitResponse])
 async def list_habits(
-    archived: Optional[str] = Query(
+    archived: str | None = Query(
         "false",
         description="Filter: 'false' (default), 'true', or 'all'",
     ),
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[HabitResponse]:
+) -> list[HabitResponse]:
     """List habits for the current user."""
-    archived_filter: Optional[bool]
+    archived_filter: bool | None
     if archived == "all":
         archived_filter = None
     elif archived == "true":
@@ -239,13 +238,13 @@ async def list_habits(
     return result
 
 
-@router.get("/habits/entries", response_model=List[HabitEntryResponse])
+@router.get("/habits/entries", response_model=list[HabitEntryResponse])
 async def list_all_entries(
     start_date: date = Query(...),
     end_date: date = Query(...),
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[HabitEntryResponse]:
+) -> list[HabitEntryResponse]:
     """List all of the user's entries across habits within start_date..end_date (inclusive)."""
     if end_date < start_date:
         raise HTTPException(
@@ -305,14 +304,14 @@ async def delete_habit(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/habits/{habit_id}/entries", response_model=List[HabitEntryResponse])
+@router.get("/habits/{habit_id}/entries", response_model=list[HabitEntryResponse])
 async def list_entries(
     habit_id: UUID,
-    from_date: Optional[date] = Query(None),
-    to_date: Optional[date] = Query(None),
+    from_date: date | None = Query(None),
+    to_date: date | None = Query(None),
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-) -> List[HabitEntryResponse]:
+) -> list[HabitEntryResponse]:
     """List entries for a habit."""
     entries = await service.list_entries(db, habit_id, UUID(str(current_user.id)), from_date, to_date)
     return [HabitEntryResponse.model_validate(e) for e in entries]

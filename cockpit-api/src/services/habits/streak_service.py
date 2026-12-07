@@ -5,7 +5,7 @@ No database access, no FastAPI imports. Accepts plain habit-like objects.
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Protocol, Optional
+from typing import Protocol
 
 
 class HabitLike(Protocol):
@@ -13,7 +13,7 @@ class HabitLike(Protocol):
 
     streak_mode: str
     frequency_type: str
-    frequency_value: Optional[int]
+    frequency_value: int | None
     best_streak: int
 
 

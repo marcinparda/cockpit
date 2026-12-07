@@ -6,22 +6,21 @@ Create Date: 2025-08-21 12:30:00.000000
 
 """
 
-from typing import Sequence, Union
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from alembic import op
 import sqlalchemy as sa
 import sqlalchemy.exc as sa_exc
-from sqlalchemy.sql import text
-from src.services.authorization.permissions.enums import Features
 
+from alembic import op
+from src.services.authorization.permissions.enums import Features
 
 # revision identifiers, used by Alembic.
 revision: str = "f2b3c4d5e6f7"
-down_revision: Union[str, None] = "e9a1c3b2d4f5"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "e9a1c3b2d4f5"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -46,7 +45,7 @@ def upgrade() -> None:
     enum_features = [f.value for f in Features]
 
     to_add = [f for f in enum_features if f not in db_features]
-    to_remove = [name for name in db_features.keys() if name not in enum_features]
+    to_remove = [name for name in db_features if name not in enum_features]
 
     # 1. Remove features not present in enum (and cascade-clean associated permissions)
     def table_exists(table_name: str) -> bool:
@@ -137,4 +136,3 @@ def downgrade() -> None:
     Rolling back could remove or re-add rows that previous versions relied on.
     Keep downgrade empty to avoid accidental destructive changes.
     """
-    pass

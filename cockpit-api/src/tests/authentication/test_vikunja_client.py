@@ -1,7 +1,9 @@
 """Unit tests for Vikunja client."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import httpx
+
 from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
 
 

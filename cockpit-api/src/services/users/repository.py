@@ -1,25 +1,25 @@
 """User repository for database operations."""
 
-from typing import Optional, Sequence, List
+from collections.abc import Sequence
 from uuid import UUID
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
-from sqlalchemy import and_, delete
 
-from src.services.users.models import User
+from sqlalchemy import and_, delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from src.services.authorization.permissions.models import Permission
 from src.services.authorization.roles.models import UserRole
 from src.services.authorization.user_permissions.models import UserPermission
-from src.services.authorization.permissions.models import Permission
+from src.services.users.models import User
 
 
-async def get_user_by_id(db: AsyncSession, user_id: UUID) -> Optional[User]:
+async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
     """Get user by ID with its role loaded, so callers can read `user.role` in async code."""
     result = await db.execute(select(User).options(selectinload(User.role)).where(User.id == user_id))
     return result.scalars().first()
 
 
-async def get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
+async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
     """Get user by email address."""
     result = await db.execute(select(User).where(User.email == email))
     return result.scalars().first()
@@ -54,20 +54,20 @@ async def delete_user_record(db: AsyncSession, user: User) -> None:
     await db.commit()
 
 
-async def get_role_by_id(db: AsyncSession, role_id: UUID) -> Optional[UserRole]:
+async def get_role_by_id(db: AsyncSession, role_id: UUID) -> UserRole | None:
     """Get role by ID."""
     result = await db.execute(select(UserRole).where(UserRole.id == role_id))
     return result.scalars().first()
 
 
-async def get_permissions_by_ids(db: AsyncSession, permission_ids: List[UUID]) -> Sequence[Permission]:
+async def get_permissions_by_ids(db: AsyncSession, permission_ids: list[UUID]) -> Sequence[Permission]:
     """Get permissions by IDs."""
     result = await db.execute(select(Permission).where(Permission.id.in_(permission_ids)))
     return result.scalars().all()
 
 
 async def get_existing_user_permissions(
-    db: AsyncSession, user_id: UUID, permission_ids: List[UUID]
+    db: AsyncSession, user_id: UUID, permission_ids: list[UUID]
 ) -> Sequence[UserPermission]:
     """Get existing user permissions for given permission IDs."""
     result = await db.execute(
@@ -78,7 +78,7 @@ async def get_existing_user_permissions(
     return result.scalars().all()
 
 
-async def save_user_permissions(db: AsyncSession, user_permissions: List[UserPermission]) -> List[UserPermission]:
+async def save_user_permissions(db: AsyncSession, user_permissions: list[UserPermission]) -> list[UserPermission]:
     """Save user permission assignments to database."""
     for user_permission in user_permissions:
         db.add(user_permission)

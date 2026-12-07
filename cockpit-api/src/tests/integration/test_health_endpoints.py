@@ -1,14 +1,15 @@
 """Integration tests for health endpoints."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
 def health_app():
-    from src.main import app
     from src.core.database import get_db
+    from src.main import app
 
     async def _get_db():
         yield AsyncMock()

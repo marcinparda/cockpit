@@ -5,15 +5,14 @@ from datetime import datetime
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
-
-from src.services.authorization.permissions.enums import Actions, Features
-from src.services.mcp.permissions import ensure_permission, requires
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, ValidationError
 
+from src.services.authorization.permissions.enums import Actions, Features
 from src.services.brain.errors import BrainError
 from src.services.brain.json_types import JsonMap, JsonPayload, as_json_list
 from src.services.brain.schemas import Edit, Note, NoteOp, PropertyCondition
+from src.services.mcp.permissions import ensure_permission, requires
 
 
 class ErrorBody(BaseModel):
@@ -152,11 +151,11 @@ def _write(destructive: bool, idempotent: bool) -> ToolAnnotations:
 
 def register_brain_tools(mcp: FastMCP) -> None:
     """Register every brain_* tool on `mcp`."""
+    from src.core.config import settings
     from src.services.brain import service as brain_service
     from src.services.brain.schemas import NoteCreate, NoteUpdate
-    from src.core.config import settings
 
-    root = lambda: settings.BRAIN_NOTES_PATH  # noqa: E731
+    root = lambda: settings.BRAIN_NOTES_PATH
 
     def note_data(note: Note) -> dict[str, JsonPayload]:
         """Note → JSON-safe dict for structuredContent."""

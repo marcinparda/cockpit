@@ -6,18 +6,19 @@ Create Date: 2025-08-21 12:45:00.000000
 
 """
 
-from typing import Sequence, Union
-from uuid import uuid4
+from collections.abc import Sequence
 from datetime import datetime
+from uuid import uuid4
+
+import sqlalchemy as sa
 
 from alembic import op
-import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "f9c1d2e3f4a5"
-down_revision: Union[str, None] = "f2b3c4d5e6f7"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "f2b3c4d5e6f7"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _table_exists(connection: sa.engine.Connection, table_name: str) -> bool:

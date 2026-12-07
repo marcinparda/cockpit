@@ -1,9 +1,8 @@
 """Background task scheduler for the FastAPI application."""
 
 import logging
-import asyncio
 from contextlib import asynccontextmanager
-from typing import Optional
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -18,7 +17,7 @@ class TaskScheduler:
     """Task scheduler for background operations."""
 
     def __init__(self) -> None:
-        self.scheduler: Optional[AsyncIOScheduler] = None
+        self.scheduler: AsyncIOScheduler | None = None
         self._running = False
 
     async def start(self) -> None:
@@ -42,7 +41,7 @@ class TaskScheduler:
             logger.info("Task scheduler started successfully")
 
         except Exception as e:
-            logger.error(f"Failed to start scheduler: {str(e)}", exc_info=True)
+            logger.error(f"Failed to start scheduler: {e!s}", exc_info=True)
             raise
 
     async def stop(self) -> None:
@@ -58,7 +57,7 @@ class TaskScheduler:
             logger.info("Task scheduler stopped successfully")
 
         except Exception as e:
-            logger.error(f"Error stopping scheduler: {str(e)}", exc_info=True)
+            logger.error(f"Error stopping scheduler: {e!s}", exc_info=True)
 
     async def _register_token_cleanup_task(self) -> None:
         """Register the daily token cleanup task."""
@@ -93,7 +92,7 @@ class TaskScheduler:
             logger.info(f"Token cleanup task registered with schedule: {settings.TOKEN_CLEANUP_SCHEDULE}")
 
         except Exception as e:
-            logger.error(f"Failed to register token cleanup task: {str(e)}", exc_info=True)
+            logger.error(f"Failed to register token cleanup task: {e!s}", exc_info=True)
             raise
 
     async def _register_habits_push_task(self) -> None:
@@ -113,7 +112,7 @@ class TaskScheduler:
             )
             logger.info("Habits push notification task registered (every minute)")
         except Exception as e:
-            logger.error(f"Failed to register habits push task: {str(e)}", exc_info=True)
+            logger.error(f"Failed to register habits push task: {e!s}", exc_info=True)
             raise
 
     async def _habits_push_job(self) -> None:
@@ -125,7 +124,7 @@ class TaskScheduler:
             async with async_session_maker() as db:
                 await push_notification_service.send_due_push_notifications(db)
         except Exception as e:
-            logger.error(f"Habits push notification job error: {str(e)}", exc_info=True)
+            logger.error(f"Habits push notification job error: {e!s}", exc_info=True)
 
     async def _token_cleanup_job(self) -> None:
         """Execute the token cleanup job."""
@@ -146,7 +145,7 @@ class TaskScheduler:
                 logger.error(f"Token cleanup job failed: {cleanup_stats.get('error', 'Unknown error')}")
 
         except Exception as e:
-            logger.error(f"Token cleanup job encountered an error: {str(e)}", exc_info=True)
+            logger.error(f"Token cleanup job encountered an error: {e!s}", exc_info=True)
 
     def is_running(self) -> bool:
         """Check if the scheduler is running."""

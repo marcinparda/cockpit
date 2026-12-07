@@ -1,10 +1,8 @@
 """Unit tests for habit ORM model structure."""
 
 import uuid
-from sqlalchemy import Index, Table, UniqueConstraint
-from sqlalchemy.orm import class_mapper
 
-import pytest
+from sqlalchemy import Table, UniqueConstraint
 
 
 class TestHabitModel:

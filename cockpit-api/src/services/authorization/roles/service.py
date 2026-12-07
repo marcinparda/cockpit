@@ -1,11 +1,12 @@
 """Role management business logic."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
-from src.services.authorization.roles.models import UserRole
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.services.authorization.roles import repository
+from src.services.authorization.roles.models import UserRole
 from src.services.users import service as users_service
 
 

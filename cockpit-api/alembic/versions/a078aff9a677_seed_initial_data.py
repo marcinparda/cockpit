@@ -6,22 +6,22 @@ Create Date: 2025-05-03 15:01:10.554014
 
 """
 
-from typing import Sequence, Union
-import uuid
 import secrets
+import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.sql import text
-from src.services.authorization.permissions.enums import Actions, Features
 
+from alembic import op
+from src.services.authorization.permissions.enums import Features
 
 # revision identifiers, used by Alembic.
 revision: str = "a078aff9a677"
-down_revision: Union[str, None] = "6cce1c565859"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "6cce1c565859"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

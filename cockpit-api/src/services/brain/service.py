@@ -10,21 +10,20 @@ import threading
 import uuid
 from collections import deque
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from src.services.brain import body_edit
+from src.services.brain import body_edit, notes_index
 from src.services.brain import frontmatter_io as fio
-from src.services.brain import notes_index
 from src.services.brain import search as search_index
-from src.services.brain.json_types import JsonMap, JsonValue, as_json_list
 from src.services.brain.errors import BrainError, NoteExists, NoteNotFound
+from src.services.brain.json_types import JsonMap, JsonValue, as_json_list
 from src.services.brain.links import LinkResolver
 from src.services.brain.notes_index import NoteRecord, version_of
 from src.services.brain.paths import TRASH_DIR, iter_note_files, iter_unwritable, normalize_folder, resolve_note
 from src.services.brain.schemas import (
-    Note,
     Edit,
+    Note,
     NoteCreate,
     NoteMeta,
     NoteOp,
@@ -505,7 +504,7 @@ def _bump_updated(text: str, set_props: JsonMap) -> JsonMap:
         existing = fio.parse_properties(parts.fm)
     except BrainError:
         return set_props
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = datetime.now(UTC).isoformat(timespec="seconds")
     for key in ("updated", "updated_at"):
         if key in existing and key not in set_props:
             return {**set_props, key: now}
@@ -535,7 +534,7 @@ def _new_note_text(op: NoteOp) -> str:
         "aliases": as_json_list(op.aliases or []),
     }
     if "created" not in props and "created_at" not in props:
-        base["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        base["created"] = datetime.now(UTC).isoformat(timespec="seconds")
     return fio.update_text("", {**base, **props}, [], op.body)
 
 
@@ -582,7 +581,7 @@ def _trash_destination(root: str, rel: str) -> Path:
     """Free path under `.trash/` for a deleted note (timestamp suffix on a name collision)."""
     dest = Path(root) / TRASH_DIR / rel
     if dest.exists():
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         dest = dest.with_name(f"{dest.stem} {stamp}{dest.suffix}")
     return dest
 

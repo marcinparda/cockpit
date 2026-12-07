@@ -1,8 +1,6 @@
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
-import httpx
-
-from src.services.authentication.dependencies import get_current_user
 from src.services.authorization.permissions.dependencies import require_permission
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.users.models import User

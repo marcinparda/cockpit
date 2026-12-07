@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from src.services.authorization.roles.router import router as roles_router
 from src.services.authorization.permissions.router import router as permissions_router
+from src.services.authorization.roles.router import router as roles_router
 from src.services.authorization.user_permissions.router import router as user_permissions_router
 
 router = APIRouter()

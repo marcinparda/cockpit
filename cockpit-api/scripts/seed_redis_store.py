@@ -9,15 +9,14 @@ Usage:
 """
 
 import asyncio
-import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from os import getenv
 
 import redis.asyncio as redis
 
 REDIS_URL = getenv("REDIS_STORE_URL", "redis://cockpit_redis:6379")
 
-NOW = datetime.now(timezone.utc).isoformat()
+NOW = datetime.now(UTC).isoformat()
 
 
 def envelope(key: str, type_: str, tags: list[str], data: object) -> dict:

@@ -6,13 +6,14 @@ Create Date: 2025-08-21 13:10:00.000000
 
 """
 
-from typing import Sequence, Union
-from uuid import uuid4
-from datetime import datetime, date
 import random
+from collections.abc import Sequence
+from datetime import date, datetime
+from uuid import uuid4
+
+import sqlalchemy as sa
 
 from alembic import op
-import sqlalchemy as sa
 
 # Use application password hasher so hashes match production expectations
 try:
@@ -25,9 +26,9 @@ except Exception:
 
 # revision identifiers, used by Alembic.
 revision: str = "a1b2c3d4e5f6"
-down_revision: Union[str, None] = "f9c1d2e3f4a5"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "f9c1d2e3f4a5"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _table_exists(connection: sa.engine.Connection, table_name: str) -> bool:

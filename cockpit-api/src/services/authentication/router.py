@@ -2,10 +2,9 @@
 
 from fastapi import APIRouter
 
+from src.services.authentication.passwords.router import router as passwords_router
 from src.services.authentication.sessions.router import router as sessions_router
 from src.services.authentication.tokens.router import router as tokens_router
-from src.services.authentication.passwords.router import router as passwords_router
-
 
 router = APIRouter()
 

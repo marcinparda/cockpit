@@ -2,8 +2,8 @@ import base64
 import hashlib
 import json
 import secrets
-from datetime import datetime, timedelta, timezone
-from typing import NoReturn, Optional
+from datetime import UTC, datetime, timedelta
+from typing import NoReturn
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -25,7 +25,7 @@ def _verify_pkce(code_verifier: str, code_challenge: str, method: str = "S256") 
 
 
 def _now_naive() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
@@ -122,7 +122,7 @@ async def create_auth_code(
     client: OAuthClient,
     user_id: UUID,
     redirect_uri: str,
-    scope: Optional[str],
+    scope: str | None,
     code_challenge: str,
     code_challenge_method: str,
 ) -> str:
@@ -226,7 +226,7 @@ async def _issue_token_pair(
     db: AsyncSession,
     client_id: str,
     user_id: UUID,
-    scope: Optional[str],
+    scope: str | None,
     grant_id: UUID,
 ) -> TokenResponse:
     now = _now_naive()

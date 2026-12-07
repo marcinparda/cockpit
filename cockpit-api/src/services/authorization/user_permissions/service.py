@@ -1,12 +1,13 @@
 """User permission management business logic."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Sequence
+from collections.abc import Sequence
 from uuid import UUID
 
-from src.services.authorization.user_permissions.models import UserPermission
-from src.services.authorization.user_permissions import repository
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.services.authorization.permissions.models import Permission
+from src.services.authorization.user_permissions import repository
+from src.services.authorization.user_permissions.models import UserPermission
 
 
 async def get_user_permissions(db: AsyncSession, user_id: UUID) -> Sequence[Permission]:

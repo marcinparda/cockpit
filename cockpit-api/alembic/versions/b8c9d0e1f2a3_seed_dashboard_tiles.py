@@ -6,16 +6,17 @@ Create Date: 2026-11-29 00:01:00.000000
 
 """
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
+
 revision: str = "b8c9d0e1f2a3"
-down_revision: Union[str, None] = "a7b8c9d0e1f2"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "a7b8c9d0e1f2"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 # Access: `feature` = the User needs that Feature's `read` Permission; `role` = the User needs that Role.
 # Every key needs a matching entry in the TILE_URLS setting in src/core/config.py.

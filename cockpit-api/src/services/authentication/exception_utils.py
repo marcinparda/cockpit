@@ -1,7 +1,9 @@
 """Exception handling utilities for authentication endpoints."""
 
+from collections.abc import Callable
 from functools import wraps
-from typing import Callable, Any
+from typing import Any
+
 from fastapi import HTTPException, status
 
 
