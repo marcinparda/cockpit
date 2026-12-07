@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Fix"
+  short_description: "Review, fix dictated findings, re-review fixes in rounds"
+policy:
+  allow_implicit_invocation: true
