@@ -125,6 +125,11 @@ scripts-test:
 install:
 	$(MAKE) api-install
 	$(MAKE) app-install
+	$(MAKE) hooks-install
+
+# Point this clone at the checked-in git hooks (.githooks/pre-push runs make check).
+hooks-install:
+	git config core.hooksPath .githooks
 
 test:
 	$(MAKE) api-test
@@ -137,4 +142,4 @@ test:
 	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
-	scripts-test install test
+	scripts-test install hooks-install test
