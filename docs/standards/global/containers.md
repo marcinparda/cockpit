@@ -31,4 +31,7 @@ Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA cl
 CI uses `nx affected` to detect changed apps and only rebuild those. Source: `docs/standards/frontend/architecture.md`.
 
 ### Same Major on Node 24 for GitHub Actions
-Reference each action at the same major in every workflow. When bumping, move to the latest major, and only to one whose `action.yml` declares `runs.using: node24` (or `composite`/`docker`): `curl -s https://raw.githubusercontent.com/<owner>/<action>/<tag>/action.yml | grep using:`. Exception: `AnimMouse/setup-cloudflared@v2` wraps `actions/cache/{restore,save}@v4` internally (#239). Source: `.github/workflows/`.
+Reference each action at the same major in every workflow. When bumping, move to the latest major, and only to one whose `action.yml` declares `runs.using: node24` (or `composite`/`docker`): `curl -s https://raw.githubusercontent.com/<owner>/<action>/<tag>/action.yml | grep using:`. Source: `.github/workflows/`.
+
+### Pinned `cloudflared` in One Local Action
+Workflows that SSH into the Pi install `cloudflared` with `uses: ./.github/actions/setup-cloudflared`, after `actions/checkout`: a local action needs the repo on disk. The action downloads one pinned `cloudflared-linux-amd64` release from `cloudflare/cloudflared` and fails the job if its SHA256 doesn't match. It supports only Linux x86-64 runners. To bump, change `CLOUDFLARED_VERSION` and `CLOUDFLARED_SHA256` in its `action.yml`, taking the `cloudflared-linux-amd64` line under "SHA256 Checksums" in that release's notes. Source: `.github/actions/setup-cloudflared/`.
