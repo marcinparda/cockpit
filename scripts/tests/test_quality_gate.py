@@ -7,14 +7,26 @@ only reports what ran; the Claude Code hook scripts get sample hook JSON on stdi
 Run: make gate-test
 """
 
+import json
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 CHECK_SH = REPO / "scripts" / "check.sh"
+GITHOOKS = REPO / ".githooks"
+HOOKS = REPO / ".claude" / "hooks"
+
+# Stands in for the root Makefile under the pre-push hook: `make check` says it ran and
+# fails when the FAIL marker file exists.
+PRE_PUSH_MAKEFILE = """\
+check:
+\t@echo "ran make check"
+\t@test ! -e FAIL
+"""
 
 # Stands in for the root Makefile: each project target only says that it ran, and
 # fails when its FAIL_* marker file exists.
@@ -157,6 +169,126 @@ class MakeCheckProjectSelectionTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no-such-ref", result.stderr)
         self.assertRan(result)
+
+
+class PrePushHookTest(unittest.TestCase):
+    """.githooks/pre-push: `git push` runs `make check` and is rejected when it fails."""
+
+    def setUp(self):
+        tmp = make_temp_dir(self)
+        self.repo = TempRepo(tmp, PRE_PUSH_MAKEFILE)
+        self.remote = tmp / "remote.git"
+        run(["git", "init", "-q", "--bare", str(self.remote)], cwd=tmp, env=self.repo.env)
+        self.repo.git("remote", "add", "origin", str(self.remote))
+        self.repo.git("push", "-q", "origin", "master")
+        self.repo.git("config", "core.hooksPath", str(GITHOOKS))
+
+    def push(self, *args):
+        result = self.repo.git("push", *args)
+        result.output = result.stdout + result.stderr
+        return result
+
+    def remote_has(self, branch):
+        refs = run(["git", "branch", "--list", branch], cwd=self.remote, env=self.repo.env).stdout
+        return bool(refs.strip())
+
+    def test_failing_check_rejects_the_push_and_shows_its_output(self):
+        self.repo.write("cockpit-api/main.py", "x = 2\n")
+        self.repo.commit()
+        (self.repo.path / "FAIL").touch()
+        result = self.push("origin", "HEAD:refs/heads/feature")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ran make check", result.output)
+        self.assertIn("make check failed", result.output)
+        self.assertFalse(self.remote_has("feature"))
+
+    def test_passing_check_lets_the_push_through(self):
+        self.repo.write("docs/notes.md", "# Notes, edited\n")
+        self.repo.commit()
+        result = self.push("origin", "HEAD:refs/heads/feature")
+        self.assertEqual(result.returncode, 0, result.output)
+        self.assertIn("ran make check", result.output)
+        self.assertTrue(self.remote_has("feature"))
+
+    def test_deleting_a_remote_branch_skips_the_checks(self):
+        self.push("origin", "HEAD:refs/heads/feature")
+        (self.repo.path / "FAIL").touch()
+        result = self.push("origin", "--delete", "feature")
+        self.assertEqual(result.returncode, 0, result.output)
+        self.assertNotIn("ran make check", result.output)
+        self.assertFalse(self.remote_has("feature"))
+
+
+class SessionStartHookTest(unittest.TestCase):
+    """.claude/hooks/set-git-hooks-path.sh: point the clone at the checked-in hooks."""
+
+    def setUp(self):
+        self.tmp = make_temp_dir(self)
+
+    def run_hook(self, project_dir):
+        env = isolated_env(self.tmp)
+        env["CLAUDE_PROJECT_DIR"] = str(project_dir)
+        payload = json.dumps({"hook_event_name": "SessionStart", "source": "startup", "cwd": str(project_dir)})
+        return run(["bash", str(HOOKS / "set-git-hooks-path.sh")], cwd=project_dir, env=env, stdin=payload)
+
+    def test_points_core_hookspath_at_the_checked_in_hooks_quietly(self):
+        repo = TempRepo(self.tmp, PRE_PUSH_MAKEFILE)
+        repo.write(".githooks/pre-push", "#!/bin/sh\n")
+        for _ in range(2):  # idempotent
+            result = self.run_hook(repo.path)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "")  # stdout would land in Claude's context
+        self.assertEqual(repo.git("config", "--get-all", "core.hooksPath").stdout, ".githooks\n")
+
+    def test_exits_zero_outside_a_git_repo(self):
+        plain = self.tmp / "not-a-repo"
+        plain.mkdir()
+        started = time.monotonic()
+        result = self.run_hook(plain)
+        self.assertLess(time.monotonic() - started, 1)
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+
+class PushGuardHookTest(unittest.TestCase):
+    """.claude/hooks/block-push-no-verify.py: Claude cannot skip the pre-push hook."""
+
+    def decide(self, command, tool="Bash"):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}}
+        return run(["python3", str(HOOKS / "block-push-no-verify.py")], cwd=REPO, stdin=json.dumps(payload))
+
+    def test_blocks_push_with_no_verify_and_says_why(self):
+        for command in [
+            "git push --no-verify",
+            "git push -u origin HEAD --no-verify",
+            "git -C /some/repo push --no-verify origin feature",
+            "cd cockpit && git push --no-verify",
+            "git status; git push --no-verif origin x",
+            "bash -c 'git push --no-verify'",
+        ]:
+            with self.subTest(command):
+                result = self.decide(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--no-verify", result.stderr)
+                self.assertIn("make check", result.stderr)
+
+    def test_allows_plain_push_and_dry_run(self):
+        for command in [
+            "git push",
+            "git push -u origin HEAD",
+            "git push -n",
+            "git push --dry-run origin feature",
+            "git push origin --delete feature",
+            "git commit -m 'mention --no-verify in a message' && git push",
+            "echo git push --no-verify",
+            "git commit --no-verify -m wip",
+        ]:
+            with self.subTest(command):
+                result = self.decide(command)
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_ignores_other_tools(self):
+        result = self.decide("git push --no-verify", tool="Read")
+        self.assertEqual(result.returncode, 0)
 
 
 if __name__ == "__main__":
