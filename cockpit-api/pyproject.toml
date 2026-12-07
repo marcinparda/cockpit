@@ -49,6 +49,7 @@ pytest-cov = "^6.0.0"
 pytest-mock = "^3.14.0"
 fakeredis = "^2.26.0"
 respx = "^0.21.0"
+ruff = "^0.17.6"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -62,6 +63,25 @@ omit = ["src/tests/*", "src/migrations/*"]
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+# Formatter and linter: docs/standards/backend/python.md. 98% of the code's lines already fit 120.
+line-length = 120
+# Honour excludes for files passed by path too (the per-edit hook passes one file).
+force-exclude = true
+
+[tool.ruff.lint]
+# Ruff's default rules plus import sorting.
+extend-select = ["I"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares dependencies and parameters as argument defaults (B008); require_permission
+# builds the dependency passed to Depends.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "src.services.authorization.permissions.dependencies.require_permission",
+]
 
 [tool.mypy]
 plugins = ["sqlalchemy.ext.mypy.plugin"]
