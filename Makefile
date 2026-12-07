@@ -15,7 +15,7 @@ run:
 check: require-base
 	@scripts/check.sh "$(BASE)"
 
-# Bare Column() guard, mypy and pytest.
+# Bare Column() guard, ruff format check and lint, mypy, pytest (with coverage).
 check-api:
 	@$(MAKE) --no-print-directory -C $(API_DIR) check
 
@@ -78,6 +78,12 @@ api-test-cov:
 api-typecheck:
 	$(MAKE) -C $(API_DIR) typecheck
 
+api-lint:
+	$(MAKE) -C $(API_DIR) lint
+
+api-format:
+	$(MAKE) -C $(API_DIR) format
+
 api-shell:
 	$(MAKE) -C $(API_DIR) shell
 
@@ -128,7 +134,7 @@ test:
 	check check-api check-app require-base require-app-deps gate-test \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
-	api-test api-test-cov api-typecheck api-shell \
+	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
 	scripts-test install test
