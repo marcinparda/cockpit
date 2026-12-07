@@ -1,0 +1,65 @@
+# Branch protection: nothing reaches master without marcinparda's approval
+
+`master` is the default branch and every push to it deploys (`api-deploy.yml`, `app-deploy.yml`). A repository ruleset guards it. The source of truth is [`.github/rulesets/master.json`](../../.github/rulesets/master.json), applied with `gh api` (see [Setup](#setup)).
+
+## The rule
+
+- **No direct pushes.** Every change to `master` lands through a pull request. Force pushes and branch deletion are blocked.
+- **marcinparda approves.** A PR needs 1 approving review from a code owner. [`.github/CODEOWNERS`](../../.github/CODEOWNERS) makes `marcinparda` the owner of every file, so only marcinparda's approval counts. Opening a PR auto-requests that review.
+- **New commits reset approval.** A push after the approval dismisses it, so the approved code is always the merged code.
+- **Checks are green.** `API Checks result` and `App Checks result` must pass. These are the always-running gate jobs of `api-checks.yml` and `app-checks.yml` ([CI/CD](../deployment/CICD.md)), so a docs-only PR still gets both checks.
+- **Bypass is PR-only and admin-only.** The repository admin role (`marcinparda`) may merge a PR without meeting the rules ("bypass rules" on the merge button). The ruleset still rejects the admin's direct pushes.
+
+## Who opens PRs
+
+GitHub won't let a PR's author approve it. So agents work under a separate **bot account** (a machine user with Write access, not Admin):
+
+| Actor | Git pushes (SSH) | `gh` (PRs, comments, labels) | Can approve | Can merge |
+|---|---|---|---|---|
+| Agent session | as marcinparda, branches only | as the bot (`GH_TOKEN`) | no: not a code owner | only once marcinparda has approved |
+| marcinparda | yes, branches only | as marcinparda | yes, on PRs marcinparda didn't author | yes, plus PR-only bypass |
+
+The bot authors the PRs, so marcinparda can approve them. The bot has no admin role, so it can't bypass the ruleset. Its approval never counts, because it isn't a code owner.
+
+Agent flow: the agent opens the PR as the bot → GitHub requests marcinparda's review → marcinparda approves → marcinparda (or the agent) merges → deploy runs.
+
+PRs marcinparda opens have no second approver. marcinparda merges those with the admin bypass, and the bypass click is the sign-off.
+
+## Setup
+
+Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5 can happen in any order. Step 6 needs this file's PR merged first, because CODEOWNERS and the gate jobs have to be on `master`.
+
+1. **Create the bot account.** Sign up a new GitHub user (e.g. `marcinparda-bot`) with a separate email (a `+bot` Gmail alias works). GitHub allows one free machine account per person.
+2. **Invite it with Write access:**
+   ```bash
+   gh api --method PUT repos/marcinparda/cockpit/collaborators/<bot-login> -f permission=push
+   ```
+   Sign in as the bot and accept the invite (github.com/marcinparda/cockpit/invitations).
+3. **Create the bot's token.** As the bot: Settings → Developer settings → Personal access tokens → **Tokens (classic)**, scopes `repo` and `read:org`, with an expiry. Fine-grained tokens can't reach a repo owned by another personal account, so it has to be a classic token.
+4. **Give agent sessions the token.** Local Claude Code reads `env` from `.claude/settings.local.json`, which is gitignored:
+   ```json
+   { "env": { "GH_TOKEN": "<bot token>" } }
+   ```
+   `gh` prefers `GH_TOKEN` over its stored login, so only agent sessions act as the bot. Your own terminal stays `marcinparda`. For cloud sessions (Claude app on a phone), add `GH_TOKEN` to that environment's variables. Check it from inside a session: `gh api user --jq .login` prints the bot's login.
+5. **Check `.github/CODEOWNERS` is on `master`.** Merging this file's PR does that.
+6. **Apply the ruleset:**
+   ```bash
+   gh api --method POST repos/marcinparda/cockpit/rulesets --input .github/rulesets/master.json
+   ```
+   To change it later, edit the JSON and `PUT` it to the same ruleset:
+   ```bash
+   gh api repos/marcinparda/cockpit/rulesets --jq '.[] | "\(.id) \(.name)"'
+   gh api --method PUT repos/marcinparda/cockpit/rulesets/<id> --input .github/rulesets/master.json
+   ```
+
+## Verify
+
+- Rules active: `gh api repos/marcinparda/cockpit/rules/branches/master --jq '.[].type'` lists `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`.
+- Direct push rejected: `git commit --allow-empty -m "test: ruleset" && git push origin HEAD:master` fails with `GH013: Repository rule violations`. Undo the local commit with `git reset --hard HEAD~1`.
+- Agent flow: a PR an agent opens shows the bot as author, your review as requested, and both `... Checks result` checks. Merge is blocked until you approve.
+
+## Known gaps
+
+- **Type-drift PRs get no checks.** `app-scheduled-type-check.yml` opens its PR with `GITHUB_TOKEN`, and GitHub doesn't start workflows for events that token causes. The required checks never report. Close and reopen the PR yourself, which re-runs the checks, or merge it with the bypass.
+- **`@me` means the bot in agent sessions.** `gh issue edit --add-assignee @me` (wayfinder claim) assigns the bot, not marcinparda.
+- **The guard is the token, not the machine.** An agent session still runs on a machine where `gh` is logged in as marcinparda. A session that unsets `GH_TOKEN` gets admin rights back, including the PR bypass. This rule guards against accidental merges, not against a hostile agent.
