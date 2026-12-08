@@ -8,9 +8,6 @@ inputs:
   label:
     description: Label that marks an issue ready for pickup.
     required: true
-  authors:
-    description: Comma-separated logins whose issues may be picked.
-    required: true
 
 outputs:
   issue:
@@ -26,11 +23,10 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         LABEL: ${{ inputs.label }}
-        AUTHORS: ${{ inputs.authors }}
       run: |
         set -euo pipefail
         gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" > "$RUNNER_TEMP/open-issues.json"
-        issue=$(python3 "$GITHUB_ACTION_PATH/pick_issue.py" --label "$LABEL" --authors "$AUTHORS" < "$RUNNER_TEMP/open-issues.json")
+        issue=$(python3 "$GITHUB_ACTION_PATH/pick_issue.py" --label "$LABEL" < "$RUNNER_TEMP/open-issues.json")
         echo "issue=$issue" >> "$GITHUB_OUTPUT"
         if [ -n "$issue" ]; then
           echo "Picked #$issue."

@@ -15,7 +15,6 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pick-issue" / "pick_issue.py"
 LABEL = "ready-for-agent"
-OWNER = "marcinparda"
 BOT = "WalleMP"
 
 
@@ -24,7 +23,7 @@ def issue(number: int, created: str, **overrides: object) -> dict[str, object]:
     data: dict[str, object] = {
         "number": number,
         "created_at": created,
-        "user": {"login": OWNER},
+        "user": {"login": "marcinparda"},
         "labels": [{"name": LABEL}],
         "assignees": [],
         "body": "",
@@ -45,7 +44,7 @@ class PickIssueTest(unittest.TestCase):
 
     def pick_raw(self, stdin: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--label", LABEL, "--authors", f"{OWNER},{BOT}"],
+            [sys.executable, str(SCRIPT), "--label", LABEL],
             check=False,
             input=stdin,
             capture_output=True,
@@ -139,10 +138,10 @@ class PickIssueTest(unittest.TestCase):
     def test_handles_an_issue_with_no_body(self) -> None:
         self.assertPicks(self.pick([issue(1, "2026-11-01T00:00:00Z", body=None)]), 1)
 
-    def test_skips_an_issue_by_any_other_author(self) -> None:
-        stranger = issue(1, "2026-11-01T00:00:00Z", user={"login": "someone-else"})
-        by_bot = issue(3, "2026-11-03T00:00:00Z", user={"login": BOT})
-        self.assertPicks(self.pick([stranger, by_bot]), 3)
+    def test_picks_an_issue_whatever_its_author(self) -> None:
+        # The ready-for-agent label is the approval; who opened the issue doesn't matter.
+        by_someone_else = issue(1, "2026-11-01T00:00:00Z", user={"login": "someone-else"})
+        self.assertPicks(self.pick([by_someone_else, issue(2, "2026-11-02T00:00:00Z")]), 1)
 
     def test_never_picks_a_pull_request(self) -> None:
         self.assertPicks(self.pick([pull_request(1, "2026-11-01T00:00:00Z"), issue(2, "2026-11-02T00:00:00Z")]), 2)

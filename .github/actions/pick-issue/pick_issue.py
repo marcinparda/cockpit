@@ -1,8 +1,8 @@
 """Print the number of the oldest pickable issue, or nothing when none is pickable.
 
-A pickable issue is open, carries the pickup label, has no assignee, was opened by one of the
-trusted authors, has no open native `blocked_by` dependency, and names no open issue or pull
-request on a `Blocked by` line of its body. The pickup run: docs/agents/pickup-run.md.
+A pickable issue is open, carries the pickup label, has no assignee, has no open native
+`blocked_by` dependency, and names no open issue or pull request on a `Blocked by` line of its
+body. The pickup run: docs/agents/pickup-run.md.
 
 Reads stdin: the output of `gh api --paginate --slurp "repos/<repo>/issues?state=open"`, a list
 of pages, each a list of open issues and pull requests. Closed issues are not in that listing,
@@ -35,7 +35,6 @@ class Issue(TypedDict):
 
     number: int
     created_at: str
-    user: Login
     labels: list[Label]
     assignees: list[Login]
     body: str | None
@@ -64,12 +63,12 @@ def blocked_by_references(body: str | None) -> set[int]:
     return references
 
 
-def is_pickable(item: Issue, label: str, authors: set[str], open_numbers: set[int]) -> bool:
+def is_pickable(item: Issue, label: str, open_numbers: set[int]) -> bool:
     if "pull_request" in item:
         return False
     if label not in {lbl["name"] for lbl in item["labels"]}:
         return False
-    if item["assignees"] or item["user"]["login"] not in authors:
+    if item["assignees"]:
         return False
     dependencies = item.get("issue_dependencies_summary")
     if dependencies and dependencies["blocked_by"] > 0:
@@ -77,10 +76,10 @@ def is_pickable(item: Issue, label: str, authors: set[str], open_numbers: set[in
     return not blocked_by_references(item["body"]) & open_numbers
 
 
-def pick(open_items: list[Issue], label: str, authors: set[str]) -> int | None:
+def pick(open_items: list[Issue], label: str) -> int | None:
     """The oldest pickable issue's number among everything open, or None."""
     open_numbers = {item["number"] for item in open_items}
-    pickable = [item for item in open_items if is_pickable(item, label, authors, open_numbers)]
+    pickable = [item for item in open_items if is_pickable(item, label, open_numbers)]
     if not pickable:
         return None
     return min(pickable, key=lambda item: (item["created_at"], item["number"]))["number"]
@@ -97,12 +96,10 @@ def read_listing(raw: str) -> list[Issue]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--label", required=True, help="label that marks an issue ready for pickup")
-    parser.add_argument("--authors", required=True, help="comma-separated logins whose issues may be picked")
     args = parser.parse_args()
 
-    authors = {login.strip() for login in args.authors.split(",") if login.strip()}
     try:
-        number = pick(read_listing(sys.stdin.read()), args.label, authors)
+        number = pick(read_listing(sys.stdin.read()), args.label)
     except (ValueError, KeyError, TypeError) as error:
         print(f"pick_issue: stdin is not the open-issue listing: {error!r}", file=sys.stderr)
         return 2

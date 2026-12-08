@@ -24,18 +24,17 @@ jobs:
     outputs:
       go: ${{ steps.check.outputs.go }}
     steps:
-      - name: Count only labels by and on issues of marcinparda or the bot
+      # The label is marcinparda's approval of the issue, whoever opened it.
+      - name: Count only labels added by marcinparda or the bot
         id: check
         env:
           EVENT: ${{ github.event_name }}
           SENDER: ${{ github.event.sender.login }}
-          AUTHOR: ${{ github.event.issue.user.login }}
         run: |
-          trusted() { [ "$1" = "$OWNER_LOGIN" ] || [ "$1" = "$BOT_LOGIN" ]; }
-          if [ "$EVENT" = workflow_dispatch ] || { trusted "$SENDER" && trusted "$AUTHOR"; }; then
+          if [ "$EVENT" = workflow_dispatch ] || [ "$SENDER" = "$OWNER_LOGIN" ] || [ "$SENDER" = "$BOT_LOGIN" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Label by $SENDER on an issue by $AUTHOR: only $OWNER_LOGIN and $BOT_LOGIN start a pickup run."
+            echo "Label added by $SENDER: only $OWNER_LOGIN and $BOT_LOGIN start a pickup run."
             echo "go=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -80,7 +79,6 @@ jobs:
         with:
           token: ${{ secrets.PICKUP_RUN_PAT }}
           label: ${{ env.PICKUP_LABEL }}
-          authors: ${{ env.OWNER_LOGIN }},${{ env.BOT_LOGIN }}
 
       - name: Claim the issue for the bot
         id: claim
@@ -216,7 +214,6 @@ jobs:
         with:
           token: ${{ secrets.PICKUP_RUN_PAT }}
           label: ${{ env.PICKUP_LABEL }}
-          authors: ${{ env.OWNER_LOGIN }},${{ env.BOT_LOGIN }}
 
       # Dispatched as the bot, not with GITHUB_TOKEN: claude-code-action refuses runs whose actor
       # is a bot (github-actions[bot]), so the next run must be started by a user account.

@@ -7,11 +7,11 @@ Labelling an issue `ready-for-agent` is enough to get it implemented: a GitHub A
 These are dev-workflow terms, used only here and in the workflow. They are not domain terms, so they are not in `CONTEXT.md`, whose **Agent** means an MCP client.
 
 - **Pickup run**: one execution of the pickup workflow.
-- **Pickable issue**: open, labelled `ready-for-agent`, unassigned, opened by marcinparda or the bot, with no open native `blocked_by` dependency and no open issue or PR on a `Blocked by` line of its body (`Blocked by: #12`, or a `## Blocked by` / `**Blocked by:**` heading with a bullet list under it).
+- **Pickable issue**: open, labelled `ready-for-agent`, unassigned, with no open native `blocked_by` dependency and no open issue or PR on a `Blocked by` line of its body (`Blocked by: #12`, or a `## Blocked by` / `**Blocked by:**` heading with a bullet list under it).
 
 ## How a run goes
 
-1. **Trigger.** An `issues: labeled` event with `ready-for-agent`, or a manual `workflow_dispatch` (Actions tab, or `gh workflow run pickup-run.yml`). A label event counts only when the person who labelled **and** the issue's author are each marcinparda or the bot. The `gate` job checks this, so an event that doesn't count never enters the pickup queue. The bot login lives once, in the workflow's `BOT_LOGIN`.
+1. **Trigger.** An `issues: labeled` event with `ready-for-agent`, or a manual `workflow_dispatch` (Actions tab, or `gh workflow run pickup-run.yml`). A label event counts only when marcinparda or the bot added the label; who opened the issue doesn't matter, because the label is marcinparda's approval of it. Read an issue someone else opened before labelling it: its body becomes Claude's spec. The `gate` job checks the labeller, so an event that doesn't count never enters the pickup queue. The bot login lives once, in the workflow's `BOT_LOGIN`.
 2. **Queue.** One pickup run at a time (concurrency group `pickup-run`, nothing cancelled while running). GitHub keeps only one *pending* run and cancels the one it replaces. That loses nothing: a run doesn't necessarily work on the issue that triggered it, it sweeps for the **oldest pickable issue**.
 3. **Pick (mechanical).** The [`pick-issue`](../../.github/actions/pick-issue/) action lists the open issues and its script `pick_issue.py` chooses one. None pickable: the run ends green without starting Claude, so it uses no subscription usage.
 4. **Claim.** The bot is assigned to the issue. `ready-for-agent` stays; the PR's `Closes #n` closes the issue on merge. An assigned issue is not pickable, so no later run takes it again.
