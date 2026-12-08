@@ -15,9 +15,33 @@ import argparse
 import json
 import re
 import sys
-from typing import Any
+from typing import NotRequired, TypedDict
 
-Issue = dict[str, Any]
+
+class Login(TypedDict):
+    login: str
+
+
+class Label(TypedDict):
+    name: str
+
+
+class DependencySummary(TypedDict):
+    blocked_by: int
+
+
+class Issue(TypedDict):
+    """The fields this script reads from one item of the REST open-issue listing."""
+
+    number: int
+    created_at: str
+    user: Login
+    labels: list[Label]
+    assignees: list[Login]
+    body: str | None
+    issue_dependencies_summary: NotRequired[DependencySummary]
+    pull_request: NotRequired[object]
+
 
 BLOCKED_BY = re.compile(r"^[\s>#*_-]*blocked by\b[*_:\s]*(?P<rest>.*)$", re.IGNORECASE)
 BULLET = re.compile(r"^\s*[-*+]\s")
@@ -43,13 +67,13 @@ def blocked_by_references(body: str | None) -> set[int]:
 def is_pickable(item: Issue, label: str, authors: set[str], open_numbers: set[int]) -> bool:
     if "pull_request" in item:
         return False
-    if label not in {lbl["name"] for lbl in item.get("labels", [])}:
+    if label not in {lbl["name"] for lbl in item["labels"]}:
         return False
-    if item.get("assignees") or item["user"]["login"] not in authors:
+    if item["assignees"] or item["user"]["login"] not in authors:
         return False
-    if (item.get("issue_dependencies_summary") or {}).get("blocked_by", 0) > 0:
+    if "issue_dependencies_summary" in item and item["issue_dependencies_summary"]["blocked_by"] > 0:
         return False
-    return not blocked_by_references(item.get("body")) & open_numbers
+    return not blocked_by_references(item["body"]) & open_numbers
 
 
 def pick(open_items: list[Issue], label: str, authors: set[str]) -> int | None:

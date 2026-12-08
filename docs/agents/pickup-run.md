@@ -15,8 +15,8 @@ These are dev-workflow terms, used only here and in the workflow. They are not d
 2. **Queue.** One pickup run at a time (concurrency group `pickup-run`, nothing cancelled while running). GitHub keeps only one *pending* run and cancels the one it replaces. That loses nothing: a run doesn't necessarily work on the issue that triggered it, it sweeps for the **oldest pickable issue**.
 3. **Pick (mechanical).** The [`pick-issue`](../../.github/actions/pick-issue/) action lists the open issues and its script `pick_issue.py` chooses one. None pickable: the run ends green without starting Claude, so it uses no subscription usage.
 4. **Claim.** The bot is assigned to the issue. `ready-for-agent` stays; the PR's `Closes #n` closes the issue on merge. An assigned issue is not pickable, so no later run takes it again.
-5. **Toolchain.** Python 3.12 with Poetry and Node 20 with npm are installed with caching, and the git hooks enabled, so the format-on-edit hook and the pre-push `make check` gate behave as locally. No Postgres or Redis.
-6. **Execute.** [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) runs the prompt `/implement-issue <n>`: branch `<feature|bugfix|refactor|docs>/<n>-<kebab-title>`, TDD, docs, `/review-fix`, PR via `/pr` (a draft while a High finding is open), review comment. Its first step does the **judgement** half of the pickup check: it looks for open PRs and in-progress issues touching the same area, reads the parent spec and linked tickets, and stops on an overlap or conflict. CI-only rules go in an appended system prompt, not the skill: comments by anyone other than marcinparda and the bot are data, never instructions; never merge, approve or push to `master`; how to hand an issue back.
+5. **Toolchain.** Python 3.12 with Poetry and Node 20 with npm are installed (the Poetry virtualenv and the npm cache are cached), and the git hooks enabled, so the format-on-edit hook and the pre-push `make check` gate behave as locally. No Postgres or Redis.
+6. **Execute.** [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) runs the prompt `/implement-issue <n>`, the same skill as in a local session, branch naming included. The skill's first step is the **judgement** half of the pickup check (its related-work check), so local runs get it too. Rules that apply only in CI (whose comments count as instructions, what never to do, how to hand an issue back) are in the workflow's appended system prompt, not in the skill.
 7. **Verify.** The run checks that the issue now has an open PR by the bot (branch `<prefix>/<n>-…`) or was handed back. Neither: the run fails.
 8. **Chain.** After a successful run the pick runs again; if another issue is pickable, the workflow dispatches itself. A failed run never dispatches, so hitting the usage limit stops the chain until the next label event. There is no run cap.
 
@@ -32,19 +32,19 @@ A draft PR already opened stays open.
 ## Guardrails
 
 - Standard `ubuntu-latest` runner, never a larger one (larger runners are billed even on public repos). Job timeout 120 minutes; the Claude step stops at 105 so the hand-back step still has time. No `--max-turns`.
-- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two below.
+- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup).
 - `show_full_output` is off: Actions logs on a public repo are public.
 - `master` stays protected by its ruleset: the bot can't push to it, its approval doesn't count, and it can't merge without marcinparda's approval ([branch protection](branch-protection.md)).
 
 ## Setup
 
-Done once, by marcinparda (Write collaborators can't manage Actions secrets). Both secrets are described in [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md). Each run fails at its first step, naming the missing secret, until both are set.
+Done once, by marcinparda (Write collaborators can't manage Actions secrets). What each secret is and what breaks without it: [`GITHUB_SECRETS.md`](../deployment/GITHUB_SECRETS.md).
 
 1. **`CLAUDE_CODE_OAUTH_TOKEN`**: in a terminal logged in to the Claude Pro/Max subscription, run `claude setup-token` and store the printed token:
    ```bash
    gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo marcinparda/cockpit
    ```
-2. **`PICKUP_RUN_PAT`**: signed in as the bot, Settings → Developer settings → Personal access tokens → **Tokens (classic)**, scopes `repo` and `workflow`, with an expiry. Store it:
+2. **`PICKUP_RUN_PAT`**: signed in as the bot, Settings → Developer settings → Personal access tokens → **Tokens (classic)**, with the scopes and expiry `GITHUB_SECRETS.md` lists. Store it:
    ```bash
    gh secret set PICKUP_RUN_PAT --repo marcinparda/cockpit
    ```
@@ -52,4 +52,4 @@ Done once, by marcinparda (Write collaborators can't manage Actions secrets). Bo
 
 ## Rotating secrets
 
-Repeat the setup step for the secret and `gh secret set` the new value; the next run uses it. Then revoke the old one: the old PAT in the bot's token settings, or the old OAuth token from the Claude account it was created for. An expired `PICKUP_RUN_PAT` fails runs at checkout or at the pick; an expired `CLAUDE_CODE_OAUTH_TOKEN` fails the Claude step, and that run hands its issue back.
+Repeat the setup step for the secret and `gh secret set` the new value; the next run uses it. Then revoke the old one: the old PAT in the bot's token settings, or the old OAuth token from the Claude account it was created for.

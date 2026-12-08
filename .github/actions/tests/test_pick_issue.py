@@ -12,7 +12,6 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
-from typing import Any
 
 SCRIPT = Path(__file__).resolve().parents[1] / "pick-issue" / "pick_issue.py"
 LABEL = "ready-for-agent"
@@ -20,9 +19,9 @@ OWNER = "marcinparda"
 BOT = "WalleMP"
 
 
-def issue(number: int, created: str, **overrides: Any) -> dict[str, Any]:
+def issue(number: int, created: str, **overrides: object) -> dict[str, object]:
     """An open issue the way the REST API lists it, pickable unless overridden."""
-    data: dict[str, Any] = {
+    data: dict[str, object] = {
         "number": number,
         "created_at": created,
         "user": {"login": OWNER},
@@ -35,18 +34,19 @@ def issue(number: int, created: str, **overrides: Any) -> dict[str, Any]:
     return data
 
 
-def pull_request(number: int, created: str) -> dict[str, Any]:
+def pull_request(number: int, created: str) -> dict[str, object]:
     """An open pull request: the issues endpoint lists these too."""
     return issue(number, created, pull_request={"url": f"https://api.github.com/pulls/{number}"})
 
 
 class PickIssueTest(unittest.TestCase):
-    def pick(self, *pages: list[dict[str, Any]]) -> subprocess.CompletedProcess[str]:
+    def pick(self, *pages: list[dict[str, object]]) -> subprocess.CompletedProcess[str]:
         return self.pick_raw(json.dumps(list(pages)))
 
     def pick_raw(self, stdin: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--label", LABEL, "--authors", f"{OWNER},{BOT}"],
+            check=False,
             input=stdin,
             capture_output=True,
             text=True,
@@ -96,7 +96,9 @@ class PickIssueTest(unittest.TestCase):
         self.assertPicks(self.pick([blocked, issue(2, "2026-11-02T00:00:00Z")]), 2)
 
     def test_picks_an_issue_whose_native_blockers_are_all_closed(self) -> None:
-        unblocked = issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"blocked_by": 0, "total_blocked_by": 2})
+        unblocked = issue(
+            1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"blocked_by": 0, "total_blocked_by": 2}
+        )
         self.assertPicks(self.pick([unblocked, issue(2, "2026-11-02T00:00:00Z")]), 1)
 
     def test_skips_an_issue_blocked_by_an_open_issue_on_an_inline_line(self) -> None:
@@ -118,7 +120,9 @@ class PickIssueTest(unittest.TestCase):
 
     def test_counts_an_open_pull_request_on_the_blocked_by_line_as_a_blocker(self) -> None:
         blocked = issue(1, "2026-11-01T00:00:00Z", body="Blocked by: #40")
-        self.assertPicks(self.pick([blocked, issue(2, "2026-11-02T00:00:00Z"), pull_request(40, "2026-12-01T00:00:00Z")]), 2)
+        self.assertPicks(
+            self.pick([blocked, issue(2, "2026-11-02T00:00:00Z"), pull_request(40, "2026-12-01T00:00:00Z")]), 2
+        )
 
     def test_picks_an_issue_whose_blocked_by_line_names_only_closed_issues(self) -> None:
         # Closed issues are not in the open listing, so #40 and #41 read as closed.

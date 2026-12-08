@@ -20,7 +20,7 @@ The **spec** comes from one of two sources:
 Then check for related work before building:
 
 - Read the parent spec and every ticket the issue links (`Blocked by`, `## Parent`, mentions).
-- List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`) and look for any touching the same files or area as the spec.
+- List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`) and look for any, other than this issue and its own PR, touching the same files or area as the spec.
 
 Stop and report back instead of building on an **overlap** (an open PR or in-progress issue changes the same code) or a **conflict** (the parent or a linked ticket contradicts the spec, or already did the work). Name what overlaps and why.
 

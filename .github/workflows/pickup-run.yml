@@ -49,8 +49,7 @@ jobs:
     concurrency:
       group: pickup-run
       cancel-in-progress: false
-    # Checkout, pushes and every gh call use PICKUP_RUN_PAT (the bot), not GITHUB_TOKEN: GitHub
-    # starts no workflows for events GITHUB_TOKEN causes, so the PR would get no required checks.
+    # Checkout, pushes and every gh call use PICKUP_RUN_PAT (docs/deployment/GITHUB_SECRETS.md).
     permissions:
       contents: read
     steps:
@@ -100,6 +99,7 @@ jobs:
 
       # The toolchain the format-on-edit hook and the pre-push `make check` gate need, as locally.
       - name: Set up Python
+        id: python
         if: steps.claim.outcome == 'success'
         uses: actions/setup-python@v7
         with:
@@ -112,6 +112,13 @@ jobs:
           version: latest
           virtualenvs-create: true
           virtualenvs-in-project: true
+
+      - name: Cache the cockpit-api virtualenv
+        if: steps.claim.outcome == 'success'
+        uses: actions/cache@v6
+        with:
+          path: cockpit-api/.venv
+          key: pickup-run-venv-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('cockpit-api/poetry.lock') }}
 
       - name: Install cockpit-api dependencies
         if: steps.claim.outcome == 'success'
