@@ -133,6 +133,9 @@ class PickIssueTest(unittest.TestCase):
         body = "## Blocked by\n\n- None (can start immediately)\n\n## Notes\n\nFollows up #2."
         self.assertPicks(self.pick([issue(1, "2026-11-01T00:00:00Z", body=body), issue(2, "2026-11-02T00:00:00Z")]), 1)
 
+    def test_handles_an_issue_without_a_dependency_summary(self) -> None:
+        self.assertPicks(self.pick([issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary=None)]), 1)
+
     def test_handles_an_issue_with_no_body(self) -> None:
         self.assertPicks(self.pick([issue(1, "2026-11-01T00:00:00Z", body=None)]), 1)
 
@@ -145,7 +148,12 @@ class PickIssueTest(unittest.TestCase):
         self.assertPicks(self.pick([pull_request(1, "2026-11-01T00:00:00Z"), issue(2, "2026-11-02T00:00:00Z")]), 2)
 
     def test_fails_on_input_that_is_not_the_paginated_listing(self) -> None:
-        for name, stdin in {"not json": "nope", "not a list of pages": json.dumps({"number": 1})}.items():
+        malformed = {
+            "not json": "nope",
+            "not a list of pages": json.dumps({"number": 1}),
+            "an item without its fields": json.dumps([[{"number": 1}]]),
+        }
+        for name, stdin in malformed.items():
             with self.subTest(input=name):
                 result = self.pick_raw(stdin)
                 self.assertEqual(result.returncode, 2)

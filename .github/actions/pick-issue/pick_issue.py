@@ -39,7 +39,7 @@ class Issue(TypedDict):
     labels: list[Label]
     assignees: list[Login]
     body: str | None
-    issue_dependencies_summary: NotRequired[DependencySummary]
+    issue_dependencies_summary: NotRequired[DependencySummary | None]
     pull_request: NotRequired[object]
 
 
@@ -71,7 +71,8 @@ def is_pickable(item: Issue, label: str, authors: set[str], open_numbers: set[in
         return False
     if item["assignees"] or item["user"]["login"] not in authors:
         return False
-    if "issue_dependencies_summary" in item and item["issue_dependencies_summary"]["blocked_by"] > 0:
+    dependencies = item.get("issue_dependencies_summary")
+    if dependencies and dependencies["blocked_by"] > 0:
         return False
     return not blocked_by_references(item["body"]) & open_numbers
 
@@ -99,14 +100,12 @@ def main() -> int:
     parser.add_argument("--authors", required=True, help="comma-separated logins whose issues may be picked")
     args = parser.parse_args()
 
-    try:
-        open_items = read_listing(sys.stdin.read())
-    except ValueError as error:
-        print(f"pick_issue: stdin is not the open-issue listing: {error}", file=sys.stderr)
-        return 2
-
     authors = {login.strip() for login in args.authors.split(",") if login.strip()}
-    number = pick(open_items, args.label, authors)
+    try:
+        number = pick(read_listing(sys.stdin.read()), args.label, authors)
+    except (ValueError, KeyError, TypeError) as error:
+        print(f"pick_issue: stdin is not the open-issue listing: {error!r}", file=sys.stderr)
+        return 2
     if number is not None:
         print(number)
     return 0

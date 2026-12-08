@@ -32,7 +32,7 @@ A draft PR already opened stays open.
 ## Guardrails
 
 - Standard `ubuntu-latest` runner, never a larger one (larger runners are billed even on public repos). Job timeout 120 minutes; the Claude step stops at 105 so the hand-back step still has time. No `--max-turns`.
-- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup).
+- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup), but its PAT can still reach them through a pushed workflow ([ADR 0007, Consequences](../adr/0007-agents-pick-up-issues-on-github-hosted-runners.md#consequences)).
 - `show_full_output` is off: Actions logs on a public repo are public.
 - `master` stays protected by its ruleset: the bot can't push to it, its approval doesn't count, and it can't merge without marcinparda's approval ([branch protection](branch-protection.md)).
 
