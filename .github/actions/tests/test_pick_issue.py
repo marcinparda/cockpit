@@ -151,6 +151,12 @@ class PickIssueTest(unittest.TestCase):
             "not json": "nope",
             "not a list of pages": json.dumps({"number": 1}),
             "an item without its fields": json.dumps([[{"number": 1}]]),
+            "an item that is not an object": json.dumps([[1]]),
+            "a body that is not text": json.dumps([[issue(1, "2026-11-01T00:00:00Z", body=5)]]),
+            "labels that are not a list": json.dumps([[issue(1, "2026-11-01T00:00:00Z", labels="ready-for-agent")]]),
+            "a dependency summary without its count": json.dumps(
+                [[issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"total_blocked_by": 1})]]
+            ),
         }
         for name, stdin in malformed.items():
             with self.subTest(input=name):

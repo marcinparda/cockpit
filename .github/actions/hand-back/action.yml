@@ -1,0 +1,40 @@
+name: Hand a pickup-run issue back
+description: Comments on the issue with the AI disclaimer, the reason and the run link, unassigns the bot, and swaps the pickup label for needs-triage or ready-for-human (hand-back.sh). Skips an issue already handed back. Needs actions/checkout first.
+
+inputs:
+  token:
+    description: Token the issue is edited with.
+    required: true
+  issue:
+    description: Number of the issue to hand back.
+    required: true
+  label:
+    description: Label the issue gets in place of the pickup label (needs-triage or ready-for-human).
+    required: true
+  reason:
+    description: Why the run handed the issue back; goes into the comment.
+    required: true
+  bot-login:
+    description: The bot's login, unassigned from the issue.
+    required: true
+  pickup-label:
+    description: The label that marks an issue ready for pickup, removed from the issue.
+    required: true
+  run-url:
+    description: Link to the Actions run, put in the comment.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Hand the issue back
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BOT_LOGIN: ${{ inputs.bot-login }}
+        PICKUP_LABEL: ${{ inputs.pickup-label }}
+        RUN_URL: ${{ inputs.run-url }}
+        ISSUE: ${{ inputs.issue }}
+        LABEL: ${{ inputs.label }}
+        REASON: ${{ inputs.reason }}
+      run: bash "$GITHUB_ACTION_PATH/hand-back.sh" "$ISSUE" "$LABEL" "$REASON"

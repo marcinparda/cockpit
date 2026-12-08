@@ -18,9 +18,7 @@ ACTION = Path(__file__).resolve().parents[1] / "setup-pi-ssh"
 SCRIPT = ACTION / "write-ssh-config.sh"
 KNOWN_HOSTS = ACTION / "known_hosts"
 
-PINNED_LINE = (
-    "raspberry-pi ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFKPpUb+D5bNyP8i42Gm0mZ81xub4fs4eR4h4KxOHy9Y"
-)
+PINNED_LINE = "raspberry-pi ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFKPpUb+D5bNyP8i42Gm0mZ81xub4fs4eR4h4KxOHy9Y"
 PINNED_FINGERPRINT = "SHA256:exSt1dKzX9oIb2laz/jJM6wohHLkAuZG1ehYiK56vvo"
 
 HOST = "pi.tunnel.example.com"

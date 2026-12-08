@@ -18,8 +18,8 @@ import sys
 from typing import NotRequired, TypedDict
 
 
-class Login(TypedDict):
-    login: str
+class ListingError(ValueError):
+    """Stdin is not the open-issue listing this script expects."""
 
 
 class Label(TypedDict):
@@ -36,7 +36,7 @@ class Issue(TypedDict):
     number: int
     created_at: str
     labels: list[Label]
-    assignees: list[Login]
+    assignees: list[object]
     body: str | None
     issue_dependencies_summary: NotRequired[DependencySummary | None]
     pull_request: NotRequired[object]
@@ -85,12 +85,48 @@ def pick(open_items: list[Issue], label: str) -> int | None:
     return min(pickable, key=lambda item: (item["created_at"], item["number"]))["number"]
 
 
+def check_item(item: object) -> Issue:
+    """The listing item as an Issue; ListingError when a field this script reads is wrong."""
+    if not isinstance(item, dict):
+        raise ListingError(f"an item is not an object: {item!r}")
+    number, created_at = item.get("number"), item.get("created_at")
+    labels, assignees, body = item.get("labels"), item.get("assignees"), item.get("body")
+    dependencies = item.get("issue_dependencies_summary")
+    if not isinstance(number, int) or not isinstance(created_at, str):
+        raise ListingError(f"an item has no number or created_at: {item!r}")
+    if not isinstance(labels, list) or not all(
+        isinstance(lbl, dict) and isinstance(lbl.get("name"), str) for lbl in labels
+    ):
+        raise ListingError(f"#{number}: labels is not a list of named labels")
+    if not isinstance(assignees, list):
+        raise ListingError(f"#{number}: assignees is not a list")
+    if body is not None and not isinstance(body, str):
+        raise ListingError(f"#{number}: body is not text")
+    if dependencies is not None and not (
+        isinstance(dependencies, dict) and isinstance(dependencies.get("blocked_by"), int)
+    ):
+        raise ListingError(f"#{number}: issue_dependencies_summary has no blocked_by count")
+
+    issue: Issue = {
+        "number": number,
+        "created_at": created_at,
+        "labels": [{"name": lbl["name"]} for lbl in labels],
+        "assignees": assignees,
+        "body": body,
+    }
+    if dependencies is not None:
+        issue["issue_dependencies_summary"] = {"blocked_by": dependencies["blocked_by"]}
+    if "pull_request" in item:
+        issue["pull_request"] = item["pull_request"]
+    return issue
+
+
 def read_listing(raw: str) -> list[Issue]:
-    """Flatten the slurped pages into one list; ValueError when the shape is wrong."""
+    """Flatten the slurped pages into checked Issues; ValueError when the listing has the wrong shape."""
     pages = json.loads(raw)
     if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
-        raise ValueError("expected a list of pages, each a list of issues")
-    return [item for page in pages for item in page]
+        raise ListingError("expected a list of pages, each a list of issues")
+    return [check_item(item) for page in pages for item in page]
 
 
 def main() -> int:
@@ -99,10 +135,11 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        number = pick(read_listing(sys.stdin.read()), args.label)
-    except (ValueError, KeyError, TypeError) as error:
-        print(f"pick_issue: stdin is not the open-issue listing: {error!r}", file=sys.stderr)
+        open_items = read_listing(sys.stdin.read())
+    except ValueError as error:
+        print(f"pick_issue: stdin is not the open-issue listing: {error}", file=sys.stderr)
         return 2
+    number = pick(open_items, args.label)
     if number is not None:
         print(number)
     return 0

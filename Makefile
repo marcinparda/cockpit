@@ -122,7 +122,7 @@ scripts-test:
 	deployment-scripts/tests/redis-backup-restore.sh
 
 # ── Local GitHub Actions (.github/actions/) ───────────────────────────────────
-# Needs OpenSSH (ssh, ssh-keygen); no network.
+# Needs OpenSSH (ssh, ssh-keygen) and bash; no network.
 actions-test:
 	python3 -m unittest discover -s .github/actions/tests -v
 

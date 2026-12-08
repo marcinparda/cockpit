@@ -11,7 +11,7 @@ Two independent pipelines triggered by path:
 
 PR checks: `api-checks.yml` and `app-checks.yml` run on every PR to `master`, with no workflow-level `paths:` filter. In each, a `changes` job ([dorny/paths-filter](https://github.com/dorny/paths-filter)) picks which jobs do work:
 
-- `api-checks.yml`: `cockpit-api/**` → `make check-api` (column guard, ruff, mypy, tests), image smoke test; `deployment-scripts/**` → Redis backup/restore round-trip test; `.github/actions/**` → `make actions-test` (local actions: the Pi SSH config, the pickup run's issue pick). When called from "Deploy API" it runs the API jobs only.
+- `api-checks.yml`: `cockpit-api/**` → `make check-api` (column guard, ruff, mypy, tests), image smoke test; `deployment-scripts/**` → Redis backup/restore round-trip test; `.github/actions/**` → `make actions-test` (local actions: the Pi SSH config, the pickup run's issue pick and hand-back). When called from "Deploy API" it runs the API jobs only.
 - `app-checks.yml`: `cockpit-app/**` → `make check-app` (Prettier, lint, typecheck, test with coverage), then an `nx affected` build. When called via `workflow_call` it always runs.
 
 The check workflows call the same make targets as the local pre-push hook ([quality gate](../standards/global/quality-gate.md)). App Checks passes `BASE`: on a PR, the merge-base with `master`; via `workflow_call`, the last successful "Deploy App" commit (a deploy's merge-base with `master` is the commit itself). No deploy calls App Checks that way: "Deploy App" and "Deploy All Apps" run their own `nx` lint, build and test steps, without the Prettier check; "Deploy API" calls `api-checks.yml`.
