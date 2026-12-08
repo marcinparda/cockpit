@@ -4,7 +4,7 @@ import {
   Button,
   ThemeToggle,
 } from '@cockpit-app/shared-react-ui';
-import { cn } from '@cockpit-app/shared-utils';
+import { cn, resolveRedirectTarget } from '@cockpit-app/shared-utils';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { login } from '@cockpit-app/common-shared-data-access';
@@ -20,7 +20,12 @@ export function LoginForm({
       const password = formData.get('password') as string;
       const loggedIn = await login(email, password);
       if (loggedIn) {
-        window.location.replace(environments.cockpitUrl);
+        window.location.replace(
+          resolveRedirectTarget(
+            new URLSearchParams(window.location.search).get('redirect_uri'),
+            environments,
+          ),
+        );
         return { error: null, success: true };
       }
       return { error: 'Invalid email or password', success: false };

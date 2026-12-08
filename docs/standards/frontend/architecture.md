@@ -60,7 +60,7 @@ Cookie-based sessions with refresh token, all apps are React now (no Angular exc
 1. **Login**: `POST /api/v1/authentication/sessions/login` → API sets HttpOnly cookies (session + refresh token)
 2. **Requests**: all fetch calls use `credentials: 'include'` — cookies sent automatically
 3. **401**: `fetcher` catches 401 → `POST /api/v1/authentication/tokens/refresh` → retry original request. If refresh also fails and `withRedirect=true` → `logoutAndRedirect()`
-4. **Logout**: always call `logoutAndRedirect()` (`common-shared-data-access`): it ends the session, then redirects to `loginUrl?redirect_uri=<current>` even if the API call fails. Bare `logout()` only ends the session and leaves the user on a dead page.
+4. **Logout**: always call `logoutAndRedirect()` (`common-shared-data-access`): it ends the session, then redirects to `loginUrl?redirect_uri=<current>` even if the API call fails. Login then honours `redirect_uri` (allowed: `https://parda.me` or `*.parda.me`; `http://localhost:<port>` in development) and falls back to the Dashboard (`cockpitUrl`) when it is missing or rejected. Bare `logout()` only ends the session and leaves the user on a dead page.
 
 ## App Inventory (reference)
 
