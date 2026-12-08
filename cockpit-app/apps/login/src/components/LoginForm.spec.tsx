@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
@@ -9,10 +9,17 @@ vi.mock('@cockpit-app/common-shared-data-access', () => ({
   login: vi.fn(),
 }));
 
-vi.mock('@cockpit-app/shared-utils', () => ({
-  cn: (...args: string[]) => args.filter(Boolean).join(' '),
-  environments: { cockpitUrl: 'http://cockpit.test' },
-}));
+vi.mock('@cockpit-app/shared-utils', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    cn: (...args: string[]) => args.filter(Boolean).join(' '),
+    environments: {
+      cockpitUrl: 'https://cockpit.parda.me',
+      mode: 'production',
+    },
+  };
+});
 
 vi.mock('@cockpit-app/shared-react-ui', () => ({
   Label: ({ children, htmlFor }: any) => (
@@ -119,5 +126,60 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: /login/i }));
 
     expect(await screen.findByText('Login successful!')).toBeInTheDocument();
+  });
+
+  describe('redirect after login', () => {
+    const submit = async () => {
+      mockLogin.mockResolvedValue(true);
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByLabelText('Email'), 'test@example.com');
+      await user.type(
+        document.querySelector('input[type="password"]')!,
+        'correctpassword',
+      );
+      await user.click(screen.getByRole('button', { name: /login/i }));
+    };
+
+    it('goes to an allowed redirect_uri exactly as given', async () => {
+      const replace = vi.fn();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: {
+          replace,
+          search: `?redirect_uri=${encodeURIComponent('https://habits.parda.me/stats?x=1#top')}`,
+        },
+      });
+      await submit();
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith(
+          'https://habits.parda.me/stats?x=1#top',
+        ),
+      );
+    });
+
+    it('goes to cockpitUrl without redirect_uri', async () => {
+      const replace = vi.fn();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { replace, search: '' },
+      });
+      await submit();
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith('https://cockpit.parda.me'),
+      );
+    });
+
+    it('falls back to cockpitUrl for a rejected redirect_uri', async () => {
+      const replace = vi.fn();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { replace, search: '?redirect_uri=https://evil.com/' },
+      });
+      await submit();
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith('https://cockpit.parda.me'),
+      );
+    });
   });
 });

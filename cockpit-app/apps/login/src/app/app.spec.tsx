@@ -6,6 +6,17 @@ import { vi, describe, beforeEach, it, expect } from 'vitest';
 
 vi.mock('@cockpit-app/common-shared-data-access');
 
+vi.mock('@cockpit-app/shared-utils', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    environments: {
+      cockpitUrl: 'https://cockpit.parda.me',
+      mode: 'production',
+    },
+  };
+});
+
 vi.mock('@cockpit-app/shared-react-ui', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, ThemeToggle: () => <div data-testid="theme-toggle" /> };
@@ -15,7 +26,7 @@ const mockIsLoggedIn = auth.isLoggedIn as unknown as ReturnType<typeof vi.fn>;
 
 const mockReplace = vi.fn();
 Object.defineProperty(window, 'location', {
-  value: { replace: mockReplace },
+  value: { replace: mockReplace, search: '' },
   writable: true,
 });
 
@@ -28,8 +39,21 @@ describe('App', () => {
     mockIsLoggedIn.mockResolvedValue(true);
     render(<App />);
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalledWith('https://cockpit.parda.me');
     });
+  });
+
+  it('redirects to an allowed redirect_uri without showing the form', async () => {
+    window.location.search = `?redirect_uri=${encodeURIComponent('https://habits.parda.me/stats?x=1#top')}`;
+    mockIsLoggedIn.mockResolvedValue(true);
+    const { queryByText } = render(<App />);
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith(
+        'https://habits.parda.me/stats?x=1#top',
+      );
+    });
+    expect(queryByText('Login to Cockpit')).not.toBeInTheDocument();
+    window.location.search = '';
   });
 
   it('renders LoginPage if user is not logged in', async () => {
