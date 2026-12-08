@@ -6,3 +6,4 @@ Per-repo configuration for the Matt Pocock engineering skills (`mattpocock-skill
 - [`triage-labels.md`](triage-labels.md) — the five triage label strings.
 - [`domain.md`](domain.md) — how skills read `CONTEXT.md` and `docs/adr/`.
 - [`branch-protection.md`](branch-protection.md) — the `master` ruleset: PR-only, marcinparda's approval, required checks, agents acting as a bot account; one-time GitHub setup.
+- [`pickup-run.md`](pickup-run.md) — the pickup run: a workflow that implements the oldest pickable `ready-for-agent` issue and opens the PR as the bot; terms, hand-back on failure, setup and secret rotation.
