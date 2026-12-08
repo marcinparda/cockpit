@@ -17,7 +17,14 @@ The **spec** comes from one of two sources:
 - **Agent Brief**: when the issue has an Agent Brief comment, the latest one is the spec.
 - **Ticket**: otherwise the issue body is the spec, read together with the issue its `## Parent` section links, which carries the wider context.
 
-Done when the acceptance criteria are listed and each maps to a seam you can test.
+Then check for related work before building:
+
+- Read the parent spec and every ticket the issue links (`Blocked by`, `## Parent`, mentions).
+- List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`) and look for any touching the same files or area as the spec.
+
+Stop and report back instead of building on an **overlap** (an open PR or in-progress issue changes the same code) or a **conflict** (the parent or a linked ticket contradicts the spec, or already did the work). Name what overlaps and why.
+
+Done when the acceptance criteria are listed, each maps to a seam you can test, and the related-work check found no overlap or conflict.
 
 ## 2. Branch
 

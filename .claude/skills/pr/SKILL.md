@@ -13,12 +13,12 @@ Write it from the diff (and the issue's Agent Brief when there is one) to `<scra
 
 1. `## Summary`: one or two lines, then `Closes #<n>` on its own line when an issue is given.
 2. `## Implementation review`: one bullet per acceptance criterion, ticked against the brief, each naming the files and the seam that proves it. Then the decisions taken and their trade-offs, anything the brief left open, any deviation from the brief, and what stays out of scope. Without an issue, list what the change does instead of criteria.
-3. `## Using simpler words`: the same change explained for a learner. Plain language, every term of art defined on first use, one concrete example with real values from this change (a before/after, or a walk through one input), and an everyday analogy where one fits. It adds understanding the review above lacks; it does not repeat the review shorter.
+3. `## Using simpler words`: the same change explained for a learner. Plain language, every term of art defined on first use, one concrete example with real values from this change (a before/after, or a walk through one input), and an everyday analogy where one fits. When the change spans more than one component (a workflow and a script, a backend endpoint and a frontend app), add a Mermaid diagram of the flow or of the components touched. It adds understanding the review above lacks; it does not repeat the review shorter.
 4. `## Test plan`: the commands run and their results.
 
 End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
-Done when every acceptance criterion (or, without an issue, every change) has a bullet that cites a file, and the simpler-words example uses values from this diff.
+Done when every acceptance criterion (or, without an issue, every change) has a bullet that cites a file, the simpler-words example uses values from this diff, and a change spanning more than one component has its Mermaid diagram.
 
 ## 2. Pick labels
 
