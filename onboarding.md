@@ -11,7 +11,7 @@ For new/returning devs (human or AI) working in this repo. Work is tracked in **
 | `docs/adr/` | Hard-to-reverse decisions that were a real trade-off |
 | `docs/standards/` | All "how to write code here" rules |
 | `docs/projects/`, `docs/backend/`, `docs/deployment/` | Facts about apps, the API, deployment |
-| `docs/agents/` | Config the skills read: issue tracker, triage labels, domain-doc layout |
+| `docs/agents/` | Config the skills read: issue tracker, triage labels, domain-doc layout; the pickup run |
 | `AGENTS.md` (root, `cockpit-api/`, `cockpit-app/`) | Pointer files: what a module is, links into `docs/` |
 
 Old task history (`docs/tasks/`, maister era) was backfilled as closed issues labelled `archive` (#78–#83). Originals: git tag `pre-github-workflow`. Vikunja is for personal/household tasks only, not repo work.
@@ -40,7 +40,7 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
 2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
-3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High finding is unresolved or awaits a decision), the review report posted on the PR.
+3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High finding is unresolved or awaits a decision), the review report posted on the PR. Labelling a ticket `ready-for-agent` (by hand or through `/to-tickets`) already starts this in CI: a [pickup run](docs/agents/pickup-run.md) takes the oldest pickable ticket, one at a time.
 4. Human review: you read the PR (implementation review, "Using simpler words", review report comment), answer its Needs-a-decision findings, and turn Follow-up lines into issues as you see fit, then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).
@@ -49,4 +49,4 @@ Checks are not a step you remember: hooks format each file Claude edits, and `gi
 
 ## Working from a phone
 
-Start a Claude Code session on the repo from the Claude app, then type e.g. `/implement-issue #123` or `/to-spec` with your idea. The skills come from the repo's `.claude/skills/`. Agents start only when you start a session; nothing picks up `ready-for-agent` issues on its own yet.
+Start a Claude Code session on the repo from the Claude app, then type e.g. `/implement-issue #123` or `/to-spec` with your idea. The skills come from the repo's `.claude/skills/`. Or skip the session: label an issue `ready-for-agent` and a [pickup run](docs/agents/pickup-run.md) implements it in GitHub Actions and opens the PR as the bot.

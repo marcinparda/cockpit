@@ -12,7 +12,7 @@ Where a new doc file goes in `docs/`, and what belongs in it. Read before adding
 | `docs/projects/<name>/` | Facts about one app/service: what it is, its purpose, ports, stack. `cockpit/` covers the whole monorepo + main app (vision, tech stack, architecture); every other app/service (`cv/`, `habits/`, `login/`, `store/`, `litellm/`, `actual/`, `vikunja/`) gets its own sibling folder | Coding conventions (→ `standards/`) |
 | `docs/backend/` | `cockpit-api`-specific reference docs: detailed architecture, MCP server, upstream API specs, dev commands | General backend conventions (→ `standards/backend/`) |
 | `docs/deployment/` | CI/CD, production stack, secrets — deployment mechanics that apply repo-wide | Per-app Dockerfile conventions (→ `standards/global/containers.md`) |
-| `docs/agents/` | Config for the engineering skills (issue tracker, triage labels, domain-doc layout, `master` branch protection and the agent bot account) | Task/spec content (→ GitHub Issues) |
+| `docs/agents/` | Config for the engineering skills (issue tracker, triage labels, domain-doc layout, `master` branch protection and the agent bot account, the pickup run) | Task/spec content (→ GitHub Issues) |
 | `docs/adr/` | Architecture Decision Records: hard-to-reverse, surprising, real trade-off | Routine decisions, task logs |
 | `docs/ontology/` | Ontology/graph config artifacts (scripts, seed data, JSON) | — |
 

@@ -12,7 +12,7 @@ Every folder below has its own `AGENTS.md` pointer index — read that first whe
 - [`projects/`](projects/AGENTS.md) — facts about each app/service (purpose, ports, stack): `cockpit`, `cv`, `habits`, `login`, `store`, `litellm`, `actual`, `vikunja`.
 - [`backend/`](backend/AGENTS.md) — `cockpit-api`-specific reference: architecture, MCP server, upstream API specs, dev commands.
 - [`deployment/`](deployment/AGENTS.md) — CI/CD, production stack, GitHub secrets — repo-wide deployment mechanics.
-- [`agents/`](agents/AGENTS.md) — config for the engineering skills: issue tracker (GitHub), triage labels, domain-doc layout, `master` branch protection and the agent bot account.
+- [`agents/`](agents/AGENTS.md) — config for the engineering skills: issue tracker (GitHub), triage labels, domain-doc layout, `master` branch protection and the agent bot account, the pickup run that implements `ready-for-agent` issues in CI.
 - [`adr/`](adr/AGENTS.md) — architecture decision records.
 - [`ontology/`](ontology/AGENTS.md) — ontology/graph config artifacts (scripts, seed data, JSON).
 

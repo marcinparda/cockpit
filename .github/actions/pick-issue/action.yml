@@ -1,0 +1,35 @@
+name: Pick the next issue for a pickup run
+description: Lists the repo's open issues and outputs the oldest pickable one (pick_issue.py), or an empty string when none is pickable. Needs actions/checkout first.
+
+inputs:
+  token:
+    description: Token the issue listing is read with.
+    required: true
+  label:
+    description: Label that marks an issue ready for pickup.
+    required: true
+
+outputs:
+  issue:
+    description: Number of the picked issue, or an empty string.
+    value: ${{ steps.pick.outputs.issue }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the oldest pickable issue
+      id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        LABEL: ${{ inputs.label }}
+      run: |
+        set -euo pipefail
+        gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" > "$RUNNER_TEMP/open-issues.json"
+        issue=$(python3 "$GITHUB_ACTION_PATH/pick_issue.py" --label "$LABEL" < "$RUNNER_TEMP/open-issues.json")
+        echo "issue=$issue" >> "$GITHUB_OUTPUT"
+        if [ -n "$issue" ]; then
+          echo "Picked #$issue."
+        else
+          echo "No pickable issue."
+        fi
