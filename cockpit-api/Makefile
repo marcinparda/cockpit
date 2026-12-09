@@ -23,8 +23,7 @@ logs:
 # (the migrations seed the admin user) and the Store seed script run. Without a .env, writes one
 # from the template with a throwaway Redis password and the CORS origins of every App.
 e2e-stack: e2e-down
-	@test -f .env || { sed -e 's/^REDIS_PASSWORD=.*/REDIS_PASSWORD=e2e-redis-password/' -e 's/^CORS_ORIGINS=.*/CORS_ORIGINS=http:\/\/localhost:4202,http:\/\/localhost:4203,http:\/\/localhost:4204,http:\/\/localhost:4205,http:\/\/localhost:4208/' .env.template > .env; echo "Created .env from .env.template"; }
-	@mkdir -p .e2e-notes && chmod 777 .e2e-notes
+	@mkdir -p .e2e-notes && chmod 777 .e2e-notes  # the API container user must write to the bind mount
 	$(DC_E2E) up -d --build --wait cockpit_db cockpit_redis
 	$(DC_E2E) run --rm cockpit_api alembic upgrade head
 	$(DC_E2E) up -d cockpit_api
