@@ -2,13 +2,18 @@
 # Hand a pickup-run issue back: comment with the AI disclaimer, the reason and the run link,
 # unassign the bot, and swap the pickup label for <label>. Does nothing when the issue no longer
 # carries the pickup label, so a second hand-back in the same run is harmless.
+#
+# `release` in place of a label releases the issue instead, for a run that failed for a reason
+# outside the issue (usage limit, setup): the bot is unassigned, the pickup label stays so a later
+# run retries it, no comment is posted, and the reason goes to the job summary. Does nothing when
+# the bot is no longer assigned, so repeated releases never touch the issue again.
 # The pickup run: docs/agents/pickup-run.md
 #
-# Usage: hand-back.sh <issue> <needs-triage|ready-for-human> <reason>
-# Env: GH_TOKEN, BOT_LOGIN, PICKUP_LABEL, RUN_URL
+# Usage: hand-back.sh <issue> <needs-triage|needs-info|ready-for-human|release> <reason>
+# Env: GH_TOKEN, BOT_LOGIN, PICKUP_LABEL, RUN_URL; GITHUB_STEP_SUMMARY when set
 set -euo pipefail
 
-usage="usage: hand-back.sh <issue> <needs-triage|ready-for-human> <reason>"
+usage="usage: hand-back.sh <issue> <needs-triage|needs-info|ready-for-human|release> <reason>"
 issue=${1:-}
 label=${2:-}
 reason=${3:-}
@@ -17,15 +22,29 @@ if [ -z "$issue" ] || [ -z "$label" ] || [ -z "$reason" ]; then
   exit 2
 fi
 case $label in
-  needs-triage | ready-for-human) ;;
+  needs-triage | needs-info | ready-for-human | release) ;;
   *)
-    echo "hand-back: label must be needs-triage or ready-for-human, not '$label'. $usage" >&2
+    echo "hand-back: label must be needs-triage, needs-info, ready-for-human or release, not '$label'. $usage" >&2
     exit 2
     ;;
 esac
 
 if ! gh issue view "$issue" --json labels --jq '.labels[].name' | grep -qx "$PICKUP_LABEL"; then
   echo "Issue #$issue no longer has $PICKUP_LABEL: already handed back."
+  exit 0
+fi
+
+if [ "$label" = release ]; then
+  if ! gh issue view "$issue" --json assignees --jq '.assignees[].login' | grep -qx "$BOT_LOGIN"; then
+    echo "$BOT_LOGIN is no longer assigned to #$issue: already released."
+    exit 0
+  fi
+  gh issue edit "$issue" --remove-assignee "$BOT_LOGIN"
+  message="Released #$issue: $BOT_LOGIN unassigned, $PICKUP_LABEL kept, so a later run retries it. $reason"
+  echo "$message"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+  fi
   exit 0
 fi
 
