@@ -5,6 +5,12 @@
   "projectType": "application",
   "tags": ["scope:store", "type:e2e"],
   "implicitDependencies": ["store", "login"],
+  "metadata": {
+    "apiPaths": [
+      "cockpit-api/src/services/redis_store",
+      "cockpit-api/scripts/seed_redis_store.py"
+    ]
+  },
   "// targets": "the e2e target is inferred from playwright.config.ts by @nx/playwright; never cached, a run must hit the real stack",
   "targets": {
     "e2e": {

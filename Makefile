@@ -129,8 +129,8 @@ app-e2e-store: e2e-stack
 	cd $(APP_DIR) && npx nx e2e store-e2e $(if $(PROJECT),-- --project=$(PROJECT))
 
 # Journey tests (both tiers) of every Nx project affected since BASE, against the stack `e2e-stack`
-# booted; App Checks runs it on every PR. One project at a time: all of them share the stack and
-# their Apps' dev servers on fixed ports.
+# booted. One project at a time: all of them share the stack and their Apps' dev servers on fixed
+# ports. Nx can't see cockpit-api/, so API changes pick nothing here; App Checks adds those itself.
 app-e2e-affected: require-base require-app-deps
 	cd $(APP_DIR) && npx nx affected -t e2e --base=$(BASE) --parallel=1 $(NX_OUTPUT_STYLE)
 

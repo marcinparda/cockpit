@@ -8,8 +8,8 @@ on:
   workflow_call:
 
 jobs:
-  # On PRs, run `checks` only when cockpit-app/ changed. Callers (workflow_call) skip this job
-  # and always run `checks`.
+  # On PRs, run `checks` only when cockpit-app/ changed, and `e2e` when cockpit-app/ or
+  # cockpit-api/ changed. Callers (workflow_call) skip this job and always run both.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -17,6 +17,7 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      api: ${{ steps.filter.outputs.api }}
     steps:
       - uses: dorny/paths-filter@v4
         id: filter
@@ -24,6 +25,8 @@ jobs:
           filters: |
             app:
               - 'cockpit-app/**'
+            api:
+              - 'cockpit-api/**'
 
   checks:
     needs: changes
@@ -87,11 +90,12 @@ jobs:
         run: npx nx affected --targets=build --base=$BASE --head=HEAD --parallel=8
 
   # Journey tests (Playwright, both tiers) for the Apps this PR affects, beside `checks`, against a
-  # fresh API stack from `make e2e-stack`. Left out of `result`'s needs: docs/deployment/CICD.md.
+  # fresh API stack from `make e2e-stack`. Which projects, and why it is left out of `result`'s
+  # needs: docs/deployment/CICD.md.
   e2e:
     name: Journey tests
     needs: changes
-    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.app == 'true') }}
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.app == 'true' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -117,15 +121,18 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Skips the browser install and the stack when no journey-test project is affected. Same
-      # affected rule as `make app-e2e-affected` (--base only). `shell: bash` adds pipefail, so a
-      # failing nx fails the step instead of reading as "none affected".
-      - name: Find affected journey-test projects
+      # The projects `nx affected` picks from cockpit-app/ changes, plus those an API change needs
+      # (Nx can't see cockpit-api/). None: skip the browser install and the stack. `shell: bash`
+      # adds pipefail, so a failing nx fails the step instead of reading as "none affected".
+      - name: Find the journey-test projects to run
         id: affected
         shell: bash
         run: |
-          projects=$(npx nx show projects --affected --base=$BASE --withTarget=e2e --json | jq -r 'join(" ")')
-          echo "Affected journey-test projects: ${projects:-none}"
+          affected=$(npx nx show projects --affected --base=$BASE --withTarget=e2e --json | jq -r '.[]')
+          for_api=$(../scripts/e2e-projects-for-api.sh "$BASE")
+          projects=$(printf '%s\n' $affected $for_api | sort -u | xargs)
+          echo "Affected by cockpit-app/: ${affected:-none}"
+          echo "Needed by cockpit-api/: ${for_api:-none}"
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
 
       - name: Install Chromium for Playwright
@@ -137,10 +144,12 @@ jobs:
         working-directory: .
         run: make e2e-stack
 
-      - name: Run affected journey tests (make app-e2e-affected)
+      # One project at a time: they share the stack and their Apps' dev servers on fixed ports.
+      - name: Run the journey tests
         if: steps.affected.outputs.projects != ''
-        working-directory: .
-        run: make app-e2e-affected BASE=$BASE
+        env:
+          PROJECTS: ${{ steps.affected.outputs.projects }}
+        run: npx nx run-many -t e2e -p "${PROJECTS// /,}" --parallel=1 --outputStyle=static-failures-only
 
       - name: API logs
         if: failure() && steps.affected.outputs.projects != ''
