@@ -1,5 +1,5 @@
 name: Pick the base for nx affected
-description: Writes BASE to the job's environment, the commit App Checks' `nx affected` runs diff against. On a PR, its merge-base with master, the same base `make check` uses locally. Called from a deploy (workflow_call), that merge-base is the commit itself, so the last successful Deploy App commit instead, falling back to origin/master. Needs actions/checkout with fetch-depth 0 first.
+description: Writes BASE to the job's environment, the commit App Checks' `nx affected` runs diff against. On a PR, its merge-base with master, the same base `make check` uses locally. Via workflow_call on master, that merge-base is the commit itself, so the last successful Deploy App commit instead, falling back to origin/master. Needs actions/checkout with fetch-depth 0 first.
 
 inputs:
   token:

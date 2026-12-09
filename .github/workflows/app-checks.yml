@@ -74,7 +74,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Deploy App does not call App Checks; it runs its own nx affected checks.
       - name: Pick the base commit
         uses: ./.github/actions/pick-affected-base
         with:
@@ -87,11 +86,8 @@ jobs:
       - name: Build affected projects
         run: npx nx affected --targets=build --base=$BASE --head=HEAD --parallel=8
 
-  # Journey tests (Playwright, both tiers) for the Apps this PR affects, beside `checks`. The E2E
-  # tier needs the API's docker stack, booted fresh by `make e2e-stack` as locally. No video and no
-  # traces: a failure is reported as the failing test and its error (log and annotations).
-  # Not in `result`'s needs, so it is not a required check yet: add it there once Store's suite is
-  # stable (docs/deployment/CICD.md).
+  # Journey tests (Playwright, both tiers) for the Apps this PR affects, beside `checks`, against a
+  # fresh API stack from `make e2e-stack`. Left out of `result`'s needs: docs/deployment/CICD.md.
   e2e:
     name: Journey tests
     needs: changes
@@ -121,11 +117,14 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Skips the browser install and the stack when no journey-test project is affected.
+      # Skips the browser install and the stack when no journey-test project is affected. Same
+      # affected rule as `make app-e2e-affected` (--base only). `shell: bash` adds pipefail, so a
+      # failing nx fails the step instead of reading as "none affected".
       - name: Find affected journey-test projects
         id: affected
+        shell: bash
         run: |
-          projects=$(npx nx show projects --affected --base=$BASE --head=HEAD --withTarget=e2e --json | jq -r 'join(" ")')
+          projects=$(npx nx show projects --affected --base=$BASE --withTarget=e2e --json | jq -r 'join(" ")')
           echo "Affected journey-test projects: ${projects:-none}"
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
 
