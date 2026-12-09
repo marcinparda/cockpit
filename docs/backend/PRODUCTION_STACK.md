@@ -12,4 +12,4 @@ Deployed via `./deploy-api.sh`. No compose file used in prod — containers star
 | `actual-http-api`    | 5007 | Actual Budget HTTP wrapper                |
 | `litellm`            | 4000 | LLM proxy, routes to Anthropic/OpenRouter, logs to Langfuse Cloud |
 
-`litellm` is the LLM gateway for all services. External clients (Claude Code, Kiro) reach it via `https://litellm.parda.me`.
+`litellm` is the LLM gateway for all services. Opt-in external clients (Kiro) reach it via `https://litellm.parda.me`.

@@ -185,7 +185,7 @@ The self-hosted LLM gateway on the Raspberry Pi through which AI traffic is rout
 _Avoid_: proxy, LLM router
 
 **Langfuse**:
-The observability service LiteLLM logs to; planned to feed Cockpit dashboards.
+The observability service LiteLLM and the Claude Code Stop hook log to; planned to feed Cockpit dashboards.
 _Avoid_: tracing, analytics
 
 ### External services
@@ -214,4 +214,4 @@ _Avoid_: server, prod box
 - Targets of an Edge are unrestricted: any Note type may point to any other.
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.
 - A Habit has many Entries and Streak freezes; a User's Habits may start from a Preset habit copy.
-- AI traffic routed through LiteLLM is logged to Langfuse.
+- AI traffic routed through LiteLLM is logged to Langfuse; Claude Code sessions bypass LiteLLM and are logged by a Stop hook.
