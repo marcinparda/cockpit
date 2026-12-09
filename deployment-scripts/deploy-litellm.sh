@@ -41,6 +41,7 @@ docker run -d \
   -e LANGFUSE_PUBLIC_KEY="${LANGFUSE_PUBLIC_KEY}" \
   -e LANGFUSE_SECRET_KEY="${LANGFUSE_SECRET_KEY}" \
   -e LANGFUSE_HOST="${LANGFUSE_HOST}" \
+  -e LANGFUSE_OTEL_HOST="${LANGFUSE_HOST}" \
   -e LITELLM_LOCAL_MODEL_COST_MAP="True" \
   docker.litellm.ai/berriai/litellm:main-stable \
   --config /app/config.yaml --port 4000
