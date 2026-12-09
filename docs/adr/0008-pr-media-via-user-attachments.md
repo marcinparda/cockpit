@@ -1,0 +1,16 @@
+# PR media is attached as `user-attachments` videos
+
+Agents prove UI work with video clips in a PR comment. Only videos hosted on GitHub's `user-attachments` play inline in a PR, so that is where clips go. `gh` ≥ 2.99 uploads them with `gh pr comment --attach`; in pickup runs it is authenticated with the bot's classic PAT. Each clip is an H.264 `.mp4` under 10 MB.
+
+Fallback: GIFs committed to an orphan `pr-media` branch and embedded as images.
+
+## Considered options
+
+- **Committed or external `.mp4` links**: rejected. They don't play inline.
+- **Actions artifacts and per-PR Pages reports**: rejected. They give links only, not inline playback.
+- **Argos, Currents, Chromatic**: rejected. Each is another vendor and another token.
+
+## Consequences
+
+- Attachments are public and can't be deleted (only GitHub Support can), so clips only ever show seeded test data, never real data.
+- Local runs need `gh` ≥ 2.99.

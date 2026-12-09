@@ -43,7 +43,7 @@ Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorep
 
 ### Testing (`docs/standards/testing/`)
 
-- [`test-writing.md`](testing/test-writing.md)
+- [`test-writing.md`](testing/test-writing.md): test-tier glossary (Unit, E2E, Mocked E2E), E2E-first and journeys-only rules, file suffixes, test setup, coverage
 
 ## Updating Documentation
 

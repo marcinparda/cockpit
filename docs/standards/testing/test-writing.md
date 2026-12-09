@@ -1,3 +1,20 @@
+## Test Tiers
+
+### Glossary
+- **Unit test**: any Vitest or pytest test, in-process, no browser. It may use real collaborators and mocks only the I/O boundary. An **API route test** (a test through the ASGI client, see [API Endpoints Tested Over HTTP](#api-endpoints-tested-over-http)) is a named kind of Unit test.
+- **E2E test**: a browser drives an App against the real API, database, Redis and real (or staging) external services. Nothing is faked.
+- **Mocked E2E test**: a browser test in which something is faked: the API's responses via Playwright route interception, or (later) an external service via a stub server.
+- *Avoid*: bare "integration test", "frontend/backend integration test". Say which tier you mean.
+
+### E2E First
+Write an E2E test wherever the real stack can produce the path. Drop to a Mocked E2E test only for what it can't produce (an API 500, a timeout).
+
+### Journeys Only
+Journey tests cover user journeys only, never component variants (e.g. a label's colour per variant). Those stay in Unit tests.
+
+### File Suffixes
+E2E tests are `*.e2e.spec.ts`; Mocked E2E tests are `*.mocked-e2e.spec.ts`.
+
 ## Test Writing
 
 ### Test Behavior
@@ -71,8 +88,8 @@ async def test_something():  # works without @pytest.mark.asyncio
 ### API Endpoints Tested Over HTTP
 A service test does not cover the router: a response model built with the wrong field name only fails there, as a 500 after the change is committed (#235). Give each new or changed endpoint at least one test through the ASGI client: the `client` fixture in `cockpit-api/src/tests/conftest.py` overrides `get_db` and `get_current_user` (non-admin `mock_user`). For an admin-only endpoint, set `test_app.dependency_overrides[get_current_user] = lambda: mock_admin_user` in the test. Patch at the DB boundary (`src.services.<module>.service.repository.*`) so router and service run for real (tests hash passwords with `BCRYPT_ROUNDS=4`, so real hashing stays fast), and assert status and JSON body. Example: `cockpit-api/src/tests/users/test_router.py`.
 
-### Playwright for E2E
-End-to-end tests use Playwright (`@playwright/test ^1.36.0`). Source: `nx.json` @nx/playwright/plugin.
+### Playwright for Browser Tests
+E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). Tiers, rules and file suffixes: [Test Tiers](#test-tiers).
 
 ## Coverage Thresholds
 
