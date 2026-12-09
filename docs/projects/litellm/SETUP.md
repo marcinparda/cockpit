@@ -48,8 +48,8 @@ Claude Code is traced by a Stop hook instead of LiteLLM, because desktop-app ses
 
 Instead, all Claude Code sessions (desktop and terminal) are traced by [Langfuse's Claude Code integration](https://langfuse.com/integrations/developer-tools/claude-code), a global Stop hook. After each turn it reads the session transcript and sends it straight to Langfuse Cloud. It doesn't depend on the Pi, LiteLLM or the sign-in method. Setup on the workstation:
 
-1. **Virtualenv:** `python3 -m venv ~/.claude/hooks/.venv-langfuse && ~/.claude/hooks/.venv-langfuse/bin/pip install "langfuse>=4.0,<5"`. The script relies on SDK 4.x internals, so keep the pin.
-2. **Script:** save the script from the integration page as `~/.claude/hooks/langfuse_hook.py`.
+1. **Virtualenv:** `python3 -m venv ~/.claude/hooks/.venv-langfuse && ~/.claude/hooks/.venv-langfuse/bin/pip install -r .github/actions/langfuse-trace/requirements.txt`. The script relies on SDK 4.x internals, so keep the pin.
+2. **Script:** copy [`.github/actions/langfuse-trace/langfuse_hook.py`](../../../.github/actions/langfuse-trace/langfuse_hook.py) to `~/.claude/hooks/langfuse_hook.py`. It is the integration page's script plus an optional `CC_LANGFUSE_TAGS` setting, shared with the pickup run.
 3. **Keys:** put them in `~/.claude/hooks/langfuse.env` (mode 600), not in `settings.json` `env`, which would expose them to every session and Bash subprocess:
 
    ```bash
@@ -69,7 +69,7 @@ Instead, all Claude Code sessions (desktop and terminal) are traced by [Langfuse
    }
    ```
 
-Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. It has one generation per model reply and one tool observation per tool call. That is about 15k Langfuse units in a busy month (Hobby limit: 50k). Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
+Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. Pickup runs in GitHub Actions run the same script once after Claude and add the tags `pickup-run` and `issue-<n>` ([tracing](../../agents/pickup-run.md#tracing)). It has one generation per model reply and one tool observation per tool call. That is about 15k Langfuse units in a busy month (Hobby limit: 50k). Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
 
 ## Cloudflare Tunnel Config
 

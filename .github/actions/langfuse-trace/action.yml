@@ -1,0 +1,54 @@
+name: Send a Claude Code session to Langfuse
+description: Traces the run's Claude Code sessions in Langfuse like the local Stop hook does (send_transcripts.py feeding langfuse_hook.py), tagged claude-code plus the given tags. Prints counts only, never content. Skips with a notice when the keys are empty. Needs actions/checkout first.
+
+inputs:
+  public-key:
+    description: Langfuse public key (pk-lf-...).
+    required: false
+    default: ''
+  secret-key:
+    description: Langfuse secret key (sk-lf-...).
+    required: false
+    default: ''
+  base-url:
+    description: Langfuse host; empty means the EU cloud, https://cloud.langfuse.com.
+    required: false
+    default: ''
+  tags:
+    description: Comma-separated tags added next to claude-code.
+    required: false
+    default: ''
+  execution-file:
+    description: claude-code-action's execution_file output, used only when no transcript is found.
+    required: false
+    default: ''
+  prompt:
+    description: The prompt the session ran, the user message when the execution file is used.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Send the session to Langfuse
+      shell: bash
+      env:
+        TRACE_TO_LANGFUSE: 'true'
+        CC_LANGFUSE_PUBLIC_KEY: ${{ inputs.public-key }}
+        CC_LANGFUSE_SECRET_KEY: ${{ inputs.secret-key }}
+        CC_LANGFUSE_BASE_URL: ${{ inputs.base-url }}
+        CC_LANGFUSE_TAGS: ${{ inputs.tags }}
+        EXECUTION_FILE: ${{ inputs.execution-file }}
+        PROMPT: ${{ inputs.prompt }}
+      run: |
+        if [ -z "$CC_LANGFUSE_PUBLIC_KEY" ] || [ -z "$CC_LANGFUSE_SECRET_KEY" ]; then
+          echo "::notice title=Langfuse keys missing::LANGFUSE_PUBLIC_KEY or LANGFUSE_SECRET_KEY is unset, so this run is not traced."
+          exit 0
+        fi
+        venv="$RUNNER_TEMP/langfuse-trace-venv"
+        python3 -m venv "$venv"
+        "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$GITHUB_ACTION_PATH/requirements.txt"
+        "$venv/bin/python" "$GITHUB_ACTION_PATH/send_transcripts.py" \
+          --hook "$GITHUB_ACTION_PATH/langfuse_hook.py" \
+          --execution-file "$EXECUTION_FILE" \
+          --prompt "$PROMPT"
