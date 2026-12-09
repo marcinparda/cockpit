@@ -49,7 +49,7 @@ Name the public interfaces the tests should observe behaviour at: a command, an 
 
 ### Journeys
 
-Under Test seams, list each **user journey** the change touches: a name, its success path and its failure path, picked from the spec's user stories. User journeys only, never component variants (those are Unit tests). No Journeys means no journey tests: `/implement` then builds with `/tdd` alone. `/journey-tests` turns each path into a Playwright test.
+Under Test seams, list each **user journey** the change touches: a name, its success path and its failure path, picked from the spec's user stories. User journeys only, never component variants (those are Unit tests). No Journeys means no journey tests: The build then uses `/tdd` alone. `/journey-tests` turns each path into a Playwright test.
 
 ### Blocking edges
 
