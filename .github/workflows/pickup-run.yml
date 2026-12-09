@@ -4,7 +4,8 @@ name: Pickup Run
 # and opens the PR as the bot. How it works, terms and setup: docs/agents/pickup-run.md.
 on:
   issues:
-    types: [labeled]
+    # `closed`: closing an issue can unblock ready-for-agent issues that list it as a blocker.
+    types: [labeled, closed]
   workflow_dispatch:
 
 env:
@@ -18,23 +19,28 @@ jobs:
   # that doesn't count never enters the pickup concurrency group and never displaces a pending run.
   gate:
     # A job-level `if` can't read `env`, so the label is spelled out here as well as in PICKUP_LABEL.
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready-for-agent'
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || github.event.action == 'closed'
+      || github.event.label.name == 'ready-for-agent'
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
       go: ${{ steps.check.outputs.go }}
     steps:
-      # The label is marcinparda's approval of the issue, whoever opened it.
-      - name: Count only labels added by marcinparda or the bot
+      # The label is marcinparda's approval of the issue, whoever opened it. A close counts on the
+      # same terms: merging a bot PR with `Closes #n` closes the issue as marcinparda.
+      - name: Count only labels added and issues closed by marcinparda or the bot
         id: check
         env:
           EVENT: ${{ github.event_name }}
           SENDER: ${{ github.event.sender.login }}
+          ACTION: ${{ github.event.action }}
         run: |
           if [ "$EVENT" = workflow_dispatch ] || [ "$SENDER" = "$OWNER_LOGIN" ] || [ "$SENDER" = "$BOT_LOGIN" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Label added by $SENDER: only $OWNER_LOGIN and $BOT_LOGIN start a pickup run."
+            echo "$ACTION by $SENDER: only $OWNER_LOGIN and $BOT_LOGIN start a pickup run."
             echo "go=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -209,7 +215,7 @@ jobs:
           run-url: ${{ env.RUN_URL }}
 
       # Chaining: a successful run starts the next one while issues stay pickable. A failed run
-      # never does, so hitting the usage limit stops the chain until the next label event.
+      # never does, so hitting the usage limit stops the chain until the next label or close event.
       - name: Look for another pickable issue
         id: next
         if: success() && steps.verify.outcome == 'success'
