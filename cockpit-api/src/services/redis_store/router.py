@@ -10,7 +10,7 @@ from src.services.redis_store.schemas import StoreEnvelope, StoreKeyCreate, Stor
 router = APIRouter(tags=["store"])
 
 
-@router.get("/", response_model=list[str])
+@router.get("/prefixes", response_model=list[str])
 async def list_prefixes(
     client: Redis = Depends(get_redis_client),
     _: object = Depends(require_permission(Features.REDIS_STORE, Actions.READ)),
