@@ -6,7 +6,7 @@ The brief states **what the agent should do**, which stretches to both surfaces:
 
 The brief carries the same contract as a `/to-tickets` ticket (what to build, current behavior, acceptance criteria, test seams, out of scope, blocked by), so `/implement` gets the same input whether work came through triage or through a spec. **Category** and **Key interfaces** are triage-only extras.
 
-> **Local modification:** this cockpit copy adds **Test seams** and **Blocked by** to the upstream Matt Pocock template, aligning briefs with `/to-tickets`. Re-apply when re-vendoring the skill.
+> **Local modification:** this cockpit copy adds **Test seams** and **Blocked by** to the upstream Matt Pocock template, aligning briefs with `/to-tickets`, and a **Journeys** field under Test seams (`/journey-tests` reads it). Re-apply when re-vendoring the skill.
 
 ## Principles
 
@@ -47,6 +47,10 @@ Name the public interfaces the tests should observe behaviour at: a command, an 
 - **Good:** "`triage list --json` stdout and exit code"
 - **Bad:** "Add tests in `tests/triage.test.ts`"
 
+### Journeys
+
+Under Test seams, list each **user journey** the change touches: a name, its success path and its failure path, picked from the spec's user stories. User journeys only, never component variants (those are Unit tests). No Journeys means no journey tests: The build then uses `/tdd` alone. `/journey-tests` turns each path into a Playwright test.
+
 ### Blocking edges
 
 List the issues that must be done before this one can start, or "None (can start immediately)". Most triaged issues stand alone, but when triage turns up a dependency on another open issue, record it here, and use GitHub's native blocking link too where possible.
@@ -79,6 +83,8 @@ Be specific about edge cases and error conditions.
 
 **Test seams:**
 - Public interface the tests observe behaviour at (command, endpoint, exported function, component)
+- **Journeys** (omit when the change touches no user journey):
+  - <Journey name>: success path: <what the user does and sees>; failure path: <what goes wrong and what the user sees>
 
 **Out of scope:**
 - Thing that should NOT be changed or addressed in this issue
