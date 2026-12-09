@@ -77,7 +77,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 - **ghcr.io** — Container registry for Docker images
 
 ### LLM Observability
-- **Langfuse Cloud** — LLM observability. Receives Claude Code session traces from Langfuse's Claude Code Stop hook, locally and in pickup runs ([setup](../langfuse/README.md)). No LLM gateway sits in front of Anthropic. Free tier (50k units/month).
+- **Langfuse Cloud** — LLM observability. Receives Claude Code session traces from Langfuse's Claude Code Stop hook, locally and in pickup runs ([setup](../langfuse/README.md)).
 
 ## Development Tools
 

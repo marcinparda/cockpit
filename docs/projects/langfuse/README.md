@@ -2,10 +2,9 @@
 
 LLM observability service (Langfuse Cloud, EU region). External and hosted, not part of the `cockpit-app` monorepo and not on the Raspberry Pi. Planned to feed Cockpit dashboards.
 
-- **What logs to it**: Claude Code sessions only, through Langfuse's Claude Code Stop hook. Local sessions (desktop app and terminal) run it after each turn ([setup below](#claude-code-langfuse-stop-hook)); pickup runs in GitHub Actions run the same script once after Claude ([tracing](../../agents/pickup-run.md#tracing)). Cloud Claude Code sessions are not traced.
-- **No gateway**: no LLM proxy sits between Claude Code and Anthropic. The hook reads the session transcript and sends it straight to Langfuse, so it doesn't depend on the Pi or the sign-in method.
+- **What logs to it**: Claude Code sessions only, through Langfuse's Claude Code Stop hook ([setup below](#claude-code-langfuse-stop-hook)). Pickup runs use the same script ([tracing](../../agents/pickup-run.md#tracing)). Cloud Claude Code sessions are not traced.
 - **Plan**: Hobby (free) tier, 50k units/month, 30-day retention.
-- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run reads the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` repo secrets ([secrets](../../deployment/GITHUB_SECRETS.md)).
+- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run reads its pair from repo secrets ([secrets](../../deployment/GITHUB_SECRETS.md)).
 
 ## Project and keys
 
@@ -44,7 +43,7 @@ Instead, all Claude Code sessions (desktop and terminal) are traced by [Langfuse
    }
    ```
 
-Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. Pickup runs add the tags `pickup-run` and `issue-<n>`. A trace has one generation per model reply and one tool observation per tool call. That is about 15k Langfuse units in a busy month (Hobby limit: 50k). Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
+Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. A trace has one generation per model reply and one tool observation per tool call. That is about 15k Langfuse units in a busy month, well inside the plan above. Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
 
 ## Verifying It Works
 
