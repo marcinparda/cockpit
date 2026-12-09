@@ -18,6 +18,10 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 See `.github/` dir.
 
+## Journey Tests
+
+`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first. Run with `make app-e2e-store` (boots a fresh API stack first). How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
+
 ## Test Coverage Thresholds
 
 See [Coverage Thresholds](../docs/standards/testing/test-writing.md#coverage-thresholds), enforced by the [quality gate](../docs/standards/global/quality-gate.md).

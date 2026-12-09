@@ -91,6 +91,16 @@ A service test does not cover the router: a response model built with the wrong 
 ### Playwright for Browser Tests
 E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). Tiers, rules and file suffixes: [Test Tiers](#test-tiers).
 
+### Running Journey Tests
+Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`, whose Playwright config has one project per tier (`e2e`, `mocked-e2e`), matched by file suffix. Today only `store-e2e` exists.
+
+- `make e2e-stack`: boots a fresh API dev stack (API, Postgres, Redis), runs the migrations (they seed the admin) and `scripts/seed_redis_store.py`. **It resets the dev stack's data volumes**, so run it only where that data is disposable. It writes `cockpit-api/.env` from the template (throwaway Redis password, CORS for every App) when none exists, and mounts a throwaway Vault (`cockpit-api/.e2e-notes`) instead of `/data/notes`.
+- `make app-e2e-store`: `e2e-stack`, then `nx e2e store-e2e`; Nx starts the Login (4202) and Store (4205) dev servers, or reuses running ones. `PROJECT=e2e` or `PROJECT=mocked-e2e` runs one tier. The Mocked E2E tier needs no stack: `cd cockpit-app && npx nx e2e store-e2e -- --project=mocked-e2e`.
+- `make e2e-down` stops the stack.
+- First run on a machine: `npx playwright install chromium` from `cockpit-app/`.
+
+Tests log in through the Login App as the admin the migrations seed (`admin@example.com`), with real Session cookies. Each test creates what else it needs and never relies on another test's data; the stack is fresh every run.
+
 ## Coverage Thresholds
 
 ### 80% Minimum Coverage Required
