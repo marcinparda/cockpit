@@ -27,7 +27,7 @@ Personal agent platform — self-hosted on Raspberry Pi (arm64).
 | API dev commands (run, migrate, test) | [`docs/backend/DEVELOPMENT_COMMANDS.md`](docs/backend/DEVELOPMENT_COMMANDS.md) |
 | MCP tools & resources                 | [`docs/backend/MCP_SERVER.md`](docs/backend/MCP_SERVER.md)                     |
 | Upstream API specs (Vikunja, Actual)  | [`docs/backend/UPSTREAM_APIS.md`](docs/backend/UPSTREAM_APIS.md)               |
-| LLM proxy & observability             | [`docs/LITELLM_SETUP.md`](docs/LITELLM_SETUP.md)                                      |
+| Claude Code tracing (Langfuse)        | [`docs/projects/langfuse/README.md`](docs/projects/langfuse/README.md)                 |
 | App architecture & lib layout         | [`docs/standards/frontend/architecture.md`](docs/standards/frontend/architecture.md) |
 | CI/CD pipelines                       | [`.github/`](.github/)                                                                 |
 | GitHub Secrets reference              | [`AGENTS.md`](AGENTS.md)                                                               |

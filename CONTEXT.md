@@ -180,12 +180,8 @@ _Avoid_: tool, endpoint
 The key-value data kept in Redis and browsed through the Store App.
 _Avoid_: store (bare), cache, KV store
 
-**LiteLLM**:
-The self-hosted LLM gateway on the Raspberry Pi through which AI traffic is routed.
-_Avoid_: proxy, LLM router
-
 **Langfuse**:
-The observability service LiteLLM and the Claude Code Stop hook log to; planned to feed Cockpit dashboards.
+The observability service the Claude Code Stop hook logs to; planned to feed Cockpit dashboards.
 _Avoid_: tracing, analytics
 
 ### External services
@@ -214,4 +210,4 @@ _Avoid_: server, prod box
 - Targets of an Edge are unrestricted: any Note type may point to any other.
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.
 - A Habit has many Entries and Streak freezes; a User's Habits may start from a Preset habit copy.
-- AI traffic routed through LiteLLM is logged to Langfuse; Claude Code sessions, local and in pickup runs, bypass LiteLLM and are logged by the Langfuse hook script.
+- Claude Code sessions, local and in pickup runs, are logged to Langfuse by a Stop hook.

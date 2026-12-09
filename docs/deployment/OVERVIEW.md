@@ -78,7 +78,7 @@ Developer pushes to master
 ### Pipeline 3: Extras (manual only)
 
 **`deploy-extras.yml`** — `workflow_dispatch` only, deploys:
-- LiteLLM (LLM proxy gateway)
+- actual (Actual Budget server)
 - actual-http-api (Actual Budget HTTP wrapper)
 - Vikunja (task management)
 
@@ -195,19 +195,8 @@ Deploys frontend apps. Steps (for each of `login`, `cockpit`, `cv`, `store`):
 
 Orchestrator — calls the sub-scripts in sequence:
 ```bash
-deploy-litellm.sh → deploy-actual-server.sh → deploy-actual.sh → deploy-vikunja.sh
+deploy-actual-server.sh → deploy-actual.sh → deploy-vikunja.sh
 ```
-
-### `deploy-litellm.sh`
-
-Deploys LiteLLM proxy (LLM gateway):
-- Copies `litellm/config.yaml` to `~/.litellm/config.yaml`
-- Runs `docker.litellm.ai/berriai/litellm:main-stable` on port 4000, attached to `cockpit_network_prod`
-- Routes Anthropic models (OAuth passthrough for Pro subscriptions) and OpenRouter models
-- Logs all requests to Langfuse Cloud for observability
-- External access via Cloudflare Tunnel at `litellm.parda.me`
-
-Full setup detail (architecture, auth, Langfuse, local dev): [`docs/projects/litellm/SETUP.md`](../projects/litellm/SETUP.md).
 
 ### `deploy-actual-server.sh`
 
@@ -264,7 +253,6 @@ How `redis` rebuilds the AOF from the backup: [Restore Procedure](../standards/b
 cockpit_network_prod
 ├── cockpit_api_prod  (port 8000)
 ├── cockpit_redis_prod
-├── litellm           (port 4000)
 └── actual-http-api   (port 5007)
         │
         └── also on actual_network
@@ -298,7 +286,6 @@ Frontend apps (no network — standalone):
 | Actual server data | Docker volume `actual_data` |
 | Actual HTTP API data | Docker volume `actual_http_api_data` |
 | Brain notes | Bind mount at `$BRAIN_NOTES_PATH` (Pi filesystem path) |
-| LiteLLM config | Bind mount `~/.litellm` |
 
 ---
 
@@ -318,7 +305,6 @@ Frontend apps (no network — standalone):
 | `deployment-scripts/deploy-api.sh` | Run on Pi: full API stack |
 | `deployment-scripts/deploy-apps.sh` | Run on Pi: all frontend apps |
 | `deployment-scripts/deploy-extras.sh` | Run on Pi: extras orchestrator |
-| `deployment-scripts/deploy-litellm.sh` | Run on Pi: LiteLLM proxy |
 | `deployment-scripts/deploy-actual-server.sh` | Run on Pi: Actual Budget server |
 | `deployment-scripts/deploy-actual.sh` | Run on Pi: Actual HTTP API |
 | `deployment-scripts/deploy-vikunja.sh` | Run on Pi: Vikunja + MariaDB |

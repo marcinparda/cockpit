@@ -227,7 +227,6 @@ MERGE (:MCPResource {id: 'mcpresource:brain_notes', name: 'brain_notes', descrip
 // --- External Services ---
 MERGE (:ExternalService {id: 'ext:vikunja', name: 'Vikunja', serviceType: 'Task Management', authMethod: 'API token cached in Redis', note: 'Users created manually in Vikunja — separate from cockpit users'});
 MERGE (:ExternalService {id: 'ext:actual', name: 'Actual Budget HTTP API', serviceType: 'Personal Finance', authMethod: 'X-Api-Key header', note: 'Separate Actual Budget instance — accounts managed within Actual'});
-MERGE (:ExternalService {id: 'ext:litellm', name: 'LiteLLM Proxy', serviceType: 'LLM Gateway', authMethod: 'Bearer token', note: 'Routes all AI traffic: Claude Code, Kiro, Hermes, Open WebUI'});
 MERGE (:ExternalService {id: 'ext:hermes', name: 'Hermes Agent', serviceType: 'AI Assistant', authMethod: 'local config file', note: 'Model configurable via MCP hermes_set_model tool'});
 MERGE (:ExternalService {id: 'ext:git', name: 'Git', serviceType: 'Version Control', authMethod: 'SSH key', note: 'Used by brain service to commit+push note changes automatically'});
 

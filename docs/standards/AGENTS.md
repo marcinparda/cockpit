@@ -4,7 +4,7 @@ This is a pointer index only — content lives in each linked file, not here. Se
 
 ## Project Documentation
 
-Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorepo + main app (vision, tech stack, architecture). Every other app/service has its own sibling folder: in-monorepo apps `cv/`, `habits/`, `login/`, `store/`; external services `litellm/`, `actual/`, `vikunja/`.
+Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorepo + main app (vision, tech stack, architecture). Every other app/service has its own sibling folder: in-monorepo apps `cv/`, `habits/`, `login/`, `store/`; external services `actual/`, `langfuse/`, `vikunja/`.
 
 ## Technical Standards
 

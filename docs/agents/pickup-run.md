@@ -24,7 +24,7 @@ These are dev-workflow terms, used only here and in the workflow. They are not d
 
 Every run's Claude Code session goes to Langfuse, like local sessions do. A step after the Claude step, the [`langfuse-trace`](../../.github/actions/langfuse-trace/) action, runs whether Claude succeeded or failed:
 
-- **What it sends:** `send_transcripts.py` feeds the session transcript (`~/.claude/projects/*/<session id>.jsonl` on the runner) to `langfuse_hook.py`. That is the same script local sessions run as a Stop hook ([setup](../projects/litellm/SETUP.md#claude-code-langfuse-stop-hook)). When no transcript exists, it uses `claude-code-action`'s execution file instead, with `/implement-issue <n>` as the user message.
+- **What it sends:** `send_transcripts.py` feeds the session transcript (`~/.claude/projects/*/<session id>.jsonl` on the runner) to `langfuse_hook.py`. That is the same script local sessions run as a Stop hook ([setup](../projects/langfuse/README.md#claude-code-langfuse-stop-hook)). When no transcript exists, it uses `claude-code-action`'s execution file instead, with `/implement-issue <n>` as the user message.
 - **How it looks in Langfuse:** one trace per turn, `Claude Code - Turn N`, tagged `claude-code`, `pickup-run` and `issue-<n>`, grouped by the session's ID.
 - **Logs:** the step prints counts only, never content, because the log is public.
 - **Never blocks the run:** it never fails the run (`continue-on-error`). Without the Langfuse keys it skips with a notice.

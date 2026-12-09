@@ -357,7 +357,6 @@
 
     { "id": "ext:vikunja", "type": "ExternalService", "name": "Vikunja", "type": "Task Management", "authMethod": "API token (cached in Redis)" },
     { "id": "ext:actual", "type": "ExternalService", "name": "Actual Budget HTTP API", "type": "Personal Finance", "authMethod": "X-Api-Key header" },
-    { "id": "ext:litellm", "type": "ExternalService", "name": "LiteLLM Proxy", "type": "LLM Gateway", "authMethod": "Bearer token" },
     { "id": "ext:git", "type": "ExternalService", "name": "Git", "type": "Version Control", "authMethod": "SSH key" },
 
     { "id": "app:login", "type": "FrontendApp", "name": "login", "framework": "React 19", "path": "cockpit-app/apps/login", "purpose": "Authentication UI — login form and password change", "requiresAuth": false, "port": 4201 },
