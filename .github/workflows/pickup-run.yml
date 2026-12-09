@@ -214,8 +214,16 @@ jobs:
         # Below the job's 120 minutes, so a timeout fails this step and the hand-back step still runs.
         timeout-minutes: 105
         uses: anthropics/claude-code-action@v1
+        # The action stops reading the session at its first `result` message. A turn that ends while
+        # a background shell command runs (one started with run_in_background, or moved to the
+        # background at its timeout) gives such a result, and the turn Claude Code would take when
+        # the command exits never runs: the run ends green with no PR. So no background commands,
+        # and the Bash timeout is long enough for `make check` or an E2E run in the foreground.
         env:
           GH_TOKEN: ${{ secrets.PICKUP_RUN_PAT }}
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
+          BASH_DEFAULT_TIMEOUT_MS: '1800000'
+          BASH_MAX_TIMEOUT_MS: '1800000'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.PICKUP_RUN_PAT }}
