@@ -17,17 +17,17 @@ Done when each path is listed with its journey name.
 
 ## 2. Pick each path's tier
 
-E2E wherever the real stack (App, API, database, Redis) can produce the path. Mocked E2E only for what it can't produce (an API 500, a timeout). Name files by tier: `<journey>.e2e.spec.ts` or `<journey>.mocked-e2e.spec.ts`, in the App's `<app>-e2e` project, beside the existing specs.
+E2E wherever the real stack (App, API, database, Redis) can produce the path. Mocked E2E only for what it can't produce (an API 500, a timeout), faking only that request ([E2E First](../../../docs/standards/testing/test-writing.md#e2e-first)). Name files by tier: `<journey>.e2e.spec.ts` or `<journey>.mocked-e2e.spec.ts`, in the App's `<app>-e2e` project, beside the existing specs.
 
 Done when every path has a tier and a reason when it is Mocked E2E.
 
 ## 3. Boot the stack
 
-An E2E path needs the fresh stack: `make e2e-stack` (it wipes the local dev data volumes, so run it only where that is disposable), seeded by migrations and the seed scripts. Run a tier with `make app-e2e-<app>` (`PROJECT=e2e` or `PROJECT=mocked-e2e` for one tier). A Mocked E2E path needs no stack. When the App has no `<app>-e2e` project yet, copy the shape of `store-e2e`.
+Every path needs the fresh stack: `make e2e-stack` (it wipes the local dev data volumes, so run it only where that is disposable), seeded by migrations and the seed scripts. Run a tier with `make app-e2e-<app>` (`PROJECT=e2e` or `PROJECT=mocked-e2e` for one tier). When the App has no `<app>-e2e` project yet, copy the shape of `store-e2e`.
 
 Each test creates the data it needs and never relies on another test's data.
 
-Done when the stack answers (or only Mocked E2E paths exist).
+Done when the stack answers.
 
 ## 4. Outer loop
 
