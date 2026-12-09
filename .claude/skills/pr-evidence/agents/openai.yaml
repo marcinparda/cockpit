@@ -1,0 +1,5 @@
+interface:
+  display_name: "PR evidence"
+  short_description: "Put journey clips and screenshots on a PR as one comment"
+policy:
+  allow_implicit_invocation: true

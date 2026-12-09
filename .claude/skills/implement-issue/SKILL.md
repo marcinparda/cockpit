@@ -62,6 +62,12 @@ Post the /review-fix report on the PR, as it stands, as one **summary comment**.
 
 Done when `gh pr view <pr> --comments` shows the summary comment.
 
-## 8. Report
+## 8. Post evidence with /pr-evidence
+
+Run /pr-evidence on the PR. When it stops on a missing tool or a failing journey test, say so in the report; the PR stays as opened.
+
+Done when `gh pr view <pr> --comments` shows the Journeys comment, or /pr-evidence reported why it posted none.
+
+## 9. Report
 
 Give the user the PR link. The skill ends here. Merging, approving and declining are theirs.
