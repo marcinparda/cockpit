@@ -66,16 +66,12 @@ cockpit-api (FastAPI)
     ├── Redis (sessions, cache, rate limits)
     └── External APIs:
         ├── Vikunja (task management)
-        ├── Actual Budget (finance)
-        └── LiteLLM proxy → OpenRouter (AI/LLM features)
+        └── Actual Budget (finance)
 
-Claude Code / Kiro (dev tools)
-    │  OAuth passthrough
+Claude Code (local sessions and pickup runs)
+    │  Stop hook sends each turn's transcript
     ▼
-LiteLLM proxy (port 4000)
-    ├── Anthropic API (Claude models)
-    ├── OpenRouter (other models)
-    └── Langfuse Cloud (observability)
+Langfuse Cloud (observability)
 ```
 
 **Type Safety Bridge**: API → OpenAPI spec → `make app-update-types` → `@cockpit-app/api-types` → all frontend apps
@@ -85,9 +81,7 @@ LiteLLM proxy (port 4000)
 |---------|----------|---------|
 | Vikunja | REST API | Task management |
 | Actual Budget | SQLite/HTTP | Personal finance |
-| LiteLLM | REST API (proxy) | Unified LLM gateway (routes to Anthropic/OpenRouter) |
-| Langfuse Cloud | REST API | LLM observability, tracing, cost tracking |
-| OpenRouter | REST API | Multi-model LLM provider (via LiteLLM) |
+| Langfuse Cloud | REST API | Claude Code tracing via a Stop hook ([setup](../langfuse/README.md)) |
 | Redis | TCP | Caching, sessions, rate limiting |
 | MCP Server | stdio/HTTP | Model Context Protocol (AI tooling) |
 

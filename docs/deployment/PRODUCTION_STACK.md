@@ -9,7 +9,6 @@ Deployed via SSH through Cloudflare Tunnel. No docker-compose in prod — raw `d
 | `cockpit_redis_prod` | —    | Redis 8, JSON in core (internal)             |
 | `actual`             | 5006 | `actualbudget/actual-server:latest`          |
 | `actual-http-api`    | 5007 | Actual Budget HTTP wrapper                   |
-| `litellm`            | 4000 | LiteLLM proxy (routes to Anthropic/OpenRouter, logs to Langfuse Cloud) |
 | `login`              | 4202 | `ghcr.io/marcinparda/cockpit-login:latest`   |
 | `cockpit`            | 4203 | `ghcr.io/marcinparda/cockpit-cockpit:latest` |
 | `cv`                 | 4204 | `ghcr.io/marcinparda/cockpit-cv:latest`      |

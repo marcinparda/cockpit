@@ -61,7 +61,6 @@ Questions this ontology must answer:
 - **ExternalService** — external system cockpit integrates with
   - Vikunja (task management)
   - Actual Budget HTTP API (personal finance)
-  - LiteLLM proxy (LLM routing)
   - Git (brain notes persistence)
 
 ### Frontend
@@ -164,7 +163,7 @@ Questions this ontology must answer:
 | redis_store | generic key-value store | Redis |
 | vikunja | task proxy | Vikunja API |
 | health | health check | No |
-| mcp | MCP server + tools | Vikunja, Actual, Git, LiteLLM |
+| mcp | MCP server + tools | Vikunja, Actual, Git |
 
 ## MCP Tool Groups
 

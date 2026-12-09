@@ -37,7 +37,7 @@ cd <repo root>
 | MCPServer | FastMCP server at /mcp |
 | MCPTool | Individual MCP callable |
 | MCPResource | MCP readable resource |
-| ExternalService | Vikunja, Actual Budget, Git, LiteLLM, Hermes |
+| ExternalService | Vikunja, Actual Budget, Git, Hermes |
 | FrontendApp | login, cockpit, cv, store, habits |
 | Page | Routed view in a frontend app |
 | NxLib | Shared Nx library |

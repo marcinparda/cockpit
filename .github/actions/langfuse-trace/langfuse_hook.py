@@ -5,7 +5,7 @@ Claude Code -> Langfuse hook
 Langfuse's Stop hook from https://langfuse.com/integrations/developer-tools/claude-code, with
 one change: CC_LANGFUSE_TAGS (comma-separated) adds tags next to `claude-code`. The pickup run
 uses it through send_transcripts.py, and local sessions copy this file to
-~/.claude/hooks/langfuse_hook.py (docs/projects/litellm/SETUP.md).
+~/.claude/hooks/langfuse_hook.py (docs/projects/langfuse/README.md).
 """
 
 import json

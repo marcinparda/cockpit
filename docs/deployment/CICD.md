@@ -4,7 +4,7 @@ Two independent pipelines triggered by path:
 
 - `cockpit-api/**` → "Deploy API" workflow → builds `ghcr.io/marcinparda/cockpit:latest` → SSH deploys to Pi
 - `cockpit-app/**` → "Deploy App" workflow → builds per-app images → SSH deploys to Pi
-- Manual → "Deploy Extras" workflow → deploys LiteLLM, actual-http-api, Vikunja
+- Manual → "Deploy Extras" workflow → deploys actual, actual-http-api, Vikunja
 - Scheduled (Sunday 3 AM UTC) → "Weekly Backup" workflow → SSH to Pi, runs `backup.sh` → dumps all DBs + data to `~/backups/`
 - Scheduled (daily 6 AM UTC) → "Scheduled Type Check" workflow → calls reusable "Validate Types" workflow, which hashes the local `@cockpit-app/api-types` OpenAPI spec against the remote one; on drift, runs `npm run update:types`, force-pushes the regenerated types to `chore/update-api-types` and opens (or reuses) a PR. The push and the PR use the bot's `CI_BOT_PAT` ([secrets](GITHUB_SECRETS.md)). Manually triggerable with a force-update option.
 - `ready-for-agent` label, issue closed, every 3 hours (sweep), or manual → "Pickup Run" workflow → implements the oldest pickable issue with Claude Code and opens the PR as the bot; chains itself while issues stay pickable, also past a failure the issue caused ([pickup run](../agents/pickup-run.md)). Deploys nothing.
