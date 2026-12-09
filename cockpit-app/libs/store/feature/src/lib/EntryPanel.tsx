@@ -38,6 +38,8 @@ interface EntryPanelProps {
   onDeleted: (key: string) => void;
 }
 
+const DELETE_FAILED_MESSAGE = "Couldn't delete the entry. Please try again.";
+
 const TYPE_OPTIONS = [
   'object',
   'string',
@@ -183,8 +185,9 @@ export function EntryPanel({
       await deleteEntry({ prefix, category, key: keyName });
       onDeleted(envelope.meta.key);
       onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed');
+    } catch {
+      // The API's error detail is for logs, not users: the entry stays and a plain message shows.
+      setError(DELETE_FAILED_MESSAGE);
     }
   }
 

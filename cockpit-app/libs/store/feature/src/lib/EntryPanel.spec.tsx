@@ -384,15 +384,21 @@ describe('EntryPanel', () => {
     expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
   });
 
-  it('delete: shows the server error when deleting fails', async () => {
-    mockDelete.mockRejectedValue(new Error('Delete denied'));
+  it('delete: shows a generic message, never the API error detail, when deleting fails', async () => {
+    mockDelete.mockRejectedValue(new Error('Redis connection refused'));
     const props = defaultViewProps();
     render(<EntryPanel {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     fireEvent.click(await screen.findByRole('button', { name: /confirm/i }));
 
-    expect(await screen.findByText('Delete denied')).toBeInTheDocument();
+    expect(
+      await screen.findByText("Couldn't delete the entry. Please try again."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Redis connection refused/),
+    ).not.toBeInTheDocument();
     expect(props.onDeleted).not.toHaveBeenCalled();
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 });
