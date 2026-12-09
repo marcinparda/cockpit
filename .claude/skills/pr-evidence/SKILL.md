@@ -50,11 +50,11 @@ Done when each screenshot matches its design on those five points, or no design 
 Write `<scratchpad>/journeys-comment.md`:
 
 - `## Journeys` heading.
-- Per journey, a `### <journey name>` heading. Under it the success clip then the failure clip, each **alone in its own paragraph**, labelled with its path and tier (`Success path (E2E):`, `Failure path (Mocked E2E):`) on the line above, then the attachment placeholder.
-- `### Screenshots`: each PNG labelled with screen, width and theme.
+- Per journey, a `### <journey name>` heading. Under it the success clip then the failure clip, each **alone in its own paragraph**, labelled with its path and tier (`Success path (E2E):`, `Failure path (Mocked E2E):`) on the line above, then a placeholder paragraph (`CLIP1`, `CLIP2`, ...).
+- `### Screenshots`: each PNG labelled with screen, width and theme, then a placeholder (`SHOT1`, ...).
 - Without Journeys: the screenshots part only.
 
-Post it with `gh pr comment <pr> --body-file <scratchpad>/journeys-comment.md --attach <file> ...`, one `--attach` per clip and screenshot, in the order they appear. Then read the comment back with `gh pr view <pr> --comments`: every attachment must be a `user-attachments` link. `gh` may print a GraphQL scope warning after the post; the comment is still created.
+`gh pr comment <pr> --body-file <scratchpad>/journeys-comment.md --attach <file> ...` (one `--attach` per clip and screenshot, absolute paths) appends every attachment at the end of the body, so it does not fill the placeholders. Post it, then read the comment with `gh api repos/marcinparda/cockpit/issues/<pr>/comments`, take each `user-attachments` URL, and PATCH the comment body with `gh api -X PATCH repos/marcinparda/cockpit/issues/comments/<id> -F body=@<file>`: each placeholder becomes its bare clip URL (it plays inline) or `![name](url)` for a PNG, and the appended URLs are dropped. `gh` may print a GraphQL scope warning after the post; the comment is still created.
 
 Done when the comment shows the clips and screenshots in that order.
 
