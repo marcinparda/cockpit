@@ -20,7 +20,7 @@ See `.github/` dir.
 
 ## Journey Tests
 
-`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first. Run with `make app-e2e-store` (boots a fresh API stack first). How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
+`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first. Run with `make app-e2e-store` (boots a fresh API stack first); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
 
 ## Test Coverage Thresholds
 
