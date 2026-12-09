@@ -116,6 +116,22 @@ app-validate-types:
 app-coverage-ui:
 	cd $(APP_DIR) && npm run test:coverage-ui
 
+# ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
+# Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
+# seed the admin user) and the Store seed script. Creates cockpit-api/.env from the template when missing.
+e2e-stack:
+	$(MAKE) -C $(API_DIR) e2e-stack
+
+# Store's journey tests (both tiers) against a fresh stack. The Login and Store dev servers start
+# on their usual ports unless already running. `make app-e2e-store PROJECT=e2e` runs one tier.
+PROJECT ?=
+app-e2e-store: e2e-stack
+	cd $(APP_DIR) && npx nx e2e store-e2e $(if $(PROJECT),-- --project=$(PROJECT))
+
+# Stops the stack `e2e-stack` booted.
+e2e-down:
+	$(MAKE) -C $(API_DIR) e2e-down
+
 # ── Deployment scripts ────────────────────────────────────────────────────────
 # Needs Docker; refuses to run where a cockpit_redis_prod container exists.
 scripts-test:
@@ -147,4 +163,5 @@ test:
 	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
+	e2e-stack e2e-down app-e2e-store \
 	scripts-test actions-test install hooks-install test

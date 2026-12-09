@@ -27,3 +27,4 @@ var/
 *.egg
 .ai
 backups/
+.e2e-notes/
