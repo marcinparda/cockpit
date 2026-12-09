@@ -251,7 +251,7 @@ jobs:
             echo "Issue #$ISSUE was handed back without a PR."
             exit 0
           fi
-          echo "::error::Claude finished without opening a PR for #$ISSUE or handing it back."
+          echo "::error::No open PR from this run for #$ISSUE, and the issue was not handed back."
           exit 1
 
       # Logs of a public repo are public: the step prints only usage-limit or other, never the file.
