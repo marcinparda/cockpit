@@ -1,0 +1,30 @@
+name: Pick the base for nx affected
+description: Writes BASE to the job's environment, the commit App Checks' `nx affected` runs diff against. On a PR, its merge-base with master, the same base `make check` uses locally. Via workflow_call on master, that merge-base is the commit itself, so the last successful Deploy App commit instead, falling back to origin/master. Needs actions/checkout with fetch-depth 0 first.
+
+inputs:
+  token:
+    description: Token `gh run list` reads the Deploy App runs with.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the base commit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        EVENT_NAME: ${{ github.event_name }}
+        REF_NAME: ${{ github.ref_name }}
+      run: |
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          BASE=$(git merge-base origin/master HEAD)
+        else
+          BASE=$(gh run list --workflow="Deploy App" --branch="$REF_NAME" \
+            --status=success --json headSha --limit 1 --jq '.[0].headSha // empty')
+          if [ -z "$BASE" ]; then
+            echo "No successful Deploy App run found. Falling back to origin/master"
+            BASE=$(git rev-parse origin/master)
+          fi
+        fi
+        echo "Base for affected checks: $BASE"
+        echo "BASE=$BASE" >> "$GITHUB_ENV"
