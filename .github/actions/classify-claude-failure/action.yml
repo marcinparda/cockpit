@@ -1,0 +1,26 @@
+name: Classify a failed Claude Code step
+description: Reads claude-code-action's execution file and outputs why the session failed, usage-limit, auth-or-api (token, account or Claude API) or other (classify_claude_failure.py). Never prints the file's content. Needs actions/checkout first.
+
+inputs:
+  execution-file:
+    description: Path from claude-code-action's execution_file output; may be empty or missing.
+    required: false
+    default: ''
+
+outputs:
+  kind:
+    description: usage-limit, auth-or-api or other.
+    value: ${{ steps.classify.outputs.kind }}
+
+runs:
+  using: composite
+  steps:
+    - name: Classify the failure
+      id: classify
+      shell: bash
+      env:
+        EXECUTION_FILE: ${{ inputs.execution-file }}
+      run: |
+        kind=$(python3 "$GITHUB_ACTION_PATH/classify_claude_failure.py" "$EXECUTION_FILE")
+        echo "kind=$kind" >> "$GITHUB_OUTPUT"
+        echo "Claude Code step failure: $kind."
