@@ -1,5 +1,5 @@
 name: Classify a failed Claude Code step
-description: Reads claude-code-action's execution file and outputs usage-limit when the session stopped on the Claude usage limit, else other (classify_claude_failure.py). Never prints the file's content. Needs actions/checkout first.
+description: Reads claude-code-action's execution file and outputs why the session failed, usage-limit, auth-or-api (token, account or Claude API) or other (classify_claude_failure.py). Never prints the file's content. Needs actions/checkout first.
 
 inputs:
   execution-file:
@@ -9,7 +9,7 @@ inputs:
 
 outputs:
   kind:
-    description: usage-limit or other.
+    description: usage-limit, auth-or-api or other.
     value: ${{ steps.classify.outputs.kind }}
 
 runs:

@@ -254,8 +254,8 @@ jobs:
           echo "::error::No open PR from this run for #$ISSUE, and the issue was not handed back."
           exit 1
 
-      # Logs of a public repo are public: the step prints only usage-limit or other, never the file.
-      - name: Tell a usage-limit failure apart
+      # Logs of a public repo are public: the step prints only the kind, never the file.
+      - name: Tell a usage-limit, token or API failure apart
         id: classify
         if: ${{ !cancelled() && steps.claude.outcome == 'failure' }}
         uses: ./.github/actions/classify-claude-failure
@@ -263,7 +263,7 @@ jobs:
           execution-file: ${{ steps.claude.outputs.execution_file }}
 
       # How the run ends, from which step failed. A failure caused by the issue's own work hands it
-      # back and the chain goes on; one outside it (usage limit, setup) releases the issue for a
+      # back and the chain goes on; one outside it (usage limit, token or API, setup) releases it for a
       # later run and stops the chain; a manual cancel hands it back and stops. Table:
       # docs/agents/pickup-run.md#when-a-run-cant-finish
       - name: Decide how the run ends
@@ -278,7 +278,7 @@ jobs:
           chain=true
           if [ "$VERIFY" = success ]; then
             action=none
-            if [ "$JOB_STATUS" = cancelled ] || [ "$FAILURE" = usage-limit ]; then chain=false; fi
+            if [ "$JOB_STATUS" = cancelled ] || [ "$FAILURE" = usage-limit ] || [ "$FAILURE" = auth-or-api ]; then chain=false; fi
           elif [ "$JOB_STATUS" = cancelled ]; then
             action=needs-triage chain=false
             reason="The run was cancelled before Claude Code finished."
@@ -288,6 +288,9 @@ jobs:
           elif [ "$CLAUDE" = failure ] && [ "$FAILURE" = usage-limit ]; then
             action=release chain=false
             reason="Claude Code stopped on the Claude usage limit."
+          elif [ "$CLAUDE" = failure ] && [ "$FAILURE" = auth-or-api ]; then
+            action=release chain=false
+            reason="Claude Code could not work with Claude: the OAuth token or account was refused, or the Claude API failed."
           elif [ "$CLAUDE" = failure ]; then
             action=needs-triage
             reason="Claude Code did not finish: tests it could not fix, the step's 105-minute limit, or a crash."

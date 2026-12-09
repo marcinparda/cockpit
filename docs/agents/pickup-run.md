@@ -18,7 +18,7 @@ These are dev-workflow terms, used only here and in the workflow. They are not d
 5. **Toolchain.** Python 3.12 with Poetry and Node 20 with npm are installed (the Poetry virtualenv and the npm cache are cached), and the git hooks enabled, so the format-on-edit hook and the pre-push `make check` gate behave as locally. PR evidence also needs ffmpeg and `gh` ≥ 2.99 ([ADR 0008](../adr/0008-pr-media-via-user-attachments.md)): ffmpeg is installed with apt when the image lacks it, and the image's own `gh` is only checked, failing the step if it is older. Both versions are printed in the step's log. No Postgres or Redis.
 6. **Execute.** [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) runs the prompt `/implement-issue <n>`, the same skill as in a local session, branch naming included. The skill's first step is the **judgement** half of the pickup check (its related-work check), so local runs get it too. Rules that apply only in CI (whose comments count as instructions, what never to do, how to hand an issue back) are in the workflow's appended system prompt, not in the skill.
 7. **Verify.** The run checks that the issue now has an open PR by the bot (branch `<prefix>/<n>-…`) opened during this run, or was handed back. A draft an earlier run left open doesn't count. It checks after a failed Claude step too, because /implement-issue opens the PR before its last steps. Neither: the run fails.
-8. **Chain.** The pick runs again; if another issue is pickable, the workflow dispatches itself. It chains after a success and after any failure the issue's own work caused, so one hard issue doesn't block unrelated ones (the run stays red). It stops after a failure outside the issue (usage limit, setup) or a manual cancel ([table](#when-a-run-cant-finish)); the next sweep, label or close event restarts it. There is no run cap.
+8. **Chain.** The pick runs again; if another issue is pickable, the workflow dispatches itself. It chains after a success and after any failure the issue's own work caused, so one hard issue doesn't block unrelated ones (the run stays red). It stops after a failure outside the issue (usage limit, the Claude token or API, setup) or a manual cancel ([table](#when-a-run-cant-finish)); the next sweep, label or close event restarts it. There is no run cap.
 
 ## When a run can't finish
 
@@ -37,14 +37,15 @@ Otherwise the workflow's `Decide how the run ends` step picks the ending from wh
 
 | What happened | Issue | Chain |
 |---|---|---|
-| PR opened, or Claude handed the issue back (also when the Claude step failed after that) | as above | continues, unless that failure was the usage limit |
+| PR opened, or Claude handed the issue back (also when the Claude step failed after that) | as above | continues, unless that failure was outside the issue (the next two rows) |
 | Claude finished, but neither | handed back, `needs-triage` | continues |
 | Claude step failed: tests it couldn't fix, a crash, its 105-minute limit | handed back, `needs-triage` | continues |
 | Claude step failed on the Claude usage limit | released | stops |
+| Claude step failed on the token, the account or the Claude API (an expired or revoked `CLAUDE_CODE_OAUTH_TOKEN`, an outage) | released | stops |
 | A step before Claude failed (toolchain setup, the bot id lookup) | released | stops |
 | Cancelled by hand (or the 120-minute job limit) | handed back, `needs-triage` | stops |
 
-The usage limit is told apart by the [`classify-claude-failure`](../../.github/actions/classify-claude-failure/) action, since `claude-code-action` only reports success or failure. It reads the action's `execution_file` (the session's SDK messages) and outputs `usage-limit` when the session's final result is a usage-limit error ("You've hit your limit · resets …"; the exact messages are in the script), and `other` for anything else, a missing file included. It prints only that word, never the file: the log is public.
+Those two are told apart by the [`classify-claude-failure`](../../.github/actions/classify-claude-failure/) action, since `claude-code-action` only reports success or failure. It reads the action's `execution_file` (the session's SDK messages) and looks only at how the session ended: `usage-limit` when the final result is a usage-limit error ("You've hit your limit · resets …"), `auth-or-api` when the session ended on an SDK error no issue can cause (`authentication_failed`, `server_error`, …; the exact lists are in the script), and `other` for anything else, a missing file included. It prints only that word, never the file: the log is public. A failure with no execution file, such as `claude-code-action` failing before the session starts, counts as `other`.
 
 A failure before the claim (a missing secret, checkout, the pick) leaves no issue to hand back; the run is red and the chain stops. A draft PR already opened stays open.
 
