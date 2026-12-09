@@ -17,7 +17,7 @@ These are dev-workflow terms, used only here and in the workflow. They are not d
 4. **Claim.** The bot is assigned to the issue. `ready-for-agent` stays; the PR's `Closes #n` closes the issue on merge. An assigned issue is not pickable, so no later run takes it again.
 5. **Toolchain.** Python 3.12 with Poetry and Node 20 with npm are installed (the Poetry virtualenv and the npm cache are cached), and the git hooks enabled, so the format-on-edit hook and the pre-push `make check` gate behave as locally. PR evidence also needs ffmpeg and `gh` ≥ 2.99 ([ADR 0008](../adr/0008-pr-media-via-user-attachments.md)): ffmpeg is installed with apt when the image lacks it, and the image's own `gh` is only checked, failing the step if it is older. Both versions are printed in the step's log. No Postgres or Redis.
 6. **Execute.** [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) runs the prompt `/implement-issue <n>`, the same skill as in a local session, branch naming included. The skill's first step is the **judgement** half of the pickup check (its related-work check), so local runs get it too. Rules that apply only in CI (whose comments count as instructions, what never to do, how to hand an issue back) are in the workflow's appended system prompt, not in the skill.
-7. **Verify.** The run checks that the issue now has an open PR by the bot (branch `<prefix>/<n>-…`) opened during this run, or was handed back. A draft an earlier run left open doesn't count. Neither: the run fails.
+7. **Verify.** The run checks that the issue now has an open PR by the bot (branch `<prefix>/<n>-…`) opened during this run, or was handed back. A draft an earlier run left open doesn't count. It checks after a failed Claude step too, because /implement-issue opens the PR before its last steps. Neither: the run fails.
 8. **Chain.** The pick runs again; if another issue is pickable, the workflow dispatches itself. It chains after a success and after any failure the issue's own work caused, so one hard issue doesn't block unrelated ones (the run stays red). It stops after a failure outside the issue (usage limit, setup) or a manual cancel ([table](#when-a-run-cant-finish)); the next sweep, label or close event restarts it. There is no run cap.
 
 ## When a run can't finish
@@ -37,14 +37,14 @@ Otherwise the workflow's `Decide how the run ends` step picks the ending from wh
 
 | What happened | Issue | Chain |
 |---|---|---|
-| PR opened, or Claude handed the issue back | as above | continues |
+| PR opened, or Claude handed the issue back (also when the Claude step failed after that) | as above | continues, unless that failure was the usage limit |
 | Claude finished, but neither | handed back, `needs-triage` | continues |
 | Claude step failed: tests it couldn't fix, a crash, its 105-minute limit | handed back, `needs-triage` | continues |
 | Claude step failed on the Claude usage limit | released | stops |
 | A step before Claude failed (toolchain setup, the bot id lookup) | released | stops |
 | Cancelled by hand (or the 120-minute job limit) | handed back, `needs-triage` | stops |
 
-The usage limit is told apart by the [`classify-claude-failure`](../../.github/actions/classify-claude-failure/) action, since `claude-code-action` only reports success or failure. It reads the action's `execution_file` (the session's SDK messages) and outputs `usage-limit` when the final result is an error starting with one of the Agent SDK's usage-limit messages ("You've hit your limit · resets …"), the last `rate_limit_event` is `rejected`, or the last assistant message carries `error: "rate_limit"`; anything else, a missing file included, is `other`. It prints only that word, never the file: the log is public.
+The usage limit is told apart by the [`classify-claude-failure`](../../.github/actions/classify-claude-failure/) action, since `claude-code-action` only reports success or failure. It reads the action's `execution_file` (the session's SDK messages) and outputs `usage-limit` when the session's final result is a usage-limit error ("You've hit your limit · resets …"; the exact messages are in the script), and `other` for anything else, a missing file included. It prints only that word, never the file: the log is public.
 
 A failure before the claim (a missing secret, checkout, the pick) leaves no issue to hand back; the run is red and the chain stops. A draft PR already opened stays open.
 
