@@ -49,7 +49,7 @@ Otherwise the workflow's `Decide how the run ends` step picks the ending from wh
 | What happened | Issue | Chain |
 |---|---|---|
 | PR opened, or Claude handed the issue back (also when the Claude step failed after that) | as above | continues, unless that failure was outside the issue (the next two rows) |
-| Claude finished, but neither | handed back, `needs-triage` | continues |
+| Claude finished, but neither (also a session that ended while a background command was still running: [Guardrails](#guardrails)) | handed back, `needs-triage` | continues |
 | Claude step failed: tests it couldn't fix, a crash, its 105-minute limit | handed back, `needs-triage` | continues |
 | Claude step failed on the Claude usage limit | released | stops |
 | Claude step failed on the token, the account or the Claude API (an expired or revoked `CLAUDE_CODE_OAUTH_TOKEN`, an outage) | released | stops |
@@ -64,6 +64,7 @@ A failure before the claim (a missing secret, checkout, the pick) leaves no issu
 
 - Standard `ubuntu-latest` runner, never a larger one (larger runners are billed even on public repos). Job timeout 120 minutes; the Claude step stops at 105 so the hand-back step still has time. No `--max-turns`.
 - Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup) plus the Langfuse keys, which only the [tracing](#tracing) step after Claude receives. Its PAT can't push workflow changes, so it can't add a workflow that reads them ([ADR 0007, Consequences](../adr/0007-agents-pick-up-issues-on-github-hosted-runners.md#consequences)).
+- No background shell commands, and a 30-minute Bash timeout. `claude-code-action` stops reading the session at its first `result` message. When a turn ends while a background command is still running, Claude Code waits for the command and then gives Claude one more turn ([headless docs](https://code.claude.com/docs/en/headless.md)). The action never reads that turn, so the run ends green with no PR or hand-back. That is the most likely cause of run [48262680363](https://github.com/marcinparda/cockpit/actions/runs/48262680363), which ended that way after reaching the journey tests; it ran before [tracing](#tracing), so the next such run's trace will confirm it or not. The Claude step therefore sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`. This removes `run_in_background`, and a command that times out stops instead of moving to the background. It also sets `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` to 30 minutes (default 2 and 10), so `make check` and an E2E run like `make app-e2e-store` finish in one foreground call ([env vars](https://code.claude.com/docs/en/env-vars.md)).
 - `show_full_output` is off: Actions logs on a public repo are public.
 - `master` stays protected by its ruleset: the bot can't push to it, its approval doesn't count, and it can't merge without marcinparda's approval ([branch protection](branch-protection.md)).
 
