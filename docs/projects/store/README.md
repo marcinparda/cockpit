@@ -12,4 +12,6 @@ React 19 key-value store browser. Part of the `cockpit-app` Nx monorepo (`apps/s
   - `libs/store/ui` (`@cockpit-app/store-ui`): `MonacoEditor` (pure).
   - `libs/store/feature` (`@cockpit-app/store-feature`): `StoreBrowserPage`, `KeyList`, `EntryPanel`. Every control uses `TAP_TARGET` / `TAP_TARGET_ICON` from `tapTarget.ts` (44px on phones, `h-9` from `md:` up).
 
+- **Journey tests**: `apps/store-e2e` (Playwright). Browse journey: log in through Login, drill down prefix → category → key, see the JSON; logged out, Store sends you to Login. Run: [Running Journey Tests](../../standards/testing/test-writing.md#running-journey-tests).
+
 Same pattern as `cockpit` (Vite + TanStack Query + shadcn/ui + Tailwind CSS v4). See [`../cockpit/architecture.md`](../cockpit/architecture.md) for the full monorepo layout.

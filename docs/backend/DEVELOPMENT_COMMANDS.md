@@ -16,6 +16,10 @@ The API container runs as its non-root app user (UID/GID in [`containers.md`](..
 sudo chown -R 1000:1003 /data/notes
 ```
 
+## Journey-test stack
+
+`make e2e-stack` (repo root) boots a fresh stack for the browser tests: dev compose plus `docker-compose.e2e.yml` (throwaway Vault), migrations, Store seed script. It resets the dev data volumes. See [Running Journey Tests](../standards/testing/test-writing.md#running-journey-tests).
+
 ## Database Management
 
 ```bash

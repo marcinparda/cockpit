@@ -1,0 +1,14 @@
+{
+  "name": "store-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/store-e2e/src",
+  "projectType": "application",
+  "tags": ["scope:store", "type:e2e"],
+  "implicitDependencies": ["store", "login"],
+  "// targets": "the e2e target is inferred from playwright.config.ts by @nx/playwright; never cached, a run must hit the real stack",
+  "targets": {
+    "e2e": {
+      "cache": false
+    }
+  }
+}

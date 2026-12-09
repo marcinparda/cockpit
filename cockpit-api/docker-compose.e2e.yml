@@ -1,0 +1,6 @@
+# Override for `make e2e-stack`: the API's Vault is a throwaway local folder instead of the host's
+# /data/notes, so a journey run needs no host ownership setup and never touches real notes.
+services:
+  cockpit_api:
+    volumes:
+      - ./.e2e-notes:/data/notes
