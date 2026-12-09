@@ -118,7 +118,7 @@ app-coverage-ui:
 
 # ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
 # Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
-# seed the admin user) and the Store seed script. Creates cockpit-api/.env from the template when missing.
+# seed the admin user) and the Store seed script. WIPES the local dev stack's Postgres and Redis data. Creates cockpit-api/.env from the template when missing.
 e2e-stack:
 	$(MAKE) -C $(API_DIR) e2e-stack
 
