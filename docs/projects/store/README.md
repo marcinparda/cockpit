@@ -12,7 +12,7 @@ React 19 key-value store browser. Part of the `cockpit-app` Nx monorepo (`apps/s
   - `libs/store/ui` (`@cockpit-app/store-ui`): `MonacoEditor` (pure).
   - `libs/store/feature` (`@cockpit-app/store-feature`): `StoreBrowserPage`, `KeyList`, `EntryPanel`. Every control uses `TAP_TARGET` / `TAP_TARGET_ICON` from `tapTarget.ts` (44px on phones, `h-9` from `md:` up).
 
-- **Errors**: invalid JSON on create or save shows "Invalid JSON" and sends nothing. A failed delete shows a generic message, never the API's error detail, and the entry stays listed. Save and create API failures still show the raw error.
+- **Errors**: invalid JSON on create or save shows "Invalid JSON" and sends nothing. A failed delete shows a generic message, never the API's error detail, and the entry stays listed. Save and create API failures show the API's raw error message.
 - **Journey tests**: `apps/store-e2e` (Playwright), one spec per journey; each test seeds its own entries under a unique `e2e-<journey>-…` prefix (`src/store.ts`).
   - Browse: log in through Login, drill down prefix → category → key, see the JSON; logged out, Store sends you to Login.
   - Create: a new entry appears in the list; invalid JSON shows an error and nothing is created.

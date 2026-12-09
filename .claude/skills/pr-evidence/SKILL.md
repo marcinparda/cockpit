@@ -22,7 +22,7 @@ Done when each path has its spec file and tier. An issue with no Journeys skips 
 ## 3. Record the clips
 
 1. Write a throwaway `playwright.video.config.ts` beside the App's `playwright.config.ts`: import the base config, spread it, set `use.video` to `'on'` and `outputDir` to a fresh directory under `<scratchpad>`. Delete it when the run ends.
-2. Run the journey tests with it against a fresh stack: `make e2e-stack` (it wipes the local dev volumes; Mocked E2E paths need it too), then `cd cockpit-app && npx nx e2e <app>-e2e -- --config=apps/<app>-e2e/playwright.video.config.ts` Run each tier. When Playwright reports a missing browser, run `npx playwright install --with-deps chromium` once.
+2. Run the journey tests with it against a fresh stack: `make e2e-stack` (it wipes the local dev volumes), then `cd cockpit-app && npx nx e2e <app>-e2e -- --config=apps/<app>-e2e/playwright.video.config.ts`. Run each tier. When Playwright reports a missing browser, run `npx playwright install --with-deps chromium` once.
 3. Each test leaves a `video.webm` in its `outputDir` folder, named after the test. Convert every one into `<scratchpad>/clips/<journey>-<success|failure>.mp4`:
 
 ```
