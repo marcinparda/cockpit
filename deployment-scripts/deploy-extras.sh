@@ -1,13 +1,10 @@
 #!/bin/bash
 
-# Deploys extra services: actual-http-api, Vikunja.
+# Deploys extra services: actual (server), actual-http-api, Vikunja.
 # Triggered manually — not part of the automatic API/app CI pipelines.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-echo "=== Deploying LiteLLM ==="
-bash "${SCRIPT_DIR}/deploy-litellm.sh"
 
 echo "=== Deploying actual (server) ==="
 bash "${SCRIPT_DIR}/deploy-actual-server.sh"
