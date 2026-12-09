@@ -74,26 +74,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The base the affected checks diff against. On a PR: its merge-base with master, the same
-      # base `make check` uses locally. Called from a deploy (workflow_call), that merge-base is the
-      # commit itself, so use the last successful Deploy App commit instead, as before. Deploy App
-      # does not call App Checks; it runs its own nx affected checks.
+      # Deploy App does not call App Checks; it runs its own nx affected checks.
       - name: Pick the base commit
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE=$(git merge-base origin/master HEAD)
-          else
-            BASE=$(gh run list --workflow="Deploy App" --branch="${{ github.ref_name }}" \
-              --status=success --json headSha --limit 1 --jq '.[0].headSha // empty')
-            if [ -z "$BASE" ]; then
-              echo "No successful Deploy App run found. Falling back to origin/master"
-              BASE=$(git rev-parse origin/master)
-            fi
-          fi
-          echo "Base for affected checks: $BASE"
-          echo "BASE=$BASE" >> "$GITHUB_ENV"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/pick-affected-base
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Format, lint, typecheck and test with coverage (make check-app)
         working-directory: .
@@ -101,6 +86,66 @@ jobs:
 
       - name: Build affected projects
         run: npx nx affected --targets=build --base=$BASE --head=HEAD --parallel=8
+
+  # Journey tests (Playwright, both tiers) for the Apps this PR affects, beside `checks`. The E2E
+  # tier needs the API's docker stack, booted fresh by `make e2e-stack` as locally. No video and no
+  # traces: a failure is reported as the failing test and its error (log and annotations).
+  # Not in `result`'s needs, so it is not a required check yet: add it there once Store's suite is
+  # stable (docs/deployment/CICD.md).
+  e2e:
+    name: Journey tests
+    needs: changes
+    if: ${{ !cancelled() && !failure() && (github.event_name != 'pull_request' || needs.changes.outputs.app == 'true') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cockpit-app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: cockpit-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pick the base commit
+        uses: ./.github/actions/pick-affected-base
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Skips the browser install and the stack when no journey-test project is affected.
+      - name: Find affected journey-test projects
+        id: affected
+        run: |
+          projects=$(npx nx show projects --affected --base=$BASE --head=HEAD --withTarget=e2e --json | jq -r 'join(" ")')
+          echo "Affected journey-test projects: ${projects:-none}"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
+      - name: Install Chromium for Playwright
+        if: steps.affected.outputs.projects != ''
+        run: npx playwright install --with-deps chromium
+
+      - name: Boot a fresh API stack (make e2e-stack)
+        if: steps.affected.outputs.projects != ''
+        working-directory: .
+        run: make e2e-stack
+
+      - name: Run affected journey tests (make app-e2e-affected)
+        if: steps.affected.outputs.projects != ''
+        working-directory: .
+        run: make app-e2e-affected BASE=$BASE
+
+      - name: API logs
+        if: failure() && steps.affected.outputs.projects != ''
+        run: docker logs cockpit_api
 
   # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always
   # runs, so PRs that don't touch the app still get a green check instead of a missing one.
