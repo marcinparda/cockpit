@@ -23,7 +23,7 @@ Done when every path has a tier and a reason when it is Mocked E2E.
 
 ## 3. Boot the stack
 
-Every path needs the fresh stack: `make e2e-stack` (it wipes the local dev data volumes, so run it only where that is disposable), seeded by migrations and the seed scripts. Run a tier with `make app-e2e-<app>` (`PROJECT=e2e` or `PROJECT=mocked-e2e` for one tier). When the App has no `<app>-e2e` project yet, copy the shape of `store-e2e`.
+Every path needs the fresh stack: `make e2e-stack` (it wipes the local dev data volumes; that data is disposable, so run it without asking), seeded by migrations and the seed scripts. Run a tier with `make app-e2e-<app>` (`PROJECT=e2e` or `PROJECT=mocked-e2e` for one tier). When the App has no `<app>-e2e` project yet, copy the shape of `store-e2e`.
 
 Each test creates the data it needs and never relies on another test's data.
 
