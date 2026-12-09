@@ -8,8 +8,10 @@ LiteLLM proxy runs on the Raspberry Pi (port 4000), exposed via Cloudflare Tunne
 Claude Code / Kiro (local) ──→ https://litellm.parda.me ──→ Anthropic API
   (OAuth token forwarded)         (logs to Langfuse)
                                        │
-                                       └──→ Langfuse Cloud (traces)
+                                       └──→ Langfuse Cloud (traces, via the OTEL endpoint)
 ```
+
+LiteLLM sends traces with the `langfuse_otel` callback. `deploy-litellm.sh` passes `LANGFUSE_HOST` to it as `LANGFUSE_OTEL_HOST`, so the EU host in the secret also picks the OTEL region.
 
 ## How Auth Works
 

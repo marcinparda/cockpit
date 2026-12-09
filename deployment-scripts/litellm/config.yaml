@@ -42,8 +42,8 @@ model_list:
 
 litellm_settings:
   drop_params: true
-  success_callback: ["langfuse"]
-  failure_callback: ["langfuse"]
+  # OTEL ingestion: Langfuse Cloud shut down the legacy ingestion API the "langfuse" callback used (2026-11-16)
+  callbacks: ["langfuse_otel"]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
