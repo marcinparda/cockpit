@@ -153,26 +153,25 @@ jobs:
         if: steps.claim.outcome == 'success'
         run: make hooks-install
 
-      # PR evidence needs ffmpeg to convert clips and gh 2.99+ for `gh pr comment --attach`
-      # (docs/adr/0008-pr-media-via-user-attachments.md). Each is installed only when the image lacks it.
-      - name: Install ffmpeg and gh 2.99+
+      # PR evidence converts clips with ffmpeg and attaches them with `gh pr comment --attach`, which
+      # needs a recent gh (docs/adr/0008-pr-media-via-user-attachments.md). The image has no ffmpeg
+      # but ships a new enough gh, so gh is only checked.
+      - name: Install ffmpeg and check gh 2.99+
         if: steps.claim.outcome == 'success'
         env:
-          GH_TOKEN: ${{ secrets.PICKUP_RUN_PAT }}
           GH_MIN_VERSION: 2.99.0
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
-          gh_version=$(gh --version | head -n 1 | awk '{print $3}')
-          if ! printf '%s\n' "$GH_MIN_VERSION" "$gh_version" | sort -V -C; then
-            deb_dir=$(mktemp -d)
-            gh release download --repo cli/cli --pattern 'gh_*_linux_amd64.deb' --dir "$deb_dir"
-            sudo dpkg -i "$deb_dir"/gh_*_linux_amd64.deb
-          fi
           ffmpeg -version | head -n 1
           gh --version | head -n 1
+          gh_version=$(gh --version | head -n 1 | awk '{print $3}')
+          if ! printf '%s\n' "$GH_MIN_VERSION" "$gh_version" | sort -V -C; then
+            echo "::error title=gh too old::The runner's gh is ${gh_version:-missing}; PR evidence needs $GH_MIN_VERSION or newer. Install a newer gh in this step."
+            exit 1
+          fi
 
       - name: Run /implement-issue with Claude Code
         id: claude
