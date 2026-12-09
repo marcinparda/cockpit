@@ -20,6 +20,17 @@ These are dev-workflow terms, used only here and in the workflow. They are not d
 7. **Verify.** The run checks that the issue now has an open PR by the bot (branch `<prefix>/<n>-…`) opened during this run, or was handed back. A draft an earlier run left open doesn't count. It checks after a failed Claude step too, because /implement-issue opens the PR before its last steps. Neither: the run fails.
 8. **Chain.** The pick runs again; if another issue is pickable, the workflow dispatches itself. It chains after a success and after any failure the issue's own work caused, so one hard issue doesn't block unrelated ones (the run stays red). It stops after a failure outside the issue (usage limit, the Claude token or API, setup) or a manual cancel ([table](#when-a-run-cant-finish)); the next sweep, label or close event restarts it. There is no run cap.
 
+## Tracing
+
+Every run's Claude Code session goes to Langfuse, like local sessions do. A step after the Claude step, the [`langfuse-trace`](../../.github/actions/langfuse-trace/) action, runs whether Claude succeeded or failed:
+
+- **What it sends:** `send_transcripts.py` feeds the session transcript (`~/.claude/projects/*/<session id>.jsonl` on the runner) to `langfuse_hook.py`. That is the same script local sessions run as a Stop hook ([setup](../projects/litellm/SETUP.md#claude-code-langfuse-stop-hook)). When no transcript exists, it uses `claude-code-action`'s execution file instead, with `/implement-issue <n>` as the user message.
+- **How it looks in Langfuse:** one trace per turn, `Claude Code - Turn N`, tagged `claude-code`, `pickup-run` and `issue-<n>`, grouped by the session's ID.
+- **Logs:** the step prints counts only, never content, because the log is public.
+- **Never blocks the run:** it never fails the run (`continue-on-error`). Without the Langfuse keys it skips with a notice.
+
+The keys are the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` repo secrets. Only this step gets them, after Claude has finished.
+
 ## When a run can't finish
 
 One script, the [`hand-back`](../../.github/actions/hand-back/) action's `hand-back.sh`, which Claude and the workflow both run, ends an issue's turn in one of two ways:
@@ -52,7 +63,7 @@ A failure before the claim (a missing secret, checkout, the pick) leaves no issu
 ## Guardrails
 
 - Standard `ubuntu-latest` runner, never a larger one (larger runners are billed even on public repos). Job timeout 120 minutes; the Claude step stops at 105 so the hand-back step still has time. No `--max-turns`.
-- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup), and its PAT can't push workflow changes, so it can't add a workflow that reads them ([ADR 0007, Consequences](../adr/0007-agents-pick-up-issues-on-github-hosted-runners.md#consequences)).
+- Claude runs with `--permission-mode bypassPermissions`: nobody is there to answer a permission prompt, and the runner VM is the sandbox. The job holds no deploy or production secrets, only the two in [Setup](#setup) plus the Langfuse keys, which only the [tracing](#tracing) step after Claude receives. Its PAT can't push workflow changes, so it can't add a workflow that reads them ([ADR 0007, Consequences](../adr/0007-agents-pick-up-issues-on-github-hosted-runners.md#consequences)).
 - `show_full_output` is off: Actions logs on a public repo are public.
 - `master` stays protected by its ruleset: the bot can't push to it, its approval doesn't count, and it can't merge without marcinparda's approval ([branch protection](branch-protection.md)).
 
