@@ -4,6 +4,8 @@ description: Break a plan, spec, or the current conversation into a set of trace
 disable-model-invocation: true
 ---
 
+> **Local modification:** this cockpit copy adds a **Journeys** field under Test seams (step 4 and the issue template); `/journey-tests` reads it. Re-apply when re-vendoring the skill.
+
 # To Tickets
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
@@ -48,6 +50,7 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **What it delivers**: the end-to-end behaviour this ticket makes work
 - **Current behavior**: what the code does today in this area, as found in step 2
 - **Test seams**: the public interfaces its tests observe behaviour at
+- **Journeys** (only when it touches a user journey): per journey, a name, its success path and its failure path, picked from the spec's user stories. User journeys only, never component variants. No Journeys means no journey tests.
 - **Out of scope**: adjacent work this ticket leaves alone, including the conservative reading of anything the spec left ambiguous
 
 Ask the user:
@@ -107,6 +110,7 @@ What the code does today in this area: the status quo the ticket builds on.
 ## Test seams
 
 - The public interfaces the tests observe behaviour at, as approved in step 4.
+- **Journeys** (omit when none): `<Journey name>`: success path: <what the user does and sees>; failure path: <what goes wrong and what the user sees>.
 
 ## Out of scope
 

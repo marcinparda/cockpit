@@ -1,0 +1,5 @@
+interface:
+  display_name: "Journey Tests"
+  short_description: "Build outside-in from Journeys: red journey test, then /tdd cycles"
+policy:
+  allow_implicit_invocation: true

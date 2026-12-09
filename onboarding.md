@@ -27,6 +27,7 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | Slice it | `/to-tickets` | tracer-bullet ticket issues with blocking links |
 | Sort incoming issues | `/triage` | triage labels applied |
 | Build | `/implement` (drives `/tdd`, ends with `/review-fix`) | commits on a branch, review report in chat |
+| Journey tests | `/journey-tests` (used by `/implement-issue` when the brief or ticket lists Journeys; red journey test first, then `/tdd` cycles) | Playwright tests per journey path |
 | Issue to PR | `/implement-issue #<n>` (see The loop, step 3) | reviewed PR with its review report |
 | Review | `/code-review` | standards + spec review of the diff |
 | Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, grouped report of what is left |

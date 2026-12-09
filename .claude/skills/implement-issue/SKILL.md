@@ -36,7 +36,7 @@ The working tree must be clean; report anything dirty and wait. Then branch off 
 
 ## 3. Build
 
-Use /tdd where possible. The seams the spec lists are the pre-agreed seams: the user approved them with the spec. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
+When the brief or ticket lists **Journeys** (under Test seams), use /journey-tests: it drives /tdd. Otherwise use /tdd where possible. The seams the spec lists are the pre-agreed seams: the user approved them with the spec. Read the relevant `AGENTS.md` and `docs/standards/` for the area first. Commit.
 
 ## 4. Docs
 
