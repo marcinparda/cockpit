@@ -123,7 +123,7 @@ Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`
 
 With `CI` set, each Playwright config records no traces (video is off everywhere by default) and adds the `github` reporter, so a failure shows as an annotation with its error. A new `*-e2e` project copies this from `store-e2e`'s config.
 
-Each App lists in its `project.json` `metadata.apiPaths` the API services and seed scripts it calls (repo-root path prefixes, e.g. `cockpit-api/src/services/redis_store`), and each `*-e2e` project names the Apps it tests in `implicitDependencies`. A PR that changes a path of a tested App runs that project's journey tests in CI, so a new `*-e2e` project needs no map of its own; never put `apiPaths` on it. Leave out what every journey uses (login, `core/`, migrations, the stack's build): `scripts/e2e-projects-for-api.sh` lists those once.
+Each `*-e2e` project names the Apps it tests in `implicitDependencies`. It inherits their API map ([API map](../frontend/architecture.md#ui-and-feature-libraries)), so a PR that changes an API service a tested App calls runs its journey tests in CI.
 
 Tests log in through the Login App as the admin the migrations seed (`admin@example.com`), with real Session cookies. Each test creates what else it needs and never relies on another test's data; the stack is fresh every run.
 

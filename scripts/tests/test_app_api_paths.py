@@ -20,6 +20,10 @@ def project_jsons(e2e: bool) -> list[Path]:
     return sorted(p for p in APPS.glob("*/project.json") if p.parent.name.endswith("-e2e") == e2e)
 
 
+def metadata(project_json: Path) -> dict:
+    return json.loads(project_json.read_text()).get("metadata", {})
+
+
 class AppApiPathsTest(unittest.TestCase):
     def test_there_are_apps_to_check(self) -> None:
         self.assertTrue(project_jsons(e2e=False))
@@ -27,13 +31,13 @@ class AppApiPathsTest(unittest.TestCase):
     def test_every_app_declares_its_api_paths(self) -> None:
         for project_json in project_jsons(e2e=False):
             with self.subTest(app=project_json.parent.name):
-                metadata = json.loads(project_json.read_text()).get("metadata", {})
-                self.assertIn("apiPaths", metadata, f"{project_json} has no metadata.apiPaths")
-                self.assertIsInstance(metadata["apiPaths"], list)
+                api_paths = metadata(project_json).get("apiPaths")
+                self.assertIsNotNone(api_paths, f"{project_json} has no metadata.apiPaths")
+                self.assertIsInstance(api_paths, list)
 
     def test_every_declared_path_exists(self) -> None:
         for project_json in project_jsons(e2e=False):
-            api_paths = json.loads(project_json.read_text()).get("metadata", {}).get("apiPaths", [])
+            api_paths = metadata(project_json).get("apiPaths", [])
             for path in api_paths:
                 with self.subTest(app=project_json.parent.name, path=path):
                     self.assertTrue((REPO / path).exists(), f"{project_json}: {path} does not exist")
@@ -41,10 +45,9 @@ class AppApiPathsTest(unittest.TestCase):
     def test_no_e2e_project_declares_api_paths(self) -> None:
         for project_json in project_jsons(e2e=True):
             with self.subTest(project=project_json.parent.name):
-                metadata = json.loads(project_json.read_text()).get("metadata", {})
                 self.assertNotIn(
                     "apiPaths",
-                    metadata,
+                    metadata(project_json),
                     f"{project_json}: declare apiPaths on the Apps in implicitDependencies",
                 )
 
