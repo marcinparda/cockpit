@@ -4,6 +4,9 @@
   "sourceRoot": "apps/cockpit/src",
   "projectType": "application",
   "tags": ["scope:cockpit", "type:app"],
+  "metadata": {
+    "apiPaths": ["cockpit-api/src/services/dashboard"]
+  },
   "// targets": "to see all targets run: nx show project cockpit --web",
   "targets": {}
 }

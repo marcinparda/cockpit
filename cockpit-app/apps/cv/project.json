@@ -4,6 +4,12 @@
   "sourceRoot": "apps/cv/src",
   "projectType": "application",
   "tags": ["scope:cv", "type:app"],
+  "metadata": {
+    "apiPaths": [
+      "cockpit-api/src/services/redis_store",
+      "cockpit-api/scripts/seed_redis_store.py"
+    ]
+  },
   "// targets": "to see all targets run: nx show project cv --web",
   "targets": {}
 }

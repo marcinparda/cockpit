@@ -3,8 +3,10 @@
 # Journey tests job runs them beside what `nx affected` picks (Nx can't see cockpit-api/).
 #
 # - A change under SHARED (below) needs every `cockpit-app/apps/*-e2e` project.
-# - Otherwise a project is needed when a path in its project.json `metadata.apiPaths` changed.
-# Paths are prefixes from the repo root. Rules: docs/deployment/CICD.md (Journey tests).
+# - Otherwise a project is needed when an API path of an App it tests changed: each App's
+#   project.json lists the API code it calls in `metadata.apiPaths`, and an e2e project tests
+#   the Apps in its `implicitDependencies`. Paths are prefixes from the repo root.
+# Rules: docs/deployment/CICD.md (Journey tests).
 #
 # Usage: scripts/e2e-projects-for-api.sh <base>
 set -euo pipefail
@@ -42,9 +44,13 @@ if changed "${SHARED[@]}"; then
   shared_changed=true
 fi
 
+# Each project's apiPaths by name, e.g. {"store": ["cockpit-api/src/services/redis_store", ...]}.
+api_paths=$(jq -s 'map({(.name): (.metadata.apiPaths // [])}) | add // {}' cockpit-app/apps/*/project.json)
+
 for project_json in cockpit-app/apps/*-e2e/project.json; do
   [ -e "$project_json" ] || continue
-  mapfile -t paths < <(jq -r '.metadata.apiPaths // [] | .[]' "$project_json")
+  mapfile -t paths < <(jq -r --argjson api_paths "$api_paths" \
+    '[.implicitDependencies // [] | .[] | $api_paths[.] // [] | .[]] | unique | .[]' "$project_json")
   if $shared_changed || { [ ${#paths[@]} -gt 0 ] && changed "${paths[@]}"; }; then
     jq -r .name "$project_json"
   fi
