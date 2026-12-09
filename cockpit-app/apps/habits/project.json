@@ -4,6 +4,9 @@
   "sourceRoot": "apps/habits/src",
   "projectType": "application",
   "tags": ["scope:habits", "type:app"],
+  "metadata": {
+    "apiPaths": ["cockpit-api/src/services/habits"]
+  },
   "// targets": "to see all targets run: nx show project habits --web",
   "targets": {}
 }
