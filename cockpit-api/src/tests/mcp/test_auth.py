@@ -26,7 +26,7 @@ def _scope(headers: dict | None = None) -> dict:
 
 def _record(*, expires_in: timedelta = timedelta(hours=1), revoked: bool = False):
     now = datetime.now(UTC).replace(tzinfo=None)
-    return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked, user_id=uuid.uuid4())
+    return SimpleNamespace(expires_at=now + expires_in, is_revoked=revoked, user_id=uuid.uuid4(), client_id="client-1")
 
 
 async def _status(
@@ -37,7 +37,7 @@ async def _status(
 
     async def inner(scope, receive, send):
         if seen is not None:
-            seen.append(scope.get("mcp_user_id"))
+            seen.append((scope.get("mcp_user_id"), scope.get("mcp_oauth_client")))
         await _inner(scope, receive, send)
 
     async def send(msg):
@@ -52,6 +52,10 @@ async def _status(
         patch("src.core.database.async_session_maker", session_maker),
         patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=record)),
         patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()),
+        patch(
+            "src.services.oauth.repository.get_oauth_client_by_client_id",
+            AsyncMock(return_value=SimpleNamespace(client_name="Claude Code")),
+        ),
         patch(
             "src.services.mcp.auth.user_has_permission",
             AsyncMock(return_value=door, side_effect=door if isinstance(door, Exception) else None),
@@ -90,10 +94,10 @@ class TestMCPOAuthMiddleware:
 
     async def test_exposes_the_token_user_to_handlers(self):
         record = _record()
-        seen: list[str] = []
+        seen: list[tuple] = []
         status, _ = await _status("oauth-tok", record, seen=seen)
         assert status == 200
-        assert seen == [str(record.user_id)]
+        assert seen == [(str(record.user_id), {"id": "client-1", "name": "Claude Code"})]
 
     async def test_valid_token_without_mcp_read_gets_403_before_the_app_runs(self):
         seen: list = []
@@ -137,6 +141,7 @@ class TestDoorForInactiveUsers:
             patch("src.services.mcp.permissions.database.async_session_maker", session_maker),
             patch("src.services.oauth.repository.get_oauth_access_token", AsyncMock(return_value=_record())),
             patch("src.services.oauth.repository.update_oauth_access_token_last_used", AsyncMock()),
+            patch("src.services.oauth.repository.get_oauth_client_by_client_id", AsyncMock(return_value=None)),
             patch("src.services.authorization.permissions.service.has_user_permission", REAL_HAS_USER_PERMISSION),
             patch(
                 "src.services.authorization.permissions.service.users_repository.get_user_by_id",
