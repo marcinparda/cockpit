@@ -1,13 +1,13 @@
 """Per-tool and per-resource permission checks for the MCP server.
 
-The MCP auth middleware resolves the OAuth token to its user and stores the id in the request scope
-(`MCP_USER_SCOPE_KEY`). Every tool and resource declares exactly one (Feature, Action) with `@requires`
+The MCP auth middleware resolves the OAuth token to its user and OAuth client and stores them in the request scope
+(`MCP_USER_SCOPE_KEY`, `MCP_CLIENT_SCOPE_KEY`). Every tool and resource declares exactly one (Feature, Action) with `@requires`
 (tools) or `@requires_resource` (resources) and the check reuses `permissions_service.has_user_permission`,
 the same service behind REST `require_permission`, including the Admin bypass and the inactive-user rule.
 """
 
 import functools
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +19,7 @@ from src.services.authorization.permissions import service as permissions_servic
 from src.services.authorization.permissions.enums import Actions, Features
 
 MCP_USER_SCOPE_KEY = "mcp_user_id"
+MCP_CLIENT_SCOPE_KEY = "mcp_oauth_client"
 PERMISSION_ATTR = "__mcp_permission__"
 
 
@@ -31,15 +32,26 @@ class McpPermissionDenied(Exception):
         super().__init__(f"permission denied: {feature.value}.{action.value}")
 
 
-def current_user_id() -> UUID | None:
-    """The user the middleware resolved for the MCP message being handled, or None outside a request."""
+def _request_scope() -> Mapping[str, Any] | None:
+    """The ASGI scope of the MCP message being handled, or None outside a request."""
     try:
         request = request_ctx.get().request
     except LookupError:
         return None
-    scope = getattr(request, "scope", None)
+    return getattr(request, "scope", None)
+
+
+def current_user_id() -> UUID | None:
+    """The user the middleware resolved for the MCP message being handled, or None outside a request."""
+    scope = _request_scope()
     raw = scope.get(MCP_USER_SCOPE_KEY) if scope else None
     return UUID(str(raw)) if raw else None
+
+
+def current_oauth_client() -> dict[str, str] | None:
+    """The OAuth client (`{"id", "name"}`) of the Access token behind the MCP message being handled, or None."""
+    scope = _request_scope()
+    return scope.get(MCP_CLIENT_SCOPE_KEY) if scope else None
 
 
 async def user_has_permission(user_id: UUID, feature: Features, action: Actions) -> bool:
