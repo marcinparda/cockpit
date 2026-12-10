@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
+import httpx
 from mcp.server.lowlevel.server import request_ctx
 from mcp.types import CallToolResult, TextContent
 
@@ -78,12 +79,24 @@ def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
     )
 
 
+def _upstream_error_result(exc: httpx.HTTPStatusError) -> CallToolResult:
+    """The `isError` result for an upstream HTTP failure. Only the status is reported: the upstream body and URL may hold personal data."""
+    status = exc.response.status_code
+    message = f"Upstream service returned HTTP {status}"
+    payload = {"error": {"code": "upstream_error", "message": message, "details": {"status": status}}}
+    return CallToolResult(
+        content=[TextContent(type="text", text=message)],
+        structuredContent=payload,
+        isError=True,
+    )
+
+
 def requires[**P](
     feature: Features, action: Actions
 ) -> Callable[
     [Callable[P, Awaitable[Any]]], Callable[P, Awaitable[Any]]
 ]:  # Any: tools return anything FastMCP can serialise
-    """Declare the permission an MCP tool needs. Put it directly under `@mcp.tool`; denial returns an `isError` result without running the tool."""
+    """Declare the permission an MCP tool needs. Put it directly under `@mcp.tool`; denial returns an `isError` result without running the tool, and an upstream HTTP error becomes an `upstream_error` result."""
 
     def decorator(fn: Callable[P, Awaitable[Any]]) -> Callable[P, Awaitable[Any]]:
         @functools.wraps(fn)
@@ -94,6 +107,8 @@ def requires[**P](
                 return await fn(*args, **kwargs)
             except McpPermissionDenied as exc:
                 return _denied_result(exc)
+            except httpx.HTTPStatusError as exc:
+                return _upstream_error_result(exc)
 
         setattr(wrapper, PERMISSION_ATTR, (feature, action))
         return wrapper
