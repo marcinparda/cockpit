@@ -24,6 +24,9 @@ All Docker images must target `linux/arm64` for deployment on Raspberry Pi. Sour
 ### Independent Container Per App
 Each frontend app and the API deploy as separate Docker containers. In prod they run via plain `docker run` from `deployment-scripts/` (no compose); compose files are for local dev. Source: `docs/deployment/PRODUCTION_STACK.md`.
 
+### Every Production Container Sets `--memory`
+Each long-running prod `docker run -d` in `deployment-scripts/` passes a hard `--memory` limit, about 2× the container's measured usage, including rollback runs. The Pi has 3.7 GiB RAM, so an uncapped container can starve the rest. Record the limit in the table in `docs/deployment/PRODUCTION_STACK.md`. One-off helpers (`docker run --rm`, backup/restore loaders, test scripts) need none. Source: `deployment-scripts/deploy-*.sh`.
+
 ### SPA Nginx `try_files` Fallback
 Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA client-side routing. Source: `docs/standards/frontend/architecture.md`.
 
