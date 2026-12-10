@@ -23,7 +23,7 @@ from src.services.mcp import permissions
 
 logger = logging.getLogger(__name__)
 
-Outcome = Literal["ok", "tool_error", "validation_error"]
+Outcome = Literal["ok", "partial", "tool_error", "validation_error"]
 
 _MASKS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 [token]"),
@@ -120,7 +120,11 @@ def _failure_of_exception(exc: BaseException) -> _Failure:
 
 def _failure_of_result(result: object) -> _Failure | None:
     """The failure a returned result describes, or None for a success."""
-    if not isinstance(result, CallToolResult) or not result.isError:
+    if not isinstance(result, CallToolResult):
+        return None
+    if not result.isError:
+        if (result.structuredContent or {}).get("failed_projects"):
+            return _Failure("partial", "partial_result")
         return None
     error = (result.structuredContent or {}).get("error")
     if not isinstance(error, dict):

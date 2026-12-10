@@ -1,7 +1,8 @@
+import json
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
@@ -49,7 +50,9 @@ def register_task_tools(mcp: FastMCP) -> None:
         Examples: 'due_date<=2026-04-24&&done=false' (overdue open tasks), 'done=false' (all open).
 
         Without project_id, the result concatenates per-project results: filter, sort, page and per_page apply
-        within each project, not across the whole list, and projects that return an error are silently skipped.
+        within each project, not across the whole list, and projects that return an error are reported, not
+        hidden: the result is then {tasks, failed_projects: [{project_id, status}]}, and the answer is incomplete.
+        If every project fails, the call fails.
 
         Args:
             project_id: Filter by project (omit = all projects, see above)
@@ -87,18 +90,31 @@ def register_task_tools(mcp: FastMCP) -> None:
                 projects = [projects]
 
             all_tasks: list[Any] = []
+            failed: list[dict[str, int]] = []
+            last_error: httpx.HTTPStatusError | None = None
+            attempted = 0
             for project in projects:
                 pid = project.get("id")
                 if not pid:
                     continue
+                attempted += 1
                 try:
                     t_resp = await c.get(f"/projects/{pid}/tasks", params=params)
                     t_resp.raise_for_status()
                     tasks = t_resp.json()
                     if isinstance(tasks, list):
                         all_tasks.extend(tasks)
-                except httpx.HTTPStatusError:
-                    continue
+                except httpx.HTTPStatusError as exc:
+                    last_error = exc
+                    failed.append({"project_id": pid, "status": exc.response.status_code})
+            if last_error is not None and len(failed) == attempted:
+                raise last_error
+            if failed:
+                payload = {"tasks": all_tasks, "failed_projects": failed}
+                return CallToolResult(
+                    content=[TextContent(type="text", text=json.dumps(payload))],
+                    structuredContent=payload,
+                )
             return all_tasks
 
     @mcp.tool(annotations=WRITE)

@@ -134,7 +134,8 @@ class TestDescriptionContracts:
         d = desc((await list_tools())["vikunja_get_tasks"])
         assert "concatenat" in d
         assert "within each project" in d
-        assert "skip" in d
+        assert "failed_projects" in d
+        assert "silently" not in d
 
     async def test_cv_descriptions_state_contracts(self) -> None:
         tools = await list_tools()
@@ -283,6 +284,53 @@ class TestUpstreamErrors:
             result = await call("vikunja_get_tasks", {"project_id": 7})
 
         self.assert_upstream_error(result, sink, 404, "dentist")
+
+    async def all_projects_call(self, projects: list[int], failing: dict[int, int], projects_status: int = 200) -> Any:
+        with respx.mock(assert_all_called=False) as router:
+            router.post("http://vikunja.test/login").mock(return_value=httpx.Response(200, json={"token": "t"}))
+            router.get("http://vikunja.test/projects").mock(
+                return_value=httpx.Response(projects_status, json=[{"id": p} for p in projects])
+            )
+            for pid in projects:
+                status = failing.get(pid)
+                router.get(f"http://vikunja.test/projects/{pid}/tasks").mock(
+                    return_value=httpx.Response(status, text="secret")
+                    if status
+                    else httpx.Response(200, json=[{"id": pid * 10}])
+                )
+            return await call("vikunja_get_tasks", {})
+
+    async def test_all_projects_some_failing_is_partial(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        monkeypatch.setattr(settings, "VIKUNJA_BASE_URL", "http://vikunja.test")
+        result = await self.all_projects_call([1, 2, 3], {2: 403})
+
+        assert not result.isError
+        assert result.structuredContent == {
+            "tasks": [{"id": 10}, {"id": 30}],
+            "failed_projects": [{"project_id": 2, "status": 403}],
+        }
+        [rec] = sink.calls
+        assert rec.outcome == "partial"
+
+    async def test_all_projects_ok_is_unchanged(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        monkeypatch.setattr(settings, "VIKUNJA_BASE_URL", "http://vikunja.test")
+        result = await self.all_projects_call([1, 2], {})
+
+        assert not result.isError
+        assert [json.loads(c.text) for c in result.content] == [{"id": 10}, {"id": 20}]
+        assert [r.outcome for r in sink.calls] == ["ok"]
+
+    async def test_all_projects_all_failing_is_upstream_error(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        monkeypatch.setattr(settings, "VIKUNJA_BASE_URL", "http://vikunja.test")
+        result = await self.all_projects_call([1, 2], {1: 500, 2: 500})
+
+        self.assert_upstream_error(result, sink, 500, "secret")
+
+    async def test_project_list_failing_is_upstream_error(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        monkeypatch.setattr(settings, "VIKUNJA_BASE_URL", "http://vikunja.test")
+        result = await self.all_projects_call([], {}, projects_status=502)
+
+        self.assert_upstream_error(result, sink, 502, "secret")
 
     async def test_cv_tool_returns_upstream_error(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
         with respx.mock(assert_all_called=False) as router:
