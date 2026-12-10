@@ -181,7 +181,7 @@ The key-value data kept in Redis and browsed through the Store App.
 _Avoid_: store (bare), cache, KV store
 
 **Langfuse**:
-The observability service the Claude Code Stop hook logs to; planned to feed Cockpit dashboards.
+The observability service that the Claude Code Stop hook logs to, and that the MCP server traces every MCP tool call to; planned to feed Cockpit dashboards.
 _Avoid_: tracing, analytics
 
 ### External services
@@ -211,3 +211,4 @@ _Avoid_: server, prod box
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.
 - A Habit has many Entries and Streak freezes; a User's Habits may start from a Preset habit copy.
 - Claude Code sessions, local and in pickup runs, are logged to Langfuse by a Stop hook.
+- Every MCP tool call, from any client, is traced to Langfuse by the MCP server and written as a log line; a failed result carries the trace ID, so a Claude Code session links to the server's trace.

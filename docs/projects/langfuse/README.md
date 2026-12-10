@@ -2,15 +2,15 @@
 
 LLM observability service (Langfuse Cloud, EU region). External and hosted, not part of the `cockpit-app` monorepo and not on the Raspberry Pi. Planned to feed Cockpit dashboards.
 
-- **What logs to it**: Claude Code sessions only, through Langfuse's Claude Code Stop hook ([setup below](#claude-code-langfuse-stop-hook)). Pickup runs use the same script ([tracing](../../agents/pickup-run.md#tracing)). Cloud Claude Code sessions are not traced.
+- **What logs to it**: Claude Code sessions, through Langfuse's Claude Code Stop hook ([setup below](#claude-code-langfuse-stop-hook)). Pickup runs use the same script ([tracing](../../agents/pickup-run.md#tracing)). Cloud Claude Code sessions are not traced. The MCP server also sends one trace per MCP tool call, from any client (claude.ai included), tagged `mcp` and named after the tool ([MCP server telemetry](../../backend/MCP_SERVER.md#tool-call-telemetry), [ADR 0009](../../adr/0009-mcp-tool-calls-traced-to-langfuse.md)).
 - **Plan**: Hobby (free) tier, 50k units/month, 30-day retention.
-- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run reads its pair from repo secrets ([secrets](../../deployment/GITHUB_SECRETS.md)).
+- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run and the API read theirs from repo secrets ([secrets](../../deployment/GITHUB_SECRETS.md)).
 
 ## Project and keys
 
 1. Sign up at https://cloud.langfuse.com and create a project (e.g. "cockpit").
 2. Settings → API Keys → Create new key pair. Note the public key (`pk-lf-...`) and the secret key (`sk-lf-...`).
-3. Use one pair for the workstation hook (below) and one for the pickup-run repo secrets, so each can be revoked on its own.
+3. Use one pair for the workstation hook (below), one for the pickup-run repo secrets and one for the API's repo secrets, so each can be revoked on its own.
 
 ## Claude Code (Langfuse Stop Hook)
 
