@@ -27,6 +27,16 @@ Resources registered in `src/services/mcp/resources/`: `brain`.
 
 When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`, and declare the tool's permission (see Permissions).
 
+## Tool-call telemetry
+
+Every MCP tool call writes one structured log line to the API container's stdout: `mcp_tool_call {json}` from logger `src.services.mcp.telemetry`. `mcp` in `server.py` is a `TelemetryFastMCP` (`src/services/mcp/telemetry.py`) whose `call_tool` wraps every tool, so a new tool is covered without opting in.
+
+- **Fields:** `tool`, `client_id`, `client_name` (the OAuth client of the Access token), `user_id`, `duration_ms`, `outcome`, `error_code`, `http_status`, `error_message`. `MCPOAuthMiddleware` stores the client as `{"id", "name"}` in the request scope (`MCP_CLIENT_SCOPE_KEY`) next to the user id.
+- **Outcomes today:** `ok`; `tool_error` for `isError` results (the code comes from `{error: {code}}`, e.g. brain codes and `permission_denied`) and for exceptions (`upstream_error` with the HTTP status for upstream HTTP errors, else `internal_error` / `unknown_tool`); `validation_error` for argument-validation failures. `partial` and `upstream_error` as outcomes arrive with #299 and #300.
+- **No personal data:** no tool arguments and no result content. Validation messages list failing argument names and error types only. Error messages pass through `mask()`, which replaces emails, phone numbers, IBANs, card numbers and bearer/API tokens.
+- **Sink port:** the wrapper writes through `TelemetrySink` (`record(ToolCallRecord)`); swap it with `telemetry.set_sink(...)` (tests use a recording fake). A failing sink is logged and never changes the tool result or raises.
+- Tests: `src/tests/mcp/test_telemetry.py`. MCP resources are not covered.
+
 ## OAuth client registration
 
 `POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
