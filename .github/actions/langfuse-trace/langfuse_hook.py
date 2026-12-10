@@ -3,7 +3,8 @@
 Claude Code -> Langfuse hook
 
 Langfuse's Stop hook from https://langfuse.com/integrations/developer-tools/claude-code, with
-one change: CC_LANGFUSE_TAGS (comma-separated) adds tags next to `claude-code`. The pickup run
+two changes: CC_LANGFUSE_TAGS (comma-separated) adds tags next to `claude-code`, and failed
+tool results (is_error) become ERROR observations. The pickup run
 uses it through send_transcripts.py, and local sessions copy this file to
 ~/.claude/hooks/langfuse_hook.py (docs/projects/langfuse/README.md).
 """
@@ -440,7 +441,11 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
             for tr in iter_tool_results(get_content(msg)):
                 tid = tr.get("tool_use_id")
                 if tid:
-                    tool_results_by_id[str(tid)] = {"content": tr.get("content"), "timestamp": row_ts}
+                    tool_results_by_id[str(tid)] = {
+                        "content": tr.get("content"),
+                        "timestamp": row_ts,
+                        "is_error": tr.get("is_error") is True,
+                    }
             continue
 
         if role == "user":
@@ -472,6 +477,18 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
     return turns
 
 # ----------------- Langfuse emit -----------------
+def find_server_trace_id(content: Any) -> Optional[str]:
+    """Return details.trace_id from a failed result's JSON body, if the MCP server sent one."""
+    text = extract_text(content) if not isinstance(content, str) else content
+    try:
+        body = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    details = body.get("details") if isinstance(body, dict) else None
+    trace_id = details.get("trace_id") if isinstance(details, dict) else None
+    return str(trace_id) if trace_id else None
+
+
 def _to_ns(ts: Optional[datetime]) -> Optional[int]:
     """Convert a datetime to OTel-style nanoseconds since epoch."""
     if ts is None:
@@ -637,6 +654,8 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                     tinput, tinput_meta = tinput_raw, None
 
                 tr_entry = turn.tool_results_by_id.get(tid) if tid else None
+                is_error = bool(tr_entry and tr_entry.get("is_error"))
+                server_trace_id = find_server_trace_id(tr_entry.get("content")) if is_error else None
                 if tr_entry:
                     out_raw = tr_entry.get("content")
                     out_str = out_raw if isinstance(out_raw, str) else json.dumps(out_raw, ensure_ascii=False)
@@ -659,9 +678,17 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
                         "tool_id": tid,
                         "input_meta": tinput_meta,
                         "output_meta": out_meta,
+                        **({"server_trace_id": server_trace_id} if server_trace_id else {}),
                     },
                 )
-                tool_span.update(output=out_trunc)
+                if is_error:
+                    tool_span.update(
+                        output=out_trunc,
+                        level="ERROR",
+                        status_message=f"Tool {tname} failed",
+                    )
+                else:
+                    tool_span.update(output=out_trunc)
                 tool_span.end(end_time=_to_ns(tr_ts or am_ts))
 
                 batch_tool_results.append({

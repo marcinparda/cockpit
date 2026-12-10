@@ -43,7 +43,7 @@ Instead, all Claude Code sessions (desktop and terminal) are traced by [Langfuse
    }
    ```
 
-Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. A trace has one generation per model reply and one tool observation per tool call. That is about 15k Langfuse units in a busy month, well inside the plan above. Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
+Each turn becomes a trace named `Claude Code - Turn N`, tagged `claude-code` and grouped by session. A trace has one generation per model reply and one tool observation per tool call. A tool result with `is_error: true` becomes an `ERROR` observation with a status message, so failed calls (MCP or not) can be filtered in Langfuse; when its body carries `details.trace_id`, the observation's metadata records it as `server_trace_id`. That is about 15k Langfuse units in a busy month, well inside the plan above. Hook errors go to `~/.claude/state/langfuse_hook.log`. Set `CC_LANGFUSE_DEBUG=true` in the env file for verbose logs.
 
 ## Verifying It Works
 
