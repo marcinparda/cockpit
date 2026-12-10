@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from dataclasses import asdict
 from typing import Any
 
 import httpx
@@ -11,6 +12,7 @@ from mcp.shared.memory import create_connected_server_and_client_session
 from mcp.types import CallToolResult, Tool
 
 from src.core.config import settings
+from src.services.mcp import telemetry
 from src.services.mcp.server import mcp
 
 ACTUAL_URL = "http://actual.test"
@@ -238,3 +240,53 @@ class TestUpdateTransactionPayee:
         assert not r.isError
         assert not payees.called
         assert sent_json(actual.routes["patch"]) == {"transaction": {"category": "c1"}}
+
+
+class TestUpstreamErrors:
+    """Upstream HTTP failures come back as `{error: {code: "upstream_error", ...}}` with isError, and are recorded."""
+
+    @pytest.fixture
+    def sink(self) -> Iterator[Any]:
+        from src.tests.mcp.test_telemetry import RecordingSink
+
+        fake = RecordingSink()
+        previous = telemetry.set_sink(fake)
+        yield fake
+        telemetry.set_sink(previous)
+
+    def assert_upstream_error(self, result: CallToolResult, sink: Any, status: int, secret: str) -> None:
+        assert result.isError
+        assert result.structuredContent is not None
+        error = result.structuredContent["error"]
+        assert error["code"] == "upstream_error"
+        assert error["details"] == {"status": status}
+        assert secret not in json.dumps(result.structuredContent)
+        assert secret not in json.dumps([c.model_dump() for c in result.content])
+        [rec] = sink.calls
+        assert (rec.error_code, rec.http_status) == ("upstream_error", status)
+        assert secret not in json.dumps(asdict(rec))
+
+    async def test_budget_tool_returns_upstream_error(self, actual: respx.MockRouter, sink: Any) -> None:
+        actual.get(f"{BUDGET}/payees").mock(return_value=httpx.Response(500, text="payee Biedronka 123.45 PLN"))
+
+        result = await call("actual_list_payees", {})
+
+        self.assert_upstream_error(result, sink, 500, "Biedronka")
+
+    async def test_tasks_tool_returns_upstream_error(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        monkeypatch.setattr(settings, "VIKUNJA_BASE_URL", "http://vikunja.test")
+        with respx.mock(assert_all_called=False) as router:
+            router.post("http://vikunja.test/login").mock(return_value=httpx.Response(200, json={"token": "t"}))
+            router.get("http://vikunja.test/projects/7/tasks").mock(
+                return_value=httpx.Response(404, text="task Secret dentist")
+            )
+            result = await call("vikunja_get_tasks", {"project_id": 7})
+
+        self.assert_upstream_error(result, sink, 404, "dentist")
+
+    async def test_cv_tool_returns_upstream_error(self, monkeypatch: pytest.MonkeyPatch, sink: Any) -> None:
+        with respx.mock(assert_all_called=False) as router:
+            router.post("https://google.serper.dev/search").mock(return_value=httpx.Response(403, text="bad key"))
+            result = await call("search_company", {"query": "Stripe"})
+
+        self.assert_upstream_error(result, sink, 403, "bad key")
