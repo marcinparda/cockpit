@@ -17,4 +17,4 @@ cockpit-app/.nx/cache/
 !.claude/hooks
 !.claude/settings.json
 .mypy_cache
-.playwright-mcp
+.playwright-mcp__pycache__/
