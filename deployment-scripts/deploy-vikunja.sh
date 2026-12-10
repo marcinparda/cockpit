@@ -30,6 +30,7 @@ docker rm -f vikunja vikunja-db 2>/dev/null || true
 echo -e "${YELLOW}Starting MariaDB...${NC}"
 docker run -d \
   --name vikunja-db \
+  --memory 256m \
   --network vikunja_default \
   --restart always \
   -e MYSQL_ROOT_PASSWORD="${VIKUNJA_DB_ROOT_PASSWORD}" \
@@ -49,6 +50,7 @@ done
 echo -e "${YELLOW}Starting Vikunja...${NC}"
 docker run -d \
   --name vikunja \
+  --memory 64m \
   --network vikunja_default \
   --restart always \
   -p 3456:3456 \

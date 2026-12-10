@@ -10,3 +10,5 @@ Deployed via `./deploy-api.sh`. No compose file used in prod — containers star
 | `cockpit_db_prod`    | —    | PostgreSQL 15, internal only              |
 | `cockpit_redis_prod` | —    | Redis 8 (JSON in core), internal only     |
 | `actual-http-api`    | 5007 | Actual Budget HTTP wrapper                |
+
+Memory limits for these containers: [deployment production stack](../deployment/PRODUCTION_STACK.md).

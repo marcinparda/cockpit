@@ -83,6 +83,7 @@ docker run --rm -v cockpit-api_cockpit_redis_data_prod:/data --entrypoint chown 
 echo -e "${YELLOW}Starting Redis container...${NC}"
 docker run -d \
   --name cockpit_redis_prod \
+  --memory 128m \
   --network cockpit_network_prod \
   --restart always \
   -v cockpit-api_cockpit_redis_data_prod:/data \
@@ -92,6 +93,7 @@ docker run -d \
 echo -e "${YELLOW}Starting PostgreSQL container...${NC}"
 docker run -d \
   --name cockpit_db_prod \
+  --memory 192m \
   --network cockpit_network_prod \
   --restart always \
   -e POSTGRES_USER="${DB_USER}" \
@@ -114,6 +116,7 @@ echo -e "${GREEN}Database is ready${NC}"
 echo -e "${YELLOW}Starting API container...${NC}"
 docker run -d \
   --name cockpit_api_prod \
+  --memory 384m \
   --network cockpit_network_prod \
   --restart always \
   -p 8000:8000 \

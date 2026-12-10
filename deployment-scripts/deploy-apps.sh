@@ -15,6 +15,8 @@ fi
 
 OWNER="${OWNER:-marcinparda}"
 REPO="${REPO:-cockpit}"
+# Hard RAM cap for each static nginx frontend, also used by the rollback run.
+FRONTEND_MEMORY="32m"
 
 echo -e "${YELLOW}Logging in to GitHub Container Registry...${NC}"
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -46,6 +48,7 @@ for app in "${!apps[@]}"; do
   echo -e "${YELLOW}Starting $container on port $port:80...${NC}"
   docker run -d \
     --name "$container" \
+    --memory "$FRONTEND_MEMORY" \
     --restart unless-stopped \
     -p "$port:80" \
     "$image"
@@ -66,6 +69,7 @@ for app in "${!apps[@]}"; do
     docker rm -f "$container" 2>/dev/null || true
     docker run -d \
       --name "$container" \
+      --memory "$FRONTEND_MEMORY" \
       --restart unless-stopped \
       -p "$port:80" \
       "ghcr.io/$OWNER/$REPO-$app:previous" || true

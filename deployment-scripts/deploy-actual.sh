@@ -28,6 +28,7 @@ docker volume create actual_http_api_data 2>/dev/null || true
 echo -e "${YELLOW}Starting actual-http-api container...${NC}"
 docker run -d \
   --name actual-http-api \
+  --memory 256m \
   --network actual_network \
   --restart always \
   -p 5007:5007 \
