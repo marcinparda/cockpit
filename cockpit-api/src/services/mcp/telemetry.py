@@ -28,6 +28,7 @@ Outcome = Literal["ok", "tool_error", "validation_error"]
 _MASKS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 [token]"),
     (re.compile(r"\b(?:sk|pk|ghp|gho|ghs|xox[a-z]|lf)[-_][A-Za-z0-9_-]{8,}"), "[token]"),
+    (re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]+"), "[token]"),
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
     (re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b"), "[iban]"),
     (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[card]"),
@@ -93,24 +94,31 @@ def _validation_message(exc: ValidationError) -> str:
 
 @dataclass(frozen=True)
 class _Failure:
+    """How a call failed: outcome, error code, optional masked-before-recording message and HTTP status."""
+
     outcome: Outcome
     code: str
     message: str | None = None
     http_status: int | None = None
 
 
-def _failure_of_exception(exc: Exception) -> _Failure:
+def _failure_of_exception(exc: BaseException) -> _Failure:
+    """Classify a raised exception. Messages carry only the HTTP status or the exception class, never its text, which may echo arguments."""
+    if not isinstance(exc, Exception):
+        return _Failure("tool_error", "cancelled", type(exc).__name__)
     cause = exc.__cause__ if isinstance(exc, ToolError) else exc
     if isinstance(cause, ValidationError):
         return _Failure("validation_error", "validation_error", _validation_message(cause))
     if isinstance(cause, httpx.HTTPStatusError):
-        return _Failure("tool_error", "upstream_error", str(cause), cause.response.status_code)
+        return _Failure(
+            "tool_error", "upstream_error", f"HTTP {cause.response.status_code}", cause.response.status_code
+        )
     if isinstance(exc, ToolError) and cause is None:
-        return _Failure("tool_error", "unknown_tool", str(exc))
-    return _Failure("tool_error", "internal_error", str(cause or exc))
+        return _Failure("tool_error", "unknown_tool", "Unknown tool")
+    return _Failure("tool_error", "internal_error", type(cause or exc).__name__)
 
 
-def _failure_of_result(result: Any) -> _Failure | None:  # Any: call_tool returns what FastMCP can serialise
+def _failure_of_result(result: object) -> _Failure | None:
     """The failure a returned result describes, or None for a success."""
     if not isinstance(result, CallToolResult) or not result.isError:
         return None
@@ -136,7 +144,7 @@ class TelemetryFastMCP(FastMCP):
         failure: _Failure | None = None
         try:
             result = await super().call_tool(name, arguments)
-        except Exception as exc:
+        except BaseException as exc:  # cancellation is recorded too: one line per call
             failure = _failure_of_exception(exc)
             raise
         else:
@@ -146,6 +154,7 @@ class TelemetryFastMCP(FastMCP):
             self._record(name, started, failure)
 
     def _record(self, name: str, started: float, failure: _Failure | None) -> None:
+        """Build the record from the request scope and hand it to the sink, swallowing any error."""
         try:
             client = permissions.current_oauth_client() or {}
             user_id = permissions.current_user_id()

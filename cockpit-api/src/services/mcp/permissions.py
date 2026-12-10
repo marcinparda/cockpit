@@ -7,7 +7,7 @@ the same service behind REST `require_permission`, including the Admin bypass an
 """
 
 import functools
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -32,24 +32,25 @@ class McpPermissionDenied(Exception):
         super().__init__(f"permission denied: {feature.value}.{action.value}")
 
 
-def current_user_id() -> UUID | None:
-    """The user the middleware resolved for the MCP message being handled, or None outside a request."""
+def _request_scope() -> Mapping[str, Any] | None:
+    """The ASGI scope of the MCP message being handled, or None outside a request."""
     try:
         request = request_ctx.get().request
     except LookupError:
         return None
-    scope = getattr(request, "scope", None)
+    return getattr(request, "scope", None)
+
+
+def current_user_id() -> UUID | None:
+    """The user the middleware resolved for the MCP message being handled, or None outside a request."""
+    scope = _request_scope()
     raw = scope.get(MCP_USER_SCOPE_KEY) if scope else None
     return UUID(str(raw)) if raw else None
 
 
 def current_oauth_client() -> dict[str, str] | None:
     """The OAuth client (`{"id", "name"}`) of the Access token behind the MCP message being handled, or None."""
-    try:
-        request = request_ctx.get().request
-    except LookupError:
-        return None
-    scope = getattr(request, "scope", None)
+    scope = _request_scope()
     return scope.get(MCP_CLIENT_SCOPE_KEY) if scope else None
 
 

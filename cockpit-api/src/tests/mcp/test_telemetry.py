@@ -3,6 +3,7 @@
 import json
 import logging
 import uuid
+from dataclasses import asdict
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -75,7 +76,7 @@ async def test_validation_failure_records_validation_error_without_argument_valu
     [rec] = sink.calls
     assert rec.outcome == "validation_error"
     assert "project_id" in (rec.error_message or "")
-    assert "secret-value" not in json.dumps(rec.__dict__)
+    assert "secret-value" not in json.dumps(asdict(rec))
 
 
 async def test_permission_denial_records_failure_permission_denied(sink, vault, mcp_grants):
@@ -96,8 +97,40 @@ async def test_upstream_http_error_records_status_and_masks_message(sink):
 
     assert result.isError
     [rec] = sink.calls
-    assert (rec.error_code, rec.http_status) == ("upstream_error", 404)
-    assert "a@b.com" not in (rec.error_message or "")
+    assert (rec.error_code, rec.http_status, rec.error_message) == ("upstream_error", 404, "HTTP 404")
+
+
+async def test_unexpected_exception_records_internal_error_with_class_only(sink):
+    with patch.object(
+        mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=RuntimeError("secret-note"))
+    ):
+        result = await call("brain_list_folders", {})
+
+    assert result.isError
+    [rec] = sink.calls
+    assert (rec.error_code, rec.error_message) == ("internal_error", "RuntimeError")
+
+
+async def test_unknown_tool_records_unknown_tool(sink):
+    await call("no_such_tool", {})
+
+    [rec] = sink.calls
+    assert (rec.outcome, rec.error_code) == ("tool_error", "unknown_tool")
+
+
+async def test_cancelled_call_is_recorded_as_failure(sink):
+    import asyncio
+
+    with (
+        patch.object(
+            mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=asyncio.CancelledError)
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await mcp.call_tool("brain_list_folders", {})
+
+    [rec] = sink.calls
+    assert (rec.outcome, rec.error_code) == ("tool_error", "cancelled")
 
 
 async def test_failing_sink_never_changes_the_result_or_raises(vault):
@@ -130,7 +163,7 @@ async def test_default_sink_writes_one_structured_log_line_without_arguments(cap
         "http_status",
         "error_message",
     }
-    assert "secret-note" not in lines[0] or "secret-note" in (payload["error_message"] or "")
+    assert payload["tool"] == "brain_get_note"
 
 
 async def test_oauth_client_comes_from_the_request_scope_over_http(sink, vault):
@@ -185,6 +218,7 @@ async def test_oauth_client_comes_from_the_request_scope_over_http(sink, vault):
         ("card 4111 1111 1111 1111 declined", "4111"),
         ("Authorization: Bearer abcdef1234567890xyz", "abcdef1234567890xyz"),
         ("key sk-abcdef1234567890", "abcdef1234567890"),
+        ("jwt eyJhbGciOi.eyJzdWIiOiIx.c2lnbmF0dXJl", "eyJzdWIi"),
     ],
 )
 def test_mask_replaces_sensitive_patterns(raw, forbidden):

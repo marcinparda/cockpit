@@ -37,20 +37,20 @@ class MCPOAuthMiddleware:
         token = auth[len("Bearer ") :]
 
         try:
-            resolved = await self._validate_oauth_token(token)
-            user_id = resolved[0] if resolved else None
-            has_door = user_id is not None and await user_has_permission(user_id, Features.MCP, Actions.READ)
+            identity = await self._validate_oauth_token(token)
+            has_door = identity is not None and await user_has_permission(identity[0], Features.MCP, Actions.READ)
         except Exception:
             logger.exception("Error authorizing MCP request")
             await self._send_503(scope, receive, send)
             return
 
-        if user_id is not None and resolved is not None:
+        if identity is not None:
             if not has_door:
                 await self._send_403(scope, receive, send)
                 return
+            user_id, client = identity
             scope[MCP_USER_SCOPE_KEY] = str(user_id)
-            scope[MCP_CLIENT_SCOPE_KEY] = resolved[1]
+            scope[MCP_CLIENT_SCOPE_KEY] = client
             await self.app(scope, receive, send)
             return
 
