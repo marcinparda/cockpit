@@ -94,7 +94,7 @@ class LangfuseClient(Protocol):
         trace_context: TraceContext | None = None,
         name: str,
         as_type: Literal["tool"],
-        metadata: Any | None = None,  # Any: mirrors the Langfuse SDK's own signature
+        metadata: dict[str, object] | None = None,
         level: SpanLevel | None = None,
         status_message: str | None = None,
     ) -> LangfuseObservation: ...
@@ -208,19 +208,26 @@ def _failure_of_exception(exc: BaseException) -> _Failure:
     return _Failure("tool_error", "internal_error", type(cause or exc).__name__)
 
 
-def _failure_of_result(result: object) -> _Failure | None:
-    """The failure a returned result describes, or None for a success."""
-    if not isinstance(result, CallToolResult):
+def _error_of(result: CallToolResult) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """The `error` object of a failed result and its `details`, or None when the result has no structured error."""
+    error = (result.structuredContent or {}).get("error")
+    if not isinstance(error, dict):
         return None
+    details = error.get("details")
+    return error, details if isinstance(details, dict) else {}
+
+
+def _failure_of_result(result: CallToolResult) -> _Failure | None:
+    """The failure a returned result describes, or None for a success."""
     if not result.isError:
         if (result.structuredContent or {}).get("failed_projects"):
             return _Failure("partial", "partial_result")
         return None
-    error = (result.structuredContent or {}).get("error")
-    if not isinstance(error, dict):
+    parsed = _error_of(result)
+    if parsed is None:
         return _Failure("tool_error", "tool_error")
-    details = error.get("details")
-    status = details.get("status") if isinstance(details, dict) else None
+    error, details = parsed
+    status = details.get("status")
     return _Failure(
         "tool_error",
         str(error.get("code") or "tool_error"),
@@ -229,26 +236,13 @@ def _failure_of_result(result: object) -> _Failure | None:
     )
 
 
-def _error_result(failure: _Failure, message: str) -> CallToolResult:
-    """The `isError` result for a raised exception, in the `{"error": {code, message, details}}` shape."""
-    details: dict[str, object] = {"status": failure.http_status} if failure.http_status is not None else {}
-    return CallToolResult(
-        content=[TextContent(type="text", text=message)],
-        structuredContent={"error": {"code": failure.code, "message": message, "details": details}},
-        isError=True,
-    )
-
-
 def _as_call_tool_result(result: object) -> CallToolResult:
-    """Normalise what FastMCP returns (a result, content plus structured output, a dict or content) to one result."""
+    """Normalise what FastMCP returns (a result, content plus structured output, or content) to one result."""
     if isinstance(result, CallToolResult):
         return result
     if isinstance(result, tuple) and len(result) == 2:
         content, structured = result
         return CallToolResult(content=list(content), structuredContent=structured, isError=False)
-    if isinstance(result, dict):
-        text = json.dumps(result, indent=2)
-        return CallToolResult(content=[TextContent(type="text", text=text)], structuredContent=result, isError=False)
     return CallToolResult(content=list(result), isError=False)  # type: ignore[call-overload]  # a sequence of content blocks
 
 
@@ -265,12 +259,12 @@ def _with_trace_id(result: CallToolResult, trace_id: str) -> CallToolResult:
     if not result.isError:
         return result.model_copy(update={"meta": {**(result.meta or {}), "trace_id": trace_id}})
     structured = result.structuredContent or {}
-    error = structured.get("error")
-    if not isinstance(error, dict):
+    parsed = _error_of(result)
+    if parsed is None:
         text = " ".join(block.text for block in result.content if isinstance(block, TextContent))
-        error = {"code": "tool_error", "message": text, "details": {}}
-    details = error.get("details")
-    error = {**error, "details": {**(details if isinstance(details, dict) else {}), "trace_id": trace_id}}
+        parsed = {"code": "tool_error", "message": text}, {}
+    error, details = parsed
+    error = {**error, "details": {**details, "trace_id": trace_id}}
     new_structured = {**structured, "error": error}
     text = json.dumps(new_structured, separators=(",", ":"), ensure_ascii=False, default=str)
     content: list[ContentBlock] = [
@@ -297,7 +291,10 @@ class TelemetryFastMCP(FastMCP):
             result = _as_call_tool_result(await super().call_tool(name, arguments))
         except ToolError as exc:  # FastMCP wraps every tool failure, validation and unknown tools in ToolError
             failure = _failure_of_exception(exc)
-            result = _error_result(failure, str(exc))
+            status: dict[str, object] | None = (
+                {"status": failure.http_status} if failure.http_status is not None else None
+            )
+            result = permissions.error_result(failure.code, str(exc), status)
         except BaseException as exc:
             failure = _failure_of_exception(exc)
             raise

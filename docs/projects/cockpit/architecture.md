@@ -64,9 +64,10 @@ cockpit-app (React)
 cockpit-api (FastAPI)
     ├── PostgreSQL (primary data: users, tasks, notes)
     ├── Redis (sessions, cache, rate limits)
-    └── External APIs:
-        ├── Vikunja (task management)
-        └── Actual Budget (finance)
+    ├── External APIs:
+    │   ├── Vikunja (task management)
+    │   └── Actual Budget (finance)
+    └── Langfuse Cloud (MCP server: one trace per MCP tool call)
 
 Claude Code (local sessions and pickup runs)
     │  Stop hook sends each turn's transcript
@@ -81,7 +82,7 @@ Langfuse Cloud (observability)
 |---------|----------|---------|
 | Vikunja | REST API | Task management |
 | Actual Budget | SQLite/HTTP | Personal finance |
-| Langfuse Cloud | REST API | Claude Code tracing via a Stop hook ([setup](../langfuse/README.md)) |
+| Langfuse Cloud | REST API | Claude Code tracing via a Stop hook ([setup](../langfuse/README.md)); one trace per MCP tool call from the API's MCP server ([telemetry](../../backend/MCP_SERVER.md#tool-call-telemetry)) |
 | Redis | TCP | Caching, sessions, rate limiting |
 | MCP Server | stdio/HTTP | Model Context Protocol (AI tooling) |
 

@@ -29,7 +29,7 @@ Every run's Claude Code session goes to Langfuse, like local sessions do. A step
 - **Logs:** the step prints counts only, never content, because the log is public.
 - **Never blocks the run:** it never fails the run (`continue-on-error`). Without the Langfuse keys it skips with a notice.
 
-The keys are the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` repo secrets. Only this step gets them, after Claude has finished.
+The keys are the `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` repo secrets. Only this step gets the two keys, after Claude has finished. `LANGFUSE_HOST` is shared with the API deploy ([secrets](../deployment/GITHUB_SECRETS.md)).
 
 ## When a run can't finish
 

@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import re
+import threading
 import time
 import uuid
 from dataclasses import asdict
@@ -13,6 +14,7 @@ import httpx
 import pytest
 from langfuse import Langfuse
 from mcp.shared.memory import create_connected_server_and_client_session
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from src.core.config import settings
@@ -53,6 +55,11 @@ def vault(tmp_path, monkeypatch):
 async def call(name: str, args: dict):
     async with create_connected_server_and_client_session(mcp._mcp_server) as client:
         return await client.call_tool(name, args)
+
+
+def patched_list_folders(fn):
+    """Replace the `brain_list_folders` tool's function for the duration of the `with` block."""
+    return patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", fn)
 
 
 async def test_successful_call_records_ok_with_tool_user_and_duration(sink, vault, mcp_grants):
@@ -98,7 +105,7 @@ async def test_upstream_http_error_records_status_and_masks_message(sink):
     request = httpx.Request("GET", "http://x/y")
     response = httpx.Response(404, request=request)
     error = httpx.HTTPStatusError("not found for a@b.com", request=request, response=response)
-    with patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=error)):
+    with patched_list_folders(AsyncMock(side_effect=error)):
         result = await call("brain_list_folders", {})
 
     assert result.isError
@@ -107,9 +114,7 @@ async def test_upstream_http_error_records_status_and_masks_message(sink):
 
 
 async def test_unexpected_exception_records_internal_error_with_class_only(sink):
-    with patch.object(
-        mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=RuntimeError("secret-note"))
-    ):
+    with patched_list_folders(AsyncMock(side_effect=RuntimeError("secret-note"))):
         result = await call("brain_list_folders", {})
 
     assert result.isError
@@ -126,9 +131,7 @@ async def test_unknown_tool_records_unknown_tool(sink):
 
 async def test_cancelled_call_is_recorded_as_failure(sink):
     with (
-        patch.object(
-            mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=asyncio.CancelledError)
-        ),
+        patched_list_folders(AsyncMock(side_effect=asyncio.CancelledError)),
         pytest.raises(asyncio.CancelledError),
     ):
         await mcp.call_tool("brain_list_folders", {})
@@ -237,10 +240,6 @@ def test_mask_keeps_ordinary_text():
 TRACE_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
-def _patched_fn(side_effect: BaseException):
-    return patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=side_effect))
-
-
 def _http_error(status: int) -> httpx.HTTPStatusError:
     request = httpx.Request("GET", "http://x/y")
     return httpx.HTTPStatusError("boom", request=request, response=httpx.Response(status, request=request))
@@ -259,7 +258,7 @@ async def _failed_structured_error(case: str, mcp_grants):
         result = await call("no_such_tool", {})
     else:
         side_effect = _http_error(503) if case == "upstream_error" else RuntimeError("secret-note")
-        with _patched_fn(side_effect):
+        with patched_list_folders(AsyncMock(side_effect=side_effect)):
             result = await call("brain_list_folders", {})
     assert result.isError
     assert result.structuredContent is not None
@@ -287,7 +286,7 @@ async def test_every_failed_result_carries_its_trace_id_in_details(sink, vault, 
 
 
 async def test_upstream_failure_keeps_its_http_status_next_to_the_trace_id(sink, vault):
-    with _patched_fn(_http_error(503)):
+    with patched_list_folders(AsyncMock(side_effect=_http_error(503))):
         result = await call("brain_list_folders", {})
 
     assert result.structuredContent is not None
@@ -390,7 +389,7 @@ async def test_langfuse_span_lasts_as_long_as_the_call(langfuse_sink, vault):
         await asyncio.sleep(0.05)
         return {"folders": []}
 
-    with patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", slow):
+    with patched_list_folders(slow):
         await call("brain_list_folders", {})
 
     [span] = langfuse_sink()
@@ -431,18 +430,48 @@ def test_without_keys_tracing_is_off_and_only_the_log_line_is_written():
     assert isinstance(sink, telemetry.LogLineSink)
 
 
-async def test_unreachable_langfuse_does_not_slow_the_call(caplog, vault):
-    sink = telemetry.build_sink(
-        public_key="pk-lf-unreachable", secret_key="sk-lf-unreachable", host="http://127.0.0.1:9"
-    )
+def test_with_keys_the_sink_writes_the_log_line_and_a_langfuse_trace():
+    sink = telemetry.build_sink(public_key="pk-lf-keys", secret_key="sk-lf-keys", host="http://127.0.0.1:9")
+
     assert isinstance(sink, telemetry.FanOutSink)
-    previous = telemetry.set_sink(sink)
+
+
+class HangingExporter(SpanExporter):
+    """An exporter whose export blocks until released, like a Langfuse that never answers."""
+
+    def __init__(self) -> None:
+        self.exporting = threading.Event()
+        self.release = threading.Event()
+
+    def export(self, spans):
+        self.exporting.set()
+        self.release.wait(5)
+        return SpanExportResult.SUCCESS
+
+    def shutdown(self) -> None:
+        self.release.set()
+
+
+async def test_hanging_langfuse_does_not_slow_the_call(vault):
+    exporter = HangingExporter()
+    client = Langfuse(
+        public_key="pk-lf-hanging",
+        secret_key="sk-lf-hanging",
+        base_url="http://127.0.0.1:9",
+        span_exporter=exporter,
+        flush_at=1,
+    )
+    previous = telemetry.set_sink(telemetry.LangfuseSink(client))
     try:
         started = time.perf_counter()
         result = await call("brain_list_folders", {})
         elapsed = time.perf_counter() - started
+        exported = exporter.exporting.wait(2)
     finally:
         telemetry.set_sink(previous)
+        exporter.release.set()
+        client.shutdown()
 
     assert not result.isError
-    assert elapsed < 0.5
+    assert exported, "the span was never exported, so the test proves nothing"
+    assert elapsed < 1.0

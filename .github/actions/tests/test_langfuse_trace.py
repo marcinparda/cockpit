@@ -107,7 +107,7 @@ class ErrorObservationsTest(unittest.TestCase):
         self.assertNotIn("level", obs["Tool: Edit"])
 
     def test_failed_result_records_the_server_trace_id(self) -> None:
-        body = json.dumps({"error": "bad", "details": {"trace_id": "abc123"}})
+        body = json.dumps({"error": {"code": "not_found", "message": "bad", "details": {"trace_id": "abc123"}}})
         obs = self.tool_observations([
             {"tool": "mcp__cockpit__x", "content": [{"type": "text", "text": body}], "is_error": True},
         ])["Tool: mcp__cockpit__x"]

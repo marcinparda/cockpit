@@ -68,27 +68,24 @@ async def ensure_permission(feature: Features, action: Actions) -> None:
         raise McpPermissionDenied(feature, action)
 
 
-def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
-    """The `isError` tool result for a denial, in the same `{"error": {...}}` shape as brain tool errors."""
-    message = str(exc)
-    payload = {"error": {"code": "permission_denied", "message": message, "details": {}}}
+def error_result(code: str, message: str, details: dict[str, object] | None = None) -> CallToolResult:
+    """An `isError` tool result in the `{"error": {code, message, details}}` shape brain tool errors use, message as text."""
     return CallToolResult(
         content=[TextContent(type="text", text=message)],
-        structuredContent=payload,
+        structuredContent={"error": {"code": code, "message": message, "details": details or {}}},
         isError=True,
     )
+
+
+def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
+    """The `isError` tool result for a denial."""
+    return error_result("permission_denied", str(exc))
 
 
 def _upstream_error_result(exc: httpx.HTTPStatusError) -> CallToolResult:
     """The `isError` result for an upstream HTTP failure. Only the status is reported: the upstream body and URL may hold personal data."""
     status = exc.response.status_code
-    message = f"Upstream service returned HTTP {status}"
-    payload = {"error": {"code": "upstream_error", "message": message, "details": {"status": status}}}
-    return CallToolResult(
-        content=[TextContent(type="text", text=message)],
-        structuredContent=payload,
-        isError=True,
-    )
+    return error_result("upstream_error", f"Upstream service returned HTTP {status}", {"status": status})
 
 
 def requires[**P](
