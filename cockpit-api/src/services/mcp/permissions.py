@@ -13,11 +13,12 @@ from uuid import UUID
 
 import httpx
 from mcp.server.lowlevel.server import request_ctx
-from mcp.types import CallToolResult, TextContent
+from mcp.types import CallToolResult
 
 from src.core import database
 from src.services.authorization.permissions import service as permissions_service
 from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.results import error_result
 
 MCP_USER_SCOPE_KEY = "mcp_user_id"
 MCP_CLIENT_SCOPE_KEY = "mcp_oauth_client"
@@ -66,15 +67,6 @@ async def ensure_permission(feature: Features, action: Actions) -> None:
     user_id = current_user_id()
     if user_id is None or not await user_has_permission(user_id, feature, action):
         raise McpPermissionDenied(feature, action)
-
-
-def error_result(code: str, message: str, details: dict[str, object] | None = None) -> CallToolResult:
-    """An `isError` tool result in the `{"error": {code, message, details}}` shape brain tool errors use, message as text."""
-    return CallToolResult(
-        content=[TextContent(type="text", text=message)],
-        structuredContent={"error": {"code": code, "message": message, "details": details or {}}},
-        isError=True,
-    )
 
 
 def _denied_result(exc: McpPermissionDenied) -> CallToolResult:

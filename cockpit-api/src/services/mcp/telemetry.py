@@ -26,6 +26,7 @@ from mcp.types import CallToolResult, ContentBlock, TextContent
 from pydantic import ValidationError
 
 from src.services.mcp import permissions
+from src.services.mcp.results import error_result
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +209,7 @@ def _failure_of_exception(exc: BaseException) -> _Failure:
     return _Failure("tool_error", "internal_error", type(cause or exc).__name__)
 
 
-def _error_of(result: CallToolResult) -> tuple[dict[str, Any], dict[str, Any]] | None:
+def _error_of(result: CallToolResult) -> tuple[dict[str, object], dict[str, object]] | None:
     """The `error` object of a failed result and its `details`, or None when the result has no structured error."""
     error = (result.structuredContent or {}).get("error")
     if not isinstance(error, dict):
@@ -227,11 +228,11 @@ def _failure_of_result(result: CallToolResult) -> _Failure | None:
     if parsed is None:
         return _Failure("tool_error", "tool_error")
     error, details = parsed
-    status = details.get("status")
+    message, status = error.get("message"), details.get("status")
     return _Failure(
         "tool_error",
         str(error.get("code") or "tool_error"),
-        error.get("message") if isinstance(error.get("message"), str) else None,
+        message if isinstance(message, str) else None,
         status if isinstance(status, int) else None,
     )
 
@@ -291,10 +292,10 @@ class TelemetryFastMCP(FastMCP):
             result = _as_call_tool_result(await super().call_tool(name, arguments))
         except ToolError as exc:  # FastMCP wraps every tool failure, validation and unknown tools in ToolError
             failure = _failure_of_exception(exc)
-            status: dict[str, object] | None = (
+            details: dict[str, object] | None = (
                 {"status": failure.http_status} if failure.http_status is not None else None
             )
-            result = permissions.error_result(failure.code, str(exc), status)
+            result = error_result(failure.code, str(exc), details)
         except BaseException as exc:
             failure = _failure_of_exception(exc)
             raise

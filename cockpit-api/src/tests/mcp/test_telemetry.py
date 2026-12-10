@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 from dataclasses import asdict
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
@@ -430,10 +430,12 @@ def test_without_keys_tracing_is_off_and_only_the_log_line_is_written():
     assert isinstance(sink, telemetry.LogLineSink)
 
 
-def test_with_keys_the_sink_writes_the_log_line_and_a_langfuse_trace():
-    sink = telemetry.build_sink(public_key="pk-lf-keys", secret_key="sk-lf-keys", host="http://127.0.0.1:9")
+def test_with_keys_build_sink_fans_out_to_the_log_line_and_langfuse():
+    with patch.object(telemetry, "Langfuse", MagicMock()) as langfuse:
+        sink = telemetry.build_sink(public_key="pk-lf-keys", secret_key="sk-lf-keys", host="http://h")
 
     assert isinstance(sink, telemetry.FanOutSink)
+    langfuse.assert_called_once_with(public_key="pk-lf-keys", secret_key="sk-lf-keys", base_url="http://h")
 
 
 class HangingExporter(SpanExporter):
