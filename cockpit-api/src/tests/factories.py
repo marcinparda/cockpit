@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 from src.services.brain.json_types import JsonValue
+from src.services.mcp.telemetry import ToolCallRecord
 from src.services.redis_store.schemas import StoreEnvelope, StoreMeta
 
 
@@ -190,3 +191,17 @@ def make_note_file(vault, rel: str, body: str = "Body\n", **props) -> str:
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(text)
     return text
+
+
+def make_tool_call_record(**overrides) -> ToolCallRecord:
+    """A finished MCP tool call: `ok` by default, with a fresh trace ID."""
+    defaults: dict[str, object] = {
+        "tool": "brain_list_folders",
+        "client_id": "client-1",
+        "client_name": "Claude",
+        "user_id": str(uuid.uuid4()),
+        "duration_ms": 12.5,
+        "outcome": "ok",
+        "trace_id": uuid.uuid4().hex,
+    }
+    return ToolCallRecord(**{**defaults, **overrides})

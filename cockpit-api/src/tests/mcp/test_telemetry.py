@@ -1,19 +1,25 @@
 """One telemetry record per MCP tool call: through the in-memory client session and over Streamable HTTP."""
 
+import asyncio
 import json
 import logging
+import re
+import time
 import uuid
 from dataclasses import asdict
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from langfuse import Langfuse
 from mcp.shared.memory import create_connected_server_and_client_session
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from src.core.config import settings
 from src.services.mcp import permissions, telemetry
 from src.services.mcp.server import mcp
 from src.services.mcp.telemetry import ToolCallRecord, mask
+from src.tests.factories import make_tool_call_record as make_record
 from src.tests.mcp.test_permissions_asgi import HEADERS, REAL_CURRENT_USER_ID, _body
 
 
@@ -119,8 +125,6 @@ async def test_unknown_tool_records_unknown_tool(sink):
 
 
 async def test_cancelled_call_is_recorded_as_failure(sink):
-    import asyncio
-
     with (
         patch.object(
             mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=asyncio.CancelledError)
@@ -162,6 +166,7 @@ async def test_default_sink_writes_one_structured_log_line_without_arguments(cap
         "error_code",
         "http_status",
         "error_message",
+        "trace_id",
     }
     assert payload["tool"] == "brain_get_note"
 
@@ -227,3 +232,217 @@ def test_mask_replaces_sensitive_patterns(raw, forbidden):
 
 def test_mask_keeps_ordinary_text():
     assert mask("Note 'projects/x' not found (status 404)") == "Note 'projects/x' not found (status 404)"
+
+
+TRACE_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _patched_fn(side_effect: BaseException):
+    return patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", AsyncMock(side_effect=side_effect))
+
+
+def _http_error(status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", "http://x/y")
+    return httpx.HTTPStatusError("boom", request=request, response=httpx.Response(status, request=request))
+
+
+async def _failed_structured_error(case: str, mcp_grants):
+    """Run one failing call of the given kind and return its `error` object."""
+    if case == "tool_error":
+        result = await call("brain_get_note", {"path": "missing"})
+    elif case == "permission_denied":
+        mcp_grants.admin = False
+        result = await call("brain_list_folders", {})
+    elif case == "validation_error":
+        result = await call("vikunja_get_tasks", {"project_id": "not-a-number"})
+    elif case == "unknown_tool":
+        result = await call("no_such_tool", {})
+    else:
+        side_effect = _http_error(503) if case == "upstream_error" else RuntimeError("secret-note")
+        with _patched_fn(side_effect):
+            result = await call("brain_list_folders", {})
+    assert result.isError
+    assert result.structuredContent is not None
+    return result.structuredContent["error"]
+
+
+@pytest.mark.parametrize(
+    ("case", "code"),
+    [
+        ("tool_error", "not_found"),
+        ("permission_denied", "permission_denied"),
+        ("validation_error", "validation_error"),
+        ("unknown_tool", "unknown_tool"),
+        ("upstream_error", "upstream_error"),
+        ("internal_error", "internal_error"),
+    ],
+)
+async def test_every_failed_result_carries_its_trace_id_in_details(sink, vault, mcp_grants, case, code):
+    error = await _failed_structured_error(case, mcp_grants)
+
+    [rec] = sink.calls
+    assert error["code"] == code
+    assert TRACE_ID.match(error["details"]["trace_id"])
+    assert error["details"]["trace_id"] == rec.trace_id
+
+
+async def test_upstream_failure_keeps_its_http_status_next_to_the_trace_id(sink, vault):
+    with _patched_fn(_http_error(503)):
+        result = await call("brain_list_folders", {})
+
+    assert result.structuredContent is not None
+    assert result.structuredContent["error"]["details"]["status"] == 503
+
+
+async def test_raised_failure_keeps_the_message_the_agent_saw_before(sink):
+    result = await call("vikunja_get_tasks", {"project_id": "not-a-number"})
+
+    assert "project_id" in result.structuredContent["error"]["message"]
+    assert result.content[0].text == result.structuredContent["error"]["message"]
+
+
+async def test_json_text_of_a_failed_result_matches_its_structured_content(sink, vault):
+    result = await call("brain_get_note", {"path": "missing"})
+
+    assert json.loads(result.content[0].text) == result.structuredContent
+
+
+async def test_successful_result_carries_its_trace_id_in_meta(sink, vault):
+    result = await call("brain_list_folders", {})
+
+    [rec] = sink.calls
+    assert not result.isError
+    assert result.meta is not None
+    assert result.meta["trace_id"] == rec.trace_id
+    assert TRACE_ID.match(rec.trace_id)
+
+
+async def test_each_call_gets_its_own_trace_id(sink, vault):
+    await call("brain_list_folders", {})
+    await call("brain_list_folders", {})
+
+    first, second = sink.calls
+    assert first.trace_id != second.trace_id
+
+
+# ── Langfuse sink ────────────────────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def langfuse_spans():
+    """A real Langfuse client whose spans land in memory: no account, no network."""
+    exporter = InMemorySpanExporter()
+    client = Langfuse(
+        public_key="pk-lf-cockpit-tests",
+        secret_key="sk-lf-cockpit-tests",
+        base_url="http://127.0.0.1:9",
+        span_exporter=exporter,
+    )
+    yield client, exporter
+    client.shutdown()
+
+
+@pytest.fixture
+def langfuse_sink(langfuse_spans):
+    client, exporter = langfuse_spans
+    exporter.clear()
+    previous = telemetry.set_sink(telemetry.LangfuseSink(client))
+
+    def finished():
+        client.flush()
+        return exporter.get_finished_spans()
+
+    yield finished
+    telemetry.set_sink(previous)
+
+
+async def test_langfuse_sink_sends_one_trace_per_call_with_the_log_line_fields(langfuse_sink, vault, mcp_grants):
+    result = await call("brain_get_note", {"path": "private-folder/secret-note"})
+
+    [span] = langfuse_sink()
+    attrs = dict(span.attributes or {})
+    assert format(span.context.trace_id, "032x") == result.structuredContent["error"]["details"]["trace_id"]
+    assert span.name == "brain_get_note"
+    assert attrs["langfuse.trace.name"] == "brain_get_note"
+    assert attrs["user.id"] == str(mcp_grants.user_id)
+    assert attrs["langfuse.observation.type"] == "tool"
+    assert attrs["langfuse.observation.level"] == "ERROR"
+    assert attrs["langfuse.observation.metadata.outcome"] == "tool_error"
+    assert attrs["langfuse.observation.metadata.error_code"] == "not_found"
+    assert "mcp" in attrs["langfuse.trace.tags"]
+
+
+async def test_langfuse_trace_holds_no_arguments_and_no_result_content(langfuse_sink, vault):
+    (vault / "private-folder").mkdir()
+    (vault / "private-folder" / "secret-note.md").write_text("---\ntype: note\n---\nmy-diary-body\n")
+
+    result = await call("brain_get_note", {"path": "private-folder/secret-note"})
+
+    assert not result.isError
+    [span] = langfuse_sink()
+    attrs = json.dumps({k: str(v) for k, v in (span.attributes or {}).items()})
+    assert "secret-note" not in attrs and "my-diary-body" not in attrs
+    assert not any(k.endswith((".input", ".output")) for k in (span.attributes or {}))
+
+
+async def test_langfuse_span_lasts_as_long_as_the_call(langfuse_sink, vault):
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(0.05)
+        return {"folders": []}
+
+    with patch.object(mcp._tool_manager.get_tool("brain_list_folders"), "fn", slow):
+        await call("brain_list_folders", {})
+
+    [span] = langfuse_sink()
+    assert span.end_time is not None and span.start_time is not None
+    assert (span.end_time - span.start_time) / 1e6 >= 45
+
+
+@pytest.mark.parametrize(("outcome", "level"), [("ok", "DEFAULT"), ("partial", "WARNING"), ("tool_error", "ERROR")])
+def test_langfuse_level_follows_the_outcome(langfuse_sink, outcome, level):
+    telemetry.get_sink().record(make_record(outcome=outcome))
+
+    [span] = langfuse_sink()
+    assert (span.attributes or {}).get("langfuse.observation.level", "DEFAULT") == level
+
+
+class ExplodingLangfuse:
+    def start_observation(self, **kwargs):
+        raise RuntimeError("langfuse down")
+
+
+async def test_langfuse_error_leaves_the_result_and_the_log_line(caplog, vault):
+    caplog.set_level(logging.INFO, logger="src.services.mcp.telemetry")
+    previous = telemetry.set_sink(
+        telemetry.FanOutSink([telemetry.LogLineSink(), telemetry.LangfuseSink(ExplodingLangfuse())])
+    )
+    try:
+        result = await call("brain_list_folders", {})
+    finally:
+        telemetry.set_sink(previous)
+
+    assert not result.isError
+    assert [r for r in caplog.records if r.getMessage().startswith("mcp_tool_call ")]
+
+
+def test_without_keys_tracing_is_off_and_only_the_log_line_is_written():
+    sink = telemetry.build_sink(public_key="", secret_key="", host="")
+
+    assert isinstance(sink, telemetry.LogLineSink)
+
+
+async def test_unreachable_langfuse_does_not_slow_the_call(caplog, vault):
+    sink = telemetry.build_sink(
+        public_key="pk-lf-unreachable", secret_key="sk-lf-unreachable", host="http://127.0.0.1:9"
+    )
+    assert isinstance(sink, telemetry.FanOutSink)
+    previous = telemetry.set_sink(sink)
+    try:
+        started = time.perf_counter()
+        result = await call("brain_list_folders", {})
+        elapsed = time.perf_counter() - started
+    finally:
+        telemetry.set_sink(previous)
+
+    assert not result.isError
+    assert elapsed < 0.5
