@@ -27,6 +27,7 @@ docker volume create actual_data 2>/dev/null || true
 echo -e "${YELLOW}Starting actual container...${NC}"
 docker run -d \
   --name actual \
+  --memory 256m \
   --network actual_network \
   --restart always \
   -p 5006:5006 \
