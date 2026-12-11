@@ -10,7 +10,7 @@ Tracker operations use the `gh` CLI (`docs/agents/issue-tracker.md`). Where a Gi
 
 ## 1. Read the issue
 
-`gh issue view <n> --comments`. A bare number or a title: resolve a title with `gh issue list --search`. Stop and report back if the issue is `needs-info`, `ready-for-human`, or `wontfix`.
+`gh issue view <n> --comments`. A bare number or a title: resolve a title with `gh issue list --search`. Stop and report back if the issue is `needs-triage`, `needs-info`, `ready-for-human`, or `wontfix`; for `needs-triage`, point the user to /triage.
 
 The **spec** comes from one of two sources:
 
