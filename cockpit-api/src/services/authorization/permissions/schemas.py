@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class FeatureBase(BaseModel):
@@ -16,8 +16,7 @@ class Feature(FeatureBase):
 
     id: UUID
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ActionBase(BaseModel):
@@ -31,8 +30,7 @@ class Action(ActionBase):
 
     id: UUID
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PermissionBase(BaseModel):
@@ -53,5 +51,4 @@ class Permission(PermissionBase):
     feature: Feature | None = None
     action: Action | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

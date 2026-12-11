@@ -44,5 +44,8 @@ All models use UUID primary keys. Source: `docs/backend/ARCHITECTURE.md`.
 ### TimestampMixin for All Models
 All models inherit from `BaseModel` which provides `created_at` and `updated_at` via `TimestampMixin`. Timestamp columns use `init=False`.
 
+### Mixins Subclass `MappedAsDataclass`
+`Base` is a `MappedAsDataclass`, so every mixin or superclass that declares mapped attributes (like `TimestampMixin`) must subclass `MappedAsDataclass` too. Otherwise SQLAlchemy 2.0 warns and 2.1 raises; pytest turns that `SADeprecationWarning` into an error ([quality gate](../global/quality-gate.md)).
+
 ### snake_case for All Python Files, Fixed Service Module Names
 Service domains have fixed internal filenames: `router.py`, `service.py`, `repository.py`, `schemas.py`, `models.py`, `dependencies.py`. 100% snake_case confirmed across all Python files.

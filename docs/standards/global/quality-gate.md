@@ -7,7 +7,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 `make check` (root `Makefile`) runs the checks of each project that changed and skips the others with one line. It exits 0 when nothing changed, and non-zero with the tool's own output on any failure.
 
 - **Changed** means changed since `BASE`: committed since the merge-base with `origin/master`, uncommitted, or untracked and not ignored. Override with `make check BASE=<ref>`. A clone without `origin/master` fails with `git fetch origin master` as the fix.
-- **`make check-api`**: no bare `Column()` in `models.py`, `ruff format --check`, `ruff check`, `mypy src`, `pytest` with the 80% coverage threshold. It checks all of `cockpit-api`.
+- **`make check-api`**: no bare `Column()` in `models.py`, `ruff format --check`, `ruff check`, `mypy src`, `pytest` with the 80% coverage threshold. pytest fails on SQLAlchemy (`SADeprecationWarning`) and Pydantic v2 (`PydanticDeprecatedSince20`) deprecation warnings (`filterwarnings` in `cockpit-api/pyproject.toml`). It checks all of `cockpit-api`.
 - **`make check-app`**: Prettier (`nx format:check`) on the files changed since `BASE`, then lint, typecheck and test with coverage for the Nx projects affected since `BASE`.
 - Fix commands: `make app-format` (Prettier on the files changed since `BASE`), `make api-format` (`ruff format`), and `poetry run ruff check --fix` in `cockpit-api/` for the lint findings ruff can fix. `make api-lint` runs `ruff check` report-only. Missing dependencies fail with the install command (`make app-install`, `make api-install`).
 
