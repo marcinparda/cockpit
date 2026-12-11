@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     # CV company search (MCP search_company tool)
     SERPER_API_KEY: str = ""
 
+    # Langfuse: one trace per MCP tool call. Without both keys tracing is off and only the log line is written.
+    # An empty host means the SDK's default, the EU cloud (https://cloud.langfuse.com).
+    LANGFUSE_PUBLIC_KEY: str = ""
+    LANGFUSE_SECRET_KEY: str = ""
+    LANGFUSE_HOST: str = ""
+
     # Vikunja (TwoDo) Settings
     VIKUNJA_BASE_URL: str = "http://localhost:3456/api/v1"
     VIKUNJA_USERNAME: str = ""

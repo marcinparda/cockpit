@@ -35,9 +35,13 @@ async def lifespan(app: FastAPI):
     from redis.asyncio import from_url
 
     from src.services.mcp import server as mcp_server
+    from src.services.mcp import telemetry
 
     logger.info("Starting up FastAPI application")
     try:
+        telemetry.set_sink(
+            telemetry.build_sink(settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY, settings.LANGFUSE_HOST)
+        )
         mcp_server.redis_client = from_url(settings.REDIS_STORE_URL, encoding="utf-8", decode_responses=False)
         await task_scheduler.start()
         await brain_service.check_vault_writable(settings.BRAIN_NOTES_PATH)

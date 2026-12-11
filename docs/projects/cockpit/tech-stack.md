@@ -77,7 +77,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 - **ghcr.io** — Container registry for Docker images
 
 ### LLM Observability
-- **Langfuse Cloud** — LLM observability. Receives Claude Code session traces from Langfuse's Claude Code Stop hook, locally and in pickup runs ([setup](../langfuse/README.md)).
+- **Langfuse Cloud** — LLM observability. Receives Claude Code session traces from Langfuse's Claude Code Stop hook, locally and in pickup runs ([setup](../langfuse/README.md)). The API's MCP server also sends one trace per MCP tool call ([telemetry](../../backend/MCP_SERVER.md#tool-call-telemetry)).
 
 ## Development Tools
 

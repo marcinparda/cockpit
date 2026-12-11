@@ -260,7 +260,7 @@ class TestUpstreamErrors:
         assert result.structuredContent is not None
         error = result.structuredContent["error"]
         assert error["code"] == "upstream_error"
-        assert error["details"] == {"status": status}
+        assert error["details"] == {"status": status, "trace_id": sink.calls[0].trace_id}
         assert secret not in json.dumps(result.structuredContent)
         assert secret not in json.dumps([c.model_dump() for c in result.content])
         [rec] = sink.calls

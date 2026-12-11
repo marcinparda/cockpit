@@ -4,4 +4,5 @@ Architecture Decision Records: hard-to-reverse, surprising-without-context decis
 
 ## Index
 
+- [`0009-mcp-tool-calls-traced-to-langfuse.md`](0009-mcp-tool-calls-traced-to-langfuse.md): every MCP tool call leaves a Langfuse trace and a log line; one error shape; partial results; the server trace ID in `details.trace_id` (failures) and `_meta.trace_id` (successes).
 - [`0008-pr-media-via-user-attachments.md`](0008-pr-media-via-user-attachments.md): PR evidence clips are `user-attachments` videos uploaded with `gh pr comment --attach`; GIFs on an orphan `pr-media` branch are the fallback.

@@ -13,11 +13,12 @@ from uuid import UUID
 
 import httpx
 from mcp.server.lowlevel.server import request_ctx
-from mcp.types import CallToolResult, TextContent
+from mcp.types import CallToolResult
 
 from src.core import database
 from src.services.authorization.permissions import service as permissions_service
 from src.services.authorization.permissions.enums import Actions, Features
+from src.services.mcp.results import error_result
 
 MCP_USER_SCOPE_KEY = "mcp_user_id"
 MCP_CLIENT_SCOPE_KEY = "mcp_oauth_client"
@@ -69,26 +70,14 @@ async def ensure_permission(feature: Features, action: Actions) -> None:
 
 
 def _denied_result(exc: McpPermissionDenied) -> CallToolResult:
-    """The `isError` tool result for a denial, in the same `{"error": {...}}` shape as brain tool errors."""
-    message = str(exc)
-    payload = {"error": {"code": "permission_denied", "message": message, "details": {}}}
-    return CallToolResult(
-        content=[TextContent(type="text", text=message)],
-        structuredContent=payload,
-        isError=True,
-    )
+    """The `isError` tool result for a denial."""
+    return error_result("permission_denied", str(exc))
 
 
 def _upstream_error_result(exc: httpx.HTTPStatusError) -> CallToolResult:
     """The `isError` result for an upstream HTTP failure. Only the status is reported: the upstream body and URL may hold personal data."""
     status = exc.response.status_code
-    message = f"Upstream service returned HTTP {status}"
-    payload = {"error": {"code": "upstream_error", "message": message, "details": {"status": status}}}
-    return CallToolResult(
-        content=[TextContent(type="text", text=message)],
-        structuredContent=payload,
-        isError=True,
-    )
+    return error_result("upstream_error", f"Upstream service returned HTTP {status}", {"status": status})
 
 
 def requires[**P](
