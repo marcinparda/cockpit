@@ -7,7 +7,7 @@ from src.core.config import settings
 
 def get_cookie_config() -> dict:
     """Get environment-specific cookie configuration."""
-    is_production = settings.ENVIRONMENT == "production"
+    is_production = settings.is_production
 
     return {
         "domain": settings.COOKIE_DOMAIN if is_production else None,
