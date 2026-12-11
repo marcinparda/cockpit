@@ -480,8 +480,7 @@ def build_turns(messages: List[Dict[str, Any]]) -> List[Turn]:
 def find_server_trace_id(content: Any) -> Optional[str]:
     """Return the trace ID from a failed result's JSON body, if the MCP server sent one.
 
-    Cockpit's MCP server sends `{"error": {"code", "message", "details": {"trace_id"}}}`; a top-level `details` is
-    read too.
+    Cockpit's MCP server sends `{"error": {"code", "message", "details": {"trace_id"}}}`.
     """
     text = extract_text(content) if not isinstance(content, str) else content
     try:
@@ -492,8 +491,6 @@ def find_server_trace_id(content: Any) -> Optional[str]:
         return None
     error = body.get("error")
     details = error.get("details") if isinstance(error, dict) else None
-    if not isinstance(details, dict):
-        details = body.get("details")
     trace_id = details.get("trace_id") if isinstance(details, dict) else None
     return str(trace_id) if trace_id else None
 
