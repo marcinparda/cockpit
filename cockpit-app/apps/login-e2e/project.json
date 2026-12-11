@@ -1,0 +1,14 @@
+{
+  "name": "login-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/login-e2e/src",
+  "projectType": "application",
+  "tags": ["scope:login", "type:e2e"],
+  "implicitDependencies": ["login"],
+  "// targets": "the e2e target is inferred from playwright.config.ts by @nx/playwright; never cached",
+  "targets": {
+    "e2e": {
+      "cache": false
+    }
+  }
+}
