@@ -34,7 +34,7 @@ For models, migrations, permissions, import conventions, or full architecture de
 
 ## Authentication
 
-**If you need to work on login, sessions, or cookie/bearer auth — read [`docs/backend/COOKIE_AUTH.md`](../docs/backend/COOKIE_AUTH.md) first.**
+**If you need to work on login, sessions, or cookie/bearer auth — read [`docs/backend/COOKIE_AUTH.md`](../docs/backend/COOKIE_AUTH.md) first; for magic link sign-in, [`docs/backend/MAGIC_LINKS.md`](../docs/backend/MAGIC_LINKS.md).**
 
 ## Production Stack
 

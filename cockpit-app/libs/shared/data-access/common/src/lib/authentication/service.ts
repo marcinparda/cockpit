@@ -26,21 +26,15 @@ async function isLoggedIn(withRedirect = true): Promise<boolean> {
 }
 
 /** Why a magic link or code can't be used: the API's `detail` on a 410 or 400. */
-type MagicLinkFailure =
-  | 'link_expired'
-  | 'link_used'
-  | 'link_cancelled'
-  | 'link_invalid'
-  | 'code_wrong'
-  | 'unknown';
-
-const MAGIC_LINK_FAILURES: MagicLinkFailure[] = [
+const MAGIC_LINK_FAILURES = [
   'link_expired',
   'link_used',
   'link_cancelled',
   'link_invalid',
   'code_wrong',
-];
+] as const;
+
+type MagicLinkFailure = (typeof MAGIC_LINK_FAILURES)[number] | 'unknown';
 
 function magicLinkFailure(error: unknown): MagicLinkFailure {
   const message = error instanceof Error ? error.message : '';

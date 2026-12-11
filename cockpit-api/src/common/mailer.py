@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from email.message import EmailMessage as MimeMessage
 from typing import Protocol
 
+from fastapi import Depends, HTTPException, status
+
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -77,6 +79,13 @@ def get_mailer() -> Mailer | None:
     """
     if settings.SMTP_HOST:
         return SmtpMailer()
-    if settings.ENVIRONMENT == "production":
+    if settings.is_production:
         return None
     return LogMailer()
+
+
+def require_mailer(mailer: Mailer | None = Depends(get_mailer)) -> Mailer:
+    """Dependency for endpoints that send mail: 503 when mail is unavailable."""
+    if mailer is None:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Magic links are unavailable")
+    return mailer

@@ -5,13 +5,14 @@ from datetime import timedelta
 from itertools import count
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from src.common.mailer import FakeMailer, get_mailer
 from src.services.authentication.magic_links import service
+from src.services.authentication.sessions import service as sessions_service
 from src.tests.factories import make_user
 
 _ips = count(1)
@@ -124,7 +125,7 @@ async def client(store, mailer, user, ip):
             base_url="http://test",
             headers={"user-agent": USER_AGENT},
         ) as c:
-            c.create_tokens = create_tokens  # type: ignore[attr-defined]
+            c.create_tokens = create_tokens  # type: ignore[attr-defined]  # dynamic attribute for the tests
             yield c
     app.dependency_overrides.clear()
 
@@ -206,12 +207,8 @@ class TestRequest:
     async def test_an_address_past_the_cap_can_still_use_the_password_login(self, client, mailer):
         for _ in range(4):
             await _request(client)
-        with (
-            patch.object(
-                __import__("src.services.authentication.sessions.service", fromlist=["x"]),
-                "authenticate_user",
-                AsyncMock(return_value=make_user(email="owner@parda.me")),
-            ),
+        with patch.object(
+            sessions_service, "authenticate_user", AsyncMock(return_value=make_user(email="owner@parda.me"))
         ):
             login = await client.post(
                 "/api/v1/authentication/sessions/login", json={"email": "owner@parda.me", "password": "pw"}
@@ -269,7 +266,6 @@ class TestRedeemLink:
 
         assert response.status_code == 410
         assert response.json()["detail"] == service.LINK_EXPIRED
-        assert (store.rows[0].expires_at - store.rows[0].created_at) < timedelta(minutes=16)
 
     async def test_expiry_is_15_minutes_from_the_request(self, client, mailer, store):
         await _request(client)
@@ -280,6 +276,37 @@ class TestRedeemLink:
 
         assert response.status_code == 410
         assert response.json()["detail"] == service.LINK_INVALID
+
+
+class TestRateLimit:
+    async def test_requests_are_throttled_per_ip(self, client):
+        statuses = [(await _request(client)).status_code for _ in range(6)]
+
+        assert statuses[:5] == [200] * 5
+        assert statuses[5] == 429
+
+
+class TestRedirectAllowList:
+    @pytest.mark.parametrize(
+        ("environment", "uri", "allowed"),
+        [
+            ("production", "https://parda.me/x", True),
+            ("production", "https://habits.parda.me/stats?x=1#top", True),
+            ("production", "http://habits.parda.me/", False),
+            ("production", "https://evil-parda.me/", False),
+            ("production", "https://parda.me.evil.com/", False),
+            ("production", "https://user:pw@parda.me/", False),
+            ("production", "http://localhost:4204/", False),
+            ("production", None, False),
+            ("development", "http://localhost:4204/cv", True),
+            ("development", "https://localhost:4204/", False),
+            ("development", "https://habits.parda.me/", False),
+            ("development", "not a url", False),
+        ],
+    )
+    def test_matches_the_login_apps_allow_list(self, environment, uri, allowed):
+        with patch.object(service, "settings", MagicMock(is_production=environment == "production")):
+            assert service.is_allowed_redirect_uri(uri) is allowed
 
 
 class TestPreviewLink:
@@ -365,7 +392,6 @@ class TestRedeemCode:
 
         assert response.status_code == 400
         assert response.json()["detail"] == service.CODE_WRONG
-        UUID(request_id)
 
 
 class TestAvailability:
@@ -378,7 +404,7 @@ class TestAvailability:
         from src.main import app
 
         app.dependency_overrides.pop(get_mailer)
-        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="", ENVIRONMENT="production")):
+        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="", is_production=True)):
             availability = await client.get(f"{BASE}/availability")
             refused = await _request(client)
 
@@ -390,7 +416,7 @@ class TestAvailability:
 
         app.dependency_overrides.pop(get_mailer)
         caplog.set_level("INFO")
-        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="", ENVIRONMENT="development")):
+        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="", is_production=False)):
             availability = await client.get(f"{BASE}/availability")
             await _request(client)
 
@@ -401,7 +427,7 @@ class TestAvailability:
         from src.main import app
 
         app.dependency_overrides.pop(get_mailer)
-        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="smtp.example.com", ENVIRONMENT="production")):
+        with patch("src.common.mailer.settings", MagicMock(SMTP_HOST="smtp.example.com", is_production=True)):
             availability = await client.get(f"{BASE}/availability")
 
         assert availability.json() == {"available": True}

@@ -2,11 +2,11 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
-from src.common.mailer import Mailer, get_mailer
+from src.common.mailer import Mailer, get_mailer, require_mailer
 from src.core.database import get_db
 from src.services.authentication.dependencies import get_current_user
 from src.services.authentication.exception_utils import login_exception_handler, logout_exception_handler
@@ -68,12 +68,10 @@ async def magic_link_availability(mailer: Mailer | None = Depends(get_mailer)):
 async def request_magic_link(
     body: magic_link_schemas.MagicLinkRequestBody,
     request: Request,
-    mailer: Mailer | None = Depends(get_mailer),
+    mailer: Mailer = Depends(require_mailer),
     db: AsyncSession = Depends(get_db),
 ):
     """Email a sign-in link and code. The answer is the same for every email address."""
-    if mailer is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Magic links are unavailable")
     return await magic_links_service.request_link(
         db=db,
         mailer=mailer,

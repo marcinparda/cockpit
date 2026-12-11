@@ -9,6 +9,7 @@ import {
 } from '@cockpit-app/common-shared-data-access';
 import { environments } from '@cockpit-app/shared-utils';
 import { CheckYourEmail } from './CheckYourEmail';
+import { redirectAfterLogin } from './redirectAfterLogin';
 import { LoginShell } from './LoginShell';
 
 const REQUESTED = 'If that email has an account, a link is on its way';
@@ -24,9 +25,7 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
       const password = formData.get('password') as string;
       const loggedIn = await login(email, password);
       if (loggedIn) {
-        window.location.replace(
-          resolveRedirectTarget(redirectUriParam(), environments),
-        );
+        redirectAfterLogin(redirectUriParam());
         return { error: null, success: true };
       }
       return { error: 'Invalid email or password', success: false };

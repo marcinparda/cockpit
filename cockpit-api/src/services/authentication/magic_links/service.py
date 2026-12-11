@@ -23,7 +23,6 @@ from src.services.authentication.magic_links.schemas import (
 from src.services.authentication.sessions.cookie_utils import set_auth_cookies
 from src.services.authentication.tokens import service as tokens_service
 from src.services.users import service as users_service
-from src.services.users.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -50,11 +49,6 @@ def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def is_available() -> bool:
-    """Magic links work when mail is configured, or in any environment but production (the email is logged)."""
-    return bool(settings.SMTP_HOST) or settings.ENVIRONMENT != "production"
-
-
 def is_allowed_redirect_uri(raw: str | None) -> bool:
     """The same allow-list as the Login App's `resolveRedirectTarget`.
 
@@ -69,15 +63,16 @@ def is_allowed_redirect_uri(raw: str | None) -> bool:
         return False
     if url.username or url.password or not hostname:
         return False
-    if settings.ENVIRONMENT == "production":
+    if settings.is_production:
         return url.scheme == "https" and (hostname == PRODUCTION_DOMAIN or hostname.endswith(f".{PRODUCTION_DOMAIN}"))
     return url.scheme == "http" and hostname == "localhost"
 
 
 def _login_app_url() -> str:
+    """Base URL of the Login App for emailed links."""
     if settings.LOGIN_APP_URL:
         return settings.LOGIN_APP_URL.rstrip("/")
-    return "https://login.parda.me" if settings.ENVIRONMENT == "production" else "http://localhost:4202"
+    return "https://login.parda.me" if settings.is_production else "http://localhost:4202"
 
 
 def _build_email(to: str, link: str, code: str, client_ip: str, user_agent: str) -> Email:
@@ -100,6 +95,7 @@ def _build_email(to: str, link: str, code: str, client_ip: str, user_agent: str)
 
 
 def _escape(value: str) -> str:
+    """HTML-escape text that came from the request (the browser's user agent)."""
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
@@ -164,21 +160,15 @@ def _ensure_open(request: MagicLinkRequest) -> None:
 async def _start_session(db: AsyncSession, request: MagicLinkRequest, response: Response) -> MagicLinkRedeemResponse:
     """Use the request up and set the Session cookies, as a password login does."""
     user = await users_service.get_user_by_id(db, UUID(str(request.user_id)))
-    if not user or not bool(user.is_active):
+    if not bool(user.is_active):
         raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
     if not await repository.mark_used(db, UUID(str(request.id))):
         raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_USED)
-    return await _issue_session(db, user, request.redirect_uri, response)
-
-
-async def _issue_session(
-    db: AsyncSession, user: User, redirect_uri: str | None, response: Response
-) -> MagicLinkRedeemResponse:
     access_token, refresh_token = await tokens_service.create_tokens_with_storage(
         user_id=UUID(str(user.id)), email=str(user.email), db=db
     )
     set_auth_cookies(response, access_token, refresh_token)
-    return MagicLinkRedeemResponse(detail="Login successful", redirect_uri=redirect_uri)
+    return MagicLinkRedeemResponse(detail="Login successful", redirect_uri=request.redirect_uri)
 
 
 def _mask_email(email: str) -> str:

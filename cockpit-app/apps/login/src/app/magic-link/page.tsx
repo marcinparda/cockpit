@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@cockpit-app/shared-react-ui';
-import { environments, resolveRedirectTarget } from '@cockpit-app/shared-utils';
 import {
   magicLinkFailure,
   previewMagicLink,
   redeemMagicLink,
 } from '@cockpit-app/common-shared-data-access';
 import { LoginShell } from '../../components/LoginShell';
+import { redirectAfterLogin } from '../../components/redirectAfterLogin';
 
 const FAILURE_MESSAGES = {
   link_expired: 'This link has expired.',
@@ -43,9 +43,7 @@ export default function MagicLinkPage() {
     setSigningIn(true);
     try {
       const { redirect_uri } = await redeemMagicLink(token);
-      window.location.replace(
-        resolveRedirectTarget(redirect_uri, environments),
-      );
+      redirectAfterLogin(redirect_uri);
     } catch (e) {
       setStatus({
         kind: 'failed',

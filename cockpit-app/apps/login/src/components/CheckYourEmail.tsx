@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button, Input, Label } from '@cockpit-app/shared-react-ui';
-import { resolveRedirectTarget } from '@cockpit-app/shared-utils';
-import { environments } from '@cockpit-app/shared-utils';
+import { redirectAfterLogin } from './redirectAfterLogin';
 import {
   magicLinkFailure,
   redeemMagicLinkCode,
@@ -46,9 +45,7 @@ export function CheckYourEmail({
         requestId,
         String(formData.get('code') ?? '').trim(),
       );
-      window.location.replace(
-        resolveRedirectTarget(redirect_uri, environments),
-      );
+      redirectAfterLogin(redirect_uri);
     } catch (e) {
       setError(FAILURE_MESSAGES[magicLinkFailure(e)]);
       setPending(false);
