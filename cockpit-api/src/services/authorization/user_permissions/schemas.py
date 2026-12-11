@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from src.services.authorization.permissions.schemas import Permission
 
@@ -30,5 +30,4 @@ class UserPermission(UserPermissionBase):
     id: UUID
     permission: Permission | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
