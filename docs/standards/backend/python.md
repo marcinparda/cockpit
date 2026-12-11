@@ -55,7 +55,7 @@ settings = Settings(POSTGRES_USER=os.getenv('DB_USER'), ...)
 ```
 
 ### Pydantic v2 for Schemas, SQLAlchemy BaseModel for ORM
-`schemas.py` files use `pydantic.BaseModel` with v2 patterns (`model_config`, `@field_validator` + `@classmethod`, `model_validate`). ORM models inherit from `src.common.models.BaseModel`. Never mix the two. Configure a schema with `model_config = ConfigDict(...)`, never a nested `class Config:`: pytest turns `PydanticDeprecatedSince20` into an error.
+`schemas.py` files use `pydantic.BaseModel` with v2 patterns (`model_config`, `@field_validator` + `@classmethod`, `model_validate`). ORM models inherit from `src.common.models.BaseModel`. Never mix the two. Configure a schema with `model_config = ConfigDict(...)`, never a nested `class Config:`: pytest turns `PydanticDeprecatedSince20` into an error ([quality gate](../global/quality-gate.md)).
 
 ```python
 class UserCreate(UserBase):  # pydantic
