@@ -59,6 +59,15 @@ class Settings(BaseSettings):
         "fc00::/7",
     ]
 
+    # Outgoing mail (magic links). With SMTP_HOST empty, production has no mail and development logs the email.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""  # sender, e.g. login@parda.me
+    # Base URL of the Login App, used in emailed links. Empty: https://login.parda.me in production, else localhost.
+    LOGIN_APP_URL: str = ""
+
     # CV company search (MCP search_company tool)
     SERPER_API_KEY: str = ""
 

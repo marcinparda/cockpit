@@ -117,6 +117,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "POST:/api/v1/auth/login": {"window": 60, "max_requests": 5},
             # OAuth password form: same strict limit as the session login
             "POST:/oauth/authorize": {"window": 60, "max_requests": 5},
+            # Magic links: per IP, like password logins
+            "POST:/api/v1/authentication/sessions/magic-link/request": {"window": 60, "max_requests": 5},
+            "POST:/api/v1/authentication/sessions/magic-link/redeem": {"window": 60, "max_requests": 10},
+            "POST:/api/v1/authentication/sessions/magic-link/redeem-code": {"window": 60, "max_requests": 10},
             # 3 per minute per user
             "POST:/api/v1/auth/change-password": {"window": 60, "max_requests": 3},
             # 10 per minute per user

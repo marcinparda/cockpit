@@ -11,6 +11,7 @@ from src.core.config import settings
 from src.core.database import Base
 
 # Import every model, so Base.metadata knows all tables
+from src.services.authentication.magic_links.models import *
 from src.services.authentication.tokens.models import *
 from src.services.authorization.permissions.models import *
 from src.services.authorization.roles.models import *

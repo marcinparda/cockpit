@@ -6,6 +6,7 @@ from typing import Any
 
 from src.core.config import settings
 from src.core.database import async_session_maker
+from src.services.authentication.magic_links import service as magic_links_service
 from src.services.authentication.tokens import token_cleanup_repository
 
 logger = logging.getLogger(__name__)
@@ -19,9 +20,12 @@ async def cleanup_expired_tokens(db) -> dict:
     access_deleted = await token_cleanup_repository.delete_expired_access_tokens(db, now_naive)
     refresh_deleted = await token_cleanup_repository.delete_expired_refresh_tokens(db, now_naive)
 
+    magic_links_deleted = await magic_links_service.delete_expired(db)
+
     return {
         "expired_access_tokens_deleted": access_deleted,
         "expired_refresh_tokens_deleted": refresh_deleted,
+        "expired_magic_link_requests_deleted": magic_links_deleted,
         "cleanup_time": now,
     }
 
