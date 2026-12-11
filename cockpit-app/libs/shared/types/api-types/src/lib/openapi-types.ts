@@ -2149,6 +2149,16 @@ export interface components {
         };
         /** UserRole */
         src__services__authorization__roles__models__UserRole: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at?: string;
             /** Name */
             name: string;
             /** Description */
