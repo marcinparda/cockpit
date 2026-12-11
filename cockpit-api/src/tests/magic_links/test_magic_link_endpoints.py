@@ -282,6 +282,35 @@ class TestRedeemLink:
         assert response.json()["detail"] == service.LINK_INVALID
 
 
+class TestPreviewLink:
+    async def test_shows_a_masked_email_and_does_not_use_the_link_up(self, client, mailer):
+        await _request(client)
+        token, _ = _emailed(mailer)
+
+        preview = await client.post(f"{BASE}/preview", json={"token": token})
+        redeem = await client.post(f"{BASE}/redeem", json={"token": token})
+
+        assert preview.json() == {"email_hint": "o…@…"}
+        assert "access_token" not in preview.cookies
+        assert redeem.status_code == 200
+
+    async def test_says_when_the_link_is_used(self, client, mailer):
+        await _request(client)
+        token, _ = _emailed(mailer)
+        await client.post(f"{BASE}/redeem", json={"token": token})
+
+        response = await client.post(f"{BASE}/preview", json={"token": token})
+
+        assert response.status_code == 410
+        assert response.json()["detail"] == service.LINK_USED
+
+    async def test_unknown_token_is_invalid(self, client):
+        response = await client.post(f"{BASE}/preview", json={"token": "nope"})
+
+        assert response.status_code == 410
+        assert response.json()["detail"] == service.LINK_INVALID
+
+
 class TestRedeemCode:
     async def test_right_code_sets_the_session(self, client, mailer):
         request_id = (await _request(client, redirect_uri="http://localhost:4204/")).json()["request_id"]

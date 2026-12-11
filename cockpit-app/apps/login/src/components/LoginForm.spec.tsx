@@ -7,6 +7,10 @@ import * as dataAccess from '@cockpit-app/common-shared-data-access';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   login: vi.fn(),
+  getMagicLinkAvailability: vi.fn(),
+  requestMagicLink: vi.fn(),
+  redeemMagicLinkCode: vi.fn(),
+  magicLinkFailure: vi.fn(),
 }));
 
 vi.mock('@cockpit-app/shared-utils', async (importOriginal) => {
@@ -61,7 +65,10 @@ describe('LoginForm', () => {
   const mockLogin = dataAccess.login as ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    (
+      dataAccess.getMagicLinkAvailability as ReturnType<typeof vi.fn>
+    ).mockResolvedValue(false);
   });
 
   it('renders email input', () => {
@@ -180,6 +187,154 @@ describe('LoginForm', () => {
       await waitFor(() =>
         expect(replace).toHaveBeenCalledWith('https://cockpit.parda.me'),
       );
+    });
+  });
+
+  describe('magic link', () => {
+    const mockAvailability = dataAccess.getMagicLinkAvailability as ReturnType<
+      typeof vi.fn
+    >;
+    const mockRequest = dataAccess.requestMagicLink as ReturnType<typeof vi.fn>;
+    const mockRedeemCode = dataAccess.redeemMagicLinkCode as ReturnType<
+      typeof vi.fn
+    >;
+    const mockFailure = dataAccess.magicLinkFailure as ReturnType<typeof vi.fn>;
+    const replace = vi.fn();
+
+    beforeEach(() => {
+      mockAvailability.mockResolvedValue(true);
+      mockRequest.mockResolvedValue({ detail: 'ok', request_id: 'req-1' });
+      replace.mockClear();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { replace, search: '' },
+      });
+    });
+
+    it('shows the second button next to Login when available', async () => {
+      render(<LoginForm />);
+      expect(
+        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /login/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('hides the second button when magic links are unavailable', async () => {
+      mockAvailability.mockResolvedValue(false);
+      render(<LoginForm />);
+      await waitFor(() => expect(mockAvailability).toHaveBeenCalled());
+      expect(
+        screen.queryByRole('button', { name: 'Email me a sign-in link' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides the second button when the availability check fails', async () => {
+      mockAvailability.mockRejectedValue(new Error('down'));
+      render(<LoginForm />);
+      await waitFor(() => expect(mockAvailability).toHaveBeenCalled());
+      expect(
+        screen.queryByRole('button', { name: 'Email me a sign-in link' }),
+      ).not.toBeInTheDocument();
+    });
+
+    const requestLink = async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByLabelText('Email'), 'me@parda.me');
+      await user.click(
+        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
+      );
+      return user;
+    };
+
+    it('asks for an email before requesting a link', async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.click(
+        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
+      );
+      expect(
+        screen.getByText('Enter your email to get a sign-in link'),
+      ).toBeInTheDocument();
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it('turns into Check your email after requesting a link', async () => {
+      await requestLink();
+
+      expect(await screen.findByText('Check your email')).toBeInTheDocument();
+      expect(mockRequest).toHaveBeenCalledWith(
+        'me@parda.me',
+        'https://cockpit.parda.me',
+      );
+      expect(screen.getByLabelText('6-digit code')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Resend the link' }),
+      ).toBeInTheDocument();
+    });
+
+    it('resends the link to the same email', async () => {
+      const user = await requestLink();
+      await user.click(
+        await screen.findByRole('button', { name: 'Resend the link' }),
+      );
+      await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+      expect(mockRequest).toHaveBeenLastCalledWith(
+        'me@parda.me',
+        'https://cockpit.parda.me',
+      );
+    });
+
+    it('goes back to the password form', async () => {
+      const user = await requestLink();
+      await user.click(
+        await screen.findByRole('button', { name: 'Back to password' }),
+      );
+      expect(await screen.findByText('Login to Cockpit')).toBeInTheDocument();
+    });
+
+    it('signs in with the code and goes to the stored redirect', async () => {
+      mockRedeemCode.mockResolvedValue({
+        detail: 'ok',
+        redirect_uri: 'https://habits.parda.me/stats',
+      });
+      const user = await requestLink();
+      await user.type(await screen.findByLabelText('6-digit code'), '123456');
+      await user.click(
+        screen.getByRole('button', { name: 'Sign in with code' }),
+      );
+
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith('https://habits.parda.me/stats'),
+      );
+      expect(mockRedeemCode).toHaveBeenCalledWith('req-1', '123456');
+    });
+
+    it('says the code is wrong', async () => {
+      mockRedeemCode.mockRejectedValue(new Error('HTTP 400'));
+      mockFailure.mockReturnValue('code_wrong');
+      const user = await requestLink();
+      await user.type(await screen.findByLabelText('6-digit code'), '000000');
+      await user.click(
+        screen.getByRole('button', { name: 'Sign in with code' }),
+      );
+
+      expect(await screen.findByText(/That code is wrong/)).toBeInTheDocument();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('asks for a new link once the request is cancelled', async () => {
+      mockRedeemCode.mockRejectedValue(new Error('HTTP 410'));
+      mockFailure.mockReturnValue('link_cancelled');
+      const user = await requestLink();
+      await user.type(await screen.findByLabelText('6-digit code'), '000000');
+      await user.click(
+        screen.getByRole('button', { name: 'Sign in with code' }),
+      );
+
+      expect(await screen.findByText(/Request a new link/)).toBeInTheDocument();
     });
   });
 });

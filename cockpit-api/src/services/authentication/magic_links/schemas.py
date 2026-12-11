@@ -27,6 +27,12 @@ class MagicLinkRedeemBody(BaseModel):
     token: str
 
 
+class MagicLinkPreviewResponse(BaseModel):
+    """What the link page shows before the click: the email, masked."""
+
+    email_hint: str
+
+
 class MagicLinkRedeemCodeBody(BaseModel):
     request_id: UUID
     code: str

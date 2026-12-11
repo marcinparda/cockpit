@@ -15,7 +15,11 @@ from src.common.mailer import Email, Mailer
 from src.core.config import settings
 from src.services.authentication.magic_links import repository
 from src.services.authentication.magic_links.models import MagicLinkRequest
-from src.services.authentication.magic_links.schemas import MagicLinkRedeemResponse, MagicLinkRequestResponse
+from src.services.authentication.magic_links.schemas import (
+    MagicLinkPreviewResponse,
+    MagicLinkRedeemResponse,
+    MagicLinkRequestResponse,
+)
 from src.services.authentication.sessions.cookie_utils import set_auth_cookies
 from src.services.authentication.tokens import service as tokens_service
 from src.services.users import service as users_service
@@ -175,6 +179,23 @@ async def _issue_session(
     )
     set_auth_cookies(response, access_token, refresh_token)
     return MagicLinkRedeemResponse(detail="Login successful", redirect_uri=redirect_uri)
+
+
+def _mask_email(email: str) -> str:
+    """`owner@parda.me` -> `o…@…`: enough to recognise the account, not to learn it."""
+    return f"{email[:1]}…@…"
+
+
+async def preview_link(db: AsyncSession, token: str) -> MagicLinkPreviewResponse:
+    """Check the link without using it up, so a mail scanner opening the page can't consume it."""
+    request = await repository.get_by_token_hash(db, _hash(token))
+    if not request:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_INVALID)
+    _ensure_open(request)
+    user = await users_service.get_user_by_id(db, UUID(str(request.user_id)))
+    if not bool(user.is_active):
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
+    return MagicLinkPreviewResponse(email_hint=_mask_email(str(user.email)))
 
 
 async def redeem_link(db: AsyncSession, token: str, response: Response) -> MagicLinkRedeemResponse:

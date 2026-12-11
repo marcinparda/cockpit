@@ -84,6 +84,13 @@ async def request_magic_link(
     )
 
 
+@router.post("/magic-link/preview", response_model=magic_link_schemas.MagicLinkPreviewResponse)
+@login_exception_handler
+async def preview_magic_link(body: magic_link_schemas.MagicLinkRedeemBody, db: AsyncSession = Depends(get_db)):
+    """Who the link signs in, without using it up (opening the link page must not consume it)."""
+    return await magic_links_service.preview_link(db, body.token)
+
+
 @router.post("/magic-link/redeem", response_model=magic_link_schemas.MagicLinkRedeemResponse)
 @login_exception_handler
 async def redeem_magic_link(

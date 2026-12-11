@@ -33,6 +33,7 @@ Object.defineProperty(window, 'location', {
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(auth.getMagicLinkAvailability).mockResolvedValue(false);
   });
 
   it('redirects to cockpit if user is logged in', async () => {
@@ -62,5 +63,19 @@ describe('App', () => {
 
     // Check for a unique heading in the login page
     expect(await findByText('Login to Cockpit')).toBeInTheDocument();
+  });
+
+  it('renders the magic link page on /magic-link without checking the session', async () => {
+    window.location.pathname = '/magic-link';
+    window.location.search = '?token=abc';
+    vi.mocked(auth.previewMagicLink).mockResolvedValue('m…@…');
+    const { findByText } = render(<App />);
+
+    expect(
+      await findByText('Sign in as m…@… on this device'),
+    ).toBeInTheDocument();
+    expect(mockIsLoggedIn).not.toHaveBeenCalled();
+    window.location.pathname = '';
+    window.location.search = '';
   });
 });

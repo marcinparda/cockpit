@@ -44,3 +44,31 @@ export const passwordChangeResponseSchema = z
     detail: z.string().describe('Detail'),
   })
   .transform((data) => data as PasswordChangeResponse);
+
+export type MagicLinkRequestResponse = {
+  detail: string;
+  request_id: string;
+};
+
+export type MagicLinkRedeemResponse = {
+  detail: string;
+  redirect_uri: string | null;
+};
+
+export const magicLinkAvailabilitySchema = z.object({
+  available: z.boolean().describe('Available'),
+});
+
+export const magicLinkRequestResponseSchema = z.object({
+  detail: z.string().describe('Detail'),
+  request_id: z.string().describe('Request Id'),
+});
+
+export const magicLinkRedeemResponseSchema = z.object({
+  detail: z.string().describe('Detail'),
+  redirect_uri: z.string().nullable().optional().default(null),
+});
+
+export const magicLinkPreviewSchema = z.object({
+  email_hint: z.string().describe('Email Hint'),
+});

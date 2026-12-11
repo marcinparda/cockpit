@@ -3,6 +3,12 @@ import { AUTHENTICATION_ENDPOINTS } from './endpoints';
 import {
   currentUserSchema,
   LogoutResponse,
+  magicLinkAvailabilitySchema,
+  magicLinkPreviewSchema,
+  MagicLinkRedeemResponse,
+  magicLinkRedeemResponseSchema,
+  MagicLinkRequestResponse,
+  magicLinkRequestResponseSchema,
   logoutResponseSchema,
   passwordChangeResponseSchema,
   simpleRefreshResponseSchema,
@@ -65,4 +71,55 @@ export async function changePassword(
       new_password: newPassword,
     },
   );
+}
+
+export async function getMagicLinkAvailability(): Promise<boolean> {
+  const { available } = await baseApi.getRequest(
+    AUTHENTICATION_ENDPOINTS.magicLinkAvailability(),
+    magicLinkAvailabilitySchema,
+    false,
+  );
+  return available;
+}
+
+export async function requestMagicLink(
+  email: string,
+  redirectUri: string | null,
+): Promise<MagicLinkRequestResponse> {
+  return baseApi.postRequest(
+    AUTHENTICATION_ENDPOINTS.magicLinkRequest(),
+    magicLinkRequestResponseSchema,
+    { email, redirect_uri: redirectUri },
+  );
+}
+
+export async function redeemMagicLink(
+  token: string,
+): Promise<MagicLinkRedeemResponse> {
+  return baseApi.postRequest(
+    AUTHENTICATION_ENDPOINTS.magicLinkRedeem(),
+    magicLinkRedeemResponseSchema,
+    { token },
+  );
+}
+
+export async function redeemMagicLinkCode(
+  requestId: string,
+  code: string,
+): Promise<MagicLinkRedeemResponse> {
+  return baseApi.postRequest(
+    AUTHENTICATION_ENDPOINTS.magicLinkRedeemCode(),
+    magicLinkRedeemResponseSchema,
+    { request_id: requestId, code },
+  );
+}
+
+/** The masked email a link signs in, without using the link up. */
+export async function previewMagicLink(token: string): Promise<string> {
+  const { email_hint } = await baseApi.postRequest(
+    AUTHENTICATION_ENDPOINTS.magicLinkPreview(),
+    magicLinkPreviewSchema,
+    { token },
+  );
+  return email_hint;
 }
