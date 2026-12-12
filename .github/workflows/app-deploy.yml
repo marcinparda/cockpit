@@ -70,6 +70,17 @@ jobs:
       - name: Fetch all history for all tags and branches
         run: git fetch --prune --unshallow --tags
 
+      # parda-me renders Mermaid diagrams in a headless Chromium (rehype-mermaid) when it builds and in
+      # its data-access tests. Only installed when a parda-me project is affected.
+      - name: Install Chromium for parda-me's Mermaid rendering
+        shell: bash
+        run: |
+          if npx nx show projects --affected --base=$LAST_SUCCESSFUL_SHA --json | jq -e 'any(.[]; startswith("parda-me"))' > /dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            echo "No parda-me project affected: Chromium not needed."
+          fi
+
       - name: Run affected checks and builds
         run: npx nx affected --targets=lint,typecheck,build,test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=4
 
@@ -194,6 +205,29 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}-habits:latest
             ghcr.io/${{ github.repository }}-habits:${{ github.sha }}
+          platforms: linux/arm64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check if parda-me build output exists
+        id: parda_me_exists
+        run: |
+          if [ -d "dist/apps/parda-me/client" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image for parda-me
+        if: steps.parda_me_exists.outputs.exists == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./cockpit-app
+          file: ./cockpit-app/apps/parda-me/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}-parda-me:latest
+            ghcr.io/${{ github.repository }}-parda-me:${{ github.sha }}
           platforms: linux/arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
