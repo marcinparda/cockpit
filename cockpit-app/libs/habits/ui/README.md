@@ -16,6 +16,7 @@ Presentational Habits components plus the icon/colour sets (`HABIT_ICONS`, `HABI
 | `SectionHeading`                                                       | `<h2>`/`<h3>` below the page title, variants `section`/`subsection`/`group`                                            |
 | `SegmentedControl`                                                     | Pressed-button option group                                                                                            |
 | `Sheet` (+ `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`) | Radix bottom sheet with a corner Close button; an `aria-label` on `SheetContent` names the dialog instead of the title |
+| `TimeSelect` | 24h hour + minute selects (5-minute steps), `value`/`onChange` as `"HH:MM"` |
 | `Checkbox`, `Switch`                                                   | Labelled toggles                                                                                                       |
 | `ProgressBar`                                                          | `role="progressbar"` bar                                                                                               |
 | `Spinner`                                                              | `role="status"` loading spinner                                                                                        |
