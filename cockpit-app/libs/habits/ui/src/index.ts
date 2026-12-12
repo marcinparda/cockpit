@@ -19,4 +19,4 @@ export * from './lib/SegmentedControl';
 export * from './lib/Sheet';
 export * from './lib/Spinner';
 export * from './lib/Switch';
-export * from './lib/TimeSelect';
+export * from './lib/ClockTimePicker';

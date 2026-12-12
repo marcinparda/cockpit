@@ -32,7 +32,7 @@ Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared
 
 ## Daily reminder
 
-One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h time picker of two selects, hour and minute in 5-minute steps (clearable) and an IANA timezone. The timezone defaults to the browser's the first time a time is saved. Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
+One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h clock dial time picker, hour then minute in 5-minute marks (clearable) and an IANA timezone. The timezone defaults to the browser's the first time a time is saved. Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
 
 - **Scheduler**: `core/scheduler.py` runs `push_notification_service.send_due_push_notifications` every minute. It iterates users with a reminder time and sends when notifications are enabled, a push subscription is stored, local time is within 5 minutes after the reminder time (tolerates a late tick) and `last_reminder_sent_on` is not today's local date (that column enforces once per local day).
 - **Skip rules**: no push when every due Habit (non-archived) already has a done Entry today, or none are due. Each skip is logged with its reason (INFO for habits-based skips, DEBUG for the rest); sends are logged at INFO.

@@ -8,7 +8,7 @@ import {
   PageHeader,
   SectionHeading,
   Switch,
-  TimeSelect,
+  ClockTimePicker,
 } from '@cockpit-app/habits-ui';
 import { Button } from '@cockpit-app/shared-react-ui';
 
@@ -136,7 +136,7 @@ export function SettingsPage() {
             One reminder a day, sent only if some habits are still not logged.
           </p>
           <div className="flex items-center gap-3">
-            <TimeSelect
+            <ClockTimePicker
               data-testid="reminder-time"
               value={reminderTime || null}
               disabled={isPending}

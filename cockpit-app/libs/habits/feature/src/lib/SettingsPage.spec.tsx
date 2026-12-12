@@ -59,9 +59,18 @@ describe('SettingsPage', () => {
     });
   });
 
-  async function pick(name: string, option: string) {
-    await userEvent.click(screen.getByRole('combobox', { name }));
-    await userEvent.click(await screen.findByRole('option', { name: option }));
+  const reminderTrigger = () =>
+    screen.getByRole('button', { name: /^Reminder time/ });
+
+  /** Opens the clock dial and taps a mark, e.g. `Hour 07` or `Minute 45`. */
+  async function pick(mark: string) {
+    await userEvent.click(reminderTrigger());
+    if (mark.startsWith('Minute')) {
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Edit minute' }),
+      );
+    }
+    await userEvent.click(await screen.findByRole('button', { name: mark }));
   }
 
   function storeReminder() {
@@ -85,7 +94,7 @@ describe('SettingsPage', () => {
 
   it('setting a reminder hour saves it with the browser timezone by default', async () => {
     render(withProviders(<SettingsPage />));
-    await pick('Reminder hour', '07');
+    await pick('Hour 07');
     expect(mockMutate).toHaveBeenCalledWith({
       reminder_time: '07:00',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -95,41 +104,31 @@ describe('SettingsPage', () => {
   it('shows the stored reminder time', () => {
     storeReminder();
     render(withProviders(<SettingsPage />));
-    expect(
-      screen.getByRole('combobox', { name: 'Reminder hour' }),
-    ).toHaveTextContent('08');
-    expect(
-      screen.getByRole('combobox', { name: 'Reminder minute' }),
-    ).toHaveTextContent('30');
+    expect(reminderTrigger()).toHaveTextContent('08:30');
   });
 
   it('keeps the stored timezone when changing the minute', async () => {
     storeReminder();
     render(withProviders(<SettingsPage />));
-    await pick('Reminder minute', '45');
+    await pick('Minute 45');
     expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '08:45' });
   });
 
   it('keeps the stored timezone when changing the hour', async () => {
     storeReminder();
     render(withProviders(<SettingsPage />));
-    await pick('Reminder hour', '21');
+    await pick('Hour 21');
     expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '21:30' });
   });
 
-  it('disables both selects while the update is pending', () => {
+  it('disables the time picker while the update is pending', () => {
     storeReminder();
     vi.mocked(dataAccess.useUpdateSettings).mockReturnValue({
       mutate: mockMutate,
       isPending: true,
     } as any);
     render(withProviders(<SettingsPage />));
-    expect(
-      screen.getByRole('combobox', { name: 'Reminder hour' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('combobox', { name: 'Reminder minute' }),
-    ).toBeDisabled();
+    expect(reminderTrigger()).toBeDisabled();
   });
 
   it('clear button unsets the reminder time', () => {
