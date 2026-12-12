@@ -11,7 +11,7 @@ The whole platform: the API, all Apps and the external services they integrate.
 _Avoid_: cockpit-app (as a name for the platform), the monorepo
 
 **Dashboard**:
-The App at `apps/cockpit`, the main entry point for tasks, budget, notes and the agent.
+The App at `apps/cockpit`, the main entry point that shows Tiles linking to Apps and external services.
 _Avoid_: cockpit app, main app
 
 **Tile**:
