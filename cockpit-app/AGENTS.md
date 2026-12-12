@@ -6,13 +6,14 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 ## Apps
 
-| App     | Stack                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------- |
-| cockpit | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
-| login   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
-| habits  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me) |
-| store   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)    |
-| cv      | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
+| App      | Stack                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| cockpit  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
+| login    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
+| habits   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me)      |
+| store    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)         |
+| cv       | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
+| parda-me | React Router 7 framework mode (`ssr: false` + prerender) + Tailwind CSS v4 (port 4200, parda.me) |
 
 ### Deployment
 
@@ -20,7 +21,7 @@ See `.github/` dir.
 
 ## Journey Tests
 
-`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first, `login-e2e` (mocked API, `make app-e2e-login`) the second. Run with `make app-e2e-store` (boots a fresh API stack first); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
+`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first, `login-e2e` (mocked API, `make app-e2e-login`) the second, `parda-me-e2e` (no API, `make app-e2e-parda-me`) the third. Run with `make app-e2e-store` (boots a fresh API stack first); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
 
 ## Test Coverage Thresholds
 

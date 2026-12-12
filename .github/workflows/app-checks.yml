@@ -82,6 +82,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      # parda-me's Mermaid rendering needs Chromium: docs/deployment/CICD.md.
+      - name: Install Chromium for parda-me's Mermaid rendering
+        uses: ./.github/actions/setup-mermaid-chromium
+        with:
+          base: ${{ env.BASE }}
+
       - name: Format, lint, typecheck and test with coverage (make check-app)
         working-directory: .
         run: make check-app BASE=$BASE

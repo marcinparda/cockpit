@@ -1,0 +1,17 @@
+{
+  "name": "parda-me",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/parda-me/app",
+  "projectType": "application",
+  "tags": ["scope:parda-me", "type:app"],
+  "metadata": {
+    "apiPaths": []
+  },
+  "// targets": "build and dev are inferred from react-router.config.ts by @nx/react/router-plugin; typecheck runs React Router typegen first",
+  "targets": {
+    "typecheck": {
+      "command": "react-router typegen && tsc --noEmit",
+      "options": { "cwd": "apps/parda-me" }
+    }
+  }
+}

@@ -23,7 +23,7 @@ A Tile the User has starred. Favorite tiles appear first on the Dashboard, and e
 _Avoid_: pinned tile, starred app
 
 **App**:
-One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits).
+One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits, parda.me).
 _Avoid_: frontend, project, site
 
 **API**:

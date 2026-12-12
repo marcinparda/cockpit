@@ -10,6 +10,8 @@ export default [
       '**/storybook-static',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
+      // React Router typegen output (parda-me)
+      '**/.react-router',
     ],
   },
   {
@@ -64,6 +66,10 @@ export default [
             {
               sourceTag: 'scope:habits',
               onlyDependOnLibsWithTags: ['scope:shared', 'scope:habits'],
+            },
+            {
+              sourceTag: 'scope:parda-me',
+              onlyDependOnLibsWithTags: ['scope:shared', 'scope:parda-me'],
             },
           ],
         },

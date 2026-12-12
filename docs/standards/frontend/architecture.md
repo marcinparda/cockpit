@@ -14,13 +14,13 @@ Layer 4 — apps          (can import: anything)     → type:app
 | Layer | Nx tag | Libs |
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` (shared), `@cockpit-app/cv-util` (App util, `libs/<app>/util`) |
-| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access` and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
-| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/store-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
+| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
+| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/store-ui`, `@cockpit-app/parda-me-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
 | feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
 
 ### Nx Library Tags Required
-Every library must have both `type:*` (util/data-access/ui/feature) and `scope:*` (shared/cockpit/login/cv/store/habits) tags. Source: `eslint.config.mjs` depConstraints.
+Every library must have both `type:*` (util/data-access/ui/feature) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
 
 Libs are also split by scope — **shared** libs (under `libs/shared/`) may be imported by any lib or app at the same or higher layer. **App-specific** libs (e.g. `libs/cockpit/ui/`) may only be imported by their own app.
 
@@ -81,7 +81,8 @@ cockpit-app/
 │   ├── login/       # React 19 — auth gate (port 4202)
 │   ├── cv/          # React 19 — CV editor (port 4204)
 │   ├── store/       # React 19 — key-value store browser (port 4205)
-│   └── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
+│   ├── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
+│   └── parda-me/    # React Router 7, prerendered — public App parda.me (port 4200)
 └── libs/
     ├── cockpit/data-access/           # Dashboard Tiles query + favorite mutation (+ /testing mock factories)
     ├── cockpit/ui/                    # Dashboard App UI: Tile (scope:cockpit, type:ui)
@@ -95,6 +96,8 @@ cockpit-app/
     ├── store/data-access/             # Store API, hooks, schemas, endpoints (+ /testing mock factories)
     ├── store/ui/                      # Store App UI (MonacoEditor; pure)
     ├── store/feature/                 # Store browser page, key tree, entry panel
+    ├── parda-me/data-access/          # Build-time content loading, Markdown, RSS, prerender paths (+ /testing mock factories)
+    ├── parda-me/ui/                   # parda.me pages and layout (pure)
     ├── <app>/{util,data-access,ui,feature} # App libs, created only when the App needs them
     ├── shared/types/api-types/        # Auto-generated OpenAPI types + Zod schemas
     ├── shared/data-access/common/     # Framework-agnostic API layer (fetch, auth)
@@ -115,6 +118,7 @@ Note: `store` was migrated from Angular 19 to React 19 (see GitHub issue #81) �
 | cv      | TanStack Query for server state                                                |
 | store   | TanStack Query + `useReducer` for tree state                                   |
 | habits  | TanStack Query, service worker registered for push notifications               |
+| parda-me | None: route loaders run at build time (prerender), pages are static             |
 
 ### Deployment
 
@@ -122,7 +126,7 @@ Each app has `apps/{name}/Dockerfile`:
 
 - Base: pinned `nginx` Alpine (tag in [`containers.md`](../global/containers.md))
 - Copy `dist/apps/{name}` → `/usr/share/nginx/html`
-- Nginx config: `try_files $uri $uri/ /index.html` (SPA fallback)
+- Nginx config: `try_files $uri $uri/ /index.html` (SPA fallback). Exception: `parda-me` is prerendered and serves its files with a real 404 ([ADR 0010](../../adr/0010-parda-me-prerendered-react-router.md), `apps/parda-me/nginx/parda-me.conf`)
 - Target platform: `linux/arm64` (Raspberry Pi)
 
 Images pushed to `ghcr.io/{owner}/cockpit-{appname}:{sha}` and `:latest`. CI uses `nx affected` — only changed apps rebuild on each push to `master`.

@@ -25,13 +25,14 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
 
 ### Frontend — `cockpit-app/`
 - **Location**: `cockpit-app/apps/` and `cockpit-app/libs/`
-- **Purpose**: Nx monorepo with 5 independent web apps sharing common libraries
+- **Purpose**: Nx monorepo with 6 independent web apps sharing common libraries
 - **Apps**:
   - `apps/cockpit/` — React 19: the Dashboard: the main entry point, showing Tiles that link to Apps and external services
   - `apps/login/` — React 19: authentication flow
   - `apps/cv/` — React 19: CV/portfolio site
   - `apps/store/` — React 19: key-value store browser (same pattern as cockpit — Vite + TanStack Query + shadcn/ui + Tailwind CSS v4)
   - `apps/habits/` — React 19: habit tracker (same pattern as cockpit, service worker for push notifications)
+  - `apps/parda-me/` — React Router 7, prerendered: the public App at `parda.me` (blog, newsletters, RSS); no API, no login ([ADR 0010](../../adr/0010-parda-me-prerendered-react-router.md))
 - **Lib Layer Hierarchy** (strict, enforced by ESLint):
   ```
   util  →  data-access  →  feature
@@ -43,7 +44,7 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   - `ui/react/` — Shared React component library (`@cockpit-app/shared-react-ui`): shadcn/ui-style primitives (Select, AlertDialog, Toaster, etc.) using Radix UI + CVA + Tailwind
   - `feature/` — Shared feature modules
   - `utils/` — Pure utility functions
-- **App-specific** (`libs/<app>/util`, `libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds the Dashboard's `Tile` and `libs/cockpit/data-access` its Tiles query and favorite mutation, `libs/habits/` and `libs/store/` each hold data-access, ui and feature for their App, and `libs/cv/` holds all four for the CV editor
+- **App-specific** (`libs/<app>/util`, `libs/<app>/data-access`, `libs/<app>/ui`, `libs/<app>/feature`): created only when an App needs them; e.g. `libs/cockpit/ui` holds the Dashboard's `Tile` and `libs/cockpit/data-access` its Tiles query and favorite mutation, `libs/habits/` and `libs/store/` each hold data-access, ui and feature for their App, `libs/cv/` holds all four for the CV editor, and `libs/parda-me/` holds data-access (build-time) and ui for parda.me
 - **App shell**: the Dashboard, Habits, Store and CV editor render inside the shared `AppShell` (Shared UI) with `RequireUser` and `UserMenu` (Shared feature); the Dashboard, Store and CV editor pass no nav items
 - **Dashboard Tiles**: the API owns the Tile catalog (`dashboard` service, see [`docs/backend/ARCHITECTURE.md`](../../backend/ARCHITECTURE.md#dashboard-tiles)); the Dashboard renders `GET /api/v1/dashboard/tiles` as-is in one grid (Favorite tiles first, then catalog order), renders nothing until it loads, and shows an error with Retry if it fails. The star on each `Tile` toggles a favorite optimistically (`useSetTileFavorite` re-sorts the cached list by `is_favorite`, then `sort_order`); a failed save rolls back and shows an error toast. The API's `icon` name maps to a lucide icon in `apps/cockpit/src/app/tiles/tileIcon.ts`, with a generic fallback for unknown names
 

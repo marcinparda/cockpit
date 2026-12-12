@@ -1,0 +1,9 @@
+{
+  "name": "parda-me-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/parda-me/ui/src",
+  "projectType": "library",
+  "tags": ["scope:parda-me", "type:ui"],
+  "// targets": "to see all targets run: nx show project parda-me-ui --web",
+  "targets": {}
+}

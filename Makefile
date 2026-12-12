@@ -132,6 +132,10 @@ app-e2e-store: e2e-stack
 app-e2e-login:
 	cd $(APP_DIR) && npx nx e2e login-e2e
 
+# parda.me's journeys: no API stack (how they run: docs/standards/testing/test-writing.md).
+app-e2e-parda-me:
+	cd $(APP_DIR) && npx nx e2e parda-me-e2e
+
 # Journey tests (both tiers) of every Nx project affected since BASE, against the stack `e2e-stack`
 # booted. One project at a time: all of them share the stack and their Apps' dev servers on fixed
 # ports. Nx can't see cockpit-api/, so API changes pick nothing here; App Checks adds those itself.
@@ -173,5 +177,5 @@ test:
 	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
-	e2e-stack e2e-down app-e2e-store app-e2e-login app-e2e-affected \
+	e2e-stack e2e-down app-e2e-store app-e2e-login app-e2e-parda-me app-e2e-affected \
 	scripts-test actions-test install hooks-install test

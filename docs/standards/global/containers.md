@@ -28,7 +28,7 @@ Each frontend app and the API deploy as separate Docker containers. In prod they
 Each long-running prod `docker run -d` in `deployment-scripts/` passes a hard `--memory` limit, about 2× the container's measured usage, including rollback runs. The Pi has 3.7 GiB RAM, so an uncapped container can starve the rest. Record the limit in the table in `docs/deployment/PRODUCTION_STACK.md`. One-off helpers (`docker run --rm`, backup/restore loaders, test scripts) need none. Source: `deployment-scripts/deploy-*.sh`.
 
 ### SPA Nginx `try_files` Fallback
-Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA client-side routing. Source: `docs/standards/frontend/architecture.md`.
+Frontend nginx config must include `try_files $uri $uri/ /index.html` for SPA client-side routing. Source: `docs/standards/frontend/architecture.md`. Exception: a prerendered App (`parda-me`, [ADR 0010](../../adr/0010-parda-me-prerendered-react-router.md)) uses `try_files $uri $uri/index.html =404` and serves React Router's `__spa-fallback.html` as its 404 page.
 
 ### `nx affected` for CI Builds
 CI uses `nx affected` to detect changed apps and only rebuild those. Source: `docs/standards/frontend/architecture.md`.

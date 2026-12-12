@@ -1,0 +1,9 @@
+{
+  "name": "parda-me-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/parda-me/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:parda-me", "type:data-access"],
+  "// targets": "to see all targets run: nx show project parda-me-data-access --web",
+  "targets": {}
+}
