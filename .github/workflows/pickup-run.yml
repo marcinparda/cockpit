@@ -284,6 +284,15 @@ jobs:
         with:
           execution-file: ${{ steps.claude.outputs.execution_file }}
 
+      # What Claude said when it ended its turn, so a hand-back the workflow makes says why Claude
+      # stopped (docs/agents/pickup-run.md#when-a-run-cant-finish). Never printed to the log.
+      - name: Read Claude's final message
+        id: final
+        if: ${{ !cancelled() && steps.verify.outcome == 'failure' }}
+        uses: ./.github/actions/claude-final-message
+        with:
+          execution-file: ${{ steps.claude.outputs.execution_file }}
+
       # How the run ends, from which step failed. A failure caused by the issue's own work hands it
       # back and the chain goes on; one outside it (usage limit, token or API, setup) releases it for a
       # later run and stops the chain; a manual cancel hands it back and stops. Table:
@@ -296,6 +305,7 @@ jobs:
           CLAUDE: ${{ steps.claude.outcome }}
           VERIFY: ${{ steps.verify.outcome }}
           FAILURE: ${{ steps.classify.outputs.kind }}
+          FINAL_MESSAGE: ${{ steps.final.outputs.message }}
         run: |
           chain=true
           if [ "$VERIFY" = success ]; then
@@ -321,10 +331,17 @@ jobs:
             reason="A step before Claude Code failed (setup or secrets), so Claude never started."
           fi
           echo "Outcome: $action, chain $chain. ${reason:-}"
+          # Only after the echo: the comment carries Claude's final message, the log never does.
+          if [ "$action" = needs-triage ] && [ "$CLAUDE" != skipped ] && [ -n "$FINAL_MESSAGE" ]; then
+            reason=$(printf '%s\n\nClaude Code'"'"'s final message:\n\n%s' "$reason" "$FINAL_MESSAGE")
+          fi
+          delimiter="EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
           {
             echo "action=$action"
             echo "chain=$chain"
-            echo "reason=${reason:-}"
+            echo "reason<<$delimiter"
+            printf '%s\n' "${reason:-}"
+            echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
       - name: Hand the issue back or release it
