@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useCVData, usePresets } from '@cockpit-app/cv-data-access';
 import {
   CVEditorPanel,
-  CVPreview,
+  LazyCVPreview,
   EditorLayout,
   NewPresetModal,
   UnsavedChangesDialog,
@@ -102,7 +102,7 @@ export function CVEditor() {
             onArchivePreset={archivePreset}
           />
         }
-        preview={<CVPreview cvData={cvData} presetId={selectedPresetId} />}
+        preview={<LazyCVPreview cvData={cvData} presetId={selectedPresetId} />}
       />
 
       <UnsavedChangesDialog

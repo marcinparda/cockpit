@@ -137,7 +137,7 @@ describe('HabitDetailPage', () => {
     expect(gridCells().length).toBeGreaterThan(0);
   });
 
-  it('renders LineBarChart for numeric habit', () => {
+  it('renders LineBarChart for numeric habit', async () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
       data: createNumericHabit(),
@@ -145,7 +145,9 @@ describe('HabitDetailPage', () => {
 
     render(withProviders(<HabitDetailPage />, 'habit-2'));
 
-    expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('responsive-container'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('composed-chart')).toBeInTheDocument();
   });
 

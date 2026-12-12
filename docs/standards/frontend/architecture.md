@@ -49,6 +49,15 @@ Apps only wire providers, routing, and top-level composition. Business logic liv
 
 All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json` (see [typescript.md](typescript.md)).
 
+### Code Splitting Keeps Every App Chunk Under 500 kB
+No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSizeWarningLimit` is never raised for an app (only for the Storybook build, in `viteFinal`).
+
+- **Route pages are lazy.** Export them from the feature lib's barrel as `lazy(() => import('./Page'))` (`habits-feature`'s `lazyPages.ts`), and render the routes inside a `Suspense` with `LoadingFallback` (`@cockpit-app/shared-react-ui`).
+- **Heavy components are lazy.** A component that pulls in a big library only some screens use (recharts, Monaco, print/markdown) gets a `Lazy<Name>` wrapper next to it in the ui lib: `lazy` + `Suspense` + `LoadingFallback`. Consumers import the wrapper, never the heavy component.
+- **Use relative dynamic imports inside the lib.** A dynamic `import('@cockpit-app/<x>-feature')` of a lib's alias is forbidden when anything else imports that lib statically (`@nx/enforce-module-boundaries`), and it pulls the whole barrel into one chunk anyway.
+- **Vendor split.** Each app's `vite.config.mts` sets `build.rollupOptions.output.manualChunks` to `manualChunks` from `cockpit-app/vite.manual-chunks.mts`, so React, Radix, zod and TanStack Query load as separate chunks. Add a package there only when a build still warns.
+- **Tests** of a lazy component await it (`findBy*`), they don't `getBy*` it.
+
 ### OpenAPI-Generated TypeScript Types
 All apps use `@cockpit-app/api-types` (`libs/shared/types/api-types`, auto-generated OpenAPI types + Zod schemas). Refresh with `make app-update-types`. Never manually write types that duplicate API response shapes.
 

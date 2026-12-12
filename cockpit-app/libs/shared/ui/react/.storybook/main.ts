@@ -10,6 +10,12 @@ const config: StorybookConfig = {
       },
     },
   },
+  // Storybook's preview iframe bundles every story, so it is always large; the
+  // 500 kB budget applies to the app builds, not here.
+  viteFinal: (viteConfig) => ({
+    ...viteConfig,
+    build: { ...viteConfig.build, chunkSizeWarningLimit: 2000 },
+  }),
 };
 
 export default config;

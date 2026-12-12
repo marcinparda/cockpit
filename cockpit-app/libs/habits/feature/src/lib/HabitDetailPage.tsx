@@ -14,7 +14,7 @@ import {
   DEFAULT_SWATCH_COLOR,
   HABIT_ICONS,
   HeatmapCalendar,
-  LineBarChart,
+  LazyLineBarChart,
   PageHeader,
   SegmentedControl,
   heatmapRange,
@@ -229,7 +229,7 @@ export function HabitDetailPage() {
           </div>
           {habit.type === 'numeric' && (
             <div className="rounded-xl border p-4">
-              <LineBarChart
+              <LazyLineBarChart
                 data={chartData}
                 targetValue={habit.target_value ?? undefined}
                 color={habit.color ?? DEFAULT_SWATCH_COLOR}

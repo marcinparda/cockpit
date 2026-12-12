@@ -95,26 +95,28 @@ describe('CVEditor', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the editor and preview panels', () => {
+  it('renders the editor and preview panels', async () => {
     setup();
     expect(
       screen.getByRole('heading', { name: 'CV Editor' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Preview' }),
+      await screen.findByRole('heading', { name: 'Preview' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
   });
 
-  it('shows the editor and preview side by side on a desktop', () => {
+  it('shows the editor and preview side by side on a desktop', async () => {
     stubViewport(true);
     setup();
     expect(screen.queryByRole('tab', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Preview' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Preview' }),
+    ).toBeVisible();
   });
 
-  it('on a phone, switches between Edit and Preview tabs and keeps the open section', () => {
+  it('on a phone, switches between Edit and Preview tabs and keeps the open section', async () => {
     stubViewport(false);
     setup();
     expect(screen.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
@@ -124,7 +126,9 @@ describe('CVEditor', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
-    expect(screen.getByRole('heading', { name: 'Preview' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Preview' }),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeVisible();
     expect(
       screen.queryByRole('heading', { name: 'CV Editor' }),
