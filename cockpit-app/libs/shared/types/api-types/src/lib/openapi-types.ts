@@ -177,6 +177,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/authentication/sessions/magic-link/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Magic Link Availability
+         * @description Whether magic links can be requested; the Login App hides its button when not.
+         */
+        get: operations["magic_link_availability_api_v1_authentication_sessions_magic_link_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authentication/sessions/magic-link/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Magic Link
+         * @description Email a sign-in link and code. The answer is the same for every email address.
+         */
+        post: operations["request_magic_link_api_v1_authentication_sessions_magic_link_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authentication/sessions/magic-link/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Magic Link
+         * @description Who the link signs in, without using it up (opening the link page must not consume it).
+         */
+        post: operations["preview_magic_link_api_v1_authentication_sessions_magic_link_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authentication/sessions/magic-link/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem Magic Link
+         * @description Sign in with the link token from the emailed URL.
+         */
+        post: operations["redeem_magic_link_api_v1_authentication_sessions_magic_link_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/authentication/sessions/magic-link/redeem-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem Magic Link Code
+         * @description Sign in with the 6-digit code, on the device that requested the link.
+         */
+        post: operations["redeem_magic_link_code_api_v1_authentication_sessions_magic_link_redeem_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/authentication/tokens/refresh": {
         parameters: {
             query?: never;
@@ -1486,6 +1586,67 @@ export interface components {
             detail: string;
         };
         /**
+         * MagicLinkAvailabilityResponse
+         * @description Whether magic links can be requested (mail is configured, or this is development).
+         */
+        MagicLinkAvailabilityResponse: {
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * MagicLinkPreviewResponse
+         * @description What the link page shows before the click: the email, masked.
+         */
+        MagicLinkPreviewResponse: {
+            /** Email Hint */
+            email_hint: string;
+        };
+        /** MagicLinkRedeemBody */
+        MagicLinkRedeemBody: {
+            /** Token */
+            token: string;
+        };
+        /** MagicLinkRedeemCodeBody */
+        MagicLinkRedeemCodeBody: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Code */
+            code: string;
+        };
+        /** MagicLinkRedeemResponse */
+        MagicLinkRedeemResponse: {
+            /** Detail */
+            detail: string;
+            /** Redirect Uri */
+            redirect_uri?: string | null;
+        };
+        /** MagicLinkRequestBody */
+        MagicLinkRequestBody: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Redirect Uri */
+            redirect_uri?: string | null;
+        };
+        /**
+         * MagicLinkRequestResponse
+         * @description The same answer for every email; `request_id` is what the code is redeemed against.
+         */
+        MagicLinkRequestResponse: {
+            /** Detail */
+            detail: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /**
          * Note
          * @description Full note: metadata, body and the extra frontmatter properties.
          */
@@ -2149,6 +2310,16 @@ export interface components {
         };
         /** UserRole */
         src__services__authorization__roles__models__UserRole: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at?: string;
             /** Name */
             name: string;
             /** Description */
@@ -2570,6 +2741,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    magic_link_availability_api_v1_authentication_sessions_magic_link_availability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkAvailabilityResponse"];
+                };
+            };
+        };
+    };
+    request_magic_link_api_v1_authentication_sessions_magic_link_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MagicLinkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_magic_link_api_v1_authentication_sessions_magic_link_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MagicLinkRedeemBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeem_magic_link_api_v1_authentication_sessions_magic_link_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MagicLinkRedeemBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkRedeemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeem_magic_link_code_api_v1_authentication_sessions_magic_link_redeem_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MagicLinkRedeemCodeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkRedeemResponse"];
                 };
             };
             /** @description Validation Error */

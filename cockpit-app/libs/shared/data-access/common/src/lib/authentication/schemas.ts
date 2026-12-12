@@ -1,5 +1,9 @@
 import {
   LoginResponse,
+  MagicLinkAvailabilityResponse,
+  MagicLinkPreviewResponse,
+  MagicLinkRedeemResponse,
+  MagicLinkRequestResponse,
   PasswordChangeResponse,
   SimpleRefreshResponse,
   UserInfoResponse,
@@ -45,30 +49,28 @@ export const passwordChangeResponseSchema = z
   })
   .transform((data) => data as PasswordChangeResponse);
 
-export type MagicLinkRequestResponse = {
-  detail: string;
-  request_id: string;
-};
+export const magicLinkAvailabilitySchema = z
+  .object({
+    available: z.boolean().describe('Available'),
+  })
+  .transform((data) => data as MagicLinkAvailabilityResponse);
 
-export type MagicLinkRedeemResponse = {
-  detail: string;
-  redirect_uri: string | null;
-};
+export const magicLinkRequestResponseSchema = z
+  .object({
+    detail: z.string().describe('Detail'),
+    request_id: z.string().describe('Request Id'),
+  })
+  .transform((data) => data as MagicLinkRequestResponse);
 
-export const magicLinkAvailabilitySchema = z.object({
-  available: z.boolean().describe('Available'),
-});
+export const magicLinkRedeemResponseSchema = z
+  .object({
+    detail: z.string().describe('Detail'),
+    redirect_uri: z.string().nullable().optional().default(null),
+  })
+  .transform((data) => data as MagicLinkRedeemResponse);
 
-export const magicLinkRequestResponseSchema = z.object({
-  detail: z.string().describe('Detail'),
-  request_id: z.string().describe('Request Id'),
-});
-
-export const magicLinkRedeemResponseSchema = z.object({
-  detail: z.string().describe('Detail'),
-  redirect_uri: z.string().nullable().optional().default(null),
-});
-
-export const magicLinkPreviewSchema = z.object({
-  email_hint: z.string().describe('Email Hint'),
-});
+export const magicLinkPreviewSchema = z
+  .object({
+    email_hint: z.string().describe('Email Hint'),
+  })
+  .transform((data) => data as MagicLinkPreviewResponse);

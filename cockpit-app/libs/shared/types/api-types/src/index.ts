@@ -32,3 +32,11 @@ export type UserRoleSchema =
   ApiTypes['src__services__authorization__roles__schemas__UserRole'];
 export type VapidPublicKeyResponse = ApiTypes['VapidPublicKeyResponse'];
 export type TileResponse = ApiTypes['TileResponse'];
+export type MagicLinkAvailabilityResponse =
+  ApiTypes['MagicLinkAvailabilityResponse'];
+export type MagicLinkRequestBody = ApiTypes['MagicLinkRequestBody'];
+export type MagicLinkRequestResponse = ApiTypes['MagicLinkRequestResponse'];
+export type MagicLinkPreviewResponse = ApiTypes['MagicLinkPreviewResponse'];
+export type MagicLinkRedeemBody = ApiTypes['MagicLinkRedeemBody'];
+export type MagicLinkRedeemCodeBody = ApiTypes['MagicLinkRedeemCodeBody'];
+export type MagicLinkRedeemResponse = ApiTypes['MagicLinkRedeemResponse'];
