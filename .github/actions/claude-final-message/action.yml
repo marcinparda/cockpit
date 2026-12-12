@@ -1,0 +1,31 @@
+name: Read Claude Code's final message
+description: Reads claude-code-action's execution file and outputs the session's final message (its last result text) as a Markdown blockquote, cut to 3000 characters, or empty when there is none (claude_final_message.py). Never prints the message to the log. Needs actions/checkout first.
+
+inputs:
+  execution-file:
+    description: Path from claude-code-action's execution_file output; may be empty or missing.
+    required: false
+    default: ''
+
+outputs:
+  message:
+    description: The final message as a Markdown blockquote, or empty.
+    value: ${{ steps.read.outputs.message }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the final message
+      id: read
+      shell: bash
+      env:
+        EXECUTION_FILE: ${{ inputs.execution-file }}
+      run: |
+        message=$(python3 "$GITHUB_ACTION_PATH/claude_final_message.py" "$EXECUTION_FILE")
+        delimiter="EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+        {
+          echo "message<<$delimiter"
+          printf '%s\n' "$message"
+          echo "$delimiter"
+        } >> "$GITHUB_OUTPUT"
+        if [ -n "$message" ]; then echo "Read Claude Code's final message."; else echo "Claude Code left no final message."; fi
