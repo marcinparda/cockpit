@@ -21,17 +21,33 @@ Done when each path has its spec file and tier. An issue with no Journeys skips 
 
 ## 3. Record the clips
 
-1. Write a throwaway `playwright.video.config.ts` beside the App's `playwright.config.ts`: import the base config, spread it, set `use.video` to `'on'` and `outputDir` to a fresh directory under `<scratchpad>`. Delete it when the run ends.
-2. Run the journey tests with it against a fresh stack: `make e2e-stack` (it wipes the local dev volumes; that data is disposable, so run it without asking), then `cd cockpit-app && npx nx e2e <app>-e2e -- --config=playwright.video.config.ts` (Nx runs Playwright from the project folder, so the path is relative to it). Run each tier. When Playwright reports a missing browser, run `npx playwright install --with-deps chromium` once.
-3. Each test leaves a `video.webm` in its `outputDir` folder, named after the test. Convert every one into `<scratchpad>/clips/<journey>-<success|failure>.mp4`:
+A journey test fills an input in one frame and a mocked API answers in the next, so a plain recording flashes past: the reviewer can't see what was typed or clicked. The recording config paces and captions every action instead.
+
+1. Write a throwaway `playwright.video.config.ts` beside the App's `playwright.config.ts`: import the base config, spread it, set `outputDir` to a fresh directory under `<scratchpad>`, and in `use`:
+
+```ts
+viewport: { width: 1280, height: 720 },
+video: {
+  mode: 'on',
+  size: { width: 1280, height: 720 }, // the default shrinks the clip to fit 800x800
+  show: {
+    actions: { duration: 1000, position: 'top-right' }, // captions each action and holds it 1 s
+    test: { level: 'step', position: 'top-left' },
+  },
+},
+```
+
+   Delete the file when the run ends.
+2. Run the journey tests with it: `cd cockpit-app && npx nx e2e <app>-e2e -- --config=playwright.video.config.ts` (Nx runs Playwright from the project folder, so the path is relative to it). Run each tier. An E2E tier needs a fresh stack first: `make e2e-stack` (it wipes the local dev volumes; that data is disposable, so run it without asking); a Mocked E2E tier mocks the API and needs none. When Playwright reports a missing browser, run `npx playwright install --with-deps chromium` once.
+3. Each test leaves a `video.webm` in its `outputDir` folder, named after the test. Convert every one into `<scratchpad>/clips/<journey>-<success|failure>.mp4`, holding the last frame 2 s so the final screen is readable:
 
 ```
-ffmpeg -y -i video.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an <name>.mp4
+ffmpeg -y -i video.webm -vf tpad=stop_mode=clone:stop_duration=2 -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an <name>.mp4
 ```
 
-4. A clip over 10 MB is re-encoded with a higher `-crf` (start at 28) and a `-vf scale=-2:720` until it fits.
+4. A clip over 10 MB is re-encoded with a higher `-crf` (start at 28) and `scale=-2:720` appended to the `-vf` chain until it fits.
 
-Done when every journey path has an `.mp4` under 10 MB, and every journey test passed. A failing journey test is a failing PR: stop, report it, post nothing.
+Done when every journey path has an `.mp4` under 10 MB that captions each action and ends on a held final screen, and every journey test passed. A failing journey test is a failing PR: stop, report it, post nothing.
 
 ## 4. Screenshots
 
