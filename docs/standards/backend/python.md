@@ -1,7 +1,7 @@
 ## Python Language Standards
 
 ### Python 3.12 Minimum
-`requires-python = >=3.12`. Source: `pyproject.toml`, `Dockerfile`.
+`requires-python = >=3.12,<4.0` (the upper bound lets Poetry resolve `rsa` 4.9.x, which ships wheels). Source: `pyproject.toml`, `Dockerfile`.
 
 ### Full Type Hints on All Function Signatures
 All parameters and return types annotated (tests may skip annotations, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
