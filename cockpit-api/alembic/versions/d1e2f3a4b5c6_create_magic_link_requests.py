@@ -27,7 +27,7 @@ def upgrade() -> None:
         sa.Column("user_id", sa.dialects.postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("token_hash", sa.String(64), nullable=False),
         sa.Column("code_hash", sa.String(64), nullable=False),
-        sa.Column("wrong_code_count", sa.Integer(), nullable=False),
+        sa.Column("code_attempt_count", sa.Integer(), nullable=False),
         sa.Column("redirect_uri", sa.String(2048), nullable=True),
         sa.Column("expires_at", sa.DateTime(), nullable=False),
         sa.Column("is_used", sa.Boolean(), nullable=False),

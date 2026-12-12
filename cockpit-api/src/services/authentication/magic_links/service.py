@@ -5,15 +5,17 @@ import hmac
 import logging
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import NoReturn
 from urllib.parse import quote, urlsplit
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import HTTPException, Response, status
+from fastapi import BackgroundTasks, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.mailer import Email, Mailer
 from src.core.config import settings
 from src.services.authentication.magic_links import repository
+from src.services.authentication.magic_links.decoys import Decoy, Decoys
 from src.services.authentication.magic_links.models import MagicLinkRequest
 from src.services.authentication.magic_links.schemas import (
     MagicLinkPreviewResponse,
@@ -38,6 +40,9 @@ LINK_EXPIRED = "link_expired"
 LINK_USED = "link_used"
 LINK_CANCELLED = "link_cancelled"
 CODE_WRONG = "code_wrong"
+
+# Stand-ins for the requests of addresses that get no email; see decoys.py.
+decoys = Decoys(lifetime=timedelta(minutes=EXPIRY_MINUTES), max_per_window=MAX_EMAILS_PER_WINDOW)
 
 
 def _hash(secret: str) -> str:
@@ -102,6 +107,7 @@ def _escape(value: str) -> str:
 async def request_link(
     db: AsyncSession,
     mailer: Mailer,
+    background_tasks: BackgroundTasks,
     email: str,
     redirect_uri: str | None,
     client_ip: str,
@@ -109,18 +115,21 @@ async def request_link(
 ) -> MagicLinkRequestResponse:
     """Email a link and code to an active User; answer identically for everyone else.
 
-    Past MAX_EMAILS_PER_WINDOW requests in the window, no email is sent and the answer stays the same.
+    Everyone else gets a decoy `request_id`, which answers codes as a real one does. Past
+    MAX_EMAILS_PER_WINDOW requests in the window, no email is sent and the answer stays the same.
+    The email goes out after the answer, so its sending time doesn't show that the address has an account.
     """
-    answer = MagicLinkRequestResponse(detail=REQUESTED_DETAIL, request_id=uuid4())
-
+    now = _now()
     user = await users_service.get_user_by_email(db, email)
     if not user or not bool(user.is_active):
-        return answer
+        return MagicLinkRequestResponse(detail=REQUESTED_DETAIL, request_id=decoys.issue(email, now))
 
     user_id = UUID(str(user.id))
-    since = _now() - timedelta(minutes=EXPIRY_MINUTES)
-    if await repository.count_created_since(db, user_id, since) >= MAX_EMAILS_PER_WINDOW:
-        return answer
+    if (
+        await repository.count_created_since(db, user_id, now - timedelta(minutes=EXPIRY_MINUTES))
+        >= MAX_EMAILS_PER_WINDOW
+    ):
+        return MagicLinkRequestResponse(detail=REQUESTED_DETAIL, request_id=decoys.issue_past_cap(now))
 
     token = secrets.token_urlsafe(32)
     code = f"{secrets.randbelow(1_000_000):06d}"
@@ -131,26 +140,33 @@ async def request_link(
         token_hash=_hash(token),
         code_hash=_hash(code),
         redirect_uri=redirect_uri if is_allowed_redirect_uri(redirect_uri) else None,
-        expires_at=_now() + timedelta(minutes=EXPIRY_MINUTES),
+        expires_at=now + timedelta(minutes=EXPIRY_MINUTES),
     )
 
     link = f"{_login_app_url()}/magic-link?token={quote(token)}"
-    try:
-        await mailer.send(_build_email(str(user.email), link, code, client_ip, user_agent))
-    except Exception:
-        # The answer must not reveal that this address has an account.
-        logger.exception("Sending the magic link email failed")
-
+    background_tasks.add_task(_send, mailer, _build_email(str(user.email), link, code, client_ip, user_agent))
     return MagicLinkRequestResponse(detail=REQUESTED_DETAIL, request_id=UUID(str(stored.id)))
+
+
+async def _send(mailer: Mailer, email: Email) -> None:
+    """Send after the answer has gone; a failure is only logged, the answer already went out."""
+    try:
+        await mailer.send(email)
+    except Exception:
+        logger.exception("Sending the magic link email failed")
 
 
 def _ensure_open(request: MagicLinkRequest) -> None:
     """Raise 410 with the reason when the request can no longer be redeemed."""
-    if bool(request.is_used):
+    _raise_if_closed(bool(request.is_used), bool(request.is_cancelled), request.expires_at)
+
+
+def _raise_if_closed(is_used: bool, is_cancelled: bool, expires_at: datetime) -> None:
+    if is_used:
         reason = LINK_USED
-    elif bool(request.is_cancelled):
+    elif is_cancelled:
         reason = LINK_CANCELLED
-    elif request.expires_at <= _now():
+    elif expires_at <= _now():
         reason = LINK_EXPIRED
     else:
         return
@@ -198,22 +214,52 @@ async def redeem_link(db: AsyncSession, token: str, response: Response) -> Magic
 
 
 async def redeem_code(db: AsyncSession, request_id: UUID, code: str, response: Response) -> MagicLinkRedeemResponse:
-    """Redeem the 6-digit code; the MAX_WRONG_CODES-th wrong one cancels the request."""
+    """Redeem the 6-digit code; the MAX_WRONG_CODES-th wrong one cancels the request.
+
+    An attempt is counted before the code is checked, so parallel guesses can't check more than
+    MAX_WRONG_CODES codes between them.
+    """
+    if decoy := decoys.get(request_id):
+        _refuse_code_for_decoy(request_id, decoy)
+
     request = await repository.get_by_id(db, request_id)
     if not request:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=CODE_WRONG)
     _ensure_open(request)
 
+    attempt = await repository.take_code_attempt(db, request_id, MAX_WRONG_CODES)
+    if attempt is None:
+        # Guesses running alongside this one took the last attempts; the last of them cancels the request.
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
+    _raise_if_closed(attempt.is_used, attempt.is_cancelled, attempt.expires_at)
+
     if not hmac.compare_digest(_hash(code.strip()), str(request.code_hash)):
-        wrong = await repository.record_wrong_code(db, request_id)
-        if wrong >= MAX_WRONG_CODES:
+        if attempt.number >= MAX_WRONG_CODES:
             await repository.cancel(db, request_id)
-            raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=CODE_WRONG)
+        raise _wrong_code(attempt.number)
 
     return await _start_session(db, request, response)
 
 
+def _refuse_code_for_decoy(request_id: UUID, decoy: Decoy) -> NoReturn:
+    """Answer a code for a decoy as `redeem_code` answers a wrong code for a stored request."""
+    _raise_if_closed(False, decoy.is_cancelled, decoy.expires_at)
+    attempt = decoys.take_code_attempt(request_id, MAX_WRONG_CODES)
+    if attempt is None:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
+    if attempt >= MAX_WRONG_CODES:
+        decoys.cancel(request_id)
+    raise _wrong_code(attempt)
+
+
+def _wrong_code(attempt: int) -> HTTPException:
+    if attempt >= MAX_WRONG_CODES:
+        return HTTPException(status_code=status.HTTP_410_GONE, detail=LINK_CANCELLED)
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=CODE_WRONG)
+
+
 async def delete_expired(db: AsyncSession) -> int:
-    """Remove requests past their expiry; called by the token cleanup."""
-    return await repository.delete_expired(db, _now())
+    """Remove requests (and decoys) past their expiry; called by the token cleanup."""
+    now = _now()
+    decoys.forget_expired(now)
+    return await repository.delete_expired(db, now)

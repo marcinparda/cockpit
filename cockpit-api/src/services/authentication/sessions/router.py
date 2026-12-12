@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.client_ip import get_client_ip
@@ -68,6 +68,7 @@ async def magic_link_availability(mailer: Mailer | None = Depends(get_mailer)):
 async def request_magic_link(
     body: magic_link_schemas.MagicLinkRequestBody,
     request: Request,
+    background_tasks: BackgroundTasks,
     mailer: Mailer = Depends(require_mailer),
     db: AsyncSession = Depends(get_db),
 ):
@@ -75,6 +76,7 @@ async def request_magic_link(
     return await magic_links_service.request_link(
         db=db,
         mailer=mailer,
+        background_tasks=background_tasks,
         email=body.email,
         redirect_uri=body.redirect_uri,
         client_ip=get_client_ip(request),

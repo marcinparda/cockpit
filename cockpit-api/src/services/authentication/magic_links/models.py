@@ -23,7 +23,8 @@ class MagicLinkRequest(BaseModel):
     )
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True, init=False)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False, init=False)
-    wrong_code_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, init=False)
+    # Codes checked against this request, the right one included (it ends the request anyway).
+    code_attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, init=False)
     redirect_uri: Mapped[str | None] = mapped_column(String(2048), nullable=True, default=None, init=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True, init=False)
     is_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, init=False)

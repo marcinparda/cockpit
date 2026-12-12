@@ -1,17 +1,22 @@
 """Magic link endpoints through the ASGI client, with a fake mailer and an in-memory request store."""
 
+import asyncio
+import hmac
 import re
 from datetime import timedelta
 from itertools import count
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
+from fastapi import BackgroundTasks, HTTPException, Response
 from httpx import ASGITransport, AsyncClient
 
 from src.common.mailer import FakeMailer, get_mailer
 from src.services.authentication.magic_links import service
+from src.services.authentication.magic_links.decoys import Decoys
+from src.services.authentication.magic_links.repository import CodeAttempt
 from src.services.authentication.sessions import service as sessions_service
 from src.tests.factories import make_user
 
@@ -21,10 +26,25 @@ USER_AGENT = "TestBrowser/1.0"
 
 
 class InMemoryRepository:
-    """Stands in for magic_links.repository: same functions, a list instead of Postgres."""
+    """Stands in for magic_links.repository: same functions, a list instead of Postgres.
+
+    Each function first yields to the event loop, as a query would, so parallel callers interleave.
+    Like a single SQL statement, each one then runs whole.
+    """
 
     def __init__(self):
         self.rows: list[SimpleNamespace] = []
+
+    def __getattribute__(self, name):
+        attribute = super().__getattribute__(name)
+        if not asyncio.iscoroutinefunction(attribute):
+            return attribute
+
+        async def after_io(*args, **kwargs):
+            await asyncio.sleep(0)
+            return await attribute(*args, **kwargs)
+
+        return after_io
 
     async def create(self, db, user_id, token_hash, code_hash, redirect_uri, expires_at):
         row = SimpleNamespace(
@@ -32,7 +52,7 @@ class InMemoryRepository:
             user_id=user_id,
             token_hash=token_hash,
             code_hash=code_hash,
-            wrong_code_count=0,
+            code_attempt_count=0,
             redirect_uri=redirect_uri,
             expires_at=expires_at,
             is_used=False,
@@ -43,6 +63,9 @@ class InMemoryRepository:
         return row
 
     async def get_by_id(self, db, request_id):
+        return self._find(request_id)
+
+    def _find(self, request_id):
         return next((r for r in self.rows if r.id == request_id), None)
 
     async def get_by_token_hash(self, db, token_hash):
@@ -57,19 +80,21 @@ class InMemoryRepository:
                 r.is_cancelled = True
 
     async def mark_used(self, db, request_id):
-        row = await self.get_by_id(db, request_id)
+        row = self._find(request_id)
         if row.is_used or row.is_cancelled:
             return False
         row.is_used = True
         return True
 
-    async def record_wrong_code(self, db, request_id):
-        row = await self.get_by_id(db, request_id)
-        row.wrong_code_count += 1
-        return row.wrong_code_count
+    async def take_code_attempt(self, db, request_id, max_attempts):
+        row = self._find(request_id)
+        if not row or row.code_attempt_count >= max_attempts:
+            return None
+        row.code_attempt_count += 1
+        return CodeAttempt(row.code_attempt_count, row.is_used, row.is_cancelled, row.expires_at)
 
     async def cancel(self, db, request_id):
-        (await self.get_by_id(db, request_id)).is_cancelled = True
+        self._find(request_id).is_cancelled = True
 
     async def delete_expired(self, db, before_date):
         before = len(self.rows)
@@ -88,6 +113,14 @@ def store():
     repo = InMemoryRepository()
     with patch.object(service, "repository", repo):
         yield repo
+
+
+@pytest.fixture(autouse=True)
+def decoys():
+    """Fresh decoys per test: the service's own outlive a test."""
+    fresh = Decoys(lifetime=timedelta(minutes=service.EXPIRY_MINUTES), max_per_window=service.MAX_EMAILS_PER_WINDOW)
+    with patch.object(service, "decoys", fresh):
+        yield fresh
 
 
 @pytest.fixture
@@ -141,6 +174,40 @@ def _emailed(mailer: FakeMailer) -> tuple[str, str]:
 
 async def _request(client, email="owner@parda.me", redirect_uri=None):
     return await client.post(f"{BASE}/request", json={"email": email, "redirect_uri": redirect_uri})
+
+
+async def _request_id(client, email="owner@parda.me") -> str:
+    return (await _request(client, email=email)).json()["request_id"]
+
+
+def _wrong_code(mailer: FakeMailer) -> str:
+    """A code that none of the emails sent so far holds."""
+    sent = " ".join(email.text for email in mailer.sent)
+    return next(code for code in ("000000", "111111", "222222") if code not in sent)
+
+
+async def _redeem_code(client, request_id, code):
+    return await client.post(f"{BASE}/redeem-code", json={"request_id": request_id, "code": code})
+
+
+def _answer(response) -> tuple[int, str]:
+    return response.status_code, response.json()["detail"]
+
+
+# Every way a request answers: the emailed User's, and those of addresses that get no email.
+KINDS = ["active user", "unknown address", "inactive user", "past the cap"]
+
+
+async def _request_id_of(kind: str, client, user, mailer) -> str:
+    """A request_id as `kind` gets it; past the cap means the 4th request for the User in the window."""
+    if kind == "unknown address":
+        return await _request_id(client, email="nobody@example.com")
+    if kind == "inactive user":
+        user.is_active = False
+    if kind == "past the cap":
+        for _ in range(service.MAX_EMAILS_PER_WINDOW):
+            await _request(client)
+    return await _request_id(client)
 
 
 class TestRequest:
@@ -386,12 +453,110 @@ class TestRedeemCode:
         assert again.json()["detail"] == service.LINK_USED
 
     async def test_the_id_from_an_unknown_email_never_redeems(self, client):
-        request_id = (await _request(client, email="nobody@example.com")).json()["request_id"]
+        request_id = await _request_id(client, email="nobody@example.com")
 
-        response = await client.post(f"{BASE}/redeem-code", json={"request_id": request_id, "code": "123456"})
+        response = await _redeem_code(client, request_id, "123456")
 
-        assert response.status_code == 400
-        assert response.json()["detail"] == service.CODE_WRONG
+        assert _answer(response) == (400, service.CODE_WRONG)
+
+    async def test_an_id_that_was_never_issued_is_a_wrong_code(self, client):
+        response = await _redeem_code(client, str(uuid4()), "123456")
+
+        assert _answer(response) == (400, service.CODE_WRONG)
+
+    async def test_parallel_guesses_check_no_more_than_five_codes(self, client, mailer):
+        request_id = UUID(await _request_id(client))
+        _, code = _emailed(mailer)
+        guesses = [_wrong_code(mailer)] * 9 + [code]
+
+        with patch.object(service.hmac, "compare_digest", wraps=hmac.compare_digest) as compare:
+            outcomes = await asyncio.gather(
+                *(service.redeem_code(AsyncMock(), request_id, guess, Response()) for guess in guesses),
+                return_exceptions=True,
+            )
+
+        assert compare.call_count == service.MAX_WRONG_CODES
+        assert [(o.status_code, o.detail) for o in outcomes if isinstance(o, HTTPException)] == [
+            (400, service.CODE_WRONG)
+        ] * 4 + [(410, service.LINK_CANCELLED)] * 6
+        assert client.create_tokens.await_count == 0
+
+
+class TestEveryRequestIdAnswersAlike:
+    """Codes tried against a request_id must not show whether its address got an email."""
+
+    @pytest.mark.parametrize("kind", KINDS)
+    async def test_the_fifth_wrong_code_cancels_and_it_stays_cancelled(self, kind, client, user, mailer):
+        request_id = await _request_id_of(kind, client, user, mailer)
+        wrong = _wrong_code(mailer)
+
+        answers = [_answer(await _redeem_code(client, request_id, wrong)) for _ in range(7)]
+
+        assert answers == [(400, service.CODE_WRONG)] * 4 + [(410, service.LINK_CANCELLED)] * 3
+
+    @pytest.mark.parametrize("kind", ["active user", "unknown address", "inactive user"])
+    async def test_a_newer_request_cancels_the_older_one(self, kind, client, user, mailer):
+        older = await _request_id_of(kind, client, user, mailer)
+        await _request_id_of(kind, client, user, mailer)
+
+        response = await _redeem_code(client, older, _wrong_code(mailer))
+
+        assert _answer(response) == (410, service.LINK_CANCELLED)
+
+    @pytest.mark.parametrize("email", ["owner@parda.me", "nobody@example.com"])
+    async def test_a_request_past_the_cap_cancels_nothing(self, email, client, mailer):
+        ids = [await _request_id(client, email=email) for _ in range(service.MAX_EMAILS_PER_WINDOW + 1)]
+
+        answers = [_answer(await _redeem_code(client, request_id, _wrong_code(mailer))) for request_id in ids]
+
+        assert answers == [(410, service.LINK_CANCELLED)] * 2 + [(400, service.CODE_WRONG)] * 2
+
+    @pytest.mark.parametrize("kind", KINDS)
+    async def test_expires_after_15_minutes(self, kind, client, user, mailer):
+        request_id = await _request_id_of(kind, client, user, mailer)
+        later = service._now() + timedelta(minutes=service.EXPIRY_MINUTES, seconds=1)
+
+        with patch.object(service, "_now", return_value=later):
+            response = await _redeem_code(client, request_id, _wrong_code(mailer))
+
+        assert _answer(response) == (410, service.LINK_EXPIRED)
+
+    @pytest.mark.parametrize("kind", KINDS)
+    async def test_after_the_cleanup_it_is_unknown(self, kind, client, user, mailer):
+        request_id = await _request_id_of(kind, client, user, mailer)
+        later = service._now() + timedelta(minutes=service.EXPIRY_MINUTES, seconds=1)
+
+        with patch.object(service, "_now", return_value=later):
+            await service.delete_expired(AsyncMock())
+            response = await _redeem_code(client, request_id, _wrong_code(mailer))
+
+        assert _answer(response) == (400, service.CODE_WRONG)
+
+
+class TestEmailIsSentAfterTheAnswer:
+    async def test_the_answer_is_ready_before_the_email_is_sent(self, client, mailer, user):
+        tasks = BackgroundTasks()
+        with patch.object(service.users_service, "get_user_by_email", AsyncMock(return_value=user)):
+            answer = await service.request_link(AsyncMock(), mailer, tasks, "owner@parda.me", None, "1.2.3.4", "UA")
+
+        assert answer.detail == service.REQUESTED_DETAIL
+        assert mailer.sent == []
+
+        await tasks()
+
+        assert len(mailer.sent) == 1
+
+    async def test_a_failing_mailer_is_logged_and_the_answer_is_unchanged(self, client, caplog):
+        failing = MagicMock(send=AsyncMock(side_effect=OSError("SMTP down")))
+        from src.main import app
+
+        app.dependency_overrides[get_mailer] = lambda: failing
+
+        response = await _request(client)
+
+        assert response.status_code == 200
+        assert response.json()["detail"] == service.REQUESTED_DETAIL
+        assert "Sending the magic link email failed" in caplog.text
 
 
 class TestAvailability:

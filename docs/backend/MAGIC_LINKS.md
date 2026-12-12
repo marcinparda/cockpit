@@ -11,6 +11,9 @@ An alternative to the password in the Login App (`services/authentication/magic_
 | `POST redeem-code` | `{request_id, code}`: same, for the 6-digit code; the 5th wrong code cancels the request                                         |
 
 - A request holds a link token and a 6-digit code, both stored as SHA-256 hashes (`magic_link_requests`). They expire after 15 minutes, work once (using one uses up the other), and a newer request for the same User cancels the older. Expired rows go with the token cleanup.
+- Every address gets a `request_id`. One that gets no email (unknown, inactive, or past the cap) gets a **decoy** (`magic_links/decoys.py`): an in-memory stand-in that expires, is cancelled by a newer request for the address and by the 5th wrong code, just as a stored request, so codes tried against it can't tell whether the address has an account. Decoys go with the token cleanup and are lost on restart (one worker, so one store).
+- Each code tried takes an attempt before it is checked (one conditional `UPDATE`), so parallel guesses check at most 5 codes between them; the right code also takes one, which doesn't matter as it ends the request.
+- The email is sent in a background task after the answer, so a slow SMTP server doesn't show which addresses have accounts. A failed send is only logged.
 - Failures answer 410 (`link_expired`, `link_used`, `link_cancelled`, `link_invalid`) or 400 (`code_wrong`) in `detail`.
 - Limits: per-IP rate limits on every endpoint (`RateLimitMiddleware`), and at most 3 emails per address per 15 minutes (past it the answer stays the same and nothing is sent). Neither touches the password login.
 - `redirect_uri` is stored only if it passes the same allow-list as the Login App's `resolveRedirectTarget` (production: https on `parda.me`/`*.parda.me`; otherwise http on `localhost`).

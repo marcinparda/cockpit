@@ -1,6 +1,7 @@
 """Magic link request queries."""
 
 from datetime import datetime
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -74,16 +75,35 @@ async def mark_used(db: AsyncSession, request_id: UUID) -> bool:
     return result.rowcount == 1
 
 
-async def record_wrong_code(db: AsyncSession, request_id: UUID) -> int:
-    """Count one more wrong code and return the new total."""
+class CodeAttempt(NamedTuple):
+    """One counted code attempt and the request's state as the count was taken."""
+
+    number: int
+    is_used: bool
+    is_cancelled: bool
+    expires_at: datetime
+
+
+async def take_code_attempt(db: AsyncSession, request_id: UUID, max_attempts: int) -> CodeAttempt | None:
+    """Count one code attempt, or return None when all `max_attempts` are taken.
+
+    One conditional UPDATE: Postgres locks the row and re-checks the limit for each writer, so parallel
+    guesses each get their own number and no more than `max_attempts` codes are ever checked.
+    """
     result = await db.execute(
         update(MagicLinkRequest)
-        .where(MagicLinkRequest.id == request_id)
-        .values(wrong_code_count=MagicLinkRequest.wrong_code_count + 1)
-        .returning(MagicLinkRequest.wrong_code_count)
+        .where(MagicLinkRequest.id == request_id, MagicLinkRequest.code_attempt_count < max_attempts)
+        .values(code_attempt_count=MagicLinkRequest.code_attempt_count + 1)
+        .returning(
+            MagicLinkRequest.code_attempt_count,
+            MagicLinkRequest.is_used,
+            MagicLinkRequest.is_cancelled,
+            MagicLinkRequest.expires_at,
+        )
     )
     await db.commit()
-    return result.scalar_one()
+    row = result.one_or_none()
+    return CodeAttempt(*row) if row else None
 
 
 async def cancel(db: AsyncSession, request_id: UUID) -> None:
