@@ -9,7 +9,7 @@ export async function logInAsAdmin(page: Page): Promise<void> {
   await page.waitForURL(/localhost:4202/);
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Password').fill(ADMIN.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.waitForURL(/localhost:4205/);
   await expect(page.getByRole('button', { name: 'base' })).toBeVisible();
 }

@@ -70,7 +70,7 @@ describe('LoginForm', () => {
 
   it('renders submit button with Login text', () => {
     render(<LoginForm />);
-    expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
   });
 
   it('shows error message when login returns false', async () => {
@@ -83,7 +83,7 @@ describe('LoginForm', () => {
       document.querySelector('input[type="password"]')!,
       'wrongpassword',
     );
-    await user.click(screen.getByRole('button', { name: /login/i }));
+    await user.click(screen.getByRole('button', { name: 'Login' }));
 
     expect(
       await screen.findByText('Invalid email or password'),
@@ -112,7 +112,7 @@ describe('LoginForm', () => {
       document.querySelector('input[type="password"]')!,
       'correctpassword',
     );
-    await user.click(screen.getByRole('button', { name: /login/i }));
+    await user.click(screen.getByRole('button', { name: 'Login' }));
 
     expect(await screen.findByText('Login successful!')).toBeInTheDocument();
   });
@@ -127,7 +127,7 @@ describe('LoginForm', () => {
         document.querySelector('input[type="password"]')!,
         'correctpassword',
       );
-      await user.click(screen.getByRole('button', { name: /login/i }));
+      await user.click(screen.getByRole('button', { name: 'Login' }));
     };
 
     it('goes to an allowed redirect_uri exactly as given', async () => {
