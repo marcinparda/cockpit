@@ -76,7 +76,7 @@ export default function MagicLinkPage() {
             className="mt-8 w-full"
             onClick={() => window.location.replace('/')}
           >
-            Send me a new link
+            Return to login
           </Button>
         </>
       )}

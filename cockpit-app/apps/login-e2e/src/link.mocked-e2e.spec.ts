@@ -23,6 +23,7 @@ test.describe('Sign in by link', () => {
     });
 
     await page.goto(LOGIN);
+    await page.getByRole('button', { name: 'Login with email' }).click();
     await page.getByLabel('Email').fill('owner@parda.me');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     await expect(page.getByText('Check your email')).toBeVisible();
@@ -47,7 +48,7 @@ test.describe('Sign in by link', () => {
     ['link_expired', 'This link has expired.'],
     ['link_used', 'This link was already used.'],
   ] as const) {
-    test(`an ${reason.replace('link_', '')} link says so and offers a new one`, async ({
+    test(`an ${reason.replace('link_', '')} link says so and leads back to login`, async ({
       page,
     }) => {
       await mockApi(page, {
@@ -57,9 +58,10 @@ test.describe('Sign in by link', () => {
       await page.goto('/magic-link?token=old-token');
 
       await expect(page.getByText(message)).toBeVisible();
-      await page.getByRole('button', { name: 'Send me a new link' }).click();
+      await page.getByRole('button', { name: 'Return to login' }).click();
+      await expect(page.getByText('Login to Cockpit')).toBeVisible();
       await expect(
-        page.getByRole('button', { name: 'Email me a sign-in link' }),
+        page.getByRole('button', { name: 'Login with email' }),
       ).toBeVisible();
     });
   }

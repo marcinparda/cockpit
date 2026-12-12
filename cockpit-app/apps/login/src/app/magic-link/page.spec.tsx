@@ -87,16 +87,17 @@ describe('MagicLinkPage', () => {
     ['link_used', 'This link was already used.'],
     ['link_cancelled', /replaced by a newer one/],
   ])(
-    'says so when the link is %s and offers a new one',
+    'says so when the link is %s and leads back to login',
     async (reason, text) => {
       preview.mockRejectedValue(new Error('HTTP 410'));
       failure.mockReturnValue(reason);
       render(<MagicLinkPage />);
 
       expect(await screen.findByText(text)).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: 'Send me a new link' }),
-      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Return to login' }),
+      );
+      expect(replace).toHaveBeenCalledWith('/');
     },
   );
 

@@ -29,25 +29,7 @@ vi.mock('@cockpit-app/shared-react-ui', () => ({
   Label: ({ children, htmlFor }: any) => (
     <label htmlFor={htmlFor}>{children}</label>
   ),
-  Input: ({
-    id,
-    name,
-    type,
-    placeholder,
-    required,
-    disabled,
-    autoComplete,
-  }: any) => (
-    <input
-      id={id}
-      name={name}
-      type={type}
-      placeholder={placeholder}
-      required={required}
-      disabled={disabled}
-      autoComplete={autoComplete}
-    />
-  ),
+  Input: (props: any) => <input {...props} />,
   Button: ({ children, type, disabled, className, onClick }: any) => (
     <button
       type={type}
@@ -211,54 +193,85 @@ describe('LoginForm', () => {
       });
     });
 
-    it('shows the second button next to Login when available', async () => {
+    const LOGIN_WITH_EMAIL = { name: 'Login with email' };
+    const SEND = { name: 'Email me a sign-in link' };
+
+    it('shows Login with email next to Login when available', async () => {
       render(<LoginForm />);
       expect(
-        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
+        await screen.findByRole('button', LOGIN_WITH_EMAIL),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /login/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
     });
 
-    it('hides the second button when magic links are unavailable', async () => {
+    it('hides Login with email when magic links are unavailable', async () => {
       mockAvailability.mockResolvedValue(false);
       render(<LoginForm />);
       await waitFor(() => expect(mockAvailability).toHaveBeenCalled());
       expect(
-        screen.queryByRole('button', { name: 'Email me a sign-in link' }),
+        screen.queryByRole('button', LOGIN_WITH_EMAIL),
       ).not.toBeInTheDocument();
     });
 
-    it('hides the second button when the availability check fails', async () => {
+    it('hides Login with email when the availability check fails', async () => {
       mockAvailability.mockRejectedValue(new Error('down'));
       render(<LoginForm />);
       await waitFor(() => expect(mockAvailability).toHaveBeenCalled());
       expect(
-        screen.queryByRole('button', { name: 'Email me a sign-in link' }),
+        screen.queryByRole('button', LOGIN_WITH_EMAIL),
       ).not.toBeInTheDocument();
+    });
+
+    it('opens a form with only the email', async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.click(await screen.findByRole('button', LOGIN_WITH_EMAIL));
+
+      expect(screen.getByText('Login with email')).toBeInTheDocument();
+      expect(screen.getByLabelText('Email')).toBeRequired();
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', SEND)).toBeInTheDocument();
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it('carries an email typed in the password form over', async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByLabelText('Email'), 'me@parda.me');
+      await user.click(await screen.findByRole('button', LOGIN_WITH_EMAIL));
+
+      expect(screen.getByLabelText('Email')).toHaveValue('me@parda.me');
+    });
+
+    it('goes back to the password form from the email form', async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.click(await screen.findByRole('button', LOGIN_WITH_EMAIL));
+      await user.click(
+        screen.getByRole('button', { name: 'Back to password' }),
+      );
+
+      expect(screen.getByText('Login to Cockpit')).toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toBeInTheDocument();
     });
 
     const requestLink = async () => {
       const user = userEvent.setup();
       render(<LoginForm />);
+      await user.click(await screen.findByRole('button', LOGIN_WITH_EMAIL));
       await user.type(screen.getByLabelText('Email'), 'me@parda.me');
-      await user.click(
-        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
-      );
+      await user.click(screen.getByRole('button', SEND));
       return user;
     };
 
-    it('asks for an email before requesting a link', async () => {
-      const user = userEvent.setup();
-      render(<LoginForm />);
-      await user.click(
-        await screen.findByRole('button', { name: 'Email me a sign-in link' }),
-      );
+    it('says so when the link could not be sent', async () => {
+      mockRequest.mockRejectedValue(new Error('HTTP 503'));
+      await requestLink();
+
       expect(
-        screen.getByText('Enter your email to get a sign-in link'),
+        await screen.findByText("Couldn't send the link. Please try again."),
       ).toBeInTheDocument();
-      expect(mockRequest).not.toHaveBeenCalled();
+      expect(screen.getByText('Login with email')).toBeInTheDocument();
     });
 
     it('turns into Check your email after requesting a link', async () => {

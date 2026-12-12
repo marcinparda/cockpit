@@ -9,6 +9,7 @@ import {
 } from '@cockpit-app/common-shared-data-access';
 import { environments } from '@cockpit-app/shared-utils';
 import { CheckYourEmail } from './CheckYourEmail';
+import { EmailLinkForm } from './EmailLinkForm';
 import { redirectAfterLogin } from './redirectAfterLogin';
 import { LoginShell } from './LoginShell';
 
@@ -35,6 +36,8 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
 
   const { pending } = useFormStatus();
   const [magicLinkAvailable, setMagicLinkAvailable] = useState(false);
+  const [view, setView] = useState<'password' | 'email'>('password');
+  const [email, setEmail] = useState('');
   const [requested, setRequested] = useState<{
     email: string;
     requestId: string;
@@ -48,15 +51,16 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
       .catch(() => setMagicLinkAvailable(false));
   }, []);
 
-  const sendLink = async (email: string) => {
+  const sendLink = async (to: string) => {
     setSending(true);
     setMagicLinkError(null);
     try {
       const { request_id } = await requestMagicLink(
-        email,
+        to,
         resolveRedirectTarget(redirectUriParam(), environments),
       );
-      setRequested({ email, requestId: request_id });
+      setEmail(to);
+      setRequested({ email: to, requestId: request_id });
     } catch {
       setMagicLinkError("Couldn't send the link. Please try again.");
     } finally {
@@ -64,17 +68,10 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
     }
   };
 
-  const onEmailMeALink = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const emailInput = event.currentTarget.form?.elements.namedItem('email') as
-      | HTMLInputElement
-      | null
-      | undefined;
-    const email = emailInput?.value.trim() ?? '';
-    if (!email || !emailInput?.checkValidity()) {
-      setMagicLinkError('Enter your email to get a sign-in link');
-      return;
-    }
-    void sendLink(email);
+  const backToPassword = () => {
+    setRequested(null);
+    setMagicLinkError(null);
+    setView('password');
   };
 
   if (requested) {
@@ -86,7 +83,21 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
           onResend={() => sendLink(requested.email)}
           resending={sending}
           resendError={magicLinkError}
-          onBack={() => setRequested(null)}
+          onBack={backToPassword}
+        />
+      </LoginShell>
+    );
+  }
+
+  if (view === 'email') {
+    return (
+      <LoginShell {...props}>
+        <EmailLinkForm
+          defaultEmail={email}
+          onSend={(to) => void sendLink(to)}
+          sending={sending}
+          error={magicLinkError}
+          onBack={backToPassword}
         />
       </LoginShell>
     );
@@ -107,6 +118,8 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
             required
             disabled={pending}
             autoComplete="username"
+            defaultValue={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </div>
         <div className="flex w-full flex-col gap-2">
@@ -129,16 +142,11 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
             type="button"
             variant="outline"
             className="w-full"
-            disabled={pending || sending}
-            onClick={onEmailMeALink}
+            disabled={pending}
+            onClick={() => setView('email')}
           >
-            {sending ? 'Sending...' : 'Email me a sign-in link'}
+            Login with email
           </Button>
-        )}
-        {magicLinkError && (
-          <div role="alert" className="text-center text-sm text-red-500">
-            {magicLinkError}
-          </div>
         )}
         {state.error && (
           <div className="text-center text-sm text-red-500">{state.error}</div>

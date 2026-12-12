@@ -24,6 +24,7 @@ test.describe('Sign in by code', () => {
     });
 
     await page.goto(LOGIN);
+    await page.getByRole('button', { name: 'Login with email' }).click();
     await page.getByLabel('Email').fill('owner@parda.me');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
     await page.getByLabel('6-digit code').fill('123456');
@@ -38,7 +39,7 @@ test.describe('Sign in by code', () => {
   test('five wrong codes cancel the request and ask for a new link', async ({
     page,
   }) => {
-    await mockApi(page, {
+    const { calls } = await mockApi(page, {
       request: requested,
       'redeem-code': (call) =>
         call < 5
@@ -47,16 +48,23 @@ test.describe('Sign in by code', () => {
     });
 
     await page.goto(LOGIN);
+    await page.getByRole('button', { name: 'Login with email' }).click();
     await page.getByLabel('Email').fill('owner@parda.me');
     await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
 
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      await page.getByLabel('6-digit code').fill('000000');
+    // Each attempt waits until its answer is in and the form has reset: the alert from the attempt
+    // before is still on screen, and a code typed earlier is cleared by the reset.
+    const code = page.getByLabel('6-digit code');
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await code.fill('000000');
       await page.getByRole('button', { name: 'Sign in with code' }).click();
-      await expect(page.getByText(/That code is wrong/)).toBeVisible();
+      await expect.poll(() => calls['redeem-code']?.length).toBe(attempt);
+      if (attempt < 5) {
+        await expect(page.getByText(/That code is wrong/)).toBeVisible();
+        await expect(code).toBeEnabled();
+        await expect(code).toHaveValue('');
+      }
     }
-    await page.getByLabel('6-digit code').fill('000000');
-    await page.getByRole('button', { name: 'Sign in with code' }).click();
 
     await expect(page.getByText(/Request a new link/)).toBeVisible();
     await expect(
