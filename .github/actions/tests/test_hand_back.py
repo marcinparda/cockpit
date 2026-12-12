@@ -137,6 +137,17 @@ class HandBackTest(unittest.TestCase):
                     ],
                 )
 
+    def test_ignores_extra_arguments_after_the_reason(self) -> None:
+        result = self.hand_back("85", "needs-triage", "Tests", "kept", "failing.")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("The pickup run handed this issue back. Tests\n", self.body.read_text())
+        self.assertNotIn("No handoff", self.body.read_text())
+
+    def test_a_handoff_flag_without_a_path_says_none_was_written(self) -> None:
+        result = self.hand_back("85", "needs-triage", "Reason.", "--body-file")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("_No handoff was written._", self.body.read_text())
+
     def test_release_ignores_the_handoff_file(self) -> None:
         handoff = self.dir / "handoff.md"
         handoff.write_text("Tried X.\n")
@@ -212,8 +223,8 @@ class HandBackTest(unittest.TestCase):
             ("85", "needs-triage"),
             ("85", "", "Reason."),
             ("", "needs-triage", "Reason."),
+            ("85", "needs-triage", "--body-file"),
             ("85", "needs-triage", "--body-file", "handoff.md"),
-            ("85", "needs-triage", "Reason.", "--body-file"),
         ):
             with self.subTest(args=args):
                 result = self.hand_back(*args)
