@@ -5,7 +5,7 @@ import {
   useDeleteStoreEntry,
   type StoreEnvelope,
 } from '@cockpit-app/store-data-access';
-import { MonacoEditor, type MonacoEditorRef } from '@cockpit-app/store-ui';
+import { LazyMonacoEditor, type MonacoEditorRef } from '@cockpit-app/store-ui';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -255,7 +255,7 @@ export function EntryPanel({
         />
 
         <div className="h-64">
-          <MonacoEditor
+          <LazyMonacoEditor
             ref={editorRef}
             value={newJson}
             readOnly={false}
@@ -337,7 +337,7 @@ export function EntryPanel({
       </div>
 
       <div className="h-64">
-        <MonacoEditor
+        <LazyMonacoEditor
           ref={editorRef}
           value={jsonValue}
           readOnly={!editMode}

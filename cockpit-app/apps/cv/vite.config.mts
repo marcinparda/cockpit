@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import * as path from 'path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import tailwindcss from '@tailwindcss/vite';
+import { manualChunks } from '../../vite.manual-chunks.mjs';
 
 export default defineConfig(() => ({
   root: __dirname,
@@ -27,6 +28,7 @@ export default defineConfig(() => ({
     outDir: '../../dist/apps/cv',
     emptyOutDir: true,
     reportCompressedSize: true,
+    rollupOptions: { output: { manualChunks } },
     commonjsOptions: {
       transformMixedEsModules: true,
     },

@@ -1,6 +1,7 @@
 import type { UserInfoResponse } from '@cockpit-app/api-types';
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
-import { AppShell } from '@cockpit-app/shared-react-ui';
+import { AppShell, LoadingFallback } from '@cockpit-app/shared-react-ui';
 import { UserMenu } from '@cockpit-app/shared-react-feature';
 import { navItems } from './navItems';
 
@@ -15,7 +16,9 @@ export default function AppLayout({ user }: AppLayoutProps) {
       navItems={navItems}
       userArea={<UserMenu user={user} />}
     >
-      <Outlet />
+      <Suspense fallback={<LoadingFallback />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }

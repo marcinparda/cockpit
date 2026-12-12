@@ -6,7 +6,7 @@ import { createStoreEnvelopeMock } from '@cockpit-app/store-data-access/testing'
 import { EntryPanel } from './EntryPanel';
 
 vi.mock('@cockpit-app/store-ui', () => ({
-  MonacoEditor: React.forwardRef(
+  LazyMonacoEditor: React.forwardRef(
     (
       { value, onChange }: { value: string; onChange?: (v: string) => void },
       ref: React.Ref<{ getValue(): string }>,
