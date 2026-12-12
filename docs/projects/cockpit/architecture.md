@@ -18,7 +18,7 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   router.py  →  service.py  →  repository.py
   (HTTP)        (business)      (DB queries)
   ```
-- **Services**: `auth`, `brain`, `vikunja`, `oauth`, `redis`, `mcp`, `health`, `users`, `authorization`
+- **Services**: `actual`, `authentication`, `authorization`, `brain`, `dashboard`, `habits`, `health`, `mcp`, `oauth`, `redis_store`, `users`, `vikunja`
 - **Core Modules**: `core/config.py`, `core/database.py`, `core/scheduler.py`, `core/logging.py`
 - **Common**: `common/models/` (shared Pydantic schemas), `common/middleware/` (JWT, rate limiting)
 - **Key Files**: `src/main.py` (app entry), `alembic/` (migrations), `pyproject.toml`
@@ -27,7 +27,7 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
 - **Location**: `cockpit-app/apps/` and `cockpit-app/libs/`
 - **Purpose**: Nx monorepo with 5 independent web apps sharing common libraries
 - **Apps**:
-  - `apps/cockpit/` — React 19: main dashboard (tasks, budget, notes, agent)
+  - `apps/cockpit/` — React 19: the Dashboard: the main entry point, showing Tiles that link to Apps and external services
   - `apps/login/` — React 19: authentication flow
   - `apps/cv/` — React 19: CV/portfolio site
   - `apps/store/` — React 19: key-value store browser (same pattern as cockpit — Vite + TanStack Query + shadcn/ui + Tailwind CSS v4)
@@ -62,11 +62,12 @@ cockpit-app (React)
     │  HTTP REST (JWT)
     ▼
 cockpit-api (FastAPI)
-    ├── PostgreSQL (primary data: users, tasks, notes)
-    ├── Redis (sessions, cache, rate limits)
+    ├── PostgreSQL (Cockpit's own data: users, roles and permissions, habits, tile favorites, OAuth data)
+    ├── Redis (Redis store, sessions, cache, rate limits)
+    ├── Vault (Notes: plain Markdown files, see ADR 0003)
     ├── External APIs:
-    │   ├── Vikunja (task management)
-    │   └── Actual Budget (finance)
+    │   ├── Vikunja (Tasks, see ADR 0004)
+    │   └── Actual Budget (Budget, over HTTP via `actual-http-api`, see ADR 0004)
     └── Langfuse Cloud (MCP server: one trace per MCP tool call)
 
 Claude Code (local sessions and pickup runs)
@@ -80,11 +81,11 @@ Langfuse Cloud (observability)
 ## External Integrations
 | Service | Protocol | Purpose |
 |---------|----------|---------|
-| Vikunja | REST API | Task management |
-| Actual Budget | SQLite/HTTP | Personal finance |
+| Vikunja | REST API | Tasks ([ADR 0004](../../adr/0004-tasks-and-finance-stay-in-external-services.md)) |
+| Actual Budget | HTTP (via `actual-http-api`) | Budget ([ADR 0004](../../adr/0004-tasks-and-finance-stay-in-external-services.md); [Actual README](../actual/README.md)) |
 | Langfuse Cloud | REST API | Claude Code tracing via a Stop hook ([setup](../langfuse/README.md)); one trace per MCP tool call from the API's MCP server ([telemetry](../../backend/MCP_SERVER.md#tool-call-telemetry)) |
-| Redis | TCP | Caching, sessions, rate limiting |
-| MCP Server | stdio/HTTP | Model Context Protocol (AI tooling) |
+| Redis | TCP | Redis store, caching, sessions, rate limiting |
+| MCP Server | stdio/HTTP | MCP tools that external Agents call |
 
 ## Database Schema
 - Managed via Alembic migrations in `cockpit-api/alembic/`
@@ -112,6 +113,3 @@ GitHub Actions
 - Docker Compose manages container orchestration on Raspberry Pi
 - Data persisted via Docker volumes (PostgreSQL data, Actual Budget files)
 - Reverse proxy (Nginx or Traefik) assumed at Raspberry Pi for routing
-
----
-*Based on codebase analysis performed 2026-05-12*
