@@ -10,6 +10,8 @@ export default [
       '**/storybook-static',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
+      // React Router typegen output (parda-me)
+      '**/.react-router',
     ],
   },
   {

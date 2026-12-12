@@ -6,13 +6,13 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 ## Apps
 
-| App     | Stack                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------- |
-| cockpit | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
-| login   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
-| habits  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me) |
-| store   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)    |
-| cv      | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                              |
+| App      | Stack                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| cockpit  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
+| login    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
+| habits   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me)      |
+| store    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)         |
+| cv       | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                   |
 | parda-me | React Router 7 framework mode (`ssr: false` + prerender) + Tailwind CSS v4 (port 4200, parda.me) |
 
 ### Deployment

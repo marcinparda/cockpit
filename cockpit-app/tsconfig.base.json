@@ -34,7 +34,9 @@
       "@cockpit-app/cv-data-access": ["libs/cv/data-access/src/index.ts"],
       "@cockpit-app/cv-feature": ["libs/cv/feature/src/index.ts"],
       "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
-      "@cockpit-app/parda-me-data-access": ["libs/parda-me/data-access/src/index.ts"],
+      "@cockpit-app/parda-me-data-access": [
+        "libs/parda-me/data-access/src/index.ts"
+      ],
       "@cockpit-app/parda-me-ui": ["libs/parda-me/ui/src/index.ts"],
       "@cockpit-app/cv-util": ["libs/cv/util/src/index.ts"],
       "@cockpit-app/cv-util/testing": ["libs/cv/util/src/testing.ts"],
