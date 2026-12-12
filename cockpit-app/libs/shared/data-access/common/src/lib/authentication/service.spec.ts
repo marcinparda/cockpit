@@ -6,9 +6,14 @@ vi.mock('./api', () => ({
   login: vi.fn(),
   logout: vi.fn(),
   refreshAccessToken: vi.fn(),
+  getMagicLinkAvailability: vi.fn(),
+  previewMagicLink: vi.fn(),
+  redeemMagicLink: vi.fn(),
+  redeemMagicLinkCode: vi.fn(),
+  requestMagicLink: vi.fn(),
 }));
 
-import { isLoggedIn } from './service';
+import { isLoggedIn, magicLinkFailure } from './service';
 import { getCurrentUser } from './api';
 
 describe('isLoggedIn', () => {
@@ -43,5 +48,25 @@ describe('isLoggedIn', () => {
     });
     await isLoggedIn(false);
     expect(getCurrentUser).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('magicLinkFailure', () => {
+  it.each([
+    'link_expired',
+    'link_used',
+    'link_cancelled',
+    'link_invalid',
+    'code_wrong',
+  ])('reads %s from the API error', (reason) => {
+    const error = new Error(`HTTP 410: Gone - {"detail":"${reason}"}`);
+    expect(magicLinkFailure(error)).toBe(reason);
+  });
+
+  it('is unknown for any other error', () => {
+    expect(magicLinkFailure(new Error('HTTP 500: Server Error'))).toBe(
+      'unknown',
+    );
+    expect(magicLinkFailure('boom')).toBe('unknown');
   });
 });

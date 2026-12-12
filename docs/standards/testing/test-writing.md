@@ -113,11 +113,12 @@ E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). 
 
 ### Running Journey Tests
 
-Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`, whose Playwright config has one project per tier (`e2e`, `mocked-e2e`), matched by file suffix. Today only `store-e2e` exists.
+Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`, whose Playwright config has one project per tier (`e2e`, `mocked-e2e`), matched by file suffix. Today `store-e2e` and `login-e2e` exist; `login-e2e` has only the `mocked-e2e` tier (the Login App's magic link journeys fake the whole API, so it needs no stack).
 
 - `make e2e-stack`: boots a fresh API dev stack (API, Postgres, Redis), runs the migrations (they seed the admin) and `scripts/seed_redis_store.py`. **It resets the dev stack's data volumes.** Local dev data is disposable (production lives on the Pi, never on a dev machine), so run it without asking first: wiping it is the expected cost of a fresh stack. It writes `cockpit-api/.env` from the template (throwaway Redis password, CORS for every App) when none exists, and mounts a throwaway Vault (`cockpit-api/.e2e-notes`) instead of `/data/notes`.
 - `make app-e2e-store`: `e2e-stack`, then `nx e2e store-e2e`; Nx starts the Login (4202) and Store (4205) dev servers, or reuses running ones. `PROJECT=e2e` or `PROJECT=mocked-e2e` runs one tier. Both tiers need the stack ([E2E First](#e2e-first)).
 - `make app-e2e-affected`: the journey tests of every `*-e2e` project `nx affected` picks since `BASE`, one project at a time, against a stack `make e2e-stack` already booted. It sees `cockpit-app/` changes only; App Checks also runs the projects an API change needs ([CI/CD](../../deployment/CICD.md)).
+- `make app-e2e-login`: `nx e2e login-e2e`; Nx starts the Login dev server (4202), no stack needed.
 - `make e2e-down` stops the stack.
 - First run on a machine: `npx playwright install chromium` from `cockpit-app/`.
 

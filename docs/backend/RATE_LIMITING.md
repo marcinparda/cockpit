@@ -19,3 +19,7 @@ In-memory (single API container, no Redis), implemented in `common/middleware/ra
 - A failure backoff (`common/login_throttle.py`): after 5 failed password attempts from one IP across both endpoints, that IP gets `429` + `Retry-After` — even with the correct password — for 30 s, doubling with each further failure up to 15 min. A successful login clears the counter; an IP idle for 1 h is forgotten.
 
 Backoff is per IP, never per account: Cockpit has a single owner, so account lockout would let an attacker lock the owner out. The middleware does the blocking; the login endpoints record failures and successes.
+
+## Magic links
+
+The five endpoints under `/api/v1/authentication/sessions/magic-link/` get per-IP fixed-window rules: `request` 5/min, `preview`, `redeem` and `redeem-code` 10/min each. They have no failure backoff (`LoginThrottle` is for passwords); wrong codes are bounded per request instead (5, then the request is cancelled), and emails per address (3 per 15 minutes). See [`MAGIC_LINKS.md`](MAGIC_LINKS.md).

@@ -1,5 +1,9 @@
 import {
   LoginResponse,
+  MagicLinkAvailabilityResponse,
+  MagicLinkPreviewResponse,
+  MagicLinkRedeemResponse,
+  MagicLinkRequestResponse,
   PasswordChangeResponse,
   SimpleRefreshResponse,
   UserInfoResponse,
@@ -44,3 +48,29 @@ export const passwordChangeResponseSchema = z
     detail: z.string().describe('Detail'),
   })
   .transform((data) => data as PasswordChangeResponse);
+
+export const magicLinkAvailabilitySchema = z
+  .object({
+    available: z.boolean().describe('Available'),
+  })
+  .transform((data) => data as MagicLinkAvailabilityResponse);
+
+export const magicLinkRequestResponseSchema = z
+  .object({
+    detail: z.string().describe('Detail'),
+    request_id: z.string().describe('Request Id'),
+  })
+  .transform((data) => data as MagicLinkRequestResponse);
+
+export const magicLinkRedeemResponseSchema = z
+  .object({
+    detail: z.string().describe('Detail'),
+    redirect_uri: z.string().nullable().optional().default(null),
+  })
+  .transform((data) => data as MagicLinkRedeemResponse);
+
+export const magicLinkPreviewSchema = z
+  .object({
+    email_hint: z.string().describe('Email Hint'),
+  })
+  .transform((data) => data as MagicLinkPreviewResponse);

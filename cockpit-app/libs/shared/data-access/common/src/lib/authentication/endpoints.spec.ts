@@ -31,4 +31,22 @@ describe('AUTHENTICATION_ENDPOINTS', () => {
       '/api/v1/authentication/passwords/change',
     );
   });
+
+  it('returns the magic link paths', () => {
+    expect(AUTHENTICATION_ENDPOINTS.magicLinkAvailability()).toBe(
+      '/api/v1/authentication/sessions/magic-link/availability',
+    );
+    expect(AUTHENTICATION_ENDPOINTS.magicLinkRequest()).toBe(
+      '/api/v1/authentication/sessions/magic-link/request',
+    );
+    expect(AUTHENTICATION_ENDPOINTS.magicLinkPreview()).toBe(
+      '/api/v1/authentication/sessions/magic-link/preview',
+    );
+    expect(AUTHENTICATION_ENDPOINTS.magicLinkRedeem()).toBe(
+      '/api/v1/authentication/sessions/magic-link/redeem',
+    );
+    expect(AUTHENTICATION_ENDPOINTS.magicLinkRedeemCode()).toBe(
+      '/api/v1/authentication/sessions/magic-link/redeem-code',
+    );
+  });
 });

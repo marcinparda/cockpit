@@ -66,6 +66,10 @@ _Avoid_: auth (in prose), OAuth (as a synonym)
 A cookie-based login (HttpOnly session and refresh cookies) used by Apps.
 _Avoid_: token (bare), JWT
 
+**Magic link**:
+A single-use sign-in link emailed to a User that creates a Session when opened, so a device can be logged in without typing or saving the password there. The same email carries a short code that logs in the device that asked, when the link is opened elsewhere. An alternative to the password in the Login App, not a replacement.
+_Avoid_: login token, email token, passwordless (as a noun)
+
 **Access token**:
 An OAuth token issued to an external client (e.g. Claude) so it can call the MCP server. It is the only credential the MCP server accepts; there is no static API key. Stored only as a SHA-256 hash; its refresh token rotates on every use, and replaying a rotated one revokes the whole grant. Its User's Permissions decide what the Agent may do (`mcp` + `read` to connect, then a Feature/Action per MCP tool).
 _Avoid_: token (bare), session
