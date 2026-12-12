@@ -4,8 +4,13 @@ import {
   useSettings,
   useUpdateSettings,
 } from '@cockpit-app/habits-data-access';
-import { PageHeader, SectionHeading, Switch } from '@cockpit-app/habits-ui';
-import { Button, Input } from '@cockpit-app/shared-react-ui';
+import {
+  PageHeader,
+  SectionHeading,
+  Switch,
+  ClockTimePicker,
+} from '@cockpit-app/habits-ui';
+import { Button } from '@cockpit-app/shared-react-ui';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -28,10 +33,6 @@ export function SettingsPage() {
   const reminderTime = (settings?.reminder_time ?? '').slice(0, 5);
 
   function handleReminderChange(value: string) {
-    if (!value) {
-      updateSettings({ reminder_time: null });
-      return;
-    }
     // Default the timezone to the browser's the first time a reminder is set.
     updateSettings({
       reminder_time: value,
@@ -135,14 +136,11 @@ export function SettingsPage() {
             One reminder a day, sent only if some habits are still not logged.
           </p>
           <div className="flex items-center gap-3">
-            <Input
+            <ClockTimePicker
               data-testid="reminder-time"
-              type="time"
-              aria-label="Reminder time"
-              value={reminderTime}
+              value={reminderTime || null}
               disabled={isPending}
-              onChange={(e) => handleReminderChange(e.target.value)}
-              className="w-auto"
+              onChange={handleReminderChange}
             />
             {reminderTime && (
               <Button

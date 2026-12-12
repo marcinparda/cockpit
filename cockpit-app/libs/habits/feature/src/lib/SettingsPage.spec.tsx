@@ -5,6 +5,7 @@ import * as dataAccess from '@cockpit-app/habits-data-access';
 import { SettingsPage } from './SettingsPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -58,18 +59,21 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('setting a reminder time saves it with the browser timezone by default', () => {
-    render(withProviders(<SettingsPage />));
-    fireEvent.change(screen.getByTestId('reminder-time'), {
-      target: { value: '08:30' },
-    });
-    expect(mockMutate).toHaveBeenCalledWith({
-      reminder_time: '08:30',
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
-  });
+  const reminderTrigger = () =>
+    screen.getByRole('button', { name: /^Reminder time/ });
 
-  it('keeps the stored timezone when changing the reminder time', () => {
+  /** Opens the clock dial and taps a mark, e.g. `Hour 07` or `Minute 45`. */
+  async function pick(mark: string) {
+    await userEvent.click(reminderTrigger());
+    if (mark.startsWith('Minute')) {
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Edit minute' }),
+      );
+    }
+    await userEvent.click(await screen.findByRole('button', { name: mark }));
+  }
+
+  function storeReminder() {
     vi.mocked(dataAccess.useSettings).mockReturnValue({
       isLoading: false,
       data: {
@@ -81,14 +85,50 @@ describe('SettingsPage', () => {
       },
       error: null,
     } as any);
+  }
+
+  it('does not render a native time input', () => {
+    const { container } = render(withProviders(<SettingsPage />));
+    expect(container.querySelector('input[type="time"]')).toBeNull();
+  });
+
+  it('setting a reminder hour saves it with the browser timezone by default', async () => {
     render(withProviders(<SettingsPage />));
-    expect(
-      (screen.getByTestId('reminder-time') as HTMLInputElement).value,
-    ).toBe('08:30');
-    fireEvent.change(screen.getByTestId('reminder-time'), {
-      target: { value: '09:00' },
+    await pick('Hour 07');
+    expect(mockMutate).toHaveBeenCalledWith({
+      reminder_time: '07:00',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '09:00' });
+  });
+
+  it('shows the stored reminder time', () => {
+    storeReminder();
+    render(withProviders(<SettingsPage />));
+    expect(reminderTrigger()).toHaveTextContent('08:30');
+  });
+
+  it('keeps the stored timezone when changing the minute', async () => {
+    storeReminder();
+    render(withProviders(<SettingsPage />));
+    await pick('Minute 45');
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '08:45' });
+  });
+
+  it('keeps the stored timezone when changing the hour', async () => {
+    storeReminder();
+    render(withProviders(<SettingsPage />));
+    await pick('Hour 21');
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '21:30' });
+  });
+
+  it('disables the time picker while the update is pending', () => {
+    storeReminder();
+    vi.mocked(dataAccess.useUpdateSettings).mockReturnValue({
+      mutate: mockMutate,
+      isPending: true,
+    } as any);
+    render(withProviders(<SettingsPage />));
+    expect(reminderTrigger()).toBeDisabled();
   });
 
   it('clear button unsets the reminder time', () => {
