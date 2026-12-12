@@ -1,4 +1,4 @@
-import { serverLoaderOr404 } from './article-client-loader';
+import { serverLoaderOr404 } from './articleClientLoader';
 
 describe('serverLoaderOr404', () => {
   it('shouldReturnThePrerenderedData', async () => {

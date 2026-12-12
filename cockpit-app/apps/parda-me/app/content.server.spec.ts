@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isRouteErrorResponse } from 'react-router';
-import { entrySummaries, feedResponse, loadArticle } from './content.server';
+import {
+  entrySummaries,
+  feedPath,
+  feedResponse,
+  loadArticle,
+} from './content.server';
 
 let dir: string;
 
@@ -70,6 +75,13 @@ describe('loadArticle', () => {
 
     expect(error).toMatchObject({ init: { status: 404 } });
     expect(isRouteErrorResponse(error)).toBe(false);
+  });
+});
+
+describe('feedPath', () => {
+  it('shouldServeEachCollectionsFeedAtItsOwnPath', () => {
+    expect(feedPath('posts')).toBe('/blog.xml');
+    expect(feedPath('newsletters')).toBe('/news.xml');
   });
 });
 

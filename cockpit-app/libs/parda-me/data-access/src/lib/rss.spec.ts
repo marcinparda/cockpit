@@ -1,5 +1,5 @@
-import { renderFeed } from './rss';
 import type { ContentEntry } from './content';
+import { renderFeed } from './rss';
 
 function createEntryMock(overrides: Partial<ContentEntry> = {}): ContentEntry {
   return {
@@ -12,16 +12,9 @@ function createEntryMock(overrides: Partial<ContentEntry> = {}): ContentEntry {
   };
 }
 
-const channel = {
-  title: 'parda.me | Blog',
-  description: 'Typescript tech blog & newsletter',
-  site: 'https://parda.me',
-  path: '/blog',
-};
-
 describe('renderFeed', () => {
-  it('shouldRenderAnRss2ChannelWithItsMetadata', () => {
-    const xml = renderFeed(channel, []);
+  it('shouldRenderAnRss2ChannelWithTheCollectionsFeedMetadata', () => {
+    const xml = renderFeed('posts', []);
 
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('<rss version="2.0">');
@@ -34,7 +27,7 @@ describe('renderFeed', () => {
   });
 
   it('shouldLinkEachItemToItsPageByContentId', () => {
-    const xml = renderFeed(channel, [
+    const xml = renderFeed('posts', [
       createEntryMock({
         id: 'dal',
         title: 'Data <Access> Layer',
@@ -51,14 +44,21 @@ describe('renderFeed', () => {
     );
   });
 
+  it('shouldLinkNewslettersUnderNewsletters', () => {
+    const xml = renderFeed('newsletters', [createEntryMock({ id: 'issue-1' })]);
+
+    expect(xml).toContain('<title>parda.me | News</title>');
+    expect(xml).toContain('<link>https://parda.me/newsletters/issue-1/</link>');
+  });
+
   it('shouldLeaveOutAMissingDescription', () => {
-    const xml = renderFeed(channel, [createEntryMock({ id: 'x' })]);
+    const xml = renderFeed('posts', [createEntryMock({ id: 'x' })]);
 
     expect(xml).not.toMatch(/<item>.*<description>/);
   });
 
   it('shouldFailWhenAnItemHasNoId', () => {
-    expect(() => renderFeed(channel, [createEntryMock({ id: '' })])).toThrow(
+    expect(() => renderFeed('posts', [createEntryMock({ id: '' })])).toThrow(
       /no id/,
     );
   });

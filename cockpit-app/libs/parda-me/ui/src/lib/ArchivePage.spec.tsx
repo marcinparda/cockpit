@@ -1,44 +1,43 @@
 import { render, screen, within } from '@testing-library/react';
 import { ArchivePage } from './ArchivePage';
-
-const entries = [
-  {
-    href: '/blog/c/',
-    title: 'Newest',
-    pubDate: new Date('2025-02-01T00:00:00Z'),
-  },
-  {
-    href: '/blog/b/',
-    title: 'Middle',
-    pubDate: new Date('2025-01-15T00:00:00Z'),
-  },
-  {
-    href: '/blog/a/',
-    title: 'Oldest',
-    pubDate: new Date('2023-12-31T00:00:00Z'),
-  },
-];
+import { createEntrySummaryMock } from './testing/entrySummary';
 
 describe('ArchivePage', () => {
   it('shouldGroupEntriesByYearNewestYearFirst', () => {
-    const { container } = render(
+    render(
       <ArchivePage
         heading="Blogposts"
         rss={{ href: '/blog.xml', label: 'Blog RSS' }}
-        entries={entries}
+        entries={[
+          createEntrySummaryMock({
+            title: 'Newest',
+            pubDate: new Date('2025-02-01T00:00:00Z'),
+          }),
+          createEntrySummaryMock({
+            title: 'Middle',
+            pubDate: new Date('2025-01-15T00:00:00Z'),
+          }),
+          createEntrySummaryMock({
+            title: 'Oldest',
+            pubDate: new Date('2023-12-31T00:00:00Z'),
+          }),
+        ]}
       />,
     );
 
-    const years = [...container.querySelectorAll('.grid')];
-    expect(years.map((year) => year.firstElementChild?.textContent)).toEqual([
+    const years = screen.getAllByRole('region');
+    expect(years.map((year) => year.getAttribute('aria-label'))).toEqual([
       '2025',
       '2023',
     ]);
     expect(
-      within(years[0] as HTMLElement)
+      within(years[0])
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Newest02/01', 'Middle01/15']);
+    expect(
+      within(years[1]).getByRole('link', { name: 'Oldest 12/31' }),
+    ).toBeInTheDocument();
   });
 
   it('shouldShowTheHeadingAndRssLink', () => {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PassThrough } from 'node:stream';
 import type { ViteDevServer } from 'vite';
-import { contentAssets } from './content-assets';
+import { contentAssets } from './contentAssets';
 
 let dir: string;
 

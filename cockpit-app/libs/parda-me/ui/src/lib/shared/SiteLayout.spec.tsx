@@ -20,6 +20,6 @@ describe('SiteLayout', () => {
     expect(
       screen.getAllByRole('link').map((link) => link.getAttribute('href')),
     ).toEqual(['/about', '/blog', '/newsletter', '/work']);
-    expect(screen.getByText('Content')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('Content');
   });
 });

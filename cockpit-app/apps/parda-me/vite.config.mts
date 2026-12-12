@@ -5,8 +5,8 @@ import * as path from 'path';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { manualChunks } from '../../vite.manual-chunks.mjs';
-import { contentDir } from './app/content-dir';
-import { contentAssets } from './content-assets';
+import { contentDir } from './app/contentDir';
+import { contentAssets } from './contentAssets';
 
 export default defineConfig(() => ({
   root: __dirname,
@@ -43,7 +43,7 @@ export default defineConfig(() => ({
       reportsDirectory: '../../coverage/apps/parda-me',
       provider: 'v8' as const,
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
-      include: ['app/**/*.{ts,tsx}', 'content-assets.ts'],
+      include: ['app/**/*.{ts,tsx}', 'contentAssets.ts'],
       // Route table and framework entry: exercised by the build and the journey tests.
       exclude: ['app/routes.ts'],
       reporter: ['text-summary', 'lcov'],

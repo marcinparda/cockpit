@@ -15,7 +15,7 @@ export default {
     const { prerenderPaths } = (await import(
       /* @vite-ignore */ prerenderModule
     )) as typeof import('../../libs/parda-me/data-access/src/lib/prerender');
-    const { contentDir } = await import('./app/content-dir');
+    const { contentDir } = await import('./app/contentDir');
     return prerenderPaths(contentDir, getStaticPaths());
   },
 } satisfies Config;

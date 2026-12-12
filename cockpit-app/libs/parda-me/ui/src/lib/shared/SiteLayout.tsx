@@ -7,7 +7,11 @@ const NAV_LINKS = [
   { href: '/work', text: 'Work' },
 ];
 
-function Navigation({ pathname }: { pathname: string }) {
+interface NavigationProps {
+  pathname: string;
+}
+
+function Navigation({ pathname }: NavigationProps) {
   return (
     <nav className="inline-flex gap-3 pb-8 md:flex-col md:pr-12 md:pb-0">
       {NAV_LINKS.map(({ href, text }) => {
@@ -51,7 +55,7 @@ export function SiteLayout({ pathname, children }: SiteLayoutProps) {
               parda.me
             </header>
             <Navigation pathname={pathname} />
-            <div className="grow">{children}</div>
+            <main className="grow">{children}</main>
           </div>
         </div>
       </div>

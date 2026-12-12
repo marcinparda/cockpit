@@ -1,7 +1,7 @@
 import { ArticlePage } from '@cockpit-app/parda-me-ui';
-import { serverLoaderOr404 } from '../article-client-loader';
+import { serverLoaderOr404 } from '../articleClientLoader';
 import { loadArticle } from '../content.server';
-import type { Route } from './+types/blog-post';
+import type { Route } from './+types/blogPost';
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [
   { title: loaderData?.title ?? 'Page not found' },

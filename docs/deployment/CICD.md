@@ -23,7 +23,7 @@ The check workflows call the same make targets as the local pre-push hook ([qual
 
 `parda-me-e2e` needs no stack (it serves the prerendered site from nginx in Docker), but it gets one anyway when it runs alongside others.
 
-parda-me renders Mermaid diagrams in a headless Chromium when it builds and in its data-access tests. The `checks` job and Deploy App install Chromium (`npx playwright install --with-deps chromium`) before testing and building, only when a `parda-me` project is affected.
+parda-me renders Mermaid diagrams in a headless Chromium when it builds and in its data-access tests. The `checks` job and Deploy App install Chromium (`npx playwright install --with-deps chromium`) before testing and building, through the local action `.github/actions/setup-mermaid-chromium`, only when a `parda-me` project is affected. Locally, building or testing parda-me needs the same `npx playwright install chromium`.
 
 When the union is empty the job stops after listing it. Otherwise it installs Chromium, boots a fresh API stack with `make e2e-stack` (docker compose on the runner, as locally) and runs the projects with `nx run-many -t e2e`, one at a time. A failing test is reported as that section describes for CI, and the job then prints the API container's logs. The job is **not** in `App Checks result`'s `needs`, so a red Journey tests check does not block the merge yet; adding `e2e` to those `needs` makes it required, once Store's suite is stable.
 

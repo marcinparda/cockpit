@@ -1,16 +1,21 @@
+import {
+  createArticleMock,
+  createEntrySummaryMock,
+} from '@cockpit-app/parda-me-data-access/testing';
+import type { Article } from '@cockpit-app/parda-me-data-access';
 import { render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import * as contentServer from '../content.server';
 import About, { loader as aboutLoader, meta as aboutMeta } from './about';
 import Blog, { loader as blogLoader, meta as blogMeta } from './blog';
-import { loader as blogFeedLoader } from './blog-feed';
+import { loader as blogFeedLoader } from './blogFeed';
 import BlogPost, {
   clientLoader as blogPostClientLoader,
   loader as blogPostLoader,
   meta as blogPostMeta,
-} from './blog-post';
+} from './blogPost';
 import Home, { meta as homeMeta } from './home';
-import { loader as newsFeedLoader } from './news-feed';
+import { loader as newsFeedLoader } from './newsFeed';
 import Newsletter, {
   loader as newsletterLoader,
   meta as newsletterMeta,
@@ -19,26 +24,20 @@ import NewsletterEntry, {
   clientLoader as entryClientLoader,
   loader as entryLoader,
   meta as entryMeta,
-} from './newsletter-entry';
-import NotFound, { meta as notFoundMeta } from './not-found';
+} from './newsletterEntry';
+import NotFound, { meta as notFoundMeta } from './notFound';
 import Work, { meta as workMeta } from './work';
 
 vi.mock('../content.server', () => ({
   entrySummaries: vi.fn(),
   loadArticle: vi.fn(),
   feedResponse: vi.fn(),
+  feedPath: (collection: string) =>
+    collection === 'posts' ? '/blog.xml' : '/news.xml',
 }));
 
-const summary = (n: number) => ({
-  href: `/blog/p${n}/`,
-  title: `Post ${n}`,
-  pubDate: new Date('2025-01-15T00:00:00Z'),
-});
-const article = {
-  title: 'DAL',
-  pubDate: new Date('2025-01-15T00:00:00Z'),
-  html: '<p>Body</p>',
-};
+const summary = (n: number) =>
+  createEntrySummaryMock({ href: `/blog/p${n}/`, title: `Post ${n}` });
 
 // Route components take React Router's generated props; the specs pass only what they read.
 function renderRoute(Component: ComponentType<never>, props: object = {}) {
@@ -53,7 +52,9 @@ beforeEach(() => {
   vi.mocked(contentServer.entrySummaries).mockReturnValue(
     [1, 2, 3, 4].map(summary),
   );
-  vi.mocked(contentServer.loadArticle).mockResolvedValue(article);
+  vi.mocked(contentServer.loadArticle).mockResolvedValue(
+    createArticleMock({ title: 'DAL' }),
+  );
 });
 
 describe('page routes', () => {
@@ -113,7 +114,7 @@ describe('article routes', () => {
   ] as const)(
     'shouldLoadAndRenderOne%s',
     async (collection, Component, loader, clientLoader, meta) => {
-      const data = await (loader as (a: object) => Promise<typeof article>)({
+      const data = await (loader as (a: object) => Promise<Article>)({
         params: { id: 'dal' },
       });
       renderRoute(Component, { loaderData: data });

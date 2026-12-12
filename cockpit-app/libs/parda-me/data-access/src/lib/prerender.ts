@@ -1,26 +1,22 @@
+import { COLLECTION_NAMES, COLLECTIONS, entryPath } from './collections';
 import { loadCollection } from './content';
 
-/** Every post's page lives at `/blog/<id>/`, every newsletter's at `/newsletters/<id>/`. */
-export const collectionPaths = {
-  posts: '/blog',
-  newsletters: '/newsletters',
-} as const;
-
 /**
- * The paths `react-router.config.ts` prerenders: the router's static paths, both RSS feeds, and a
- * page per published post and newsletter, each once. React Router matches them without a trailing
- * slash and writes each page as `<path>/index.html`, so the site's `/blog/<id>/` links resolve.
+ * The paths `react-router.config.ts` prerenders: the router's static paths, every collection's
+ * feed, and a page per published entry, each once. React Router matches entry paths without the
+ * trailing slash and writes each page as `<path>/index.html`, so the `/blog/<id>/` links resolve.
  */
 export function prerenderPaths(
   contentDir: string,
   staticPaths: string[],
 ): string[] {
-  const entryPaths = (['posts', 'newsletters'] as const).flatMap((collection) =>
-    loadCollection(contentDir, collection).map(
-      (entry) => `${collectionPaths[collection]}/${entry.id}`,
+  const feedPaths = COLLECTION_NAMES.map(
+    (collection) => COLLECTIONS[collection].feed.path,
+  );
+  const entryPaths = COLLECTION_NAMES.flatMap((collection) =>
+    loadCollection(contentDir, collection).map((entry) =>
+      entryPath(collection, entry.id).replace(/\/$/, ''),
     ),
   );
-  return [
-    ...new Set([...staticPaths, '/blog.xml', '/news.xml', ...entryPaths]),
-  ];
+  return [...new Set([...staticPaths, ...feedPaths, ...entryPaths])];
 }

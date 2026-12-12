@@ -43,4 +43,21 @@ test.describe('Navigate the site', () => {
     ).toBeVisible();
     await expect(page.getByRole('navigation')).toBeVisible();
   });
+
+  test.describe('without JavaScript', () => {
+    // The 404 page must be in the static fallback HTML, not only drawn once the app hydrates.
+    test.use({ javaScriptEnabled: false });
+
+    test('a visitor opening an unknown path still gets the 404 page', async ({
+      page,
+    }) => {
+      const response = await page.goto('/blog/no-such-post/');
+
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveTitle('Page not found');
+      await expect(
+        page.getByRole('heading', { name: 'Page not found' }),
+      ).toBeVisible();
+    });
+  });
 });

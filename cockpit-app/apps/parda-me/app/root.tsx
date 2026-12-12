@@ -14,7 +14,11 @@ import {
 import type { Route } from './+types/root';
 import './styles.css';
 
-export function Layout({ children }: { children: ReactNode }) {
+export interface LayoutProps {
+  children: ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   return (
     <html lang="en">
@@ -33,6 +37,17 @@ export function Layout({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
+/**
+ * The page nginx serves for every unknown path (`__spa-fallback.html`, with a 404 status) shows
+ * before the app hydrates, so it is the 404 page: readable without JavaScript.
+ */
+export function HydrateFallback() {
+  return <NotFoundPage />;
+}
+
+/** The fallback page's title; every route sets its own. */
+export const meta: Route.MetaFunction = () => [{ title: 'Page not found' }];
 
 export default function App() {
   return <Outlet />;

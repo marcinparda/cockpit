@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { z } from 'zod';
+import type { Collection } from './collections';
 
 // The frontmatter schemas the Astro site validated with (its `src/content/config.ts`), plus the
 // optional post `description` the RSS feed reads.
@@ -19,9 +20,11 @@ const newsletterSchema = z.object({
   tags: z.array(z.string()),
 });
 
-const schemas = { posts: postSchema, newsletters: newsletterSchema };
-
-export type Collection = keyof typeof schemas;
+const schemas: Record<Collection, typeof postSchema | typeof newsletterSchema> =
+  {
+    posts: postSchema,
+    newsletters: newsletterSchema,
+  };
 
 export interface ContentEntry {
   id: string;

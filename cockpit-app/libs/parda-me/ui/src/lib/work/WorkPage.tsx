@@ -178,11 +178,11 @@ function WorkRecommendationsSection() {
 
 export function WorkPage() {
   return (
-    <main className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <WorkDescriptionSection />
       <WorkStackSection />
       <WorkCertificatesSection />
       <WorkRecommendationsSection />
-    </main>
+    </div>
   );
 }

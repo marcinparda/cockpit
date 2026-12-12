@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { createEntrySummaryMock } from '../testing/entrySummary';
 import { AboutPage } from './AboutPage';
 
 describe('AboutPage', () => {
@@ -6,11 +7,11 @@ describe('AboutPage', () => {
     render(
       <AboutPage
         recentPosts={[
-          {
+          createEntrySummaryMock({
             href: '/blog/dal/',
             title: 'DAL',
             pubDate: new Date('2025-01-15T00:00:00Z'),
-          },
+          }),
         ]}
       />,
     );

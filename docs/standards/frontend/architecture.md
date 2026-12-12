@@ -82,7 +82,7 @@ cockpit-app/
 │   ├── cv/          # React 19 — CV editor (port 4204)
 │   ├── store/       # React 19 — key-value store browser (port 4205)
 │   ├── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
-│   └── parda-me/    # React Router 7, prerendered — public site parda.me (port 4200)
+│   └── parda-me/    # React Router 7, prerendered — public App parda.me (port 4200)
 └── libs/
     ├── cockpit/data-access/           # Dashboard Tiles query + favorite mutation (+ /testing mock factories)
     ├── cockpit/ui/                    # Dashboard App UI: Tile (scope:cockpit, type:ui)

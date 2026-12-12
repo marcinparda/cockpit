@@ -1,13 +1,10 @@
+import {
+  COLLECTIONS,
+  entryPath,
+  SITE_ORIGIN,
+  type Collection,
+} from './collections';
 import type { ContentEntry } from './content';
-
-export interface FeedChannel {
-  title: string;
-  description: string;
-  /** Site origin, e.g. `https://parda.me`. */
-  site: string;
-  /** Path the items' pages live under, e.g. `/blog`: an item links to `<site><path>/<id>/`. */
-  path: string;
-}
 
 function escapeXml(text: string): string {
   return text
@@ -18,13 +15,14 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function renderItem(channel: FeedChannel, entry: ContentEntry): string {
+/** One `<item>`; throws when the entry has no id, so a feed never links to a missing page. */
+function renderItem(collection: Collection, entry: ContentEntry): string {
   if (!entry.id) {
     throw new Error(
       `Feed item "${entry.title}" has no id, so it has no page to link to`,
     );
   }
-  const link = escapeXml(`${channel.site}${channel.path}/${entry.id}/`);
+  const link = escapeXml(SITE_ORIGIN + entryPath(collection, entry.id));
   const description = entry.description
     ? `<description>${escapeXml(entry.description)}</description>`
     : '';
@@ -36,19 +34,20 @@ function renderItem(channel: FeedChannel, entry: ContentEntry): string {
   );
 }
 
-/** An RSS 2.0 feed of published entries, each item linking to its page by content id. */
+/** A collection's RSS 2.0 feed of the given entries, each item linking to its page by content id. */
 export function renderFeed(
-  channel: FeedChannel,
+  collection: Collection,
   entries: ContentEntry[],
 ): string {
+  const { title, description } = COLLECTIONS[collection].feed;
   return (
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<rss version="2.0"><channel>' +
-    `<title>${escapeXml(channel.title)}</title>` +
-    `<description>${escapeXml(channel.description)}</description>` +
-    `<link>${escapeXml(channel.site)}/</link>` +
+    `<title>${escapeXml(title)}</title>` +
+    `<description>${escapeXml(description)}</description>` +
+    `<link>${SITE_ORIGIN}/</link>` +
     '<language>en-us</language>' +
-    entries.map((entry) => renderItem(channel, entry)).join('') +
+    entries.map((entry) => renderItem(collection, entry)).join('') +
     '</channel></rss>'
   );
 }

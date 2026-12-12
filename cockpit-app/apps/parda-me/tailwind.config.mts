@@ -12,7 +12,6 @@ export default {
               '&:hover': {
                 color: `${theme('colors.blue.700')} !important`,
               },
-              code: { color: theme('colors.primary.400') },
             },
             h1: {
               fontWeight: '700',

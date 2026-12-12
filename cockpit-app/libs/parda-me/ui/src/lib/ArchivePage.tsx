@@ -1,3 +1,4 @@
+import { EntryLink } from './shared/EntryLink';
 import { formatMonthAndDay } from './shared/date';
 import type { EntrySummary } from './shared/types';
 
@@ -26,23 +27,23 @@ export function ArchivePage({ heading, rss, entries }: ArchivePageProps) {
       {/* `!`: in Tailwind 4 the prose element rules beat a plain margin utility. */}
       <hr className="mb-0!" />
       {groupByYear(entries).map(([year, yearEntries]) => (
-        <div key={year} className="grid grid-flow-col grid-cols-4 border-b">
+        <section
+          key={year}
+          aria-label={String(year)}
+          className="grid grid-flow-col grid-cols-4 border-b"
+        >
           <span className="py-2 font-bold">{year}</span>
           <div className="col-span-3">
             {yearEntries.map((entry) => (
               <div key={entry.href}>
-                <hr className="m-0! first:hidden" />
-                <a
-                  href={entry.href}
-                  className="not-prose flex justify-between gap-4 py-2 opacity-75 transition-all hover:opacity-100"
-                >
-                  <span>{entry.title}</span>
-                  <span>{formatMonthAndDay(entry.pubDate)}</span>
-                </a>
+                <EntryLink
+                  entry={entry}
+                  date={formatMonthAndDay(entry.pubDate)}
+                />
               </div>
             ))}
           </div>
-        </div>
+        </section>
       ))}
     </>
   );

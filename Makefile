@@ -132,8 +132,7 @@ app-e2e-store: e2e-stack
 app-e2e-login:
 	cd $(APP_DIR) && npx nx e2e login-e2e
 
-# parda.me's journeys: builds the site from the e2e fixture content and serves it from the
-# production nginx config in Docker (port 4300). No API stack.
+# parda.me's journeys: no API stack (how they run: docs/standards/testing/test-writing.md).
 app-e2e-parda-me:
 	cd $(APP_DIR) && npx nx e2e parda-me-e2e
 

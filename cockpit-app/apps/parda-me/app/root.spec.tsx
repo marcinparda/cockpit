@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { createRoutesStub } from 'react-router';
-import App, { ErrorBoundary, Layout } from './root';
+import App, { ErrorBoundary, HydrateFallback, Layout, meta } from './root';
 import type { Route } from './+types/root';
 
 function renderErrorBoundary(error: unknown) {
@@ -10,6 +10,17 @@ function renderErrorBoundary(error: unknown) {
     />,
   );
 }
+
+describe('HydrateFallback', () => {
+  it('shouldBeTheNotFoundPageTitledPageNotFound', () => {
+    render(<HydrateFallback />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument();
+    expect((meta as () => object[])()).toEqual([{ title: 'Page not found' }]);
+  });
+});
 
 describe('ErrorBoundary', () => {
   it('shouldShowTheNotFoundPageForA404', () => {

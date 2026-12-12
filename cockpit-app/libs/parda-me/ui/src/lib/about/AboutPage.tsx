@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { EntryLink } from '../shared/EntryLink';
 import { ExternalLink } from '../shared/ExternalLink';
 import { formatFullDate } from '../shared/date';
 import type { EntrySummary } from '../shared/types';
@@ -41,7 +42,11 @@ function AboutIntroductionSection() {
   );
 }
 
-function AboutProjectItem({ project }: { project: Project }) {
+interface AboutProjectItemProps {
+  project: Project;
+}
+
+function AboutProjectItem({ project }: AboutProjectItemProps) {
   return (
     <div className="pb-2">
       <div className="flex items-center gap-2 pb-1">
@@ -81,22 +86,18 @@ function AboutProjectsSection() {
   );
 }
 
-function AboutRecentPostSection({ posts }: { posts: EntrySummary[] }) {
+interface AboutRecentPostSectionProps {
+  posts: EntrySummary[];
+}
+
+function AboutRecentPostSection({ posts }: AboutRecentPostSectionProps) {
   return (
     <section className="pb-24">
       <h2>My recent blogposts</h2>
       <div className="border-t border-b py-0">
         {posts.map((post) => (
           <Fragment key={post.href}>
-            {/* `!`: in Tailwind 4 the prose element rules beat a plain margin utility. */}
-            <hr className="m-0! first:hidden" />
-            <a
-              href={post.href}
-              className="not-prose flex justify-between gap-4 py-2 opacity-75 transition-all hover:opacity-100"
-            >
-              <span>{post.title}</span>
-              <span>{formatFullDate(post.pubDate)}</span>
-            </a>
+            <EntryLink entry={post} date={formatFullDate(post.pubDate)} />
           </Fragment>
         ))}
       </div>
@@ -111,10 +112,10 @@ export interface AboutPageProps {
 
 export function AboutPage({ recentPosts }: AboutPageProps) {
   return (
-    <main className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <AboutIntroductionSection />
       <AboutProjectsSection />
       <AboutRecentPostSection posts={recentPosts} />
-    </main>
+    </div>
   );
 }
