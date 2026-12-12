@@ -182,11 +182,11 @@ Deploys the full API stack. Steps:
 
 ### `deploy-apps.sh`
 
-Deploys frontend apps. Steps (for each of `login`, `cockpit`, `cv`, `store`):
+Deploys frontend apps. Steps (for each app in its `apps` map: `login`, `cockpit`, `cv`, `store`, `storybook`, `habits`, `parda-me`):
 1. Tags current `:latest` as `:previous` (rollback target)
 2. Pulls `ghcr.io/marcinparda/cockpit-{app}:latest`
 3. Stops and removes existing container
-4. Runs new container on its port (4202–4205), serving on port 80 inside
+4. Runs new container on its port (4200–4208, [production stack](PRODUCTION_STACK.md)), serving on port 80 inside
 5. Health checks `http://localhost:{port}/` up to 30 times (3s intervals)
 6. **Auto-rollback:** if health check fails, restarts from `:previous` image
 7. Prunes old images after all apps deploy
@@ -270,7 +270,10 @@ Frontend apps (no network — standalone):
 ├── login     (port 4202)
 ├── cockpit   (port 4203)
 ├── cv        (port 4204)
-└── store     (port 4205)
+├── store     (port 4205)
+├── storybook (port 4207)
+├── habits    (port 4208)
+└── parda-me  (port 4200)
 ```
 
 ---

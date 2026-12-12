@@ -14,6 +14,7 @@ Deployed via SSH through Cloudflare Tunnel. No docker-compose in prod — raw `d
 | `cv`                 | 4204 | 32m    | `ghcr.io/marcinparda/cockpit-cv:latest`        |
 | `store`              | 4205 | 32m    | `ghcr.io/marcinparda/cockpit-store:latest`     |
 | `habits`             | 4208 | 32m    | `ghcr.io/marcinparda/cockpit-habits:latest`    |
+| `parda-me`           | 4200 | 32m    | `ghcr.io/marcinparda/cockpit-parda-me:latest`  |
 | `storybook`          | 4207 | 32m    | `ghcr.io/marcinparda/cockpit-storybook:latest` |
 | `vikunja`            | 3456 | 64m    | `vikunja/vikunja:latest`                       |
 | `vikunja-db`         | —    | 256m   | MariaDB 10 (internal, `vikunja_default` net)   |
