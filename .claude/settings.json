@@ -2,6 +2,41 @@
   "enabledPlugins": {
     "mattpocock-skills@synced": false
   },
+  "skillOverrides": {
+    "mattpocock-skills:ask-matt": "off",
+    "mattpocock-skills:diagnosing-bugs": "off",
+    "mattpocock-skills:grill-with-docs": "off",
+    "mattpocock-skills:triage": "off",
+    "mattpocock-skills:improve-codebase-architecture": "off",
+    "mattpocock-skills:setup-matt-pocock-skills": "off",
+    "mattpocock-skills:tdd": "off",
+    "mattpocock-skills:to-spec": "off",
+    "mattpocock-skills:to-tickets": "off",
+    "mattpocock-skills:wayfinder": "off",
+    "mattpocock-skills:implement": "off",
+    "mattpocock-skills:prototype": "off",
+    "mattpocock-skills:research": "off",
+    "mattpocock-skills:domain-modeling": "off",
+    "mattpocock-skills:codebase-design": "off",
+    "mattpocock-skills:code-review": "off",
+    "mattpocock-skills:resolving-merge-conflicts": "off",
+    "mattpocock-skills:wizard": "off",
+    "mattpocock-skills:grill-me": "off",
+    "mattpocock-skills:grilling": "off",
+    "mattpocock-skills:handoff": "off",
+    "mattpocock-skills:teach": "off",
+    "mattpocock-skills:to-questionnaire": "off",
+    "mattpocock-skills:wait-what": "off",
+    "mattpocock-skills:writing-for-agents": "off",
+    "aj-pdf-to-md": "off",
+    "flashcards": "off",
+    "blog-writer": "off",
+    "blog-critic": "off",
+    "distill": "off",
+    "skill-graph": "off",
+    "skill-learn": "off",
+    "zakupy": "off"
+  },
   "hooks": {
     "SessionStart": [
       {
