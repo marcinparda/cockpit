@@ -188,6 +188,14 @@ _Avoid_: store (bare), cache, KV store
 The observability service that the Claude Code Stop hook logs to, and that the MCP server traces every MCP tool call to; planned to feed Cockpit dashboards.
 _Avoid_: tracing, analytics
 
+**Hand back**:
+A pickup run returning an issue to the owner: the bot unassigns itself, swaps the pickup label for a triage label and comments why.
+_Avoid_: release (a release keeps the issue pickable for a later run)
+
+**Handoff**:
+The note a pickup run leaves on the issue when it hands it back: what was tried, where the run stopped and how the next run should continue.
+_Avoid_: handover, run summary
+
 ### External services
 
 **Task**:

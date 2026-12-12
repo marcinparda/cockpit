@@ -86,6 +86,94 @@ class HandBackTest(unittest.TestCase):
         self.assertIn("The spec changes a workflow.", body)
         self.assertIn(RUN_URL, body)
 
+    def test_comment_without_a_handoff_file_is_the_short_reason_comment(self) -> None:
+        self.assertEqual(self.hand_back("85", "needs-triage", "Tests kept failing.").returncode, 0)
+        self.assertEqual(
+            self.body.read_text(),
+            f"{DISCLAIMER}\n\nThe pickup run handed this issue back. Tests kept failing.\n\n"
+            f"Any draft PR it opened stays open.\n\nRun: {RUN_URL}\n",
+        )
+
+    def test_comment_carries_the_handoff_under_the_reason(self) -> None:
+        handoff = self.dir / "handoff.md"
+        handoff.write_text("Tried X on branch feature/85-x.\n\nNext: fix the flaky test.\n")
+        result = self.hand_back("85", "needs-triage", "Tests kept failing.", "--body-file", str(handoff))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.body.read_text(),
+            f"{DISCLAIMER}\n\nThe pickup run handed this issue back. Tests kept failing.\n\n"
+            "## Handoff\n\nTried X on branch feature/85-x.\n\nNext: fix the flaky test.\n\n"
+            f"Any draft PR it opened stays open.\n\nRun: {RUN_URL}\n",
+        )
+        self.assertEqual(
+            self.calls(),
+            [
+                f"gh issue comment 85 --body-file {self.dir}/hand-back.md",
+                "gh issue edit 85 --remove-assignee WalleMP --remove-label ready-for-agent --add-label needs-triage",
+            ],
+        )
+
+    def test_a_missing_or_empty_handoff_file_still_hands_back_and_says_none_was_written(self) -> None:
+        empty = self.dir / "empty.md"
+        empty.write_text("")
+        blank = self.dir / "blank.md"
+        blank.write_text("  \n\t\n\n")
+        for path in (self.dir / "missing.md", empty, blank):
+            with self.subTest(path=path.name):
+                self.log.unlink(missing_ok=True)
+                result = self.hand_back("85", "needs-info", "Open question.", "--body-file", str(path))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    self.body.read_text(),
+                    f"{DISCLAIMER}\n\nThe pickup run handed this issue back. Open question.\n\n"
+                    "_No handoff was written._\n\n"
+                    f"Any draft PR it opened stays open.\n\nRun: {RUN_URL}\n",
+                )
+                self.assertEqual(
+                    self.calls(),
+                    [
+                        f"gh issue comment 85 --body-file {self.dir}/hand-back.md",
+                        "gh issue edit 85 --remove-assignee WalleMP --remove-label ready-for-agent --add-label needs-info",
+                    ],
+                )
+
+    def test_ignores_extra_arguments_after_the_reason(self) -> None:
+        result = self.hand_back("85", "needs-triage", "Tests", "kept", "failing.")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("The pickup run handed this issue back. Tests\n", self.body.read_text())
+        self.assertNotIn("No handoff", self.body.read_text())
+
+    def test_a_handoff_flag_without_a_path_says_none_was_written(self) -> None:
+        result = self.hand_back("85", "needs-triage", "Reason.", "--body-file")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("_No handoff was written._", self.body.read_text())
+
+    def test_release_ignores_the_handoff_file(self) -> None:
+        handoff = self.dir / "handoff.md"
+        handoff.write_text("Tried X.\n")
+        result = self.hand_back("85", "release", "Usage limit.", "--body-file", str(handoff))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["gh issue edit 85 --remove-assignee WalleMP"])
+        self.assertFalse(self.body.exists())
+        self.assertEqual(
+            self.summary.read_text(),
+            "Released #85: WalleMP unassigned, ready-for-agent kept, so a later run retries it. Usage limit.\n",
+        )
+
+    def test_already_handed_back_or_released_still_does_nothing_with_a_handoff_file(self) -> None:
+        handoff = self.dir / "handoff.md"
+        handoff.write_text("Tried X.\n")
+        cases = (
+            ("needs-triage", {"labels": "needs-triage\n"}, "already handed back"),
+            ("release", {"assignees": ""}, "already released"),
+        )
+        for label, state, message in cases:
+            with self.subTest(label=label):
+                result = self.hand_back("85", label, "Reason.", "--body-file", str(handoff), **state)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls(), [])
+                self.assertIn(message, result.stdout)
+
     def test_does_nothing_when_the_issue_was_already_handed_back(self) -> None:
         result = self.hand_back("85", "needs-triage", "Crashed.", labels="needs-triage\n")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -131,7 +219,13 @@ class HandBackTest(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
     def test_fails_when_an_argument_is_missing(self) -> None:
-        for args in (("85", "needs-triage"), ("85", "", "Reason."), ("", "needs-triage", "Reason.")):
+        for args in (
+            ("85", "needs-triage"),
+            ("85", "", "Reason."),
+            ("", "needs-triage", "Reason."),
+            ("85", "needs-triage", "--body-file"),
+            ("85", "needs-triage", "--body-file", "handoff.md"),
+        ):
             with self.subTest(args=args):
                 result = self.hand_back(*args)
                 self.assertNotEqual(result.returncode, 0)
