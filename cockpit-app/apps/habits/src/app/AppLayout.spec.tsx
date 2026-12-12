@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
@@ -23,6 +24,23 @@ function renderLayout(path = '/') {
 }
 
 describe('AppLayout', () => {
+  it('shows a loading fallback while a lazy page loads, then the page', async () => {
+    const LazyPage = lazy(() =>
+      Promise.resolve({ default: () => <p>Lazy page</p> }),
+    );
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route element={<AppLayout user={{ email: 'me@example.com' }} />}>
+            <Route path="*" element={<LazyPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(await screen.findByText('Lazy page')).toBeInTheDocument();
+  });
+
   it('renders the shared shell with user email and page', () => {
     renderLayout();
     expect(screen.getByText('me@example.com')).toBeInTheDocument();
