@@ -5,6 +5,7 @@ import * as dataAccess from '@cockpit-app/habits-data-access';
 import { SettingsPage } from './SettingsPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -58,18 +59,12 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('setting a reminder time saves it with the browser timezone by default', () => {
-    render(withProviders(<SettingsPage />));
-    fireEvent.change(screen.getByTestId('reminder-time'), {
-      target: { value: '08:30' },
-    });
-    expect(mockMutate).toHaveBeenCalledWith({
-      reminder_time: '08:30',
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
-  });
+  async function pick(name: string, option: string) {
+    await userEvent.click(screen.getByRole('combobox', { name }));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+  }
 
-  it('keeps the stored timezone when changing the reminder time', () => {
+  function storeReminder() {
     vi.mocked(dataAccess.useSettings).mockReturnValue({
       isLoading: false,
       data: {
@@ -81,14 +76,60 @@ describe('SettingsPage', () => {
       },
       error: null,
     } as any);
+  }
+
+  it('does not render a native time input', () => {
+    const { container } = render(withProviders(<SettingsPage />));
+    expect(container.querySelector('input[type="time"]')).toBeNull();
+  });
+
+  it('setting a reminder hour saves it with the browser timezone by default', async () => {
+    render(withProviders(<SettingsPage />));
+    await pick('Reminder hour', '07');
+    expect(mockMutate).toHaveBeenCalledWith({
+      reminder_time: '07:00',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  });
+
+  it('shows the stored reminder time', () => {
+    storeReminder();
     render(withProviders(<SettingsPage />));
     expect(
-      (screen.getByTestId('reminder-time') as HTMLInputElement).value,
-    ).toBe('08:30');
-    fireEvent.change(screen.getByTestId('reminder-time'), {
-      target: { value: '09:00' },
-    });
-    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '09:00' });
+      screen.getByRole('combobox', { name: 'Reminder hour' }),
+    ).toHaveTextContent('08');
+    expect(
+      screen.getByRole('combobox', { name: 'Reminder minute' }),
+    ).toHaveTextContent('30');
+  });
+
+  it('keeps the stored timezone when changing the minute', async () => {
+    storeReminder();
+    render(withProviders(<SettingsPage />));
+    await pick('Reminder minute', '45');
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '08:45' });
+  });
+
+  it('keeps the stored timezone when changing the hour', async () => {
+    storeReminder();
+    render(withProviders(<SettingsPage />));
+    await pick('Reminder hour', '21');
+    expect(mockMutate).toHaveBeenCalledWith({ reminder_time: '21:30' });
+  });
+
+  it('disables both selects while the update is pending', () => {
+    storeReminder();
+    vi.mocked(dataAccess.useUpdateSettings).mockReturnValue({
+      mutate: mockMutate,
+      isPending: true,
+    } as any);
+    render(withProviders(<SettingsPage />));
+    expect(
+      screen.getByRole('combobox', { name: 'Reminder hour' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('combobox', { name: 'Reminder minute' }),
+    ).toBeDisabled();
   });
 
   it('clear button unsets the reminder time', () => {
