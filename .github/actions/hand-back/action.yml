@@ -1,5 +1,5 @@
 name: Hand a pickup-run issue back
-description: Comments on the issue with the AI disclaimer, the reason and the run link, unassigns the bot, and swaps the pickup label for needs-triage, needs-info or ready-for-human (hand-back.sh). With label release it only unassigns the bot and writes the reason to the job summary, so a later run retries the issue. Skips an issue already handed back or released. Needs actions/checkout first.
+description: Comments on the issue with the AI disclaimer, the reason and the run link (Claude, running hand-back.sh itself, can add a handoff with --body-file), unassigns the bot, and swaps the pickup label for needs-triage, needs-info or ready-for-human (hand-back.sh). With label release it only unassigns the bot and writes the reason to the job summary, so a later run retries the issue. Skips an issue already handed back or released. Needs actions/checkout first.
 
 inputs:
   token:
