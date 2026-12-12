@@ -3,15 +3,18 @@
 Claude Code -> Langfuse hook
 
 Langfuse's Stop hook from https://langfuse.com/integrations/developer-tools/claude-code, with
-two changes: CC_LANGFUSE_TAGS (comma-separated) adds tags next to `claude-code`, and failed
-tool results (is_error) become ERROR observations. The pickup run
+three changes: CC_LANGFUSE_TAGS (comma-separated) adds tags next to `claude-code`, failed tool
+results (is_error) become ERROR observations, and mask_otel_spans redacts sensitive tool content
+and PII before export. The pickup run
 uses it through send_transcripts.py, and local sessions copy this file to
 ~/.claude/hooks/langfuse_hook.py (docs/projects/langfuse/README.md).
 """
 
+import fnmatch
 import json
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -28,6 +31,20 @@ try:
     from opentelemetry import trace as otel_trace_api
 except Exception:
     sys.exit(0)
+
+# MaskOtelSpansResult / OtelSpanPatch come from the SDK. Under a stub SDK (the tests) they are
+# missing, so fall back to look-alikes with the same fields.
+try:
+    from langfuse.types import MaskOtelSpansResult, OtelSpanPatch
+except Exception:
+    @dataclass(frozen=True)
+    class OtelSpanPatch:  # type: ignore[no-redef]
+        set_attributes: Any = None
+        delete_attributes: Any = ()
+
+    @dataclass(frozen=True)
+    class MaskOtelSpansResult:  # type: ignore[no-redef]
+        span_patches: Any = None
 
 # --- Paths ---
 STATE_DIR = Path.home() / ".claude" / "state"
@@ -720,6 +737,148 @@ def emit_turn(langfuse: Langfuse, session_id: str, turn_num: int, turn: Turn, tr
         trace_span.update(output={"role": "assistant", "content": final_assistant_text})
         trace_span.end(end_time=_to_ns(turn_end_ts or last_assistant_ts or user_ts))
 
+# ----------------- Masking -----------------
+# Langfuse runs mask_otel_spans at export time over each span's serialized attributes. Tool
+# content shows up in three places (the tool span, the parent generation's tool_calls, the next
+# generation's tool_results), and the masker sees one export batch, so every span is masked from
+# its own attributes alone. If the masker raises, the SDK drops the batch: never catch errors here.
+REDACTED = "[REDACTED]"
+SENSITIVE_TOOL_PATTERNS = (
+    "mcp__*__actual_*",
+    "mcp__*__brain_*",
+    "mcp__*__vikunja_*",
+    "mcp__*__get_cv_base_preset",
+    "mcp__*__preview_cv_preset",
+    "mcp__*__save_cv_preset",
+    "mcp__*__search_company",
+)
+_ATTR_INPUT_OUTPUT = (
+    "langfuse.observation.input",
+    "langfuse.observation.output",
+    "langfuse.trace.input",
+    "langfuse.trace.output",
+)
+_ATTR_TOOL_NAME = "langfuse.observation.metadata.tool_name"
+
+_TOKEN_RE = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}"
+    r"|pk-lf-[A-Za-z0-9-]{8,})(?![A-Za-z0-9_-])"
+    r"|\b[Bb]earer\s+[A-Za-z0-9._~+/=-]{16,}"
+)
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+_IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{2,4}){3,8}\b")
+_CARD_RE = re.compile(r"(?<![\w-])[2-6]\d{3}(?:[ -]?\d{4}){2,3}(?:[ -]?\d{1,3})?(?![\w-])")
+_PHONE_RE = re.compile(
+    r"(?<![\w-])(?:\+\d[\d ()-]{7,16}\d|\(\d{3}\)[ ]?\d{3}[ -]\d{4}|\d{3}[ -]\d{3}[ -]\d{3,4})(?![\w-])"
+)
+
+
+def is_sensitive_tool(name: Any) -> bool:
+    return isinstance(name, str) and any(fnmatch.fnmatchcase(name, p) for p in SENSITIVE_TOOL_PATTERNS)
+
+
+def _luhn_ok(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+def _iban_ok(raw: str) -> bool:
+    iban = raw.replace(" ", "")
+    if not 15 <= len(iban) <= 34:
+        return False
+    rearranged = iban[4:] + iban[:4]
+    return int("".join(str(int(c, 36)) for c in rearranged)) % 97 == 1
+
+
+def _card_sub(m: "re.Match[str]") -> str:
+    digits = re.sub(r"\D", "", m.group(0))
+    return "[CARD]" if 13 <= len(digits) <= 19 and _luhn_ok(digits) else m.group(0)
+
+
+def _iban_sub(m: "re.Match[str]") -> str:
+    return "[IBAN]" if _iban_ok(m.group(0)) else m.group(0)
+
+
+def redact_text(text: str) -> str:
+    """Replace emails, phone numbers, IBANs, card numbers and tokens with placeholders."""
+    text = _TOKEN_RE.sub("[TOKEN]", text)
+    text = _EMAIL_RE.sub("[EMAIL]", text)
+    text = _IBAN_RE.sub(_iban_sub, text)
+    text = _CARD_RE.sub(_card_sub, text)
+    return _PHONE_RE.sub("[PHONE]", text)
+
+
+def _redact_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return redact_text(value)
+    if isinstance(value, list):
+        return [_redact_value(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _redact_value(v) for k, v in value.items()}
+    return value
+
+
+def _redact_tool_content(value: Any) -> Any:
+    """Blank tool arguments in tool_calls and tool results in tool_results, keeping the structure."""
+    if isinstance(value, list):
+        return [_redact_tool_content(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: _redact_tool_content(v) for k, v in value.items()}
+    if isinstance(value.get("tool_calls"), list):
+        out["tool_calls"] = [
+            {**c, "input": REDACTED} if isinstance(c, dict) and "input" in c and is_sensitive_tool(c.get("name")) else c
+            for c in out["tool_calls"]
+        ]
+    if isinstance(value.get("tool_results"), list):
+        out["tool_results"] = [
+            {**r, "output": REDACTED} if isinstance(r, dict) and "output" in r and is_sensitive_tool(r.get("tool_name")) else r
+            for r in out["tool_results"]
+        ]
+    return out
+
+
+def _mask_json_attribute(raw: str) -> str:
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, TypeError):
+        return redact_text(raw)
+    return json.dumps(_redact_value(_redact_tool_content(parsed)), ensure_ascii=False)
+
+
+def mask_otel_spans(*, params: Any) -> Optional[Any]:
+    """Langfuse mask_otel_spans hook: redact sensitive tools and pattern-match PII per span."""
+    patches: Dict[Any, Any] = {}
+    for identifier, span in params.spans.items():
+        attrs = span.attributes
+        tool_name = attrs.get(_ATTR_TOOL_NAME)
+        if not isinstance(tool_name, str) and isinstance(span.name, str) and span.name.startswith("Tool: "):
+            tool_name = span.name[len("Tool: "):]
+        sensitive_span = is_sensitive_tool(tool_name)
+        changes: Dict[str, Any] = {}
+        for key, value in attrs.items():
+            new: Any = value
+            if key in _ATTR_INPUT_OUTPUT and isinstance(value, str):
+                if sensitive_span and key.endswith((".input", ".output")) and key.startswith("langfuse.observation."):
+                    new = json.dumps(REDACTED)
+                else:
+                    new = _mask_json_attribute(value)
+            elif isinstance(value, str):
+                new = redact_text(value)
+            elif isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
+                new = [redact_text(v) for v in value]
+            if new != value and not (isinstance(value, tuple) and tuple(new) == value):
+                changes[key] = new
+        if changes:
+            patches[identifier] = OtelSpanPatch(set_attributes=changes)
+    return MaskOtelSpansResult(span_patches=patches) if patches else None
+
+
 # ----------------- Main -----------------
 def main() -> int:
     start = time.time()
@@ -749,7 +908,8 @@ def main() -> int:
 
     langfuse = None
     try:
-        langfuse = Langfuse(public_key=public_key, secret_key=secret_key, host=host)
+        langfuse = Langfuse(public_key=public_key, secret_key=secret_key, host=host,
+                            mask_otel_spans=mask_otel_spans)
     except Exception:
         return 0
 
