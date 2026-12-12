@@ -96,7 +96,7 @@ export function LoginForm(props: React.ComponentProps<'div'>) {
     <LoginShell {...props}>
       <p className="mt-4 text-xl font-medium">Login to Cockpit</p>
 
-      <form className="mt-8 w-full space-y-4" action={formAction}>
+      <form className="mt-8 flex w-full flex-col gap-4" action={formAction}>
         <div className="flex w-full flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           <Input

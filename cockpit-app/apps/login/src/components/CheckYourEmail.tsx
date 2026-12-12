@@ -59,7 +59,7 @@ export function CheckYourEmail({
         {message}. Open the link on this device, or type the 6-digit code here.
       </p>
 
-      <form className="mt-8 w-full space-y-4" action={submitCode}>
+      <form className="mt-8 flex w-full flex-col gap-4" action={submitCode}>
         <div className="flex w-full flex-col gap-2">
           <Label htmlFor="code">6-digit code</Label>
           <Input

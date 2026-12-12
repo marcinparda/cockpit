@@ -65,5 +65,8 @@ Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-st
 ### Page-Level Blocks
 Source page-level blocks from [shadcnui-blocks](https://www.shadcnui-blocks.com/blocks): inspect the preview HTML (Playwright or devtools), then adapt using primitives from the shared lib — never hand-roll a block that already exists there.
 
+### Stack With Gap, Not Space
+Space a column of form fields and buttons with `flex flex-col gap-*`, not `space-y-*`. `space-y` works by margins on every child but the last, and `Button` has `transition-all`, so when a child appears later (a button shown after a fetch, an error) the button above it animates its margin from 0 and looks glued to the new one; a gap is fixed.
+
 ### Dark Mode
 System preference detected in `index.html` via `prefers-color-scheme`, applied as a `.dark` class on root. All components use CSS variables that swap under `.dark` — never hardcode light-only colors in component styles. A surface that must stay light in dark mode (e.g. the CV document, a paper page) is pinned by re-declaring the light tokens on its subtree in a scoped class (`cv-light`), not by hardcoding colors on each child, so shared components inside it (`Badge`) come out light too.
