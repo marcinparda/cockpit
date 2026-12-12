@@ -65,6 +65,10 @@ export default [
               sourceTag: 'scope:habits',
               onlyDependOnLibsWithTags: ['scope:shared', 'scope:habits'],
             },
+            {
+              sourceTag: 'scope:parda-me',
+              onlyDependOnLibsWithTags: ['scope:shared', 'scope:parda-me'],
+            },
           ],
         },
       ],

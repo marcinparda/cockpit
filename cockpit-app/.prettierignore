@@ -18,3 +18,6 @@ tmp/
 
 # GitHub templates and instructions
 .github/instructions/
+# parda.me posts and newsletters: published as written, code blocks included
+/apps/parda-me/content
+/apps/parda-me-e2e/fixtures

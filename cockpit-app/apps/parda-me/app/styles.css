@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+/* The prose overrides of the Astro site's Tailwind 3 config. */
+@config '../tailwind.config.mts';
+@source '../../../libs/parda-me/ui/src';
+
+@theme {
+  --font-sans: 'Raleway Variable', sans-serif;
+  --font-comfortaa: 'Comfortaa Variable';
+}
+
+/* Tailwind 3's default border colour, which the site's `border-t`/`border-b` dividers rely on. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
