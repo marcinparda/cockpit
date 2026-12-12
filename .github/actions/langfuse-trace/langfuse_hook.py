@@ -871,8 +871,8 @@ def mask_otel_spans(*, params: Any) -> Optional[Any]:
             elif isinstance(value, str):
                 new = redact_text(value)
             elif isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
-                new = [redact_text(v) for v in value]
-            if new != value and not (isinstance(value, tuple) and tuple(new) == value):
+                new = type(value)(redact_text(v) for v in value)
+            if new != value:
                 changes[key] = new
         if changes:
             patches[identifier] = OtelSpanPatch(set_attributes=changes)
