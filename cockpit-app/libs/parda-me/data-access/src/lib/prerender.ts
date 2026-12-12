@@ -1,4 +1,4 @@
-import { COLLECTION_NAMES, COLLECTIONS, entryPath } from './collections';
+import { COLLECTION_NAMES, entryPath, feedPath } from './collections';
 import { loadCollection } from './content';
 
 /**
@@ -10,9 +10,7 @@ export function prerenderPaths(
   contentDir: string,
   staticPaths: string[],
 ): string[] {
-  const feedPaths = COLLECTION_NAMES.map(
-    (collection) => COLLECTIONS[collection].feed.path,
-  );
+  const feedPaths = COLLECTION_NAMES.map(feedPath);
   const entryPaths = COLLECTION_NAMES.flatMap((collection) =>
     loadCollection(contentDir, collection).map((entry) =>
       entryPath(collection, entry.id).replace(/\/$/, ''),

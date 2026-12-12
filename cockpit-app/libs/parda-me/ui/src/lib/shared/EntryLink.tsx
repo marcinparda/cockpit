@@ -6,7 +6,10 @@ export interface EntryLinkProps {
   date: string;
 }
 
-/** One row of an entry list: a divider (hidden on the first row), then the title and date. */
+/**
+ * One row of an entry list: a divider, then the title and date. The divider is hidden when it is
+ * its parent's first child, so a caller that wraps each row in its own element shows none.
+ */
 export function EntryLink({ entry, date }: EntryLinkProps) {
   return (
     <>

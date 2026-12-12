@@ -28,12 +28,12 @@ import NewsletterEntry, {
 import NotFound, { meta as notFoundMeta } from './notFound';
 import Work, { meta as workMeta } from './work';
 
-vi.mock('../content.server', () => ({
+vi.mock('../content.server', async (importOriginal) => ({
+  // The real feed paths; the content itself is faked.
+  ...(await importOriginal<typeof import('../content.server')>()),
   entrySummaries: vi.fn(),
   loadArticle: vi.fn(),
   feedResponse: vi.fn(),
-  feedPath: (collection: string) =>
-    collection === 'posts' ? '/blog.xml' : '/news.xml',
 }));
 
 const summary = (n: number) =>

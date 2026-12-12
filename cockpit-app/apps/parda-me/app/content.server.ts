@@ -1,6 +1,6 @@
 import {
-  COLLECTIONS,
   collectionFeed,
+  feedPath as collectionFeedPath,
   entrySummaries as collectionSummaries,
   loadArticle as findArticle,
   type Article,
@@ -43,5 +43,5 @@ export function feedResponse(
 
 /** Where a collection's RSS feed is served, e.g. `/blog.xml`. */
 export function feedPath(collection: Collection): string {
-  return COLLECTIONS[collection].feed.path;
+  return collectionFeedPath(collection);
 }

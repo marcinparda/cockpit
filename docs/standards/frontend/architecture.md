@@ -96,7 +96,7 @@ cockpit-app/
     ├── store/data-access/             # Store API, hooks, schemas, endpoints (+ /testing mock factories)
     ├── store/ui/                      # Store App UI (MonacoEditor; pure)
     ├── store/feature/                 # Store browser page, key tree, entry panel
-    ├── parda-me/data-access/          # Build-time content loading, Markdown, RSS, prerender paths
+    ├── parda-me/data-access/          # Build-time content loading, Markdown, RSS, prerender paths (+ /testing mock factories)
     ├── parda-me/ui/                   # parda.me pages and layout (pure)
     ├── <app>/{util,data-access,ui,feature} # App libs, created only when the App needs them
     ├── shared/types/api-types/        # Auto-generated OpenAPI types + Zod schemas

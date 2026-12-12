@@ -28,6 +28,11 @@ export type Collection = keyof typeof COLLECTIONS;
 
 export const COLLECTION_NAMES = Object.keys(COLLECTIONS) as Collection[];
 
+/** Where a collection's RSS feed is served, e.g. `/blog.xml`. */
+export function feedPath(collection: Collection): string {
+  return COLLECTIONS[collection].feed.path;
+}
+
 /** An entry's page, `/blog/<id>/`, with the trailing slash the site's links have always used. */
 export function entryPath(collection: Collection, id: string): string {
   return `${COLLECTIONS[collection].path}/${id}/`;
