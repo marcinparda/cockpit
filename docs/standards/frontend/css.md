@@ -20,6 +20,9 @@ Use CSS purging or tree-shaking to remove unused styles.
 ### Prose Element Rules Beat Plain Utilities (Tailwind 4)
 With `@tailwindcss/typography` on Tailwind 4, `.prose :where(hr)`-style rules land in the utilities layer after single utilities of equal specificity, so `<hr className="m-0">` inside `.prose` keeps the prose margins (in Tailwind 3 prose sat in the earlier components layer and lost). Mark such a utility important (`m-0!`) with a one-line comment. Source: `libs/parda-me/ui` (`ArchivePage`, `AboutPage`).
 
+### Theming Prose in CSS, Not a JS Config
+Customize `@tailwindcss/typography` in the stylesheet, never through `@config` and a `tailwind.config` typography key. Put the overrides in `@utility prose { ... }`: Tailwind emits them right after the plugin's `prose` rules and before single utilities, so a `mt-1` on a prose element still wins. Set colours through the plugin's `--tw-prose-*` variables (the plugin's rules keep their place). Write other overrides with the plugin's selector shape, `& :where(p):not(:where([class~='not-prose'], [class~='not-prose'] *))`, for the same specificity. They now come after the plugin's relational rules (`h2 + *`, nested lists), so re-declare those for the elements you override. Source: `apps/parda-me/app/styles.css`.
+
 ### Vite as Bundler for React Apps
 React apps use Vite 6 bundler. Source: `nx.json` generators.
 
