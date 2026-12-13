@@ -9,7 +9,7 @@ test.describe('Read a Mermaid post', () => {
   }) => {
     await page.goto('/blog/mermaid-post/');
 
-    const diagram = page.locator('img[src^="data:image/svg+xml"]');
+    const diagram = page.locator('img.mermaid-light');
     await expect(diagram).toBeVisible();
     await expect
       .poll(() => diagram.evaluate((img: HTMLImageElement) => img.naturalWidth))

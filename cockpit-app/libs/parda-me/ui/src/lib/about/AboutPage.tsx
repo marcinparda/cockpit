@@ -10,7 +10,7 @@ function AboutIntroductionSection() {
     <section>
       <div className="flex flex-col items-center">
         <img
-          className="mb-5 h-64 w-64 rounded-full border-2 border-yellow-200"
+          className="mb-5 h-64 w-64 rounded-full border-2 border-yellow-200 dark:border-yellow-700"
           alt="Portrait of bald man on blurry forest background."
           src="/face.png"
           width={256}
@@ -20,7 +20,7 @@ function AboutIntroductionSection() {
         />
         <header className="flex flex-col items-center">
           <h1 className="mb-2">Marcin Parda</h1>
-          <h2 className="mt-0 text-gray-600">
+          <h2 className="mt-0 text-gray-600 dark:text-gray-400">
             Senior Developer Developer with Python
           </h2>
         </header>
@@ -61,12 +61,18 @@ function AboutProjectItem({ project }: AboutProjectItemProps) {
       <div className="pb-2">
         <ExternalLink href={project.codeUrl}>
           <div className="flex items-center gap-2">
-            <img className="not-prose" src="/github.svg" alt="Github logo" />
+            <img
+              className="not-prose dark:invert"
+              src="/github.svg"
+              alt="Github logo"
+            />
             <span>Code</span>
           </div>
         </ExternalLink>
       </div>
-      <p className="mt-1 text-gray-600">{project.description}</p>
+      <p className="mt-1 text-gray-600 dark:text-gray-400">
+        {project.description}
+      </p>
     </div>
   );
 }

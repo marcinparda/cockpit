@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { applyThemeChoice, readThemeChoice } from './theme';
+import type { ThemeChoice } from './theme';
 
 const NAV_LINKS = [
   { href: '/about', text: 'About' },
@@ -21,17 +24,51 @@ function Navigation({ pathname }: NavigationProps) {
             <a
               href={href}
               aria-current={isCurrent ? 'page' : undefined}
-              className={`${isCurrent ? 'text-gray-900' : 'text-gray-500'} hover:text-gray-900`}
+              className={`${isCurrent ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'} hover:text-gray-900 dark:hover:text-gray-100`}
             >
               <span className="text-2xl">{text}</span>
             </a>
             {isCurrent && (
-              <div className="absolute bottom-0 left-0 -z-10 h-full w-full rounded-md bg-blue-100" />
+              <div className="absolute bottom-0 left-0 -z-10 h-full w-full rounded-md bg-blue-100 dark:bg-blue-900" />
             )}
           </div>
         );
       })}
     </nav>
+  );
+}
+
+const THEME_OPTIONS: { choice: ThemeChoice; text: string }[] = [
+  { choice: 'light', text: 'Light' },
+  { choice: 'dark', text: 'Dark' },
+  { choice: 'system', text: 'System' },
+];
+
+/** Light, dark or follow-the-system; the choice is saved and wins over the system setting. */
+function ThemeToggle() {
+  // `system` on the server and on first render, so hydration matches the prerendered HTML.
+  const [choice, setChoice] = useState<ThemeChoice>('system');
+  useEffect(() => setChoice(readThemeChoice()), []);
+
+  function pick(next: ThemeChoice) {
+    setChoice(next);
+    applyThemeChoice(next);
+  }
+
+  return (
+    <div role="group" aria-label="Theme" className="flex justify-center gap-3">
+      {THEME_OPTIONS.map(({ choice: option, text }) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={choice === option}
+          onClick={() => pick(option)}
+          className={`${choice === option ? 'font-bold text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'} cursor-pointer hover:text-gray-900 dark:hover:text-gray-100`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -68,6 +105,7 @@ export function SiteLayout({ pathname, children }: SiteLayoutProps) {
             </span>
             )
           </span>
+          <ThemeToggle />
         </div>
       </footer>
     </div>
