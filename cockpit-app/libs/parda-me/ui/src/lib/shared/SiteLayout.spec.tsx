@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SiteLayout } from './SiteLayout';
 
 describe('SiteLayout', () => {
@@ -29,48 +29,27 @@ describe('SiteLayout', () => {
       document.documentElement.removeAttribute('data-theme');
     });
 
-    it('shouldFollowTheSystemUntilAThemeIsPicked', () => {
+    it('shouldShowTheToggleInTheHeader', () => {
       render(<SiteLayout pathname="/about">Content</SiteLayout>);
 
-      expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      expect(document.documentElement).not.toHaveAttribute('data-theme');
+      expect(
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Toggle dark mode',
+        }),
+      ).toBeInTheDocument();
     });
 
-    it('shouldSetAndRememberThePickedTheme', () => {
+    it('shouldSwitchBetweenDarkAndLightAndRememberIt', () => {
       render(<SiteLayout pathname="/about">Content</SiteLayout>);
+      const toggle = screen.getByRole('button', { name: 'Toggle dark mode' });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
-
+      fireEvent.click(toggle);
       expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
       expect(localStorage.getItem('theme')).toBe('dark');
-      expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-    });
 
-    it('shouldMarkTheSavedThemeAsPickedOnLoad', () => {
-      localStorage.setItem('theme', 'light');
-
-      render(<SiteLayout pathname="/about">Content</SiteLayout>);
-
-      expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-    });
-
-    it('shouldReturnToTheSystemSetting', () => {
-      localStorage.setItem('theme', 'dark');
-      render(<SiteLayout pathname="/about">Content</SiteLayout>);
-
-      fireEvent.click(screen.getByRole('button', { name: 'System' }));
-
-      expect(document.documentElement).not.toHaveAttribute('data-theme');
-      expect(localStorage.getItem('theme')).toBeNull();
+      fireEvent.click(toggle);
+      expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+      expect(localStorage.getItem('theme')).toBe('light');
     });
   });
 });

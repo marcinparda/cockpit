@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { applyThemeChoice, readThemeChoice } from './theme';
-import type { ThemeChoice } from './theme';
+import { toggleTheme } from './theme';
 
 const NAV_LINKS = [
   { href: '/about', text: 'About' },
@@ -38,37 +37,22 @@ function Navigation({ pathname }: NavigationProps) {
   );
 }
 
-const THEME_OPTIONS: { choice: ThemeChoice; text: string }[] = [
-  { choice: 'light', text: 'Light' },
-  { choice: 'dark', text: 'Dark' },
-  { choice: 'system', text: 'System' },
-];
-
-/** Light, dark or follow-the-system; the choice is saved and wins over the system setting. */
+/**
+ * Sun/moon button switching light and dark. It mirrors Shared UI's `ThemeToggle` in look and
+ * label but keeps no React state: the icon follows the `dark` variant in CSS, so the prerendered
+ * HTML matches whatever theme the page opens in, and nothing is saved until the visitor clicks.
+ */
 function ThemeToggle() {
-  // `system` on the server and on first render, so hydration matches the prerendered HTML.
-  const [choice, setChoice] = useState<ThemeChoice>('system');
-  useEffect(() => setChoice(readThemeChoice()), []);
-
-  function pick(next: ThemeChoice) {
-    setChoice(next);
-    applyThemeChoice(next);
-  }
-
   return (
-    <div role="group" aria-label="Theme" className="flex justify-center gap-3">
-      {THEME_OPTIONS.map(({ choice: option, text }) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={choice === option}
-          onClick={() => pick(option)}
-          className={`${choice === option ? 'font-bold text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'} cursor-pointer hover:text-gray-900 dark:hover:text-gray-100`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label="Toggle dark mode"
+      className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-700 transition-all outline-none hover:bg-gray-200 focus-visible:ring-[3px] focus-visible:ring-blue-300 md:size-9 dark:text-gray-300 dark:hover:bg-gray-800 dark:focus-visible:ring-blue-800"
+    >
+      <Moon aria-hidden className="size-4 dark:hidden" />
+      <Sun aria-hidden className="hidden size-4 dark:block" />
+    </button>
   );
 }
 
@@ -78,19 +62,17 @@ export interface SiteLayoutProps {
   children: ReactNode;
 }
 
-/** The frame of every page: site title, section nav, content and footer. */
+/** The frame of every page: site title with the theme toggle, section nav, content and footer. */
 export function SiteLayout({ pathname, children }: SiteLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col justify-between">
       <div className="flex">
-        <div className="mx-auto grow px-8 pt-10 sm:max-w-2xl md:max-w-3xl lg:max-w-4xl xl:max-w-5xl">
-          <header className="font-comfortaa hidden pb-12 text-5xl font-bold md:block">
+        <div className="mx-auto min-w-0 grow px-8 pt-10 sm:max-w-2xl md:max-w-3xl lg:max-w-4xl xl:max-w-5xl">
+          <header className="font-comfortaa flex items-center justify-between pb-8 text-4xl font-bold md:pb-12 md:text-5xl">
             parda.me
+            <ThemeToggle />
           </header>
           <div className="flex flex-col md:flex-row">
-            <header className="font-comfortaa pb-8 text-4xl font-bold md:hidden">
-              parda.me
-            </header>
             <Navigation pathname={pathname} />
             <main className="grow">{children}</main>
           </div>
@@ -105,7 +87,6 @@ export function SiteLayout({ pathname, children }: SiteLayoutProps) {
             </span>
             )
           </span>
-          <ThemeToggle />
         </div>
       </footer>
     </div>
