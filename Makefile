@@ -122,19 +122,25 @@ app-coverage-ui:
 e2e-stack:
 	$(MAKE) -C $(API_DIR) e2e-stack
 
-# Store's journey tests (both tiers) against a fresh stack. The Login and Store dev servers start
-# on their usual ports unless already running. `make app-e2e-store PROJECT=e2e` runs one tier.
+# One App's journey tests: `make app-e2e APP=<app>` runs `<app>-e2e` for any App that has one. Boots a
+# fresh `e2e-stack` first unless the App is listed in E2E_NO_STACK_APPS (Login mocks its API, parda.me
+# has none). Nx starts the Apps' dev servers on their usual ports unless already running. Switches:
+#   UI=1               Playwright's UI mode (pick, step and watch tests)
+#   HEADED=1           show the browser
+#   PROJECT=<tier>     one tier only: e2e or mocked-e2e
+E2E_NO_STACK_APPS := login parda-me
+E2E_APPS := $(patsubst $(APP_DIR)/apps/%-e2e,%,$(wildcard $(APP_DIR)/apps/*-e2e))
 PROJECT ?=
-app-e2e-store: e2e-stack
-	cd $(APP_DIR) && npx nx e2e store-e2e $(if $(PROJECT),-- --project=$(PROJECT))
-
-# Login's magic link journeys: the API is mocked, so only the Login dev server (4202) is needed.
-app-e2e-login:
-	cd $(APP_DIR) && npx nx e2e login-e2e
-
-# parda.me's journeys: no API stack (how they run: docs/standards/testing/test-writing.md).
-app-e2e-parda-me:
-	cd $(APP_DIR) && npx nx e2e parda-me-e2e
+UI ?=
+HEADED ?=
+app-e2e:
+	@if [ -z "$(APP)" ] || [ ! -d "$(APP_DIR)/apps/$(APP)-e2e" ]; then \
+		echo "app-e2e: APP='$(APP)' has no journey tests. Apps that do: $(E2E_APPS)"; \
+		echo "usage: make app-e2e APP=<app> [UI=1] [HEADED=1] [PROJECT=e2e|mocked-e2e]"; \
+		exit 1; \
+	fi
+	$(if $(filter $(APP),$(E2E_NO_STACK_APPS)),,@$(MAKE) e2e-stack)
+	cd $(APP_DIR) && npx nx e2e $(APP)-e2e $(if $(or $(UI),$(HEADED),$(PROJECT)),-- $(if $(UI),--ui) $(if $(HEADED),--headed) $(if $(PROJECT),--project=$(PROJECT)))
 
 # Journey tests (both tiers) of every Nx project affected since BASE, against the stack `e2e-stack`
 # booted. One project at a time: all of them share the stack and their Apps' dev servers on fixed
@@ -177,5 +183,5 @@ test:
 	api-test api-test-cov api-typecheck api-lint api-format api-shell \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
-	e2e-stack e2e-down app-e2e-store app-e2e-login app-e2e-parda-me app-e2e-affected \
+	e2e-stack e2e-down app-e2e app-e2e-affected \
 	scripts-test actions-test install hooks-install test

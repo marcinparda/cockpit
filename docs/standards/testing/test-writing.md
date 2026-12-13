@@ -116,11 +116,12 @@ E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). 
 Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`, whose Playwright config has one project per tier (`e2e`, `mocked-e2e`), matched by file suffix. Today `store-e2e`, `cockpit-e2e`, `habits-e2e`, `login-e2e` and `parda-me-e2e` exist; `login-e2e` has only the `mocked-e2e` tier (the Login App's magic link journeys fake the whole API, so it needs no stack). `parda-me-e2e` has only the `e2e` tier and needs no stack either: its `serve.sh` prerenders the site from `fixtures/content` and serves it with the production nginx config in Docker (port 4300), so the tests run against what the Pi serves.
 
 - `make e2e-stack`: boots a fresh API dev stack (API, Postgres, Redis), runs the migrations (they seed the admin) and `scripts/seed_redis_store.py`. **It resets the dev stack's data volumes.** Local dev data is disposable (production lives on the Pi, never on a dev machine), so run it without asking first: wiping it is the expected cost of a fresh stack. It writes `cockpit-api/.env` from the template (throwaway Redis password, CORS for every App) when none exists, and mounts a throwaway Vault (`cockpit-api/.e2e-notes`) instead of `/data/notes`.
-- `make app-e2e-store`: `e2e-stack`, then `nx e2e store-e2e`; Nx starts the Login (4202) and Store (4205) dev servers, or reuses running ones. `PROJECT=e2e` or `PROJECT=mocked-e2e` runs one tier. Both tiers need the stack ([E2E First](#e2e-first)).
+- `make app-e2e APP=<app>`: the journey tests of `<app>-e2e`, for any App that has one, with no Makefile edit for a new one. It runs `e2e-stack` first, except for the Apps in the Makefile's `E2E_NO_STACK_APPS` (`login`, `parda-me`: Login mocks its API, parda.me has none); add an App there when its journeys need no stack. Nx starts the App's dev servers (Login on 4202, Dashboard on 4203, Store on 4205, ...), or reuses running ones. A missing or unknown `APP` fails and lists the Apps that have journey tests. Switches, which combine:
+  - `PROJECT=e2e` or `PROJECT=mocked-e2e` runs one tier. Tiers that need the stack need it ([E2E First](#e2e-first)).
+  - `HEADED=1` shows the browser: watch a run go by, or see why a test fails.
+  - `UI=1` opens Playwright's UI mode: pick tests, step through them, and see the DOM, actions and network per step. Use it while writing or debugging a journey; the run waits for you to close it.
+  - Both need a display, so they are for the owner's machine; an agent or CI run uses neither.
 - `make app-e2e-affected`: the journey tests of every `*-e2e` project `nx affected` picks since `BASE`, one project at a time, against a stack `make e2e-stack` already booted. It sees `cockpit-app/` changes only; App Checks also runs the projects an API change needs ([CI/CD](../../deployment/CICD.md)).
-- `cockpit-e2e` (the Dashboard): no make target yet; `make e2e-stack`, then `npx nx e2e cockpit-e2e` from `cockpit-app/`. Nx starts the Login (4202) and Dashboard (4203) dev servers.
-- `make app-e2e-login`: `nx e2e login-e2e`; Nx starts the Login dev server (4202), no stack needed.
-- `make app-e2e-parda-me`: `nx e2e parda-me-e2e`; needs Docker and Chromium, no stack.
 - `make e2e-down` stops the stack.
 - First run on a machine: `npx playwright install chromium` from `cockpit-app/`.
 
