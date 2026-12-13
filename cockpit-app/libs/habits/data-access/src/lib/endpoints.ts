@@ -1,5 +1,7 @@
 export const HABITS_ENDPOINTS = {
   LIST: '/api/v1/habits',
+  /** The list endpoint hides archived Habits unless asked for all. */
+  LIST_ALL: '/api/v1/habits?archived=all',
   DETAIL: (id: string) => `/api/v1/habits/${id}`,
   CREATE: '/api/v1/habits',
   UPDATE: (id: string) => `/api/v1/habits/${id}`,

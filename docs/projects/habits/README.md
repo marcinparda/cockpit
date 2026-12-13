@@ -17,6 +17,7 @@ Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared
 
 - **Day selector**: `DayStrip` (`habits-ui`) (Mon–Sun strip, `‹ ›`, "Today" jump, future days disabled, per-day full/partial/empty). Selected day drives header label, `x/y`, all-done banner, confetti and every `logged_at`.
 - **Dates**: built from local parts (`habits-ui` `utils/date.ts`), never `toISOString()` (UTC off-by-one).
+- **Habits list**: `useHabits` fetches with `archived=all` (the API hides archived Habits by default); Today filters them out, the Habits page's "Show archived" shows them.
 - **Data**: one `GET /api/v1/habits/entries?start_date&end_date` per visible week (`useEntriesByRange`, key `['habits','entries',start,end]`, refreshed by entry mutations via `['habits']`).
 - **✓/✗**: boolean ✓ → `boolean_value:true`, ✗ → `false`, tapping the active button deletes the Entry. Numeric/text ✓ opens `HabitSheet` for the selected date; ✗ upserts `boolean_value:false` (API accepts it on any type, counts as not done) and **replaces** any existing numeric/text value.
 - Row tap opens the Habit detail page (no long-press).
@@ -40,3 +41,17 @@ One push per user per day, configured on the Settings page next to the Push togg
 - **Client**: `public/sw.js` shows the notification; clicking opens `/today`.
 - **VAPID config**: `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, and `VAPID_CONTACT` (the `sub` claim, default `mailto:admin@parda.me`). See [`docs/deployment/GITHUB_SECRETS.md`](../../deployment/GITHUB_SECRETS.md).
 - **Scaling note**: the per-minute poll over all users with a reminder time is deliberate for a single-user/small deployment (simple, self-healing after restarts, safe with multiple workers thanks to `last_reminder_sent_on`). For many users, rebuild it as per-user scheduled jobs (`CronTrigger` in the user's timezone, registered on startup and on settings changes) or narrow the query by due window, and add catch-up for sends missed during restarts.
+
+## Journey tests
+
+`apps/habits-e2e` (Playwright, copied from `store-e2e`), both tiers against the API stack, logged in through Login as the seeded admin. Run: `npx nx e2e habits-e2e` with `make e2e-stack` up; see [Running Journey Tests](../../standards/testing/test-writing.md#running-journey-tests).
+
+- One worker, browser in UTC: every test uses the admin's Habits, so Today's x/y and the reminder are shared, and the API's "today" is UTC. Each test creates its Habits under a unique `e2e-<journey>-…` name (`src/habits.ts`); day-dependent tests wait out the minute around UTC midnight.
+- Create a Habit: it shows on the Habits page and on Today; submitting without a name shows "Name is required" and creates nothing.
+- Log a Habit on Today: ✓ marks a yes/no Habit done, raises x/y and survives a reload; the active ✓ again clears it; ✓ on a numeric Habit opens the Habit sheet and saves the value; a past day picked in the day strip gets the log. Mocked E2E (`log.mocked-e2e.spec.ts`): the Entry POST fails, the Habit isn't marked done.
+- Track a Habit on its detail page: heatmap cells cycle done → not done → unlogged and the current streak follows; an unknown id shows "Habit not found".
+- Archive a Habit: it leaves Today and the Habits list and shows under "show archived". Mocked E2E: the PATCH fails, the Habit stays.
+- Set a daily reminder: the time saved in Settings survives a reload. Mocked E2E: the PATCH fails, "Couldn't save your settings" shows and the old time stays.
+- Open Habits logged out: no Session sends you to Login.
+
+Not covered: push notifications, Stats, category management, drag-to-reorder.

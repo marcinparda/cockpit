@@ -25,7 +25,11 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 export function SettingsPage() {
   const { data: settings, isLoading } = useSettings();
-  const { mutate: updateSettings, isPending } = useUpdateSettings();
+  const {
+    mutate: updateSettings,
+    isPending,
+    isError: saveFailed,
+  } = useUpdateSettings();
   const [pushError, setPushError] = useState<string | null>(null);
   const [isSubscribing, setIsSubscribing] = useState(false);
 
@@ -156,6 +160,11 @@ export function SettingsPage() {
               </Button>
             )}
           </div>
+          {saveFailed && (
+            <p role="alert" className="text-destructive text-sm">
+              Couldn&apos;t save your settings. Please try again.
+            </p>
+          )}
           <p className="text-muted-foreground text-sm">
             Timezone:{' '}
             <span className="text-foreground font-medium">
