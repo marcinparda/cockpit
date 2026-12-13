@@ -16,6 +16,24 @@ export default function Newsletter({ loaderData }: Route.ComponentProps) {
     <ArchivePage
       heading="News"
       rss={{ href: loaderData.feedPath, label: 'News RSS' }}
+      intro={
+        <>
+          <p>
+            This newsletter has ended. In the age of AI, specific knowledge is
+            available instantly, and sites like Medium are bloated with
+            generated articles, so I rarely read them anymore.
+          </p>
+          <p>
+            What I read instead:{' '}
+            <a href="https://www.przeprogramowani.pl/">Przeprogramowani</a>,{' '}
+            <a href="https://newsletter.pragmaticengineer.com/">
+              The Pragmatic Engineer
+            </a>{' '}
+            and <a href="https://www.olafsulich.pl/">Olaf Sulich&apos;s blog</a>
+            .
+          </p>
+        </>
+      }
       entries={loaderData.newsletters}
     />
   );

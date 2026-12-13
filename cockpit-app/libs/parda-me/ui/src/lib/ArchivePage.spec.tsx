@@ -55,4 +55,33 @@ describe('ArchivePage', () => {
       '/news.xml',
     );
   });
+
+  it('shouldShowTheIntroAboveTheEntries', () => {
+    render(
+      <ArchivePage
+        heading="News"
+        rss={{ href: '/news.xml', label: 'News RSS' }}
+        intro={<p>The newsletter has ended.</p>}
+        entries={[createEntrySummaryMock({ title: 'Old issue' })]}
+      />,
+    );
+
+    const intro = screen.getByText('The newsletter has ended.');
+    const entry = screen.getByRole('link', { name: /Old issue/ });
+    expect(
+      intro.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shouldRenderNoIntroWhenNoneIsGiven', () => {
+    const { container } = render(
+      <ArchivePage
+        heading="Blogposts"
+        rss={{ href: '/blog.xml', label: 'Blog RSS' }}
+        entries={[]}
+      />,
+    );
+
+    expect(container.querySelectorAll('p')).toHaveLength(0);
+  });
 });
