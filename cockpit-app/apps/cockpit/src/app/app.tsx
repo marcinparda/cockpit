@@ -8,12 +8,6 @@ export default function App() {
       {(user) => (
         <AppShell appName="Dashboard" userArea={<UserMenu user={user} />}>
           <main className="container mx-auto max-w-6xl px-4 py-8 md:py-16">
-            <div className="mb-8 space-y-2">
-              <h1 className="text-3xl font-bold tracking-tight">Apps</h1>
-              <p className="text-muted-foreground">
-                All Cockpit apps you have access to.
-              </p>
-            </div>
             <TilesPage />
           </main>
         </AppShell>

@@ -58,13 +58,31 @@ describe('TilesPage', () => {
     vi.clearAllMocks();
   });
 
-  it('renders nothing while Tiles are loading', () => {
+  it('shows skeleton Tiles and the loading subtitle while Tiles load', () => {
     mockBaseApi.getRequest.mockReturnValue(new Promise(() => undefined));
 
     renderPage();
 
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your apps…');
+    expect(screen.getByRole('heading', { name: 'Apps' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('swaps skeletons for Tiles and restores the subtitle once loaded', async () => {
+    mockBaseApi.getRequest.mockResolvedValue(catalog());
+
+    renderPage();
+
+    expect(await screen.findByText('Habits')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'All Cockpit apps you have access to.',
+    );
+    expect(
+      document.querySelector('[aria-busy="true"]'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders Tiles in the order returned, with names and links', async () => {
@@ -203,7 +221,10 @@ describe('TilesPage', () => {
     renderPage();
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Could not load your Tiles.');
+    expect(alert).toHaveTextContent('Could not load your apps.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'All Cockpit apps you have access to.',
+    );
 
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
 
