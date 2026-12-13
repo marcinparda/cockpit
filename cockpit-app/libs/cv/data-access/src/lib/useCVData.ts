@@ -116,10 +116,11 @@ export function useCVData(presetId = 'base') {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_result, { data }) => {
       setDirtySet(new Set<SectionKey>());
-      // The cached copy predates the save: switching back must load the saved sections.
-      queryClient.invalidateQueries({ queryKey: ['cv-store-data', presetId] });
+      // The cached copy predates the save. Write the saved CV into it rather than refetch:
+      // switching back while a refetch is in flight would load the stale copy.
+      queryClient.setQueryData(['cv-store-data', presetId], data);
     },
   });
 

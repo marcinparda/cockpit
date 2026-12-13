@@ -255,12 +255,8 @@ describe('useCVData', () => {
     const edited = { ...result.current.cvData, summary: ['Saved on preset'] };
     act(() => result.current.setCVData(edited));
     act(() => result.current.markDirty('summary'));
-    // From the save on, the store holds the saved section.
-    vi.mocked(fetchPresetSection).mockImplementation(async (preset, section) =>
-      preset === 'my-preset' && section === 'summary'
-        ? ['Saved on preset']
-        : null,
-    );
+    // A refetch would still answer with the pre-save store, as one in flight can:
+    // the saved sections must come from the save itself.
     act(() => result.current.saveToApi());
     await waitFor(() => expect(result.current.isDirty).toBe(false));
 
