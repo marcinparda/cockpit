@@ -87,7 +87,12 @@ export function useCVData(presetId = 'base') {
 
   // ── Mutation ───────────────────────────────────────────────────────────────
 
-  const { mutate: saveBase, isPending: isSavingBase } = useMutation({
+  const {
+    mutate: saveBase,
+    isPending: isSavingBase,
+    isError: baseSaveFailed,
+    reset: resetBaseSave,
+  } = useMutation({
     mutationFn: (data: CVData) => putCVData(data, 'base'),
     onSuccess: () => {
       // Invalidate all preset caches so they re-fetch with updated base fallbacks.
@@ -95,7 +100,12 @@ export function useCVData(presetId = 'base') {
     },
   });
 
-  const { mutate: savePreset, isPending: isSavingPreset } = useMutation({
+  const {
+    mutate: savePreset,
+    isPending: isSavingPreset,
+    isError: presetSaveFailed,
+    reset: resetPresetSave,
+  } = useMutation({
     mutationFn: async ({ data, dirty }: { data: CVData; dirty: DirtySet }) => {
       if (dirty.size === 0) return;
       await Promise.all(
@@ -112,6 +122,14 @@ export function useCVData(presetId = 'base') {
   });
 
   const isSaving = isSavingBase || isSavingPreset;
+  // A failed save keeps cvData and the dirty sections, so the user can retry.
+  const saveFailed = isBase ? baseSaveFailed : presetSaveFailed;
+
+  // A failed save belongs to the preset it was made on.
+  useEffect(() => {
+    resetBaseSave();
+    resetPresetSave();
+  }, [presetId, resetBaseSave, resetPresetSave]);
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -148,6 +166,7 @@ export function useCVData(presetId = 'base') {
     resetToDefault,
     saveToApi,
     isSaving,
+    saveFailed,
     isLoading,
     dirtySet,
     isDirty,

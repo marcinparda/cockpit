@@ -60,6 +60,7 @@ function setup({
     resetToDefault: vi.fn(),
     saveToApi: vi.fn(),
     isSaving: false,
+    saveFailed: false,
     isLoading,
     dirtySet: new Set(),
     markDirty: vi.fn(),

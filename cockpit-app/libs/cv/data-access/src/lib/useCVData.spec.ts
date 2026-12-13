@@ -179,4 +179,68 @@ describe('useCVData', () => {
 
     await waitFor(() => expect(putCVData).toHaveBeenCalled());
   });
+  it('reports a failed base save and keeps the edits', async () => {
+    vi.mocked(getCVData).mockResolvedValue(null);
+    vi.mocked(putCVData).mockRejectedValue(new Error('HTTP 500'));
+    const { result } = renderHook(() => useCVData('base'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const edited = createCVDataMock({ summary: ['Edited'] });
+
+    act(() => result.current.setCVData(edited));
+    act(() => result.current.saveToApi());
+
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(result.current.cvData).toEqual(edited);
+  });
+
+  it('reports a failed preset save and keeps the sections dirty', async () => {
+    vi.mocked(fetchPresetSection).mockResolvedValue(null);
+    vi.mocked(savePresetSection).mockRejectedValue(new Error('HTTP 500'));
+    const { result } = renderHook(() => useCVData('my-preset'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.markDirty('summary'));
+    act(() => result.current.saveToApi());
+
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('clears a failed save once a retry succeeds', async () => {
+    vi.mocked(getCVData).mockResolvedValue(null);
+    vi.mocked(putCVData)
+      .mockRejectedValueOnce(new Error('HTTP 500'))
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useCVData('base'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.saveToApi());
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+
+    act(() => result.current.saveToApi());
+    await waitFor(() => expect(result.current.saveFailed).toBe(false));
+  });
+
+  it('forgets a failed save when the preset changes', async () => {
+    vi.mocked(getCVData).mockResolvedValue(null);
+    vi.mocked(fetchPresetSection).mockResolvedValue(null);
+    vi.mocked(putCVData).mockRejectedValue(new Error('HTTP 500'));
+    const { result, rerender } = renderHook(
+      ({ presetId }) => useCVData(presetId),
+      { wrapper: createWrapper(), initialProps: { presetId: 'base' } },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.saveToApi());
+    await waitFor(() => expect(result.current.saveFailed).toBe(true));
+
+    rerender({ presetId: 'my-preset' });
+
+    await waitFor(() => expect(result.current.saveFailed).toBe(false));
+  });
 });

@@ -58,6 +58,18 @@ describe('CVEditorPanel', () => {
     expect(saveToApi).toHaveBeenCalledOnce();
   });
 
+  it('shows a generic error when the save failed', () => {
+    render(<CVEditorPanel {...defaultProps} saveFailed />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't save the CV. Please try again.",
+    );
+  });
+
+  it('shows no error while the last save did not fail', () => {
+    render(<CVEditorPanel {...defaultProps} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('calls resetToDefault when Reset is clicked', () => {
     const resetToDefault = vi.fn();
     render(<CVEditorPanel {...defaultProps} resetToDefault={resetToDefault} />);

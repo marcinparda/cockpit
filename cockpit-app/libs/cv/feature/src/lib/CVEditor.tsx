@@ -29,6 +29,7 @@ export function CVEditor() {
     resetToDefault,
     saveToApi,
     isSaving,
+    saveFailed,
     isLoading,
     markDirty,
     isDirty,
@@ -93,6 +94,7 @@ export function CVEditor() {
             resetToDefault={resetToDefault}
             saveToApi={saveToApi}
             isSaving={isSaving}
+            saveFailed={saveFailed}
             markDirty={markDirty}
             presets={presets}
             selectedPresetId={selectedPresetId}
