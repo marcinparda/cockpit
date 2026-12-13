@@ -36,4 +36,4 @@ nginx answers an unknown path with status 404 and React Router's `__spa-fallback
 ## Tests
 
 - Unit: `nx test parda-me-data-access` (content, Markdown with Shiki and Mermaid, RSS, prerender paths), `nx test parda-me-ui`, `nx test parda-me`.
-- Journeys: `make app-e2e-parda-me` (`parda-me-e2e`, `e2e` tier only, no API stack); how `serve.sh` serves them: [Running Journey Tests](../../standards/testing/test-writing.md#running-journey-tests).
+- Journeys: `make app-e2e APP=parda-me` (`parda-me-e2e`, `e2e` tier only, no API stack); how `serve.sh` serves them: [Running Journey Tests](../../standards/testing/test-writing.md#running-journey-tests).
