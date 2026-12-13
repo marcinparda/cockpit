@@ -33,6 +33,9 @@ describe('renderMarkdown', () => {
 
     expect(html).toContain('src="data:image/svg+xml');
     expect(html).not.toContain('language-mermaid');
+    expect(html).toContain('class="mermaid-light"');
+    expect(html).toContain('class="mermaid-dark"');
+    expect(html).not.toContain('<picture');
   });
 
   it('shouldSplitAMermaidPictureIntoALightAndADarkImage', async () => {

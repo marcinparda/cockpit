@@ -48,7 +48,8 @@ export function rehypeMermaidThemes() {
         (child): child is Element =>
           child.type === 'element' && child.tagName === 'img',
       );
-      const dark = source?.properties['srcSet'];
+      // rehype-mermaid writes the lowercase `srcset` key; hast's own spelling is `srcSet`.
+      const dark = source?.properties['srcSet'] ?? source?.properties['srcset'];
       if (!img || typeof dark !== 'string') return;
       const light: Element = {
         ...img,
