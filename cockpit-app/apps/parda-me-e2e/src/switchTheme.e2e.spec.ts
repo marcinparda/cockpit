@@ -47,7 +47,7 @@ test.describe('Switch the theme', () => {
       darkBackground,
     );
 
-    await page.getByRole('main').getByRole('link').first().click();
+    await page.getByRole('link', { name: /Code post/ }).click();
     await expect(page.locator('body')).toHaveCSS(
       'background-color',
       darkBackground,
