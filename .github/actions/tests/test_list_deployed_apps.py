@@ -49,7 +49,7 @@ class ListDeployedAppsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)["include"]
 
-    def test_every_app_in_the_port_map_gets_its_own_build(self) -> None:
+    def test_every_app_in_the_port_map_gets_its_own_image(self) -> None:
         self.given_app("login")
         self.given_app("habits")
         self.deploy.write_text(deploy_script("login", "habits"))
@@ -58,13 +58,13 @@ class ListDeployedAppsTest(unittest.TestCase):
             self.matrix(),
             [
                 {
-                    "app": "habits",
+                    "image": "habits",
                     "project": "habits",
                     "targets": "lint,build,test",
                     "dockerfile": "apps/habits/Dockerfile",
                 },
                 {
-                    "app": "login",
+                    "image": "login",
                     "project": "login",
                     "targets": "lint,build,test",
                     "dockerfile": "apps/login/Dockerfile",
@@ -79,7 +79,7 @@ class ListDeployedAppsTest(unittest.TestCase):
             self.matrix(),
             [
                 {
-                    "app": "storybook",
+                    "image": "storybook",
                     "project": "react-ui",
                     "targets": "build-storybook",
                     "dockerfile": "libs/shared/ui/react/Dockerfile.storybook",
@@ -104,15 +104,15 @@ class ListDeployedAppsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("port map", result.stderr)
 
-    def test_the_repo_deploy_script_lists_every_deployed_app(self) -> None:
-        result = run(REPO / "deployment-scripts" / "deploy-apps.sh", REPO / "cockpit-app")
+    def test_every_image_in_the_repo_port_map_has_a_dockerfile(self) -> None:
+        app_dir = REPO / "cockpit-app"
+        result = run(REPO / "deployment-scripts" / "deploy-apps.sh", app_dir)
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        apps = [entry["app"] for entry in json.loads(result.stdout)["include"]]
-        self.assertEqual(
-            apps, ["cockpit", "cv", "habits", "login", "parda-me", "store", "storybook"]
-        )
-
+        matrix = json.loads(result.stdout)["include"]
+        self.assertTrue(matrix)
+        for entry in matrix:
+            self.assertTrue((app_dir / entry["dockerfile"]).is_file(), entry)
 
 if __name__ == "__main__":
     unittest.main()

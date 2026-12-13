@@ -26,7 +26,7 @@ jobs:
         uses: ./.github/actions/list-deployed-apps
 
   build-test-and-push:
-    name: Build, test and push ${{ matrix.app }}
+    name: Build, test and push ${{ matrix.image }}
     needs: list-apps
     runs-on: ubuntu-latest
     permissions:
@@ -89,12 +89,12 @@ jobs:
           file: ./cockpit-app/${{ matrix.dockerfile }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}-${{ matrix.app }}:latest
-            ghcr.io/${{ github.repository }}-${{ matrix.app }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}-${{ matrix.image }}:latest
+            ghcr.io/${{ github.repository }}-${{ matrix.image }}:${{ github.sha }}
           platforms: linux/arm64
           # One cache scope per image: the matrix jobs run at once and would overwrite a shared one.
-          cache-from: type=gha,scope=${{ matrix.app }}
-          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
 
 
   deploy-to-raspberry:

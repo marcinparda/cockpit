@@ -3,17 +3,17 @@ description: Reads the port map in deployment-scripts/deploy-apps.sh (what runs 
 
 outputs:
   matrix:
-    description: 'JSON {"include": [{app, project, targets, dockerfile}, ...]} for a job''s strategy.matrix.'
+    description: 'JSON {"include": [{image, project, targets, dockerfile}, ...]} for a job''s strategy.matrix.'
     value: ${{ steps.list.outputs.matrix }}
 
 runs:
   using: composite
   steps:
-    - name: List the Apps in the deploy script's port map
+    - name: List the images in the deploy script's port map
       id: list
       shell: bash
       run: |
         set -euo pipefail
         matrix=$(python3 "$GITHUB_ACTION_PATH/list_deployed_apps.py" deployment-scripts/deploy-apps.sh cockpit-app)
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-        jq -r '.include[].app' <<< "$matrix"
+        jq -r '.include[].image' <<< "$matrix"
