@@ -85,7 +85,7 @@ cockpit-app/
 │   └── parda-me/    # React Router 7, prerendered — public App parda.me (port 4200)
 └── libs/
     ├── cockpit/data-access/           # Dashboard Tiles query + favorite mutation (+ /testing mock factories)
-    ├── cockpit/ui/                    # Dashboard App UI: Tile (scope:cockpit, type:ui)
+    ├── cockpit/ui/                    # Dashboard App UI: Tile, TileSkeleton (scope:cockpit, type:ui)
     ├── cv/util/                       # CV types, slug helpers (+ /testing mock factories)
     ├── cv/data-access/                # CV store calls, useCVData, usePresets
     ├── cv/ui/                         # CV App UI (presentational, pure)

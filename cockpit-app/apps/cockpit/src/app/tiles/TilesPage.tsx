@@ -1,4 +1,4 @@
-import { Tile } from '@cockpit-app/cockpit-ui';
+import { Tile, TileSkeleton } from '@cockpit-app/cockpit-ui';
 import {
   useSetTileFavorite,
   useTiles,
@@ -11,17 +11,46 @@ export default function TilesPage() {
   const { data: tiles, isLoading, refetch } = useTiles();
   const setFavorite = useSetTileFavorite();
 
-  if (isLoading) return null;
+  const subtitle = isLoading
+    ? 'Loading your apps…'
+    : 'All Cockpit apps you have access to.';
+  const header = (
+    <div className="mb-8 space-y-2">
+      <h1 className="text-3xl font-bold tracking-tight">Apps</h1>
+      <p role="status" className="text-muted-foreground">
+        {subtitle}
+      </p>
+    </div>
+  );
+
+  if (isLoading) {
+    return (
+      <>
+        {header}
+        <div
+          aria-busy="true"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {Array.from({ length: 6 }, (_, i) => (
+            <TileSkeleton key={i} />
+          ))}
+        </div>
+      </>
+    );
+  }
 
   // Only a failed first load shows the error: a failed background refetch keeps the cached grid.
   if (!tiles) {
     return (
-      <div role="alert" className="space-y-4">
-        <p className="text-muted-foreground">Could not load your Tiles.</p>
-        <Button variant="outline" onClick={() => refetch()}>
-          Retry
-        </Button>
-      </div>
+      <>
+        {header}
+        <div role="alert" className="space-y-4">
+          <p className="text-muted-foreground">Could not load your apps.</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      </>
     );
   }
 
@@ -42,6 +71,7 @@ export default function TilesPage() {
 
   return (
     <>
+      {header}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map((tile) => (
           <Tile
