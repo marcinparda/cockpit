@@ -17,6 +17,6 @@ export async function logInAsAdmin(page: Page): Promise<void> {
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Password').fill(ADMIN.password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await page.waitForURL(/localhost:4204/);
+  await page.waitForURL(`${CV_URL}/**`);
   await expect(page.getByRole('heading', { name: 'CV Editor' })).toBeVisible();
 }

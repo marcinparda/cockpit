@@ -33,6 +33,22 @@ export async function createPreset(page: Page, label: string): Promise<void> {
   await expect(presetPicker(page)).toContainText(label);
 }
 
+/** The id of the selected preset, from the `?preset=` the editor keeps in the URL. */
+export function selectedPresetId(page: Page): string {
+  const id = new URL(page.url()).searchParams.get('preset');
+  expect(id).not.toBeNull();
+  return id as string;
+}
+
+/** Edits the first Summary paragraph and saves; waits until the unsaved-changes dot is gone. */
+export async function saveSummary(page: Page, text: string): Promise<void> {
+  const paragraph = await firstSummaryParagraph(page);
+  await paragraph.fill(text);
+  await expect(presetPicker(page).getByLabel('Unsaved changes')).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByLabel('Unsaved changes')).toHaveCount(0);
+}
+
 /** Picks a preset (or `Base`) from the preset list. */
 export async function choosePreset(page: Page, label: string): Promise<void> {
   await presetPicker(page).click();

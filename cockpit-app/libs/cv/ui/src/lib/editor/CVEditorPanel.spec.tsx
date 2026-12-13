@@ -21,6 +21,7 @@ const defaultProps = {
   resetToDefault: vi.fn(),
   saveToApi: vi.fn(),
   isSaving: false,
+  saveFailed: false,
   markDirty: vi.fn(),
   presets: [] as Preset[],
   selectedPresetId: 'base',
@@ -59,7 +60,7 @@ describe('CVEditorPanel', () => {
   });
 
   it('shows a generic error when the save failed', () => {
-    render(<CVEditorPanel {...defaultProps} saveFailed />);
+    render(<CVEditorPanel {...defaultProps} saveFailed={true} />);
     expect(screen.getByRole('alert')).toHaveTextContent(
       "Couldn't save the CV. Please try again.",
     );

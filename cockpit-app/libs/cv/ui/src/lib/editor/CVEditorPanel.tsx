@@ -26,7 +26,7 @@ export interface CVEditorPanelProps {
   saveToApi: () => void;
   isSaving: boolean;
   /** The last save failed: a generic message shows, never the API's detail. */
-  saveFailed?: boolean;
+  saveFailed: boolean;
   markDirty: (section: SectionKey) => void;
   presets: Preset[];
   selectedPresetId: string;
@@ -55,7 +55,7 @@ export function CVEditorPanel({
   resetToDefault,
   saveToApi,
   isSaving,
-  saveFailed = false,
+  saveFailed,
   markDirty,
   presets,
   selectedPresetId,

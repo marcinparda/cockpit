@@ -118,6 +118,8 @@ export function useCVData(presetId = 'base') {
     },
     onSuccess: () => {
       setDirtySet(new Set<SectionKey>());
+      // The cached copy predates the save: switching back must load the saved sections.
+      queryClient.invalidateQueries({ queryKey: ['cv-store-data', presetId] });
     },
   });
 

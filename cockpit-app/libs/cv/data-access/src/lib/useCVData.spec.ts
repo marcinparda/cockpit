@@ -243,4 +243,33 @@ describe('useCVData', () => {
 
     await waitFor(() => expect(result.current.saveFailed).toBe(false));
   });
+  it('shows a saved preset section again after switching away and back', async () => {
+    vi.mocked(getCVData).mockResolvedValue(null);
+    vi.mocked(fetchPresetSection).mockResolvedValue(null);
+    vi.mocked(savePresetSection).mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(
+      ({ presetId }) => useCVData(presetId),
+      { wrapper: createWrapper(), initialProps: { presetId: 'my-preset' } },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const edited = { ...result.current.cvData, summary: ['Saved on preset'] };
+    act(() => result.current.setCVData(edited));
+    act(() => result.current.markDirty('summary'));
+    // From the save on, the store holds the saved section.
+    vi.mocked(fetchPresetSection).mockImplementation(async (preset, section) =>
+      preset === 'my-preset' && section === 'summary'
+        ? ['Saved on preset']
+        : null,
+    );
+    act(() => result.current.saveToApi());
+    await waitFor(() => expect(result.current.isDirty).toBe(false));
+
+    rerender({ presetId: 'base' });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    rerender({ presetId: 'my-preset' });
+
+    await waitFor(() =>
+      expect(result.current.cvData.summary).toEqual(['Saved on preset']),
+    );
+  });
 });

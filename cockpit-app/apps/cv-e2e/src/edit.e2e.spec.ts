@@ -4,6 +4,7 @@ import {
   createPreset,
   firstSummaryParagraph,
   preview,
+  saveSummary,
   uniquePresetLabel,
 } from './cv';
 
@@ -19,9 +20,7 @@ test.describe('Edit and save the CV', () => {
     const paragraph = await firstSummaryParagraph(page);
     await paragraph.fill(summary);
     await expect(preview(page)).toContainText(summary);
-
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByLabel('Unsaved changes')).toHaveCount(0);
+    await saveSummary(page, summary);
 
     await page.reload();
     await expect(await firstSummaryParagraph(page)).toHaveValue(summary);

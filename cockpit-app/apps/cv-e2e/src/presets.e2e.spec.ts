@@ -6,6 +6,7 @@ import {
   firstSummaryParagraph,
   presetList,
   presetPicker,
+  saveSummary,
   uniquePresetLabel,
 } from './cv';
 
@@ -18,16 +19,21 @@ test.describe('Work with presets', () => {
     page,
   }) => {
     const label = uniquePresetLabel('switch');
+    const baseSummary = await (await firstSummaryParagraph(page)).inputValue();
+    const presetSummary = 'Only in the switch preset.';
 
     await createPreset(page, label);
     await expect(page).toHaveURL(/\?preset=e2e-switch-/);
+    await saveSummary(page, presetSummary);
 
     await choosePreset(page, 'Base');
     await expect(presetPicker(page)).toHaveText('Base');
     await expect(page).not.toHaveURL(/preset=/);
+    await expect(await firstSummaryParagraph(page)).toHaveValue(baseSummary);
 
     await choosePreset(page, label);
     await expect(presetPicker(page)).toHaveText(label);
+    await expect(await firstSummaryParagraph(page)).toHaveValue(presetSummary);
   });
 
   test('switching with unsaved changes asks first, and Discard changes switches', async ({
