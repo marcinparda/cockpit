@@ -22,6 +22,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 
 - `make install` (or `make hooks-install`) sets `core.hooksPath`. The Claude Code `SessionStart` hook sets it too, so fresh and cloud clones are gated without a manual step.
 - Claude Code blocks `git push --no-verify` (`PreToolUse` hook, `.claude/hooks/block-push-no-verify.py`). Fix what `make check` reports instead of skipping it.
+- Claude Code blocks `gh issue create` with an assignee (`PreToolUse` hook, `.claude/hooks/block-assigned-issue-create.py`): the pickup run skips assigned issues ([issue tracker](../../agents/issue-tracker.md)).
 - The hooks live in `.claude/settings.json`; their tests run with `make gate-test`.
 
 ### Deliberately Absent
