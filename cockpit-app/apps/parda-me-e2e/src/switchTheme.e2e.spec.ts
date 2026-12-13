@@ -1,7 +1,21 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 // Tailwind's slate-900, which Chrome reports in oklch.
 const darkBackground = /^oklch\(0\.208 /;
+
+function themeToggle(page: Page) {
+  return page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Toggle dark mode' });
+}
+
+/** The toggle shows a moon while the page is light and a sun while it is dark. */
+async function expectToggleIcon(page: Page, icon: 'moon' | 'sun') {
+  const other = icon === 'moon' ? 'sun' : 'moon';
+  await expect(themeToggle(page).locator(`svg.lucide-${icon}`)).toBeVisible();
+  await expect(themeToggle(page).locator(`svg.lucide-${other}`)).toBeHidden();
+}
 
 test.describe('Switch the theme', () => {
   test.describe('with a dark system setting', () => {
@@ -16,6 +30,27 @@ test.describe('Switch the theme', () => {
         'background-color',
         darkBackground,
       );
+      await expectToggleIcon(page, 'sun');
+    });
+
+    test('a visitor switches to light and keeps it after a reload', async ({
+      page,
+    }) => {
+      await page.goto('/about');
+
+      await themeToggle(page).click();
+      await expect(page.locator('body')).not.toHaveCSS(
+        'background-color',
+        darkBackground,
+      );
+      await expectToggleIcon(page, 'moon');
+
+      await page.reload();
+      await expect(page.locator('body')).not.toHaveCSS(
+        'background-color',
+        darkBackground,
+      );
+      await expectToggleIcon(page, 'moon');
     });
   });
 
@@ -40,15 +75,14 @@ test.describe('Switch the theme', () => {
       'background-color',
       darkBackground,
     );
+    await expectToggleIcon(page, 'moon');
 
-    await page
-      .getByRole('banner')
-      .getByRole('button', { name: 'Toggle dark mode' })
-      .click();
+    await themeToggle(page).click();
     await expect(page.locator('body')).toHaveCSS(
       'background-color',
       darkBackground,
     );
+    await expectToggleIcon(page, 'sun');
 
     await page.getByRole('link', { name: /Code post/ }).click();
     await expect(page.locator('body')).toHaveCSS(
@@ -61,27 +95,6 @@ test.describe('Switch the theme', () => {
       'background-color',
       darkBackground,
     );
-  });
-
-  test.describe('with a dark system setting, switching back', () => {
-    test.use({ colorScheme: 'dark' });
-
-    test('a visitor switches to light and keeps it after a reload', async ({
-      page,
-    }) => {
-      await page.goto('/about');
-
-      await page.getByRole('button', { name: 'Toggle dark mode' }).click();
-      await expect(page.locator('body')).not.toHaveCSS(
-        'background-color',
-        darkBackground,
-      );
-
-      await page.reload();
-      await expect(page.locator('body')).not.toHaveCSS(
-        'background-color',
-        darkBackground,
-      );
-    });
+    await expectToggleIcon(page, 'sun');
   });
 });

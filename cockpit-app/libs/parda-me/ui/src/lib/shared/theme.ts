@@ -1,4 +1,4 @@
-export type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'theme';
 
@@ -13,9 +13,9 @@ function activeTheme(): Theme {
 
 /**
  * Switches to the other theme, puts it on `<html data-theme>` and saves it, so it wins over the
- * system setting from then on. Returns the new theme.
+ * system setting from then on.
  */
-export function toggleTheme(): Theme {
+export function toggleTheme(): void {
   const next = activeTheme() === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   try {
@@ -23,7 +23,6 @@ export function toggleTheme(): Theme {
   } catch {
     // Storage blocked: the theme still applies for this page.
   }
-  return next;
 }
 
 /**

@@ -18,7 +18,7 @@ describe('theme', () => {
   it('shouldSwitchALightSystemToDarkAndSaveIt', () => {
     preferDark(false);
 
-    expect(toggleTheme()).toBe('dark');
+    toggleTheme();
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem('theme')).toBe('dark');
@@ -27,7 +27,7 @@ describe('theme', () => {
   it('shouldSwitchADarkSystemToLightAndSaveIt', () => {
     preferDark(true);
 
-    expect(toggleTheme()).toBe('light');
+    toggleTheme();
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     expect(localStorage.getItem('theme')).toBe('light');
@@ -37,7 +37,9 @@ describe('theme', () => {
     preferDark(false);
     document.documentElement.setAttribute('data-theme', 'dark');
 
-    expect(toggleTheme()).toBe('light');
+    toggleTheme();
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
   });
 
   it('shouldStillSetTheAttributeWhenStorageThrows', () => {

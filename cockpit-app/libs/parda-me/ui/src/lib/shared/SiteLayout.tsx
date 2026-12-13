@@ -38,8 +38,9 @@ function Navigation({ pathname }: NavigationProps) {
 }
 
 /**
- * Sun/moon button switching light and dark, like the other apps' toggle. The icon follows the
- * `dark` variant in CSS, so the prerendered HTML matches whatever theme the page opens in.
+ * Sun/moon button switching light and dark. It mirrors Shared UI's `ThemeToggle` in look and
+ * label but keeps no React state: the icon follows the `dark` variant in CSS, so the prerendered
+ * HTML matches whatever theme the page opens in, and nothing is saved until the visitor clicks.
  */
 function ThemeToggle() {
   return (
