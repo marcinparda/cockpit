@@ -3,6 +3,7 @@ import {
   avoidMidnight,
   createHabit,
   dayCount,
+  doneButton,
   getEntries,
   todayRow,
   uniqueHabitName,
@@ -20,19 +21,17 @@ test.describe('Log a Habit on Today', () => {
     await page.reload();
     const before = await dayCount(page);
 
-    await todayRow(page, habit)
-      .getByRole('button', { name: `Mark ${habit.name} done` })
-      .click();
+    await doneButton(page, habit).click();
 
     await expect(todayRow(page, habit)).toHaveAttribute('data-value', 'done');
     await expect(
-      page.getByText(`${before.done + 1}/${before.total}`),
+      page.getByText(`${before.done + 1}/${before.total}`, { exact: true }),
     ).toBeVisible();
 
     await page.reload();
     await expect(todayRow(page, habit)).toHaveAttribute('data-value', 'done');
     await expect(
-      page.getByText(`${before.done + 1}/${before.total}`),
+      page.getByText(`${before.done + 1}/${before.total}`, { exact: true }),
     ).toBeVisible();
   });
 
@@ -52,7 +51,7 @@ test.describe('Log a Habit on Today', () => {
 
     await expect(todayRow(page, habit)).toHaveAttribute('data-value', 'unset');
     await expect(
-      page.getByText(`${before.done}/${before.total}`),
+      page.getByText(`${before.done}/${before.total}`, { exact: true }),
     ).toBeVisible();
     expect(await getEntries(page, habit)).toEqual([]);
   });
@@ -65,9 +64,7 @@ test.describe('Log a Habit on Today', () => {
     const habit = await createHabit(page, uniqueHabitName('log'), 'numeric');
     await page.reload();
 
-    await todayRow(page, habit)
-      .getByRole('button', { name: `Mark ${habit.name} done` })
-      .click();
+    await doneButton(page, habit).click();
     await page.getByLabel('Value').fill('7');
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();
 
@@ -86,9 +83,7 @@ test.describe('Log a Habit on Today', () => {
 
     await page.getByRole('button', { name: 'Previous day' }).click();
     await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
-    await todayRow(page, habit)
-      .getByRole('button', { name: `Mark ${habit.name} done` })
-      .click();
+    await doneButton(page, habit).click();
 
     await expect(todayRow(page, habit)).toHaveAttribute('data-value', 'done');
     await expect

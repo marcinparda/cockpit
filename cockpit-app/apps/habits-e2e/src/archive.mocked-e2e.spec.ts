@@ -28,7 +28,11 @@ test.describe('Archive a Habit', () => {
       .locator('xpath=..')
       .getByRole('button', { name: 'Actions' })
       .click();
+    const failed = page.waitForResponse(
+      (r) => r.request().method() === 'PATCH' && r.status() === 500,
+    );
     await page.getByRole('menuitem', { name: 'Archive' }).click();
+    await failed;
 
     await expect(viewStats).toBeVisible();
     const stored = (await listHabits(page)).find((h) => h.id === habit.id);

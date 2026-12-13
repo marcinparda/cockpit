@@ -26,12 +26,23 @@ test.describe('Set a daily reminder', () => {
     );
 
     await page.getByRole('button', { name: /^Reminder time/ }).click();
+    const failed = page.waitForResponse(
+      (r) => r.request().method() === 'PATCH' && r.status() === 500,
+    );
     await page.getByRole('button', { name: 'Hour 07' }).click();
+    await failed;
 
     await expect(page.getByRole('alert')).toContainText(
       "Couldn't save your settings",
     );
     await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('button', { name: 'Reminder time, 06:30' }),
+    ).toBeVisible();
+
+    // Not just the picker's local state: the stored time is unchanged.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.reload();
     await expect(
       page.getByRole('button', { name: 'Reminder time, 06:30' }),
     ).toBeVisible();

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   avoidMidnight,
   createHabit,
+  doneButton,
   getEntries,
   todayRow,
   uniqueHabitName,
@@ -28,9 +29,11 @@ test.describe('Log a Habit on Today', () => {
         : route.fallback(),
     );
 
-    await todayRow(page, habit)
-      .getByRole('button', { name: `Mark ${habit.name} done` })
-      .click();
+    const failed = page.waitForResponse(
+      (r) => r.url().includes('/entries') && r.status() === 500,
+    );
+    await doneButton(page, habit).click();
+    await failed;
 
     await expect(todayRow(page, habit)).toHaveAttribute('data-value', 'unset');
     expect(await getEntries(page, habit)).toEqual([]);

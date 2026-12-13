@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The API the Habits App calls in dev (`environments.apiUrl`). */
-const API_URL = 'http://localhost:8000/api/v1/habits';
+export const API_URL = 'http://localhost:8000/api/v1/habits';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -77,6 +77,7 @@ export async function listHabits(page: Page): Promise<ApiHabit[]> {
   return response.json();
 }
 
+/** Every Entry of a Habit. */
 export async function getEntries(
   page: Page,
   habit: ApiHabit,
@@ -91,11 +92,20 @@ export function todayRow(page: Page, habit: Pick<ApiHabit, 'name'>): Locator {
   return page.getByTestId('log-row').filter({ hasText: habit.name });
 }
 
+const COUNT = /^\d+\/\d+$/;
+
+/** A Today row's ✓ button. */
+export function doneButton(page: Page, habit: Pick<ApiHabit, 'name'>): Locator {
+  return todayRow(page, habit).getByRole('button', {
+    name: `Mark ${habit.name} done`,
+  });
+}
+
 /** The "x/y" count in Today's header, as numbers. */
 export async function dayCount(
   page: Page,
 ): Promise<{ done: number; total: number }> {
-  const text = await page.getByText(/^\d+\/\d+$/).textContent();
+  const text = await page.getByText(COUNT).textContent();
   const [done, total] = (text ?? '').split('/').map(Number);
   return { done, total };
 }

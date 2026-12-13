@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-const SETTINGS_URL = 'http://localhost:8000/api/v1/habits/settings';
+import { API_URL } from './habits';
+
+const SETTINGS_URL = `${API_URL}/settings`;
 
 /** Sets the reminder time through the API with the logged-in page's Session cookies. */
 export async function setReminder(page: Page, time: string): Promise<void> {
