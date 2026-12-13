@@ -11,6 +11,8 @@ The public App at `parda.me`: about page, work history, blog and newsletter arch
 
 Unchanged from the Astro site: `/` (301 to `/about`), `/about`, `/work`, `/blog`, `/blog/<id>/`, `/newsletter`, `/newsletters/<id>/`, `/blog.xml`, `/news.xml`, plus the `public/` files (`/cv.pdf`, which the CV App sends anonymous visitors to, `/face.png`, ...). Each page answers with and without the trailing slash. `<id>` is the Markdown file name.
 
+The newsletter has ended (#118): `/newsletter` opens with a note saying so and linking the newsletters the owner reads now (`ArchivePage`'s optional `intro`); archived entries, their pages and `/news.xml` stay.
+
 ## Content
 
 - `apps/parda-me/content/posts/` and `content/newsletters/`: one Markdown file per entry, frontmatter validated by zod (`parda-me-data-access`, `content.ts`): posts `{ title, pubDate, description?, tags, draft? }`, newsletters `{ title, pubDate, tags }`. Invalid frontmatter fails the build, naming the file. Drafts (`draft: true`) appear nowhere: no page, no list, no feed.

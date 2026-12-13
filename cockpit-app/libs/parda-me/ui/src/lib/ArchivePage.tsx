@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { EntryLink } from './shared/EntryLink';
 import { formatMonthAndDay } from './shared/date';
 import type { EntrySummary } from './shared/types';
@@ -5,6 +6,8 @@ import type { EntrySummary } from './shared/types';
 export interface ArchivePageProps {
   heading: string;
   rss: { href: string; label: string };
+  /** Shown between the heading/RSS link and the list. */
+  intro?: ReactNode;
   /** Newest first. */
   entries: EntrySummary[];
 }
@@ -19,13 +22,19 @@ function groupByYear(entries: EntrySummary[]): [number, EntrySummary[]][] {
 }
 
 /** The blog and newsletter archives: entries grouped by year, newest first. */
-export function ArchivePage({ heading, rss, entries }: ArchivePageProps) {
+export function ArchivePage({
+  heading,
+  rss,
+  intro,
+  entries,
+}: ArchivePageProps) {
   return (
     <>
       <h1>{heading}</h1>
       <a href={rss.href}>{rss.label}</a>
       {/* `!`: in Tailwind 4 the prose element rules beat a plain margin utility. */}
       <hr className="mb-0!" />
+      {intro}
       {groupByYear(entries).map(([year, yearEntries]) => (
         <section
           key={year}
