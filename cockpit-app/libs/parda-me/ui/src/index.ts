@@ -9,3 +9,4 @@ export { SiteLayout } from './lib/shared/SiteLayout';
 export type { SiteLayoutProps } from './lib/shared/SiteLayout';
 export type { EntrySummary } from './lib/shared/types';
 export { WorkPage } from './lib/work/WorkPage';
+export { THEME_INIT_SCRIPT } from './lib/shared/theme';

@@ -23,6 +23,9 @@ With `@tailwindcss/typography` on Tailwind 4, `.prose :where(hr)`-style rules la
 ### Theming Prose in CSS, Not a JS Config
 Customize `@tailwindcss/typography` in the stylesheet, never through `@config` and a `tailwind.config` typography key. Put the overrides in `@utility prose { ... }`: Tailwind emits them right after the plugin's `prose` rules and before single utilities, so a `mt-1` on a prose element still wins. Set colours through the plugin's `--tw-prose-*` variables (the plugin's rules keep their place). Write other overrides with the plugin's selector shape, `& :where(p):not(:where([class~='not-prose'], [class~='not-prose'] *))`, for the same specificity. They now come after the plugin's relational rules (`h2 + *`, nested lists), so re-declare those for the elements you override. Source: `apps/parda-me/app/styles.css`.
 
+### parda.me Dark Mode: `data-theme` on `<html>`, Media Query as Fallback
+parda.me redefines Tailwind's `dark` variant (`@custom-variant dark` in `apps/parda-me/app/styles.css`) to match `<html data-theme="dark">`, or `prefers-color-scheme: dark` while `data-theme` is not `light`. The system setting therefore works with JavaScript off; an inline `<head>` script (`THEME_INIT_SCRIPT`) puts the saved `localStorage` choice on `<html>` before first paint, and the footer toggle in `SiteLayout` changes it (`system` removes the attribute and the saved value). Style new parda.me UI with `dark:` utilities; inside `@utility`/`@layer base` rules use `@variant dark`, or write the two selectors out as `styles.css` does for borders. Mermaid is rendered twice at build time (`rehypeMermaidThemes`: `.mermaid-light`, `.mermaid-dark`) because a `<picture>` source cannot follow the toggle.
+
 ### Vite as Bundler for React Apps
 React apps use Vite 6 bundler. Source: `nx.json` generators.
 
