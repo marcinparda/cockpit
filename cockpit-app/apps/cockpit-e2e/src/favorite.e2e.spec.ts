@@ -12,7 +12,15 @@ test.describe('Favorite a Tile', () => {
     const unstar = page.getByRole('button', {
       name: 'Remove Storybook from favorites',
     });
-    if (await unstar.isVisible()) await unstar.click();
+    if (await unstar.isVisible()) {
+      await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.url().includes('/favorite') && r.request().method() === 'DELETE',
+        ),
+        unstar.click(),
+      ]);
+    }
     // Storybook is last in the seeded order, so moving to the front is a visible change.
     await expect(tiles.first()).not.toContainText('Storybook');
 

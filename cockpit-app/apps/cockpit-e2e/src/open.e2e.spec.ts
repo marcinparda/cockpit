@@ -10,11 +10,20 @@ test.describe('Open the Dashboard', () => {
     // The seeded Tile catalog: the admin sees all of it.
     const tiles = page.locator('a[target="_blank"]');
     await expect(tiles).toHaveCount(7);
-    await expect(
-      page.getByRole('link', { name: /^Storybook/ }),
-    ).toHaveAttribute('href', /^https:\/\/storybook\./);
-    for (const tile of await tiles.all()) {
-      await expect(tile).toHaveAttribute('href', /^https?:\/\/\S+/);
+    // The dev URLs of `TILE_URLS` in cockpit-api/src/core/config.py.
+    const hrefs: Record<string, string> = {
+      Syncthing: 'http://localhost:8384/',
+      Twodo: 'https://twodo.parda.me',
+      'Actual budget': 'https://budget.parda.me',
+      CV: 'http://localhost:4204',
+      'Redis Store': 'http://localhost:4205',
+      Habits: 'http://localhost:4208',
+      Storybook: 'https://storybook.parda.me',
+    };
+    for (const [name, href] of Object.entries(hrefs)) {
+      await expect(
+        page.getByRole('link', { name: new RegExp(`^${name}`) }),
+      ).toHaveAttribute('href', href);
     }
   });
 
