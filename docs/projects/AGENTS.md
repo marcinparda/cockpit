@@ -2,7 +2,7 @@
 
 Facts about each app/service: purpose, ports, stack. This is a pointer index only — content lives in each linked file.
 
-- [`cockpit/`](cockpit/) — whole monorepo + main app: [`vision.md`](cockpit/vision.md), [`tech-stack.md`](cockpit/tech-stack.md), [`architecture.md`](cockpit/architecture.md)
+- [`cockpit/`](cockpit/) — whole monorepo + main app: [`vision.md`](cockpit/vision.md), [`tech-stack.md`](cockpit/tech-stack.md), [`architecture.md`](cockpit/architecture.md); the Dashboard app and its journeys: [`README.md`](cockpit/README.md)
 - [`cv/`](cv/README.md) — in-monorepo app
 - [`habits/`](habits/README.md) — in-monorepo app
 - [`login/`](login/README.md) — in-monorepo app
