@@ -21,6 +21,7 @@ const defaultProps = {
   resetToDefault: vi.fn(),
   saveToApi: vi.fn(),
   isSaving: false,
+  saveFailed: false,
   markDirty: vi.fn(),
   presets: [] as Preset[],
   selectedPresetId: 'base',
@@ -56,6 +57,18 @@ describe('CVEditorPanel', () => {
     render(<CVEditorPanel {...defaultProps} saveToApi={saveToApi} />);
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     expect(saveToApi).toHaveBeenCalledOnce();
+  });
+
+  it('shows a generic error when the save failed', () => {
+    render(<CVEditorPanel {...defaultProps} saveFailed={true} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't save the CV. Please try again.",
+    );
+  });
+
+  it('shows no error while the last save did not fail', () => {
+    render(<CVEditorPanel {...defaultProps} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('calls resetToDefault when Reset is clicked', () => {

@@ -25,6 +25,8 @@ export interface CVEditorPanelProps {
   resetToDefault: () => void;
   saveToApi: () => void;
   isSaving: boolean;
+  /** The last save failed: a generic message shows, never the API's detail. */
+  saveFailed: boolean;
   markDirty: (section: SectionKey) => void;
   presets: Preset[];
   selectedPresetId: string;
@@ -33,6 +35,8 @@ export interface CVEditorPanelProps {
   onCreatePreset: () => void;
   onArchivePreset: (id: string) => void;
 }
+
+const SAVE_FAILED_MESSAGE = "Couldn't save the CV. Please try again.";
 
 const TABS: readonly TabBarItem<SectionKey>[] = [
   { id: 'header', label: 'Header' },
@@ -51,6 +55,7 @@ export function CVEditorPanel({
   resetToDefault,
   saveToApi,
   isSaving,
+  saveFailed,
   markDirty,
   presets,
   selectedPresetId,
@@ -105,6 +110,15 @@ export function CVEditorPanel({
           </>
         }
       />
+
+      {saveFailed && (
+        <p
+          role="alert"
+          className="text-destructive border-border border-b px-4 py-2 text-sm md:px-6"
+        >
+          {SAVE_FAILED_MESSAGE}
+        </p>
+      )}
 
       <TabBar
         idBase="cv-sections"
