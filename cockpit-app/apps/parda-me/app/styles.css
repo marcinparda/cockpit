@@ -59,7 +59,7 @@
   display: none;
 
   @variant dark {
-    display: inline;
+    display: block;
   }
 }
 

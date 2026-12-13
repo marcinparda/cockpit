@@ -48,7 +48,7 @@ export function rehypeMermaidThemes() {
         (child): child is Element =>
           child.type === 'element' && child.tagName === 'img',
       );
-      const dark = source?.properties['srcSet'] ?? source?.properties['srcset'];
+      const dark = source?.properties['srcSet'];
       if (!img || typeof dark !== 'string') return;
       const light: Element = {
         ...img,
