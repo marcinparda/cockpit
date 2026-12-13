@@ -1,10 +1,15 @@
 name: Install Chromium for parda-me's Mermaid rendering
-description: parda-me renders Mermaid diagrams in a headless Chromium (rehype-mermaid) when it builds and in its data-access tests. Installs Playwright's Chromium only when a parda-me project is affected since the base. Needs actions/checkout and the cockpit-app dependencies installed first.
+description: parda-me renders Mermaid diagrams in a headless Chromium (rehype-mermaid) when it builds and in its data-access tests. Installs Playwright's Chromium only when a parda-me project is affected since the base, or, given a project instead, is in that project's focused Nx graph. Needs actions/checkout and the cockpit-app dependencies installed first.
 
 inputs:
   base:
-    description: The commit `nx affected` compares against.
-    required: true
+    description: The commit `nx affected` compares against. Give this or project.
+    required: false
+    default: ''
+  project:
+    description: An Nx project to build; Chromium is installed when it is, or is linked to, a parda-me project. Give this or base.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -14,9 +19,20 @@ runs:
       working-directory: cockpit-app
       env:
         BASE: ${{ inputs.base }}
+        PROJECT: ${{ inputs.project }}
       run: |
-        if npx nx show projects --affected --base="$BASE" --json | jq -e 'any(.[]; startswith("parda-me"))' > /dev/null; then
+        set -euo pipefail
+        if [ -n "$PROJECT" ]; then
+          npx nx graph --focus="$PROJECT" --file="$RUNNER_TEMP/focused-graph.json"
+          projects=$(jq '.graph.nodes | keys' "$RUNNER_TEMP/focused-graph.json")
+        elif [ -n "$BASE" ]; then
+          projects=$(npx nx show projects --affected --base="$BASE" --json)
+        else
+          echo "setup-mermaid-chromium: give base or project." >&2
+          exit 1
+        fi
+        if jq -e 'any(.[]; startswith("parda-me"))' <<< "$projects" > /dev/null; then
           npx playwright install --with-deps chromium
         else
-          echo "No parda-me project affected: Chromium not needed."
+          echo "No parda-me project in scope: Chromium not needed."
         fi

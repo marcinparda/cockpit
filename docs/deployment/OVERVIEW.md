@@ -66,14 +66,16 @@ Developer pushes to master
 
 **Job 1 — `build-test-and-push`:**
 1. Finds the last successful run SHA → uses Nx `affected` to only build/test/lint/typecheck changed apps
-2. Builds changed apps, pushes per-app images: `ghcr.io/marcinparda/cockpit-{login,cockpit,cv,store}:latest`
+2. Builds changed apps, pushes per-app images: `ghcr.io/marcinparda/cockpit-{login,cockpit,cv,store,habits,parda-me,storybook}:latest`
 3. Only pushes Docker image if `dist/apps/{name}/` was produced by the build
 
 **Job 2 — `deploy-to-raspberry`:**
 - Calls reusable workflow `app-deploy-to-production.yml` after build job succeeds
 
-**`app-deploy-all.yml` (Deploy All Apps)** — manual-only variant:
-- Same as above but skips `affected` logic; builds all four apps unconditionally
+**`app-deploy-all.yml` (Deploy All Apps)** — manual-only variant, no `affected` logic:
+- Job `list-apps` reads the port map in `deployment-scripts/deploy-apps.sh` (`declare -A apps=(...)`, what runs on the Pi) into a matrix of images, through the local action `.github/actions/list-deployed-apps`. Adding an App to the port map is enough for this workflow to build it; an entry with no `cockpit-app/apps/<app>/Dockerfile` fails the listing, unless it is a non-App image listed in the script's `NON_APP_IMAGES` (Storybook).
+- Job `build-test-and-push` runs once per image, in parallel: lints, builds and tests the App's Nx project (Storybook: `react-ui:build-storybook`), installs Chromium first when the project's Nx graph holds a `parda-me` project, then pushes `ghcr.io/marcinparda/cockpit-<image>:latest` and `:<sha>`. Each image has its own Buildx cache scope.
+- `deploy-to-raspberry` runs only after every matrix job succeeds.
 
 ### Pipeline 3: Extras (manual only)
 
