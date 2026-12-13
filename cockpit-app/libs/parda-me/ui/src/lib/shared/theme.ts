@@ -1,34 +1,29 @@
-export type ThemeChoice = 'system' | 'light' | 'dark';
+export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'theme';
 
-/** The saved choice, or `system` when nothing valid is saved (or storage is unavailable). */
-export function readThemeChoice(): ThemeChoice {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
-  } catch {
-    return 'system';
-  }
+/** The theme on screen: the visitor's pick on `<html data-theme>`, else the system setting. */
+function activeTheme(): Theme {
+  const picked = document.documentElement.getAttribute('data-theme');
+  if (picked === 'light' || picked === 'dark') return picked;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
 }
 
 /**
- * Applies a choice to `<html data-theme>` and saves it. `system` removes both, so the stylesheet's
- * `prefers-color-scheme` rules decide.
+ * Switches to the other theme, puts it on `<html data-theme>` and saves it, so it wins over the
+ * system setting from then on. Returns the new theme.
  */
-export function applyThemeChoice(choice: ThemeChoice): void {
-  const root = document.documentElement;
+export function toggleTheme(): Theme {
+  const next = activeTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
   try {
-    if (choice === 'system') {
-      root.removeAttribute('data-theme');
-      localStorage.removeItem(THEME_STORAGE_KEY);
-    } else {
-      root.setAttribute('data-theme', choice);
-      localStorage.setItem(THEME_STORAGE_KEY, choice);
-    }
+    localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
     // Storage blocked: the theme still applies for this page.
   }
+  return next;
 }
 
 /**

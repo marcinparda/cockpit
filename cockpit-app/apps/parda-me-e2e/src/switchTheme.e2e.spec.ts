@@ -32,7 +32,7 @@ test.describe('Switch the theme', () => {
     });
   });
 
-  test('a visitor picks dark and keeps it across pages and a reload', async ({
+  test('a visitor switches to dark and keeps it across pages and a reload', async ({
     page,
   }) => {
     await page.goto('/blog');
@@ -41,7 +41,10 @@ test.describe('Switch the theme', () => {
       darkBackground,
     );
 
-    await page.getByRole('button', { name: 'Dark' }).click();
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Toggle dark mode' })
+      .click();
     await expect(page.locator('body')).toHaveCSS(
       'background-color',
       darkBackground,
@@ -58,9 +61,27 @@ test.describe('Switch the theme', () => {
       'background-color',
       darkBackground,
     );
-    await expect(page.getByRole('button', { name: 'Dark' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+  });
+
+  test.describe('with a dark system setting, switching back', () => {
+    test.use({ colorScheme: 'dark' });
+
+    test('a visitor switches to light and keeps it after a reload', async ({
+      page,
+    }) => {
+      await page.goto('/about');
+
+      await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+      await expect(page.locator('body')).not.toHaveCSS(
+        'background-color',
+        darkBackground,
+      );
+
+      await page.reload();
+      await expect(page.locator('body')).not.toHaveCSS(
+        'background-color',
+        darkBackground,
+      );
+    });
   });
 });

@@ -1,32 +1,52 @@
-import { applyThemeChoice, readThemeChoice } from './theme';
+import { toggleTheme } from './theme';
+
+function preferDark(matches: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({ matches } as MediaQueryList),
+  );
+}
 
 describe('theme', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('shouldReadAnythingButLightOrDarkAsSystem', () => {
-    localStorage.setItem('theme', 'purple');
+  it('shouldSwitchALightSystemToDarkAndSaveIt', () => {
+    preferDark(false);
 
-    expect(readThemeChoice()).toBe('system');
+    expect(toggleTheme()).toBe('dark');
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
   });
 
-  it('shouldFallBackToSystemWhenStorageThrows', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+  it('shouldSwitchADarkSystemToLightAndSaveIt', () => {
+    preferDark(true);
 
-    expect(readThemeChoice()).toBe('system');
+    expect(toggleTheme()).toBe('light');
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(localStorage.getItem('theme')).toBe('light');
+  });
+
+  it('shouldFlipThePickedThemeOverTheSystemSetting', () => {
+    preferDark(false);
+    document.documentElement.setAttribute('data-theme', 'dark');
+
+    expect(toggleTheme()).toBe('light');
   });
 
   it('shouldStillSetTheAttributeWhenStorageThrows', () => {
+    preferDark(false);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
 
-    applyThemeChoice('dark');
+    toggleTheme();
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
