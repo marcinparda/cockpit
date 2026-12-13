@@ -1,0 +1,14 @@
+{
+  "name": "cockpit-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/cockpit-e2e/src",
+  "projectType": "application",
+  "tags": ["scope:cockpit", "type:e2e"],
+  "implicitDependencies": ["cockpit", "login"],
+  "// targets": "the e2e target is inferred from playwright.config.ts by @nx/playwright; never cached, a run must hit the real stack",
+  "targets": {
+    "e2e": {
+      "cache": false
+    }
+  }
+}
