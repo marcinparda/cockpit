@@ -39,6 +39,9 @@ const TABS: readonly TabBarItem<CreationTab>[] = [
   { id: 'browse', label: 'Browse Templates' },
 ];
 
+/** The dropdowns portal outside the sheet: they stack above its z-60 overlay or the overlay eats their clicks. */
+const ABOVE_SHEET = 'z-[70]';
+
 /** Radix Select reserves '' for "no value", so "No category" needs its own key. */
 const NO_CATEGORY = '__none__';
 
@@ -204,7 +207,7 @@ export function HabitCreationSheet({
                   >
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={ABOVE_SHEET}>
                     <SelectItem value="boolean">Boolean (yes/no)</SelectItem>
                     <SelectItem value="numeric">Numeric</SelectItem>
                     <SelectItem value="text">Text</SelectItem>
@@ -246,7 +249,7 @@ export function HabitCreationSheet({
                   <SelectTrigger id="habit-category">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={ABOVE_SHEET}>
                     <SelectItem value={NO_CATEGORY}>No category</SelectItem>
                     {categories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>
@@ -267,7 +270,7 @@ export function HabitCreationSheet({
                   <SelectTrigger id="habit-frequency">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={ABOVE_SHEET}>
                     <SelectItem value="daily">Daily</SelectItem>
                     <SelectItem value="weekly">Weekly</SelectItem>
                     <SelectItem value="monthly">Monthly</SelectItem>
@@ -303,7 +306,7 @@ export function HabitCreationSheet({
                   <SelectTrigger id="habit-streak">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={ABOVE_SHEET}>
                     <SelectItem value="none">None</SelectItem>
                     <SelectItem value="soft">Soft</SelectItem>
                     <SelectItem value="hard">Hard</SelectItem>

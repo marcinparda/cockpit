@@ -21,7 +21,7 @@ See `.github/` dir.
 
 ## Journey Tests
 
-`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix); `store-e2e` is the first, `cockpit-e2e` (the Dashboard, `npx nx e2e cockpit-e2e`), `login-e2e` (mocked API, `make app-e2e-login`) the second, `parda-me-e2e` (no API, `make app-e2e-parda-me`) the third. Run with `make app-e2e-store` (boots a fresh API stack first); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
+`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix): `store-e2e`, `cockpit-e2e` (the Dashboard), `habits-e2e` (one worker: its tests share the admin's data), `login-e2e` (mocked API, `make app-e2e-login`) and `parda-me-e2e` (no API, `make app-e2e-parda-me`). Run `store-e2e` with `make app-e2e-store` (boots a fresh API stack first), and `cockpit-e2e` and `habits-e2e` with `npx nx e2e cockpit-e2e` / `npx nx e2e habits-e2e` against `make e2e-stack`; App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
 
 ## Test Coverage Thresholds
 

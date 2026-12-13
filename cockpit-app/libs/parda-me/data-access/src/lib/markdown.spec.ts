@@ -1,4 +1,9 @@
-import { renderMarkdown } from './markdown';
+import rehypeRaw from 'rehype-raw';
+import rehypeStringify from 'rehype-stringify';
+import remarkParse from 'remark-parse';
+import remarkRehype from 'remark-rehype';
+import { unified } from 'unified';
+import { renderMarkdown, rehypeMermaidThemes } from './markdown';
 
 const imagesBaseUrl = '/content/posts/';
 
@@ -28,6 +33,27 @@ describe('renderMarkdown', () => {
 
     expect(html).toContain('src="data:image/svg+xml');
     expect(html).not.toContain('language-mermaid');
+    expect(html).toContain('class="mermaid-light"');
+    expect(html).toContain('class="mermaid-dark"');
+    expect(html).not.toContain('<picture');
+  });
+
+  it('shouldSplitAMermaidPictureIntoALightAndADarkImage', async () => {
+    const html = String(
+      await unified()
+        .use(remarkParse)
+        .use(remarkRehype, { allowDangerousHtml: true })
+        .use(rehypeRaw)
+        .use(rehypeMermaidThemes)
+        .use(rehypeStringify)
+        .process(
+          '<picture><source media="(prefers-color-scheme: dark)" srcset="data:dark"><img id="m" src="data:light" alt="d"></picture>',
+        ),
+    );
+
+    expect(html).toMatch(/<img[^>]*src="data:light"[^>]*class="mermaid-light"/);
+    expect(html).toMatch(/<img[^>]*src="data:dark"[^>]*class="mermaid-dark"/);
+    expect(html).not.toContain('<picture');
   });
 
   it('shouldGiveHeadingsGithubStyleIds', async () => {

@@ -12,7 +12,7 @@ export function useHabits() {
     queryKey: ['habits'],
     queryFn: () =>
       fetcher({
-        url: `${environments.apiUrl}${HABITS_ENDPOINTS.LIST}`,
+        url: `${environments.apiUrl}${HABITS_ENDPOINTS.LIST_ALL}`,
         responseDataSchema: HabitListSchema,
       }),
   });

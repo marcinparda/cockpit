@@ -157,7 +157,7 @@ function WorkRecommendationsSection() {
           <div key={recommender.name}>
             <div className="flex items-center gap-3 pb-4">
               <img
-                className="not-prose h-16 w-16 rounded-full border-2 border-yellow-200"
+                className="not-prose h-16 w-16 rounded-full border-2 border-yellow-200 dark:border-yellow-700"
                 src={recommender.imageSource}
                 alt={`Portrait of a ${recommender.name}`}
               />
@@ -165,7 +165,9 @@ function WorkRecommendationsSection() {
                 <ExternalLink href={recommender.linkedinProfileUrl}>
                   <span className="text-xl font-bold">{recommender.name}</span>
                 </ExternalLink>
-                <span className="text-gray-600">{recommender.title}</span>
+                <span className="text-gray-600 dark:text-gray-400">
+                  {recommender.title}
+                </span>
               </div>
             </div>
             <p className="text-justify">{recommendationText}</p>

@@ -1,6 +1,10 @@
 import '@fontsource-variable/comfortaa';
 import '@fontsource-variable/raleway';
-import { NotFoundPage, SiteLayout } from '@cockpit-app/parda-me-ui';
+import {
+  NotFoundPage,
+  SiteLayout,
+  THEME_INIT_SCRIPT,
+} from '@cockpit-app/parda-me-ui';
 import type { ReactNode } from 'react';
 import {
   isRouteErrorResponse,
@@ -21,15 +25,18 @@ export interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   return (
-    <html lang="en">
+    // `data-theme` is set by the inline script before hydration, hence the suppressed warning.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width" />
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <Meta />
         <Links />
       </head>
-      <body className="prose inline overflow-y-scroll bg-slate-50">
+      <body className="prose inline overflow-y-scroll bg-slate-50 dark:bg-slate-900">
         <SiteLayout pathname={pathname}>{children}</SiteLayout>
         <ScrollRestoration />
         <Scripts />

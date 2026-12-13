@@ -314,6 +314,53 @@ class PushGuardHookTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
+class IssueAssigneeGuardHookTest(unittest.TestCase):
+    """.claude/hooks/block-assigned-issue-create.py: Claude cannot create an issue that is already assigned."""
+
+    def decide(self, command: str, tool: str = "Bash") -> subprocess.CompletedProcess[str]:
+        payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}}
+        return run(["python3", str(HOOKS / "block-assigned-issue-create.py")], cwd=REPO, stdin=json.dumps(payload))
+
+    def test_blocks_issue_create_with_an_assignee_and_says_why(self):
+        for command in [
+            'gh issue create --title "t" --body-file b.md --label ready-for-agent --assignee marcinparda',
+            'gh issue create --assignee=marcinparda -t "t" -b "b"',
+            'gh issue create -a marcinparda -t "t" -b "b"',
+            'gh issue create -a@me -t "t" -b "b"',
+            'gh issue new -t "t" -b "b" --assignee @me',
+            'u1=$(gh issue create -t "t" -F b.md --assignee marcinparda)',
+            'cd repo && gh issue create -t "t" -b "b" -a me',
+            "bash -lc 'gh issue create -t t -b b --assignee me'",
+            'env GH_REPO=x gh issue create -t "t" -b "b" --assignee me',
+            "/usr/bin/gh issue create -t t -b b --assignee me",
+        ]:
+            with self.subTest(command):
+                result = self.decide(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--assignee", result.stderr)
+                self.assertIn("pickup run", result.stderr)
+
+    def test_allows_unassigned_issues_claims_and_pr_assignees(self):
+        for command in [
+            'gh issue create --title "t" --body-file b.md --label ready-for-agent',
+            'gh issue create -t "-a title that starts with -a" -b "b"',
+            'gh issue create -t "t" --body "mentions --assignee in the body"',
+            "gh issue edit 12 --add-assignee @me",
+            "gh issue edit 12 --remove-assignee marcinparda",
+            'gh pr create --base master --title "t" --body-file b.md --assignee marcinparda',
+            "gh pr edit 3 --add-assignee marcinparda",
+            "gh issue list --assignee '*'",
+            "echo gh issue create --assignee me",
+        ]:
+            with self.subTest(command):
+                result = self.decide(command)
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_ignores_other_tools(self):
+        result = self.decide("gh issue create -t t -b b --assignee me", tool="Read")
+        self.assertEqual(result.returncode, 0)
+
+
 FORMAT_HOOK = HOOKS / "format-edited-file.py"
 HAVE_APP_DEPS = (REPO / "cockpit-app" / "node_modules" / ".bin" / "prettier").exists()
 

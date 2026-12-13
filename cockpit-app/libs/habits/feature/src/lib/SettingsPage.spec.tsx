@@ -237,4 +237,18 @@ describe('SettingsPage', () => {
     await screen.findByRole('alert');
     expect(screen.getByRole('alert')).toHaveTextContent(/denied/i);
   });
+
+  it('shows an error when saving settings fails', () => {
+    vi.mocked(dataAccess.useUpdateSettings).mockReturnValue({
+      mutate: mockMutate,
+      isPending: false,
+      isError: true,
+    } as any);
+
+    render(withProviders(<SettingsPage />));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't save your settings",
+    );
+  });
 });
