@@ -135,15 +135,23 @@ _Avoid_: edge list, schema
 ### Habits
 
 **Habit**:
-A recurring behavior a User tracks, with a value type (`boolean`, `numeric`, `text`), a frequency and a Streak mode.
+A recurring behavior a User tracks, with a value type (`boolean`, `numeric`, `text`), a Schedule and a Streak mode.
 _Avoid_: goal, routine
 
+**Schedule**:
+How often a Habit is due: once every N days (daily is 1, weekly 7, monthly 30). There is no "X times per week". The first Schedule starts on the day the Habit was created; changing it starts a new Schedule that day, and earlier Periods keep the old one.
+_Avoid_: frequency, recurrence
+
+**Period**:
+One window of N consecutive days in a Habit's Schedule; the first starts on the Schedule's start day. A Period is completed when it holds at least one done Entry, on any of its days.
+_Avoid_: time slot, interval, week (for a Period)
+
 **Entry**:
-One logged result of a Habit on a date. A boolean Entry is _done_ (`true`), _not done_ (`false`) or _not logged_ (no row); only _done_ counts as completion for Streaks and stats, so _not done_ and _not logged_ behave identically (a _not done_ in a period still in progress is not yet a miss). Numeric and text Entries always count as completion.
+One logged result of a Habit on a date. A boolean Entry is _done_ (`true`), _not done_ (`false`) or _not logged_ (no row); only _done_ counts as completion for Streaks and stats, so _not done_ and _not logged_ behave identically (a _not done_ in a Period still in progress does not break a Streak yet, though a Habit report already counts that Period as due). Numeric and text Entries always count as completion.
 _Avoid_: log, check-in, completion
 
 **Streak**:
-The count of consecutive completed periods of a Habit, governed by its Streak mode.
+The count of consecutive completed Periods of a Habit, governed by its Streak mode.
 _Avoid_: chain, run
 
 **Streak mode**:
@@ -155,12 +163,24 @@ A period the User marks (e.g. a vacation) during which missed Entries do not bre
 _Avoid_: pause, vacation mode, skip
 
 **Daily reminder**:
-The single push notification a User may schedule per day, set in Settings as a time of day plus an IANA timezone (off until a time is chosen). Sent at most once per local day, and skipped when every due Habit (non-archived) already has a done Entry today or no Habit is due. Not per Habit.
+The single push notification a User may schedule per day, set in Settings as a time of day plus an IANA timezone (off until a time is chosen). Sent at most once per local day, and skipped when no Habit (non-archived) is due today, i.e. every Habit's current Period is already completed. Not per Habit.
 _Avoid_: habit reminder, per-habit reminder, alarm
 
 **Habit category**:
 A user-defined grouping of Habits.
 _Avoid_: tag, folder
+
+**Habit report**:
+The Habits App view that summarizes how a User's Habits went over a Report period, compared with the equal-length period before it.
+_Avoid_: stats, statistics page
+
+**Perfect day**:
+A day on which every Habit whose Period covers it has that Period completed, judged on the whole Period. A Habit drops out for the day when its Period is frozen or it did not exist yet; a day no Habit covers is never perfect, and a day whose Period is still in progress becomes perfect only once it is completed.
+_Avoid_: full day, 100% day
+
+**Report period**:
+The date range a Habit report covers, freely chosen and ending no later than today; defaults to the 1st of the current month through today.
+_Avoid_: range, month (for a Report period)
 
 **Preset habit**:
 A built-in template that is copied into a User's own Habits. Not a live link.
