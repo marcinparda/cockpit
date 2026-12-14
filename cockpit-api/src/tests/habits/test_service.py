@@ -171,64 +171,6 @@ class TestDeleteEntry:
 
 
 # ---------------------------------------------------------------------------
-# Stats
-# ---------------------------------------------------------------------------
-
-
-class TestStats:
-    async def test_get_today_stats_returns_zero_when_no_habits(self, mock_db):
-        """get_today_stats returns 0% when there are no active habits."""
-        user_id = uuid.uuid4()
-
-        with (
-            patch(
-                "src.services.habits.service.repository.count_completed_today",
-                AsyncMock(return_value=0),
-            ),
-            patch(
-                "src.services.habits.service.repository.count_active_habits",
-                AsyncMock(return_value=0),
-            ),
-        ):
-            result = await service.get_today_stats(mock_db, user_id)
-
-        assert result["completion_pct"] == 0.0
-        assert result["completed"] == 0
-        assert result["total"] == 0
-
-    async def test_get_today_stats_calculates_percentage(self, mock_db):
-        """get_today_stats calculates completion percentage correctly."""
-        user_id = uuid.uuid4()
-
-        with (
-            patch(
-                "src.services.habits.service.repository.count_completed_today",
-                AsyncMock(return_value=3),
-            ),
-            patch(
-                "src.services.habits.service.repository.count_active_habits",
-                AsyncMock(return_value=4),
-            ),
-        ):
-            result = await service.get_today_stats(mock_db, user_id)
-
-        assert result["completion_pct"] == 75.0
-
-    async def test_get_streak_ranking_delegates_to_repository(self, mock_db):
-        """get_streak_ranking returns whatever repository.get_streak_ranking returns."""
-        user_id = uuid.uuid4()
-        mock_habits = [MagicMock(), MagicMock()]
-
-        with patch(
-            "src.services.habits.service.repository.get_streak_ranking",
-            AsyncMock(return_value=mock_habits),
-        ):
-            result = await service.get_streak_ranking(mock_db, user_id)
-
-        assert result is mock_habits
-
-
-# ---------------------------------------------------------------------------
 # Category CRUD
 # ---------------------------------------------------------------------------
 
@@ -431,34 +373,6 @@ class TestRemainingPaths:
             result = await service.update_category(mock_db, category_id, user_id, data)
 
         assert result is mock_updated
-
-    async def test_get_weekly_stats_returns_seven_days(self, mock_db):
-        """get_weekly_stats returns a list of 7 day entries."""
-        user_id = uuid.uuid4()
-
-        with patch(
-            "src.services.habits.service.repository.get_weekly_completion_counts",
-            AsyncMock(return_value=[]),
-        ):
-            result = await service.get_weekly_stats(mock_db, user_id)
-
-        assert len(result) == 7
-        for entry in result:
-            assert "date" in entry
-            assert "count" in entry
-
-    async def test_get_monthly_highlights_returns_month_key(self, mock_db):
-        """get_monthly_highlights returns a dict with month and total_entries."""
-        user_id = uuid.uuid4()
-
-        with patch(
-            "src.services.habits.service.repository.get_weekly_completion_counts",
-            AsyncMock(return_value=[(date.today(), 3), (date.today(), 2)]),
-        ):
-            result = await service.get_monthly_highlights(mock_db, user_id)
-
-        assert "month" in result
-        assert result["total_entries"] == 5
 
     async def test_list_presets_delegates_to_repository(self, mock_db):
         """list_presets returns whatever repository.list_presets returns."""
@@ -690,3 +604,65 @@ class TestStreakUsesUserToday:
             result = await service.get_streak(mock_db, habit.id, habit.user_id)
 
         assert result.current_streak == 1
+
+
+class TestArchivedAt:
+    async def _update(self, mock_db, *, was_archived, archived_at, change):
+        habit = _make_habit(uuid.uuid4(), uuid.uuid4())
+        habit.is_archived = was_archived
+        habit.archived_at = archived_at
+        data = MagicMock()
+        data.model_dump = MagicMock(return_value=change)
+        with (
+            _freeze_now(_LATE_UTC),
+            patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=habit)),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
+            patch("src.services.habits.service.repository.update_habit", AsyncMock(side_effect=lambda db, h: h)),
+        ):
+            await service.update_habit(mock_db, habit.id, habit.user_id, data)
+        return habit
+
+    async def test_archiving_sets_today(self, mock_db):
+        habit = await self._update(mock_db, was_archived=False, archived_at=None, change={"is_archived": True})
+        assert habit.archived_at == date(2026, 5, 21)
+
+    async def test_unarchiving_clears_it(self, mock_db):
+        habit = await self._update(
+            mock_db, was_archived=True, archived_at=date(2026, 5, 1), change={"is_archived": False}
+        )
+        assert habit.archived_at is None
+
+    async def test_archiving_an_archived_habit_keeps_its_day(self, mock_db):
+        habit = await self._update(
+            mock_db, was_archived=True, archived_at=date(2026, 5, 1), change={"is_archived": True}
+        )
+        assert habit.archived_at == date(2026, 5, 1)
+
+
+class TestGetReport:
+    async def test_to_after_today_is_422(self, mock_db):
+        with (
+            _freeze_now(_LATE_UTC),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            await service.get_report(mock_db, uuid.uuid4(), date(2026, 5, 1), date(2026, 5, 22))
+        assert exc_info.value.status_code == 422
+
+    async def test_from_after_to_is_422(self, mock_db):
+        with pytest.raises(HTTPException) as exc_info:
+            await service.get_report(mock_db, uuid.uuid4(), date(2026, 5, 10), date(2026, 5, 9))
+        assert exc_info.value.status_code == 422
+
+    async def test_lists_archived_habits_and_reports(self, mock_db):
+        with (
+            _freeze_now(_LATE_UTC),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
+            patch("src.services.habits.service.repository.list_habits", AsyncMock(return_value=[])) as list_habits,
+            patch("src.services.habits.service.repository.get_all_logged_dates_for_user", AsyncMock(return_value={})),
+            patch("src.services.habits.service.repository.get_all_freeze_dates_for_user", AsyncMock(return_value={})),
+            patch("src.services.habits.service.repository.list_entries_for_user", AsyncMock(return_value=[])),
+        ):
+            report = await service.get_report(mock_db, uuid.uuid4(), date(2026, 5, 1), date(2026, 5, 21))
+        assert list_habits.call_args.kwargs["archived"] is None
+        assert report.habits == [] and report.summary.perfect_days == 0

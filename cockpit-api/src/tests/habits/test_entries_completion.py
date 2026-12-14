@@ -125,8 +125,6 @@ class TestCompletionRuleInQueries:
         [
             ("get_logged_dates", (uuid.uuid4(), uuid.uuid4())),
             ("get_all_logged_dates_for_user", (uuid.uuid4(),)),
-            ("count_completed_today", (uuid.uuid4(), date(2026, 5, 21))),
-            ("get_weekly_completion_counts", (uuid.uuid4(), date(2026, 5, 15), date(2026, 5, 21))),
         ],
     )
     async def test_query_excludes_not_done_boolean_entries(self, name, args):

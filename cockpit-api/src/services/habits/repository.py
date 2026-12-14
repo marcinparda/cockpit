@@ -277,64 +277,6 @@ async def delete_category(db: AsyncSession, category: HabitCategory) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Stats queries
-# ---------------------------------------------------------------------------
-
-
-async def count_completed_today(db: AsyncSession, user_id: UUID, today: date) -> int:
-    """Count how many of the user's habits have a completed entry for today."""
-    result = await db.execute(
-        select(func.count(HabitEntry.id)).where(
-            and_(
-                HabitEntry.user_id == user_id,
-                HabitEntry.logged_at == today,
-                COMPLETED_ENTRY,
-            )
-        )
-    )
-    return result.scalar_one()
-
-
-async def count_active_habits(db: AsyncSession, user_id: UUID) -> int:
-    """Count non-archived habits for the user."""
-    result = await db.execute(
-        select(func.count(Habit.id)).where(and_(Habit.user_id == user_id, Habit.is_archived == False))
-    )
-    return result.scalar_one()
-
-
-async def get_weekly_completion_counts(
-    db: AsyncSession, user_id: UUID, from_date: date, to_date: date
-) -> list[tuple[date, int]]:
-    """Return (logged_at, completed count) pairs for each day in the date range."""
-    result = await db.execute(
-        select(HabitEntry.logged_at, func.count(HabitEntry.id))
-        .where(
-            and_(
-                HabitEntry.user_id == user_id,
-                HabitEntry.logged_at >= from_date,
-                HabitEntry.logged_at <= to_date,
-                COMPLETED_ENTRY,
-            )
-        )
-        .group_by(HabitEntry.logged_at)
-        .order_by(HabitEntry.logged_at)
-    )
-    return list(result.tuples().all())
-
-
-async def get_streak_ranking(db: AsyncSession, user_id: UUID, limit: int = 10) -> Sequence[Habit]:
-    """Return habits ordered by best_streak descending."""
-    result = await db.execute(
-        select(Habit)
-        .where(and_(Habit.user_id == user_id, Habit.is_archived == False))
-        .order_by(Habit.best_streak.desc())
-        .limit(limit)
-    )
-    return result.scalars().all()
-
-
-# ---------------------------------------------------------------------------
 # User habit settings
 # ---------------------------------------------------------------------------
 

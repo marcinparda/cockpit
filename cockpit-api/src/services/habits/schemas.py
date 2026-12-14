@@ -81,6 +81,7 @@ class HabitResponse(BaseModel):
     streak_mode: str
     category_id: UUID | None = None
     is_archived: bool
+    archived_at: date | None = None
     sort_order: int
     best_streak: int
     current_streak: int = 0
@@ -202,3 +203,72 @@ class PresetHabitResponse(BaseModel):
     sort_order: int
 
     model_config = {"from_attributes": True}
+
+
+# ---------------------------------------------------------------------------
+# Habit report schemas
+# ---------------------------------------------------------------------------
+
+
+class ReportStreakLine(BaseModel):
+    """Streak at the end of the Report period, the best run within it and the runs it broke."""
+
+    current: int
+    best: int
+    broken: list[int]
+
+
+class ReportSummary(BaseModel):
+    done: int
+    due: int
+    rate: float | None = None
+    previous_rate: float | None = None
+    change_pp: int | None = None
+    perfect_days: int
+
+
+class ReportHabitRow(BaseModel):
+    habit_id: UUID
+    name: str
+    icon: str
+    color: str | None = None
+    done: int
+    due: int
+    rate: float | None = None
+    previous_due: int
+    change: int | None = None
+    is_new: bool
+    streak: ReportStreakLine | None = None
+
+
+class ReportNumbersRow(BaseModel):
+    habit_id: UUID
+    name: str
+    icon: str
+    unit: str | None = None
+    total: float
+    average: float | None = None
+    days_at_target: int | None = None
+
+
+class ReportJournalEntry(BaseModel):
+    date: date
+    text: str
+
+
+class ReportJournalBlock(BaseModel):
+    habit_id: UUID
+    name: str
+    icon: str
+    entries: list[ReportJournalEntry]
+
+
+class HabitReportResponse(BaseModel):
+    from_date: date
+    to_date: date
+    previous_from_date: date
+    previous_to_date: date
+    summary: ReportSummary
+    habits: list[ReportHabitRow]
+    numbers: list[ReportNumbersRow]
+    journal: list[ReportJournalBlock]
