@@ -21,7 +21,13 @@ export const HabitSchema = z.object({
   description: z.string().optional(),
   category_id: z.string().uuid().nullable().optional(),
   category_name: z.string().nullable().optional(),
-  frequency: z.string().default('daily'),
+  schedule_interval_days: z.number().int().min(1).default(1),
+  created_on: z.string().nullable().optional(),
+  schedules: z
+    .array(
+      z.object({ start_date: z.string(), interval_days: z.number().int() }),
+    )
+    .default([]),
   target_value: z.number().nullable().optional(),
   unit: z.string().nullable().optional(),
   is_active: z.boolean().default(true),
@@ -67,7 +73,7 @@ export const PresetHabitSchema = z.object({
   type: z.string(),
   category_key: z.string(),
   color: z.string().optional().nullable(),
-  default_frequency_type: z.string(),
+  default_interval_days: z.number().int().min(1),
   default_target_value: z.number().optional().nullable(),
   default_target_unit: z.string().optional().nullable(),
   sort_order: z.number(),

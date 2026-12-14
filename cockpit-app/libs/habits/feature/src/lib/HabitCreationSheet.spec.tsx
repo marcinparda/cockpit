@@ -74,7 +74,7 @@ describe('HabitCreationSheet', () => {
           name: 'Daily Exercise',
           description: 'Exercise every day',
           category_key: 'health',
-          frequency: 'daily',
+          default_interval_days: 1,
           target_value: 30,
           unit: 'minutes',
         },
@@ -187,12 +187,26 @@ describe('HabitCreationSheet form interactions', () => {
     }
   });
 
-  it('updates frequency and streak mode via select fields', async () => {
+  it('picks the Schedule as every N days, with daily / weekly / monthly shortcuts', async () => {
     const onClose = vi.fn();
     render(withProviders(<HabitCreationSheet onClose={onClose} />));
 
-    await chooseOption(/Frequency/i, 'Weekly');
-    expect(screen.getByLabelText(/Frequency/i)).toHaveTextContent('Weekly');
+    const interval = screen.getByLabelText(/Repeat every/i);
+    expect(interval).toHaveValue(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Weekly' }));
+    expect(interval).toHaveValue(7);
+    await userEvent.click(screen.getByRole('button', { name: 'Monthly' }));
+    expect(interval).toHaveValue(30);
+
+    await userEvent.clear(interval);
+    await userEvent.type(interval, '3');
+    expect(interval).toHaveValue(3);
+  });
+
+  it('updates streak mode via select field', async () => {
+    const onClose = vi.fn();
+    render(withProviders(<HabitCreationSheet onClose={onClose} />));
 
     await chooseOption(/Streak Mode/i, 'Hard');
     expect(screen.getByLabelText(/Streak Mode/i)).toHaveTextContent('Hard');

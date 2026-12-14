@@ -56,7 +56,7 @@ interface FormState {
   icon: string;
   color: string;
   category_id: string;
-  frequency: string;
+  schedule_interval_days: string;
   target_value: string;
   streak_mode: Habit['streak_mode'];
 }
@@ -72,10 +72,22 @@ const DEFAULT_FORM: FormState = {
   icon: 'Star',
   color: DEFAULT_SWATCH_COLOR,
   category_id: '',
-  frequency: 'daily',
+  schedule_interval_days: '1',
   target_value: '',
   streak_mode: 'soft',
 };
+
+const SCHEDULE_SHORTCUTS = [
+  { label: 'Daily', days: 1 },
+  { label: 'Weekly', days: 7 },
+  { label: 'Monthly', days: 30 },
+];
+
+/** The form's "every N days" text as a whole number of at least 1. */
+function parseInterval(value: string): number {
+  const days = Math.floor(Number(value));
+  return Number.isFinite(days) && days >= 1 ? days : 1;
+}
 
 function formFromHabit(habit: Habit): FormState {
   return {
@@ -84,7 +96,7 @@ function formFromHabit(habit: Habit): FormState {
     icon: habit.icon,
     color: habit.color ?? DEFAULT_SWATCH_COLOR,
     category_id: habit.category_id ?? '',
-    frequency: habit.frequency,
+    schedule_interval_days: habit.schedule_interval_days.toString(),
     target_value: habit.target_value?.toString() ?? '',
     streak_mode: habit.streak_mode,
   };
@@ -122,7 +134,7 @@ export function HabitCreationSheet({
       icon: form.icon,
       color: form.color,
       category_id: form.category_id || null,
-      frequency: form.frequency,
+      schedule_interval_days: parseInterval(form.schedule_interval_days),
       target_value: form.target_value
         ? parseFloat(form.target_value)
         : undefined,
@@ -143,7 +155,7 @@ export function HabitCreationSheet({
     setForm((prev) => ({
       ...prev,
       name: preset.name,
-      frequency: preset.default_frequency_type,
+      schedule_interval_days: preset.default_interval_days.toString(),
       target_value: preset.default_target_value?.toString() ?? '',
     }));
     setActiveTab('quick-add');
@@ -260,22 +272,43 @@ export function HabitCreationSheet({
                 </Select>
               </div>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="habit-frequency">Frequency</Label>
-                <Select
-                  value={form.frequency}
-                  onValueChange={(value) =>
-                    setForm((p) => ({ ...p, frequency: value }))
-                  }
-                >
-                  <SelectTrigger id="habit-frequency">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className={ABOVE_SHEET}>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="habit-interval">Repeat every (days)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="habit-interval"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={form.schedule_interval_days}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        schedule_interval_days: e.target.value,
+                      }))
+                    }
+                    className="w-24"
+                  />
+                  {SCHEDULE_SHORTCUTS.map(({ label, days }) => (
+                    <Button
+                      key={label}
+                      type="button"
+                      size="sm"
+                      variant={
+                        parseInterval(form.schedule_interval_days) === days
+                          ? 'default'
+                          : 'outline'
+                      }
+                      onClick={() =>
+                        setForm((p) => ({
+                          ...p,
+                          schedule_interval_days: days.toString(),
+                        }))
+                      }
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               </div>
               {form.type === 'numeric' && (
                 <div className="flex flex-col gap-1">

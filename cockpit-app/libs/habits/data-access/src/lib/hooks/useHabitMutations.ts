@@ -11,7 +11,7 @@ interface CreateHabitPayload {
   icon?: string;
   color?: string;
   category_id?: string | null;
-  frequency?: string;
+  schedule_interval_days?: number;
   target_value?: number;
   unit?: string;
   streak_mode?: Habit['streak_mode'];
