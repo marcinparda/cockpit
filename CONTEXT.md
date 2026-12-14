@@ -163,7 +163,7 @@ A period the User marks (e.g. a vacation) during which missed Entries do not bre
 _Avoid_: pause, vacation mode, skip
 
 **Daily reminder**:
-The single push notification a User may schedule per day, set in Settings as a time of day plus an IANA timezone (off until a time is chosen). Sent at most once per local day, and skipped when every due Habit (non-archived) already has a done Entry today or no Habit is due. Not per Habit.
+The single push notification a User may schedule per day, set in Settings as a time of day plus an IANA timezone (off until a time is chosen). Sent at most once per local day, and skipped when no Habit (non-archived) is due today, i.e. every Habit's current Period is already completed. Not per Habit.
 _Avoid_: habit reminder, per-habit reminder, alarm
 
 **Habit category**:
@@ -173,6 +173,10 @@ _Avoid_: tag, folder
 **Habit report**:
 The Habits App view that summarizes how a User's Habits went over a Report period, compared with the equal-length period before it.
 _Avoid_: stats, statistics page
+
+**Perfect day**:
+A day on which every Habit whose Period covers it has that Period completed, judged on the whole Period. A Habit drops out for the day when its Period is frozen or it did not exist yet; a day no Habit covers is never perfect, and a day whose Period is still in progress becomes perfect only once it is completed.
+_Avoid_: full day, 100% day
 
 **Report period**:
 The date range a Habit report covers, freely chosen and ending no later than today; defaults to the 1st of the current month through today.
