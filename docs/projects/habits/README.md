@@ -37,7 +37,7 @@ A Habit's Schedule is "once every N days" (`habit_schedules`: `start_date`, `int
 
 - **Periods**: `streak_service.py` builds them from the Schedule history (`build_periods`, `current_period`): Period *k* is `[start + N·(k−1), start + N·k − 1]`, no ISO weeks. A Period is completed by one done Entry on any of its days; a Period is frozen when any of its days is frozen.
 - **Changing the Schedule** (`PATCH` with `schedule_interval_days`) starts a new Schedule today in the User's timezone; a change on the day the latest Schedule started (including the creation day) replaces it, and changing back to the previous N on that day removes it. Streak calculations use "today" in the User's timezone. The Period the change cuts short is clipped at the change and counts only if completed. Streaks run across Schedules as one sequence.
-- **Migration** `a7b8c9d0e1f2` turned each old frequency into one Schedule starting on the Habit's creation day (`custom_days_per_week` X → ⌊7/X⌋); stored `best_streak` is untouched.
+- **Migrations** `a7b8c9d0e1f2` (table), `b8c9d0e1f2a3` (backfill) and `c9d0e1f2a3b4` (drop the old columns) turned each old frequency into one Schedule starting on the Habit's creation day (`custom_days_per_week` X → ⌊7/X⌋); stored `best_streak` is untouched.
 
 ## Daily reminder
 
