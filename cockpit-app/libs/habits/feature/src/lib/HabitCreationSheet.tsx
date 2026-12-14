@@ -11,6 +11,7 @@ import {
   DEFAULT_SWATCH_COLOR,
   HABIT_COLORS,
   IconPicker,
+  SCHEDULE_SHORTCUTS,
   Sheet,
   SheetContent,
   SheetFooter,
@@ -76,12 +77,6 @@ const DEFAULT_FORM: FormState = {
   target_value: '',
   streak_mode: 'soft',
 };
-
-const SCHEDULE_SHORTCUTS = [
-  { label: 'Daily', days: 1 },
-  { label: 'Weekly', days: 7 },
-  { label: 'Monthly', days: 30 },
-];
 
 /** The form's "every N days" text as a whole number of at least 1. */
 function parseInterval(value: string): number {
@@ -293,6 +288,9 @@ export function HabitCreationSheet({
                       key={label}
                       type="button"
                       size="sm"
+                      aria-pressed={
+                        parseInterval(form.schedule_interval_days) === days
+                      }
                       variant={
                         parseInterval(form.schedule_interval_days) === days
                           ? 'default'

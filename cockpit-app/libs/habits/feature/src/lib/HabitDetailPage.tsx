@@ -1,4 +1,3 @@
-import { scheduleLabel } from './scheduleLabel';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Pencil } from 'lucide-react';
@@ -22,6 +21,7 @@ import {
   SectionHeading,
   toDateKey,
   type HeatmapState,
+  scheduleLabel,
 } from '@cockpit-app/habits-ui';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { HabitSheet } from './HabitSheet';

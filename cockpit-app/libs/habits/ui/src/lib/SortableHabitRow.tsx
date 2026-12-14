@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { DEFAULT_SWATCH_COLOR } from './colors';
 import { HABIT_ICONS } from './icons';
+import { scheduleLabel } from './utils/schedule';
 import { truncateName } from './utils/text';
 
 /** Fields a sortable habit row reads; any richer habit object satisfies it. */
@@ -14,6 +15,7 @@ export interface SortableHabit {
   icon: string;
   color?: string | null;
   category_name?: string | null;
+  schedule_interval_days: number;
   is_archived: boolean;
   sort_order: number;
 }
@@ -86,11 +88,11 @@ export function SortableHabitRow<T extends SortableHabit>({
         <span className="truncate font-medium" title={habit.name}>
           {truncateName(habit.name)}
         </span>
-        {habit.category_name && (
-          <span className="text-muted-foreground text-xs">
-            {habit.category_name}
-          </span>
-        )}
+        <span className="text-muted-foreground text-xs">
+          {[habit.category_name, scheduleLabel(habit.schedule_interval_days)]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
       </Button>
       {habit.category_name && (
         <Badge

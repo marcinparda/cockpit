@@ -94,6 +94,7 @@ class TestEntryUpsert:
         with (
             patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
             patch("src.services.habits.service.repository.upsert_entry", AsyncMock(return_value=mock_entry)),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
             patch("src.services.habits.service.repository.get_logged_dates", AsyncMock(return_value=[])),
             patch("src.services.habits.service.repository.get_freeze_dates", AsyncMock(return_value=[])),
             patch(

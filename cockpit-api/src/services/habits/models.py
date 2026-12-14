@@ -7,6 +7,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     Float,
     ForeignKey,
@@ -136,7 +137,7 @@ class HabitSchedule(BaseModel):
     __tablename__ = "habit_schedules"
     __table_args__ = (
         UniqueConstraint("habit_id", "start_date", name="uq_habit_schedules_habit_start"),
-        Index("ix_habit_schedules_habit_id", "habit_id"),
+        CheckConstraint("interval_days >= 1", name="ck_habit_schedules_interval_positive"),
     )
 
     id: Mapped[UUID] = mapped_column(

@@ -361,6 +361,7 @@ class TestRemainingPaths:
                 "src.services.habits.service.repository.get_habit_by_id",
                 AsyncMock(return_value=mock_habit),
             ),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
             patch(
                 "src.services.habits.service.repository.get_logged_dates",
                 AsyncMock(return_value=[]),
@@ -563,6 +564,7 @@ class TestRemainingPaths:
                 "src.services.habits.service.repository.upsert_entry",
                 AsyncMock(return_value=mock_entry),
             ),
+            patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
             patch(
                 "src.services.habits.service.repository.get_logged_dates",
                 AsyncMock(return_value=logged_dates),
@@ -660,3 +662,31 @@ class TestScheduleChange:
     async def test_same_interval_is_not_a_change(self, mock_db):
         result = await self._update(mock_db, [(date(2026, 5, 1), 7)], 7)
         assert result == [(date(2026, 5, 1), 7)]
+
+    async def test_changing_back_on_the_same_day_leaves_no_change(self, mock_db):
+        result = await self._update(mock_db, [(date(2026, 5, 1), 7), (date(2026, 5, 21), 3)], 7)
+        assert result == [(date(2026, 5, 1), 7)]
+
+
+class TestStreakUsesUserToday:
+    async def test_get_streak_counts_the_period_of_the_users_local_day(self, mock_db):
+        """Created after local midnight (UTC+2) while the server is still on the previous UTC day."""
+        from src.services.habits.models import HabitSchedule
+
+        habit = _make_habit(uuid.uuid4(), uuid.uuid4())
+        habit.schedules = [HabitSchedule(start_date=date(2026, 5, 22), interval_days=1)]
+        with (
+            _freeze_now(_LATE_UTC),
+            patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=habit)),
+            patch(
+                "src.services.habits.service.repository.get_settings",
+                AsyncMock(return_value=MagicMock(timezone="Europe/Warsaw")),
+            ),
+            patch(
+                "src.services.habits.service.repository.get_logged_dates", AsyncMock(return_value=[date(2026, 5, 22)])
+            ),
+            patch("src.services.habits.service.repository.get_freeze_dates", AsyncMock(return_value=[])),
+        ):
+            result = await service.get_streak(mock_db, habit.id, habit.user_id)
+
+        assert result.current_streak == 1

@@ -46,6 +46,9 @@ class Period:
     def days(self) -> list[date]:
         return [self.start + timedelta(days=i) for i in range((self.end - self.start).days + 1)]
 
+    def contains_any(self, dates: set[date]) -> bool:
+        return any(self.start <= d <= self.end for d in dates)
+
 
 @dataclass
 class StreakResult:
@@ -64,7 +67,7 @@ def current_period(schedules: Sequence[ScheduleLike], today: date) -> Period | N
     latest = max(schedules, key=lambda s: s.start_date)
     if today < latest.start_date:
         return None
-    n = max(latest.interval_days, 1)
+    n = latest.interval_days
     offset = ((today - latest.start_date).days // n) * n
     start = latest.start_date + timedelta(days=offset)
     return Period(start, start + timedelta(days=n - 1))
@@ -78,7 +81,7 @@ def build_periods(schedules: Sequence[ScheduleLike], today: date) -> list[Period
     ordered = sorted((s for s in schedules if s.start_date <= today), key=lambda s: s.start_date)
     periods: list[Period] = []
     for i, schedule in enumerate(ordered):
-        n = max(schedule.interval_days, 1)
+        n = schedule.interval_days
         next_start = ordered[i + 1].start_date if i + 1 < len(ordered) else None
         start = schedule.start_date
         while start <= today:
@@ -164,9 +167,9 @@ def calculate_streak(
 
 def _is_period_completed(period: Period, logged_dates: set[date]) -> bool:
     """A Period is completed by at least one done Entry on any of its days."""
-    return any(d in logged_dates for d in period.days())
+    return period.contains_any(logged_dates)
 
 
 def _is_period_frozen(period: Period, freeze_set: set[date]) -> bool:
     """A Period is frozen when any of its days is frozen."""
-    return any(d in freeze_set for d in period.days())
+    return period.contains_any(freeze_set)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scheduleLabel } from './scheduleLabel';
+import { scheduleLabel } from './schedule';
 
 describe('scheduleLabel', () => {
   it.each([

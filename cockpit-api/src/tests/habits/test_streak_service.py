@@ -194,8 +194,8 @@ class TestScheduleChange:
         assert _count(habit, logged, today) == 2
 
 
-class TestCustomIntervalFrequency:
-    def test_custom_interval_counted_per_period(self):
+class TestEveryNDays:
+    def test_every_three_days_counted_per_period(self):
         habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 5, 3), 3)])
         today = date(2026, 5, 21)
         logged_dates = [today - timedelta(days=i * 3) for i in range(4)]

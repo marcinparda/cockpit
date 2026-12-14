@@ -83,7 +83,7 @@ async def list_habits(
     return await repository.list_habits(db, user_id, archived=archived)
 
 
-async def _today_for_user(db: AsyncSession, user_id: UUID) -> date:
+async def today_for_user(db: AsyncSession, user_id: UUID) -> date:
     """Today as a date in the User's Settings timezone (UTC when none is set)."""
     user_settings = await repository.get_settings(db, user_id)
     name = user_settings.timezone if user_settings else None
@@ -113,7 +113,7 @@ async def create_habit(db: AsyncSession, user_id: UUID, data: HabitCreate) -> Ha
     )
     # The first Schedule starts on the Habit's creation day.
     habit.schedules.append(
-        HabitSchedule(start_date=await _today_for_user(db, user_id), interval_days=data.schedule_interval_days)
+        HabitSchedule(start_date=await today_for_user(db, user_id), interval_days=data.schedule_interval_days)
     )
     return await repository.create_habit(db, habit)
 
@@ -127,9 +127,13 @@ async def _change_schedule(db: AsyncSession, habit: Habit, user_id: UUID, interv
     latest = habit.schedules[-1] if habit.schedules else None
     if latest is not None and latest.interval_days == interval_days:
         return
-    today = await _today_for_user(db, user_id)
+    today = await today_for_user(db, user_id)
     if latest is not None and latest.start_date >= today:
-        latest.interval_days = interval_days
+        previous = habit.schedules[-2] if len(habit.schedules) > 1 else None
+        if previous is not None and previous.interval_days == interval_days:
+            habit.schedules.remove(latest)  # changed back on the same day: no change at all
+        else:
+            latest.interval_days = interval_days
     else:
         habit.schedules.append(HabitSchedule(start_date=today, interval_days=interval_days))
 
@@ -183,7 +187,7 @@ async def upsert_entry(
     # Recalculate streak and update best_streak if necessary
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
     freeze_dates = await repository.get_freeze_dates(db, habit_id, user_id)
-    streak_result = calculate_streak(habit, logged_dates, freeze_dates)
+    streak_result = calculate_streak(habit, logged_dates, freeze_dates, today=await today_for_user(db, user_id))
 
     if streak_result.best_streak > habit.best_streak:
         await repository.update_habit_best_streak(db, habit, streak_result.best_streak)
@@ -222,7 +226,7 @@ async def get_streak(db: AsyncSession, habit_id: UUID, user_id: UUID) -> StreakR
     habit = await _get_habit_or_404(db, habit_id, user_id)
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
     freeze_dates = await repository.get_freeze_dates(db, habit_id, user_id)
-    result = calculate_streak(habit, logged_dates, freeze_dates)
+    result = calculate_streak(habit, logged_dates, freeze_dates, today=await today_for_user(db, user_id))
     return StreakResponse(
         current_streak=result.current_streak,
         best_streak=result.best_streak,

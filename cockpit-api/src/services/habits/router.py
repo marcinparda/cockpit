@@ -80,10 +80,11 @@ async def get_streak_ranking(
     habits = await service.get_streak_ranking(db, user_id)
     all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
     all_freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
+    user_today = await service.today_for_user(db, user_id)
     result: list[HabitResponse] = []
     for h in habits:
         r = HabitResponse.model_validate(h)
-        streak_result = calculate_streak(h, all_logged.get(h.id, []), all_freezes.get(h.id, []))
+        streak_result = calculate_streak(h, all_logged.get(h.id, []), all_freezes.get(h.id, []), today=user_today)
         r.current_streak = streak_result.current_streak
         r.best_streak = streak_result.best_streak
         result.append(r)
@@ -219,6 +220,7 @@ async def list_habits(
     category_names = {c.id: c.name for c in categories}
     all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
     all_freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
+    user_today = await service.today_for_user(db, user_id)
     result: list[HabitResponse] = []
     for h in habits:
         r = HabitResponse.model_validate(h)
@@ -231,6 +233,7 @@ async def list_habits(
             h,
             all_logged.get(h.id, []),
             all_freezes.get(h.id, []),
+            today=user_today,
         )
         r.current_streak = streak_result.current_streak
         r.best_streak = streak_result.best_streak
