@@ -162,6 +162,10 @@ _Avoid_: strictness, difficulty
 A period the User marks (e.g. a vacation) during which missed Entries do not break the Streak.
 _Avoid_: pause, vacation mode, skip
 
+**Archived habit**:
+A Habit the User has put away without deleting it, from a given day on. It is hidden from daily use and no Period is due from that day, but its history stays and it still appears in Habit reports covering days before it.
+_Avoid_: deleted habit, inactive habit
+
 **Daily reminder**:
 The single push notification a User may schedule per day, set in Settings as a time of day plus an IANA timezone (off until a time is chosen). Sent at most once per local day, and skipped when no Habit (non-archived) is due today, i.e. every Habit's current Period is already completed. Not per Habit.
 _Avoid_: habit reminder, per-habit reminder, alarm
