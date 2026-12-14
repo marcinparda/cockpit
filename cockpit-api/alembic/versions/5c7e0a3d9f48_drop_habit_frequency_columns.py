@@ -1,7 +1,7 @@
 """Drop the old Habit frequency columns and enum
 
-Revision ID: c9d0e1f2a3b4
-Revises: b8c9d0e1f2a3
+Revision ID: 5c7e0a3d9f48
+Revises: 4b2d8e6f1a93
 Create Date: 2026-12-14 00:00:02.000000
 
 """
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "c9d0e1f2a3b4"
-down_revision: str | None = "b8c9d0e1f2a3"
+revision: str = "5c7e0a3d9f48"
+down_revision: str | None = "4b2d8e6f1a93"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -4,8 +4,8 @@ Each Habit gets one Schedule starting on its creation day in the User's Settings
 timezone (UTC when none is set): daily -> 1, weekly -> 7, custom_interval N -> N,
 custom_days_per_week X -> floor(7 / X). Entries and best_streak are untouched.
 
-Revision ID: b8c9d0e1f2a3
-Revises: a7b8c9d0e1f2
+Revision ID: 4b2d8e6f1a93
+Revises: 3f1a9c4e7b21
 Create Date: 2026-12-14 00:00:01.000000
 
 """
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "b8c9d0e1f2a3"
-down_revision: str | None = "a7b8c9d0e1f2"
+revision: str = "4b2d8e6f1a93"
+down_revision: str | None = "3f1a9c4e7b21"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

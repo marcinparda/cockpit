@@ -1,6 +1,6 @@
 """Create the habit_schedules table
 
-Revision ID: a7b8c9d0e1f2
+Revision ID: 3f1a9c4e7b21
 Revises: d1e2f3a4b5c6
 Create Date: 2026-12-14 00:00:00.000000
 
@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
 from alembic import op
 
-revision: str = "a7b8c9d0e1f2"
+revision: str = "3f1a9c4e7b21"
 down_revision: str | None = "d1e2f3a4b5c6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
