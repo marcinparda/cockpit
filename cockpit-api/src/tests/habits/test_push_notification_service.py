@@ -45,14 +45,14 @@ def vapid_config():
 
 @pytest.fixture
 def run(mock_db):
-    """Run the job with the given settings rows and unlogged-habit outcome."""
+    """Run the job with the given settings rows and incomplete-habit outcome."""
 
-    async def _run(rows, now, unlogged=True, webpush_mock=None):
+    async def _run(rows, now, incomplete=True, webpush_mock=None):
         mock_db.execute = AsyncMock(return_value=_scalars_result(rows))
         wp = webpush_mock or MagicMock()
         with (
             patch(f"{MODULE}.webpush", wp),
-            patch(f"{MODULE}._has_unlogged_due_habit", AsyncMock(return_value=unlogged)),
+            patch(f"{MODULE}._has_incomplete_current_period", AsyncMock(return_value=incomplete)),
         ):
             await svc.send_due_push_notifications(mock_db, now=now)
         return wp
@@ -110,11 +110,11 @@ class TestSkips:
         wp.assert_not_called()
 
     async def test_all_habits_logged(self, run):
-        wp = await run([_settings()], UTC_9, unlogged=False)
+        wp = await run([_settings()], UTC_9, incomplete=False)
         wp.assert_not_called()
 
     async def test_no_due_habits(self, run):
-        wp = await run([_settings()], UTC_9, unlogged=None)
+        wp = await run([_settings()], UTC_9, incomplete=None)
         wp.assert_not_called()
 
     async def test_no_vapid_keys(self, run, vapid_config):
@@ -152,20 +152,44 @@ class TestFailures:
         assert good.last_reminder_sent_on == date(2026, 11, 22)
 
 
-class TestUnloggedDueHabit:
+def _habit(*schedules):
+    habit = MagicMock()
+    habit.id = uuid.uuid4()
+    habit.schedules = [MagicMock(start_date=d, interval_days=n) for d, n in schedules]
+    return habit
+
+
+def _rows_result(rows):
+    result = MagicMock()
+    result.all.return_value = rows
+    return result
+
+
+class TestIncompleteCurrentPeriod:
+    TODAY = date(2026, 5, 21)
+
     async def test_none_when_no_habits(self, mock_db):
         mock_db.execute = AsyncMock(return_value=_scalars_result([]))
-        assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is None
+        assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is None
 
-    async def test_false_when_all_done(self, mock_db):
-        a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a, b])])
-        assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is False
+    async def test_false_when_every_current_period_completed(self, mock_db):
+        daily, weekly = _habit((date(2026, 1, 1), 1)), _habit((date(2026, 5, 15), 7))
+        rows = [(daily.id, self.TODAY), (weekly.id, date(2026, 5, 16))]  # weekly: Period 05-15..05-21
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([daily, weekly]), _rows_result(rows)])
+        assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is False
 
-    async def test_true_when_one_missing(self, mock_db):
-        a, b = uuid.uuid4(), uuid.uuid4()
-        mock_db.execute = AsyncMock(side_effect=[_scalars_result([a, b]), _scalars_result([a])])
-        assert await svc._has_unlogged_due_habit(mock_db, uuid.uuid4(), date.today()) is True
+    async def test_true_when_one_current_period_open(self, mock_db):
+        daily, weekly = _habit((date(2026, 1, 1), 1)), _habit((date(2026, 5, 15), 7))
+        mock_db.execute = AsyncMock(
+            side_effect=[_scalars_result([daily, weekly]), _rows_result([(daily.id, self.TODAY)])]
+        )
+        assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is True
+
+    async def test_entry_in_previous_period_does_not_complete_current(self, mock_db):
+        weekly = _habit((date(2026, 5, 15), 7))
+        rows = [(weekly.id, date(2026, 5, 14))]  # last day of the previous Period
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([weekly]), _rows_result(rows)])
+        assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is True
 
 
 class TestSettingsSchema:

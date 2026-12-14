@@ -5,7 +5,7 @@ from typing import Optional
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 # ---------------------------------------------------------------------------
 # Category schemas
@@ -38,8 +38,7 @@ class HabitCreate(BaseModel):
     icon: str
     type: str  # boolean | numeric | text
     color: str | None = None
-    frequency_type: str = "daily"
-    frequency_value: int | None = None
+    schedule_interval_days: int = Field(default=1, ge=1)
     target_value: float | None = None
     target_unit: str | None = None
     streak_mode: str = "soft"
@@ -51,14 +50,20 @@ class HabitUpdate(BaseModel):
     name: str | None = None
     icon: str | None = None
     color: str | None = None
-    frequency_type: str | None = None
-    frequency_value: int | None = None
+    schedule_interval_days: int | None = Field(default=None, ge=1)
     target_value: float | None = None
     target_unit: str | None = None
     streak_mode: str | None = None
     category_id: UUID | None = None
     is_archived: bool | None = None
     sort_order: int | None = None
+
+
+class HabitScheduleResponse(BaseModel):
+    start_date: date
+    interval_days: int
+
+    model_config = {"from_attributes": True}
 
 
 class HabitResponse(BaseModel):
@@ -68,8 +73,9 @@ class HabitResponse(BaseModel):
     icon: str
     type: str
     color: str | None = None
-    frequency_type: str
-    frequency_value: int | None = None
+    schedule_interval_days: int
+    created_on: date | None = None
+    schedules: list["HabitScheduleResponse"] = []
     target_value: float | None = None
     target_unit: str | None = None
     streak_mode: str
@@ -190,7 +196,7 @@ class PresetHabitResponse(BaseModel):
     type: str
     category_key: str
     color: str | None = None
-    default_frequency_type: str
+    default_interval_days: int
     default_target_value: float | None = None
     default_target_unit: str | None = None
     sort_order: int

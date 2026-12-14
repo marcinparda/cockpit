@@ -3,7 +3,7 @@
 Each user may configure one daily reminder (time of day + IANA timezone) in
 their habit settings. A scheduler job calls ``send_due_push_notifications``
 every minute; a user is notified at most once per local day, and only when a
-due Habit is still not completed today.
+non-archived Habit's current Period is still not completed.
 """
 
 import asyncio
@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.config import settings
 from src.services.habits.models import Habit, HabitEntry, UserHabitSettings
 from src.services.habits.repository import COMPLETED_ENTRY
+from src.services.habits.streak_service import current_period
 
 logger = logging.getLogger(__name__)
 
@@ -44,34 +45,41 @@ def _is_reminder_time(local_now: datetime, user_settings: UserHabitSettings) -> 
     return timedelta(0) <= local_now - target < SEND_WINDOW
 
 
-async def _has_unlogged_due_habit(db: AsyncSession, user_id: UUID, today: date) -> bool | None:
-    """True if some due Habit has no completed Entry today; None if none are due.
+async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today: date) -> bool | None:
+    """True if some non-archived Habit's current Period is not completed; None if no Habit exists.
 
-    Due today = every non-archived Habit, matching the Today page and stats.
+    A Period is completed by one done Entry on any of its days.
     """
-    habit_ids = (
-        (await db.execute(select(Habit.id).where(and_(Habit.user_id == user_id, Habit.is_archived == False))))
+    habits = (
+        (await db.execute(select(Habit).where(and_(Habit.user_id == user_id, Habit.is_archived == False))))
         .scalars()
         .all()
     )
-    if not habit_ids:
+    if not habits:
         return None
-    done_ids = set(
-        (
-            await db.execute(
-                select(HabitEntry.habit_id).where(
-                    and_(
-                        HabitEntry.user_id == user_id,
-                        HabitEntry.logged_at == today,
-                        COMPLETED_ENTRY,
-                    )
+    periods = {h.id: current_period(h.schedules, today) for h in habits}
+    # A Habit with no current Period (its Schedule starts after today) is not due.
+    due = {hid: p for hid, p in periods.items() if p is not None}
+    if not due:
+        return False
+    rows = (
+        await db.execute(
+            select(HabitEntry.habit_id, HabitEntry.logged_at).where(
+                and_(
+                    HabitEntry.user_id == user_id,
+                    HabitEntry.habit_id.in_(due),
+                    HabitEntry.logged_at >= min(p.start for p in due.values()),
+                    HabitEntry.logged_at <= today,
+                    COMPLETED_ENTRY,
                 )
             )
         )
-        .scalars()
-        .all()
-    )
-    return any(hid not in done_ids for hid in habit_ids)
+    ).all()
+    done = {(habit_id, logged_at) for habit_id, logged_at in rows}
+    for habit_id, period in due.items():
+        if not any((habit_id, day) in done for day in period.days()):
+            return True
+    return False
 
 
 async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: date) -> None:
@@ -138,11 +146,11 @@ async def send_due_push_notifications(db: AsyncSession, now: datetime | None = N
             elif user_settings.last_reminder_sent_on == local_date:
                 logger.debug("Reminder skipped for user %s: already sent today", user_id)
             else:
-                unlogged = await _has_unlogged_due_habit(db, user_id, local_date)
-                if unlogged is None:
+                incomplete = await _has_incomplete_current_period(db, user_id, local_date)
+                if incomplete is None:
                     logger.info("Reminder skipped for user %s: no due habits", user_id)
-                elif not unlogged:
-                    logger.info("Reminder skipped for user %s: all habits logged", user_id)
+                elif not incomplete:
+                    logger.info("Reminder skipped for user %s: every current Period completed", user_id)
                 else:
                     await _send(db, user_settings, local_date)
         except Exception:
