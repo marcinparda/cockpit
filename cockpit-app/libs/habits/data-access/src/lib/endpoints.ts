@@ -26,7 +26,10 @@ export const ENTRIES_ENDPOINTS = {
 
 export const STATS_ENDPOINTS = {
   STREAK: (habitId: string) => `/api/v1/habits/${habitId}/streak`,
-  STATS: '/api/v1/habits/stats',
+} as const;
+
+export const REPORT_ENDPOINTS = {
+  REPORT: '/api/v1/habits/report',
 } as const;
 
 export const SETTINGS_ENDPOINTS = {

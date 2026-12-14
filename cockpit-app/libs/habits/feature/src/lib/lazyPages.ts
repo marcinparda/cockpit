@@ -15,8 +15,8 @@ export const HabitsPage = lazy(() =>
 export const HabitDetailPage = lazy(() =>
   import('./HabitDetailPage').then((m) => ({ default: m.HabitDetailPage })),
 );
-export const StatsPage = lazy(() =>
-  import('./StatsPage').then((m) => ({ default: m.StatsPage })),
+export const ReportPage = lazy(() =>
+  import('./ReportPage').then((m) => ({ default: m.ReportPage })),
 );
 export const SettingsPage = lazy(() =>
   import('./SettingsPage').then((m) => ({ default: m.SettingsPage })),
