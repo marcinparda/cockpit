@@ -147,7 +147,7 @@ One window of N consecutive days in a Habit's Schedule; the first starts on the 
 _Avoid_: time slot, interval, week (for a Period)
 
 **Entry**:
-One logged result of a Habit on a date. A boolean Entry is _done_ (`true`), _not done_ (`false`) or _not logged_ (no row); only _done_ counts as completion for Streaks and stats, so _not done_ and _not logged_ behave identically (a _not done_ in a period still in progress is not yet a miss). Numeric and text Entries always count as completion.
+One logged result of a Habit on a date. A boolean Entry is _done_ (`true`), _not done_ (`false`) or _not logged_ (no row); only _done_ counts as completion for Streaks and stats, so _not done_ and _not logged_ behave identically (a _not done_ in a Period still in progress does not break a Streak yet, though a Habit report already counts that Period as due). Numeric and text Entries always count as completion.
 _Avoid_: log, check-in, completion
 
 **Streak**:
