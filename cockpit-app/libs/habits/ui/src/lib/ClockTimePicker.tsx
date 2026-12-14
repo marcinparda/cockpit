@@ -67,10 +67,13 @@ export function ClockTimePicker({
 }: ClockTimePickerProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>('hour');
+  // The hour picked in this opening: `value` lags behind it while the parent saves it.
+  const [pickedHour, setPickedHour] = useState<number>();
 
-  const [hour, minute] = value
+  const [valueHour, minute] = value
     ? value.split(':').map(Number)
     : [undefined, undefined];
+  const hour = pickedHour ?? valueHour;
 
   const marks = mode === 'hour' ? hourMarks() : minuteMarks(minuteStep);
   const selected = mode === 'hour' ? hour : minute;
@@ -83,13 +86,17 @@ export function ClockTimePicker({
         : point(selected, 60, OUTER);
 
   function handleOpenChange(next: boolean) {
-    if (next) setMode('hour');
+    if (next) {
+      setMode('hour');
+      setPickedHour(undefined);
+    }
     setOpen(next);
   }
 
   function pick(mark: Mark) {
     if (mode === 'hour') {
       onChange(`${pad(mark.value)}:${pad(minute ?? 0)}`);
+      setPickedHour(mark.value);
       setMode('minute');
       return;
     }

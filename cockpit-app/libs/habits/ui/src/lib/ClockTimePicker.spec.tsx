@@ -45,6 +45,16 @@ describe('ClockTimePicker', () => {
     expect(dialButtons()).toHaveLength(12);
   });
 
+  it('emits the picked hour and minute before the value catches up', async () => {
+    // The value is saved on the server: it can still be the old one when the minute is picked.
+    const onChange = vi.fn();
+    render(<ClockTimePicker value={null} onChange={onChange} />);
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Hour 07' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Minute 45' }));
+    expect(onChange).toHaveBeenLastCalledWith('07:45');
+  });
+
   it('keeps the minute when the hour changes', async () => {
     const onChange = vi.fn();
     render(<ClockTimePicker value="08:30" onChange={onChange} />);
