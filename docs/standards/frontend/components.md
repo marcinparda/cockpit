@@ -51,6 +51,9 @@ export function Tile({ name, url }: TileProps) { ... }
 
 All data fetching via `useQuery`/`useMutation` in thin custom hooks. Central `queryKeys` const object for all query keys. Source: confirmed in useUser.ts, usePresets.ts, usePermissions.ts.
 
+### Multi-Step Inputs Keep Their Own Picks
+A control that saves each step to the server (e.g. `ClockTimePicker`: hour, then minute) keeps the steps picked so far in local state and builds the next value from them, not from its `value` prop. The prop only catches up after the save and refetch, so a fast second pick would otherwise use the stale value or be dropped.
+
 ### Zod Schema Validation on All API Responses
 
 Every API call goes through `fetcher()` which requires a Zod schema. No raw fetch without schema. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.

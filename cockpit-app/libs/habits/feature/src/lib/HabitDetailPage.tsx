@@ -21,6 +21,7 @@ import {
   SectionHeading,
   toDateKey,
   type HeatmapState,
+  scheduleLabel,
 } from '@cockpit-app/habits-ui';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { HabitSheet } from './HabitSheet';
@@ -146,7 +147,12 @@ export function HabitDetailPage() {
     <div className="flex flex-col gap-4 px-4 py-6">
       <PageHeader
         title={habit.name}
-        description={habit.category_name ?? undefined}
+        description={[
+          habit.category_name,
+          scheduleLabel(habit.schedule_interval_days),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         leading={
           <div
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"

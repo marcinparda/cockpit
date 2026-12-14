@@ -88,8 +88,7 @@ def make_habit(**overrides) -> MagicMock:
         "type": "boolean",
         "best_streak": 0,
         "streak_mode": "soft",
-        "frequency_type": "daily",
-        "frequency_value": None,
+        "schedules": [],
     }
     defaults.update(overrides)
 

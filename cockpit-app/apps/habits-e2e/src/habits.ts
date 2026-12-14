@@ -64,7 +64,7 @@ export async function createHabit(
   type: 'boolean' | 'numeric' = 'boolean',
 ): Promise<ApiHabit> {
   const response = await page.request.post(API_URL, {
-    data: { name, type, icon: 'Star', frequency_type: 'daily' },
+    data: { name, type, icon: 'Star', schedule_interval_days: 1 },
   });
   expect(response.ok()).toBe(true);
   return response.json();

@@ -1,7 +1,7 @@
 """Streak behaviour when 'not done' entries are excluded from logged_dates,
 and when past entries are added, changed or removed."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from src.services.habits.streak_service import calculate_streak
@@ -10,10 +10,15 @@ TODAY = date(2026, 5, 21)  # Thursday
 
 
 @dataclass
+class Sched:
+    start_date: date
+    interval_days: int
+
+
+@dataclass
 class HabitStub:
     streak_mode: str = "hard"
-    frequency_type: str = "daily"
-    frequency_value: int | None = None
+    schedules: list = field(default_factory=lambda: [Sched(date(2026, 1, 1), 1)])
     best_streak: int = 0
 
 
@@ -55,29 +60,18 @@ class TestNotDoneEntries:
         assert result.current_streak == 2
         assert result.last_period_completed is False
 
-    def test_weekly_not_done_current_week_does_not_break_streak(self):
-        habit = HabitStub(frequency_type="weekly")
+    def test_weekly_not_done_current_period_does_not_break_streak(self):
+        # Weekly Periods anchored on 2026-04-23 (a Thursday): current Period is 05-21..05-27.
+        habit = HabitStub(schedules=[Sched(date(2026, 4, 23), 7)])
         logged = [TODAY - timedelta(weeks=1), TODAY - timedelta(weeks=2)]
         assert calculate_streak(habit, logged, [], today=TODAY).current_streak == 2
 
-    def test_weekly_not_done_past_week_breaks_streak(self):
-        habit = HabitStub(frequency_type="weekly")
+    def test_weekly_not_done_past_period_breaks_streak(self):
+        habit = HabitStub(schedules=[Sched(date(2026, 4, 23), 7)])
         logged = [TODAY, TODAY - timedelta(weeks=2)]
         assert calculate_streak(habit, logged, [], today=TODAY).current_streak == 1
 
-    def test_custom_days_per_week_short_week_is_a_miss(self):
-        habit = HabitStub(frequency_type="custom_days_per_week", frequency_value=3)
-        last_monday = date(2026, 5, 11)
-        logged = [last_monday, last_monday + timedelta(days=1)]  # third was 'not done'
-        assert calculate_streak(habit, logged, [], today=TODAY).current_streak == 0
-
-    def test_custom_days_per_week_current_week_in_progress_not_a_miss(self):
-        habit = HabitStub(frequency_type="custom_days_per_week", frequency_value=2)
-        last_monday = date(2026, 5, 11)
-        logged = [last_monday, last_monday + timedelta(days=1)]
-        assert calculate_streak(habit, logged, [], today=TODAY).current_streak == 1
-
     def test_custom_interval_not_done_ended_period_is_a_miss(self):
-        habit = HabitStub(frequency_type="custom_interval", frequency_value=3)
+        habit = HabitStub(schedules=[Sched(date(2026, 5, 3), 3)])
         logged = _days_ago(0, 6)  # the period in between has no completion
         assert calculate_streak(habit, logged, [], today=TODAY).current_streak == 1

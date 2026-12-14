@@ -18,14 +18,14 @@ test.describe('Open the Dashboard', () => {
     await logInAsAdmin(page);
 
     // The query client retries a failed load three times (about 7s of backoff) before it gives up.
-    await expect(page.getByText('Could not load your Tiles.')).toBeVisible({
+    await expect(page.getByText('Could not load your apps.')).toBeVisible({
       timeout: 20_000,
     });
 
     await page.unroute('**/api/v1/dashboard/tiles');
     await page.getByRole('button', { name: 'Retry' }).click();
 
-    await expect(page.getByText('Could not load your Tiles.')).toHaveCount(0);
+    await expect(page.getByText('Could not load your apps.')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Storybook/ })).toBeVisible();
   });
 });

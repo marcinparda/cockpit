@@ -7,6 +7,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     Float,
     ForeignKey,
@@ -85,19 +86,6 @@ class Habit(BaseModel):
     )
     # Fields with defaults follow
     color: Mapped[str | None] = mapped_column(String(7), nullable=True, default=None)
-    frequency_type: Mapped[str] = mapped_column(
-        sa.Enum(
-            "daily",
-            "weekly",
-            "custom_days_per_week",
-            "custom_interval",
-            name="frequency_type_enum",
-            create_type=False,
-        ),
-        nullable=False,
-        default="daily",
-    )
-    frequency_value: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     target_value: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     target_unit: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     streak_mode: Mapped[str] = mapped_column(
@@ -123,6 +111,51 @@ class Habit(BaseModel):
     streak_freezes: Mapped[list["HabitStreakFreeze"]] = relationship(
         "HabitStreakFreeze", back_populates="habit", cascade="all, delete-orphan", init=False
     )
+    schedules: Mapped[list["HabitSchedule"]] = relationship(
+        "HabitSchedule",
+        back_populates="habit",
+        cascade="all, delete-orphan",
+        order_by="HabitSchedule.start_date",
+        lazy="selectin",
+        init=False,
+    )
+
+    @property
+    def schedule_interval_days(self) -> int:
+        """The current Schedule's N (the latest Schedule); 1 when there is none."""
+        return self.schedules[-1].interval_days if self.schedules else 1
+
+    @property
+    def created_on(self) -> date | None:
+        """The Habit's creation day: the first Schedule always starts on it."""
+        return self.schedules[0].start_date if self.schedules else None
+
+
+class HabitSchedule(BaseModel):
+    """One "once every N days" rule of a Habit, in force from start_date until the next Schedule starts."""
+
+    __tablename__ = "habit_schedules"
+    __table_args__ = (
+        UniqueConstraint("habit_id", "start_date", name="uq_habit_schedules_habit_start"),
+        CheckConstraint("interval_days >= 1", name="ck_habit_schedules_interval_positive"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("uuid_generate_v4()"),
+        init=False,
+    )
+    habit_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("habits.id", ondelete="CASCADE"),
+        nullable=False,
+        init=False,
+    )
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    interval_days: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    habit: Mapped["Habit"] = relationship("Habit", back_populates="schedules", init=False)
 
 
 class HabitEntry(BaseModel):
@@ -237,18 +270,7 @@ class PresetHabit(BaseModel):
     category_key: Mapped[str] = mapped_column(String(50), nullable=False)
     # Fields with defaults follow
     color: Mapped[str | None] = mapped_column(String(7), nullable=True, default=None)
-    default_frequency_type: Mapped[str] = mapped_column(
-        sa.Enum(
-            "daily",
-            "weekly",
-            "custom_days_per_week",
-            "custom_interval",
-            name="frequency_type_enum",
-            create_type=False,
-        ),
-        nullable=False,
-        default="daily",
-    )
+    default_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     default_target_value: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     default_target_unit: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -1371,12 +1371,10 @@ export interface components {
             /** Color */
             color?: string | null;
             /**
-             * Frequency Type
-             * @default daily
+             * Schedule Interval Days
+             * @default 1
              */
-            frequency_type: string;
-            /** Frequency Value */
-            frequency_value?: number | null;
+            schedule_interval_days: number;
             /** Target Value */
             target_value?: number | null;
             /** Target Unit */
@@ -1461,10 +1459,15 @@ export interface components {
             type: string;
             /** Color */
             color?: string | null;
-            /** Frequency Type */
-            frequency_type: string;
-            /** Frequency Value */
-            frequency_value?: number | null;
+            /** Schedule Interval Days */
+            schedule_interval_days: number;
+            /** Created On */
+            created_on?: string | null;
+            /**
+             * Schedules
+             * @default []
+             */
+            schedules: components["schemas"]["HabitScheduleResponse"][];
             /** Target Value */
             target_value?: number | null;
             /** Target Unit */
@@ -1487,6 +1490,16 @@ export interface components {
             /** Category Name */
             category_name?: string | null;
             today_entry?: components["schemas"]["HabitEntryResponse"] | null;
+        };
+        /** HabitScheduleResponse */
+        HabitScheduleResponse: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Interval Days */
+            interval_days: number;
         };
         /** HabitStreakFreezeResponse */
         HabitStreakFreezeResponse: {
@@ -1519,10 +1532,8 @@ export interface components {
             icon?: string | null;
             /** Color */
             color?: string | null;
-            /** Frequency Type */
-            frequency_type?: string | null;
-            /** Frequency Value */
-            frequency_value?: number | null;
+            /** Schedule Interval Days */
+            schedule_interval_days?: number | null;
             /** Target Value */
             target_value?: number | null;
             /** Target Unit */
@@ -1940,8 +1951,8 @@ export interface components {
             category_key: string;
             /** Color */
             color?: string | null;
-            /** Default Frequency Type */
-            default_frequency_type: string;
+            /** Default Interval Days */
+            default_interval_days: number;
             /** Default Target Value */
             default_target_value?: number | null;
             /** Default Target Unit */
