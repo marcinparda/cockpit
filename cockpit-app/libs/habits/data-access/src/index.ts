@@ -11,4 +11,4 @@ export * from './lib/hooks/useHabitStreak';
 export * from './lib/hooks/useHabits';
 export * from './lib/hooks/usePresets';
 export * from './lib/hooks/useSettings';
-export * from './lib/hooks/useStats';
+export * from './lib/hooks/useHabitReport';

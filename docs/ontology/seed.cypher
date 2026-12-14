@@ -96,10 +96,7 @@ MERGE (:Endpoint {id: 'endpoint:get_health_cleanup', method: 'GET', path: '/api/
 
 // Habits
 MERGE (:Endpoint {id: 'endpoint:get_presets', method: 'GET', path: '/api/v1/presets', statusCode: 200, requiresAuth: true});
-MERGE (:Endpoint {id: 'endpoint:get_habits_stats_today', method: 'GET', path: '/api/v1/habits/stats/today', statusCode: 200, requiresAuth: true});
-MERGE (:Endpoint {id: 'endpoint:get_habits_stats_weekly', method: 'GET', path: '/api/v1/habits/stats/weekly', statusCode: 200, requiresAuth: true});
-MERGE (:Endpoint {id: 'endpoint:get_habits_stats_streaks', method: 'GET', path: '/api/v1/habits/stats/streaks', statusCode: 200, requiresAuth: true});
-MERGE (:Endpoint {id: 'endpoint:get_habits_stats_monthly_highlights', method: 'GET', path: '/api/v1/habits/stats/monthly-highlights', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_report', method: 'GET', path: '/api/v1/habits/report', responseModel: 'HabitReportResponse', statusCode: 200, requiresAuth: true});
 MERGE (:Endpoint {id: 'endpoint:get_habits_settings_vapid_public_key', method: 'GET', path: '/api/v1/habits/settings/vapid-public-key', statusCode: 200, requiresAuth: true});
 MERGE (:Endpoint {id: 'endpoint:get_habits_settings', method: 'GET', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
 MERGE (:Endpoint {id: 'endpoint:patch_habits_settings', method: 'PATCH', path: '/api/v1/habits/settings', statusCode: 200, requiresAuth: true});
@@ -235,7 +232,7 @@ MERGE (:FrontendApp {id: 'app:login', name: 'login', framework: 'React 19', path
 MERGE (:FrontendApp {id: 'app:cockpit', name: 'cockpit', framework: 'React 19', path: 'cockpit-app/apps/cockpit', purpose: 'Personal dashboard — task overview and hub linking to all other apps', requiresAuth: true, port: 4200});
 MERGE (:FrontendApp {id: 'app:cv', name: 'cv', framework: 'React 19', path: 'cockpit-app/apps/cv', purpose: 'CV editor and preset manager — create and tailor CV variants for job applications', requiresAuth: true, port: 4202});
 MERGE (:FrontendApp {id: 'app:store', name: 'store', framework: 'React 19', path: 'cockpit-app/apps/store', purpose: 'Redis key-value store browser — inspect and manage stored data (including CV presets)', requiresAuth: true, port: 4203});
-MERGE (:FrontendApp {id: 'app:habits', name: 'habits', framework: 'React 19', path: 'cockpit-app/apps/habits', purpose: 'Habit tracker — daily check-ins, streaks, stats and push reminders', requiresAuth: true, port: 4208});
+MERGE (:FrontendApp {id: 'app:habits', name: 'habits', framework: 'React 19', path: 'cockpit-app/apps/habits', purpose: 'Habit tracker — daily check-ins, streaks, the Habit report and push reminders', requiresAuth: true, port: 4208});
 
 // --- Pages ---
 MERGE (:Page {id: 'page:login', name: 'LoginPage', path: '/', app: 'login', framework: 'React'});

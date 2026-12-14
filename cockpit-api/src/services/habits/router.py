@@ -17,6 +17,7 @@ from src.services.habits.schemas import (
     HabitCreate,
     HabitEntryCreate,
     HabitEntryResponse,
+    HabitReportResponse,
     HabitResponse,
     HabitStreakFreezeResponse,
     HabitUpdate,
@@ -48,57 +49,19 @@ async def list_presets(
 
 
 # ---------------------------------------------------------------------------
-# Stats
+# Habit report
 # ---------------------------------------------------------------------------
 
 
-@router.get("/habits/stats/today")
-async def get_today_stats(
+@router.get("/habits/report", response_model=HabitReportResponse)
+async def get_report(
+    from_date: date = Query(..., alias="from"),
+    to_date: date = Query(..., alias="to"),
     current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
     db: AsyncSession = Depends(get_db),
-):
-    """Today's habit completion stats."""
-    return await service.get_today_stats(db, UUID(str(current_user.id)))
-
-
-@router.get("/habits/stats/weekly")
-async def get_weekly_stats(
-    current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
-    db: AsyncSession = Depends(get_db),
-):
-    """Weekly bar chart data (last 7 days)."""
-    return await service.get_weekly_stats(db, UUID(str(current_user.id)))
-
-
-@router.get("/habits/stats/streaks", response_model=list[HabitResponse])
-async def get_streak_ranking(
-    current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
-    db: AsyncSession = Depends(get_db),
-) -> list[HabitResponse]:
-    """Streak ranking — top habits by current_streak desc."""
-    user_id = UUID(str(current_user.id))
-    habits = await service.get_streak_ranking(db, user_id)
-    all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
-    all_freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
-    user_today = await service.today_for_user(db, user_id)
-    result: list[HabitResponse] = []
-    for h in habits:
-        r = HabitResponse.model_validate(h)
-        streak_result = calculate_streak(h, all_logged.get(h.id, []), all_freezes.get(h.id, []), today=user_today)
-        r.current_streak = streak_result.current_streak
-        r.best_streak = streak_result.best_streak
-        result.append(r)
-    result.sort(key=lambda x: x.current_streak, reverse=True)
-    return result
-
-
-@router.get("/habits/stats/monthly-highlights")
-async def get_monthly_highlights(
-    current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
-    db: AsyncSession = Depends(get_db),
-):
-    """Monthly highlights."""
-    return await service.get_monthly_highlights(db, UUID(str(current_user.id)))
+) -> HabitReportResponse:
+    """The Habit report of the Report period from..to (inclusive), compared with the period before it."""
+    return await service.get_report(db, UUID(str(current_user.id)), from_date, to_date)
 
 
 # ---------------------------------------------------------------------------

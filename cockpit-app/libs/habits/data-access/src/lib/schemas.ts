@@ -32,6 +32,7 @@ export const HabitSchema = z.object({
   unit: z.string().nullable().optional(),
   is_active: z.boolean().default(true),
   is_archived: z.boolean().default(false),
+  archived_at: z.string().nullable().optional(),
   sort_order: z.number().default(0),
   today_entry: z
     .object({
@@ -100,3 +101,60 @@ export type HabitEntry = z.infer<typeof HabitEntrySchema>;
 export type StreakResponse = z.infer<typeof StreakResponseSchema>;
 export type PresetHabit = z.infer<typeof PresetHabitSchema>;
 export type UserHabitSettings = z.infer<typeof UserHabitSettingsSchema>;
+
+const ReportStreakLineSchema = z.object({
+  current: z.number(),
+  best: z.number(),
+  broken: z.array(z.number()),
+});
+
+export const HabitReportSchema = z.object({
+  from_date: z.string(),
+  to_date: z.string(),
+  previous_from_date: z.string(),
+  previous_to_date: z.string(),
+  summary: z.object({
+    done: z.number(),
+    due: z.number(),
+    rate: z.number().nullable(),
+    previous_rate: z.number().nullable(),
+    change_pp: z.number().nullable(),
+    perfect_days: z.number(),
+  }),
+  habits: z.array(
+    z.object({
+      habit_id: z.string(),
+      name: z.string(),
+      icon: z.string(),
+      color: z.string().nullable().optional(),
+      done: z.number(),
+      due: z.number(),
+      rate: z.number().nullable(),
+      previous_due: z.number(),
+      change: z.number().nullable(),
+      is_new: z.boolean(),
+      streak: ReportStreakLineSchema.nullable(),
+    }),
+  ),
+  numbers: z.array(
+    z.object({
+      habit_id: z.string(),
+      name: z.string(),
+      icon: z.string(),
+      unit: z.string().nullable(),
+      total: z.number(),
+      average: z.number().nullable(),
+      days_at_target: z.number().nullable(),
+    }),
+  ),
+  journal: z.array(
+    z.object({
+      habit_id: z.string(),
+      name: z.string(),
+      icon: z.string(),
+      entries: z.array(z.object({ date: z.string(), text: z.string() })),
+    }),
+  ),
+});
+
+export type HabitReport = z.infer<typeof HabitReportSchema>;

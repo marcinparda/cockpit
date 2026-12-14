@@ -18,9 +18,11 @@ from src.services.habits.models import (
     PresetHabit,
     UserHabitSettings,
 )
+from src.services.habits.report_service import build_report
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCreate,
+    HabitReportResponse,
     HabitUpdate,
     StreakResponse,
     UserHabitSettingsUpdate,
@@ -142,6 +144,10 @@ async def update_habit(db: AsyncSession, habit_id: UUID, user_id: UUID, data: Ha
     habit = await _get_habit_or_404(db, habit_id, user_id)
     update_data = data.model_dump(exclude_unset=True)
     new_interval = update_data.pop("schedule_interval_days", None)
+    if update_data.get("is_archived") is True and not habit.is_archived:
+        habit.archived_at = await today_for_user(db, user_id)
+    elif update_data.get("is_archived") is False:
+        habit.archived_at = None
     if new_interval is not None:
         await _change_schedule(db, habit, user_id, new_interval)
     for field, value in update_data.items():
@@ -308,46 +314,21 @@ async def delete_category(db: AsyncSession, category_id: UUID, user_id: UUID) ->
 
 
 # ---------------------------------------------------------------------------
-# Stats
+# Habit report
 # ---------------------------------------------------------------------------
 
 
-async def get_today_stats(db: AsyncSession, user_id: UUID) -> dict:
-    today = date.today()
-    completed = await repository.count_completed_today(db, user_id, today)
-    total = await repository.count_active_habits(db, user_id)
-    pct = round(completed / total * 100, 1) if total > 0 else 0.0
-    return {"completed": completed, "total": total, "completion_pct": pct}
-
-
-async def get_weekly_stats(db: AsyncSession, user_id: UUID) -> list:
-    from datetime import timedelta
-
-    today = date.today()
-    from_date = today - timedelta(days=6)
-    counts = await repository.get_weekly_completion_counts(db, user_id, from_date, today)
-    count_map = {row[0]: row[1] for row in counts}
-    return [
-        {
-            "date": str(from_date + timedelta(days=i)),
-            "count": count_map.get(from_date + timedelta(days=i), 0),
-        }
-        for i in range(7)
-    ]
-
-
-async def get_streak_ranking(db: AsyncSession, user_id: UUID) -> Sequence[Habit]:
-    return await repository.get_streak_ranking(db, user_id)
-
-
-async def get_monthly_highlights(db: AsyncSession, user_id: UUID) -> dict:
-    """Return a simple monthly summary."""
-
-    today = date.today()
-    first_of_month = today.replace(day=1)
-    counts = await repository.get_weekly_completion_counts(db, user_id, first_of_month, today)
-    total_entries = sum(row[1] for row in counts)
-    return {"month": today.strftime("%Y-%m"), "total_entries": total_entries}
+async def get_report(db: AsyncSession, user_id: UUID, start: date, end: date) -> HabitReportResponse:
+    """The Habit report of a Report period; it may not end after today or start after it ends."""
+    if end < start:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="to must not be before from")
+    if end > await today_for_user(db, user_id):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="to must not be after today")
+    habits = await repository.list_habits(db, user_id, archived=None)
+    logged = await repository.get_all_logged_dates_for_user(db, user_id)
+    freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
+    entries = await repository.list_entries_for_user(db, user_id, start, end)
+    return build_report(habits, logged, freezes, entries, start, end)
 
 
 # ---------------------------------------------------------------------------

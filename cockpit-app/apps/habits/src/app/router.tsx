@@ -1,10 +1,10 @@
 import type { UserInfoResponse } from '@cockpit-app/api-types';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import {
   HabitDetailPage,
   HabitsPage,
+  ReportPage,
   SettingsPage,
-  StatsPage,
   TodayPage,
 } from '@cockpit-app/habits-feature';
 import AppLayout from './AppLayout';
@@ -21,7 +21,8 @@ export default function Router({ user }: RouterProps) {
           <Route path="/" element={<TodayPage />} />
           <Route path="/habits" element={<HabitsPage />} />
           <Route path="/habits/:id" element={<HabitDetailPage />} />
-          <Route path="/stats" element={<StatsPage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/stats" element={<Navigate to="/report" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Routes>

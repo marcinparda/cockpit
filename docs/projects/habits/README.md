@@ -39,6 +39,16 @@ A Habit's Schedule is "once every N days" (`habit_schedules`: `start_date`, `int
 - **Changing the Schedule** (`PATCH` with `schedule_interval_days`) starts a new Schedule today in the User's timezone; a change on the day the latest Schedule started (including the creation day) replaces it, and changing back to the previous N on that day removes it. Streak calculations use "today" in the User's timezone. The Period the change cuts short is clipped at the change and counts only if completed. Streaks run across Schedules as one sequence.
 - **Migrations** `3f1a9c4e7b21` (table), `4b2d8e6f1a93` (backfill) and `5c7e0a3d9f48` (drop the old columns) turned each old frequency into one Schedule starting on the Habit's creation day (`custom_days_per_week` X → ⌊7/X⌋); stored `best_streak` is untouched.
 
+## Habit report
+
+The **Report** tab (`/report`, `BarChart` icon; `/stats` redirects to it) replaces the old Stats page. It covers a **Report period** held in the URL (`?from=YYYY-MM-DD&to=YYYY-MM-DD`); missing or invalid params, a `to` after today or a `from` after `to` fall back to the 1st of the current month through today (`reportPeriod.ts`). Two date inputs (From, To) choose it. Terms: [`CONTEXT.md`](../../../CONTEXT.md) (Habit report, Report period, Perfect day, Archived habit).
+
+- **API**: `GET /api/v1/habits/report?from=&to=` (`habits` + `read`; 422 when `to` is after today in the User's timezone or before `from`), computed by the pure `report_service.build_report` from the streak service's Periods. The four `/habits/stats/*` endpoints are gone.
+- **Counting**: one unit of due per Period, done when any Entry on any of its days is done (entries outside the range count). Every Period overlapping the range counts, including the one in progress at `to`. A frozen Period, or a Period cut short by a Schedule change or by the archive day, is due only when completed. The previous period is the equal-length range just before `from`, under the same rules; the count change is `new` when nothing was due then. The ring is Σ done ÷ Σ due over all listed Habits, with the pp change against the previous period.
+- **Archived habits**: `habits.archived_at` (migration `6d8f1b2a4c59`, backfill `7e9a2c3b5d60`) is set to today in the User's timezone when archiving and cleared when unarchiving; the migration backfilled archived Habits with their last Entry's date (creation day without Entries). A Habit is listed when it existed during any part of the range (`created_on <= to` and `archived_at` unset or after `from`); no Period is due from the archive day on.
+- **Perfect day**: every Habit whose Period covers the day has that Period completed; Habits drop out when their Period is not due (frozen, cut) or they did not exist / were archived; a day nothing covers is never perfect.
+- **Contents**: summary ring, pp change and perfect days; Habits sorted by rate (nothing due last) with `done/due`, a rate bar, the count change and a streak line (streak at `to`, best within the range, lengths of streaks broken inside it; none for Streak mode `none`); Numbers per numeric Habit (total, average per logged day, days at or above the target); Journal per text Habit. **Copy as Markdown** copies the whole report (`reportMarkdown.ts`); each journal also has its own.
+
 ## Daily reminder
 
 One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h clock dial time picker, hour then minute in 5-minute marks (clearable) and an IANA timezone. The timezone defaults to the browser's the first time a time is saved. Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
@@ -60,6 +70,7 @@ One push per user per day, configured on the Settings page next to the Push togg
 - Track a Habit on its detail page: heatmap cells cycle done → not done → unlogged and the current streak follows; an unknown id shows "Habit not found".
 - Archive a Habit: it leaves Today and the Habits list and shows under "show archived". Mocked E2E: the PATCH fails, the Habit stays.
 - Set a daily reminder: the time saved in Settings survives a reload. Mocked E2E: the PATCH fails, "Couldn't save your settings" shows and the old time stays.
+- Read the Habit report: `/stats` redirects to `/report`, a Habit logged today shows `1/1`, a range chosen with the From and To inputs lands in the URL and changes the rows, Copy as Markdown puts the report on the clipboard.
 - Open Habits logged out: no Session sends you to Login.
 
-Not covered: push notifications, Stats, category management, drag-to-reorder.
+Not covered: push notifications, category management, drag-to-reorder.
