@@ -208,3 +208,18 @@ class TestNumbersAndJournal:
     def test_no_numbers_or_journal_without_such_habits(self):
         rep = report([HabitStub()])
         assert rep.numbers == [] and rep.journal == []
+
+
+class TestLaterScheduleChange:
+    def test_period_cut_by_a_later_schedule_change_is_judged_as_cut(self):
+        # weekly Periods 1-7, 8-14; the Schedule changes to daily on 12, cutting 8-14 at 11
+        h = HabitStub(schedules=[Sched(d(1), 7), Sched(d(12), 1)])
+        rep = report([h], {h: []}, frm=d(1), to=d(10))
+        assert (row(rep, h).done, row(rep, h).due) == (0, 2)  # 1-7 missed, 8-11 in progress at 10
+        rep = report([h], {h: []}, frm=d(1), to=d(13))
+        assert (row(rep, h).done, row(rep, h).due) == (0, 3)  # 1-7, cut 8-11 (not due), 12, 13
+
+    def test_frozen_completed_period_drops_the_day_out_of_perfect_days(self):
+        h = HabitStub()
+        rep = report([h], {h: [d(11)]}, {h: [d(11)]}, frm=d(11), to=d(11))
+        assert rep.summary.perfect_days == 0

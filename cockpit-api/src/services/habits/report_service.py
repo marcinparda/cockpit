@@ -46,37 +46,67 @@ class _Counts:
     done: int = 0
     due: int = 0
 
+    def add(self, other: "_Counts") -> None:
+        self.done += other.done
+        self.due += other.due
 
-def _periods(habit: ReportHabit, to: date) -> tuple[list[Period], bool]:
-    """The Habit's Periods up to ``to``; the one cut by the archive day is clipped there.
 
-    The bool says the Habit was archived within the range (no Period is then in progress).
+@dataclass(frozen=True)
+class _HabitPeriods:
+    """A Habit's Periods as seen from the range's last day ``end``.
+
+    ``archived`` says the Habit was archived within the range, so no Period is in progress at ``end``.
     """
-    cap = to
-    archived = habit.archived_at is not None and habit.archived_at - timedelta(days=1) <= to
-    if archived and habit.archived_at is not None:
-        cap = habit.archived_at - timedelta(days=1)
-    periods = build_periods(habit.schedules, cap)
-    if archived and periods and periods[-1].end > cap:
-        periods[-1] = Period(periods[-1].start, cap, cut=True)
-    return periods, archived
+
+    periods: list[Period]
+    end: date
+    archived: bool
+
+    def in_range(self, start: date) -> list[Period]:
+        """The Periods overlapping ``start``..``end``."""
+        return [p for p in self.periods if p.end >= start and p.start <= self.end]
+
+    def in_progress(self, period: Period) -> bool:
+        return not self.archived and period.start <= self.end <= period.end
+
+    def is_due(self, period: Period, completed: bool, frozen: bool) -> bool:
+        """A Period is due unless it is frozen, or cut short and not in progress; completing it makes it due."""
+        return completed or not (frozen or (period.cut and not self.in_progress(period)))
 
 
-def _is_due(period: Period, completed: bool, frozen: bool) -> bool:
-    """A Period cut short or frozen is due only when it was completed."""
-    return completed or not (period.cut or frozen)
+def _periods(habit: ReportHabit, end: date) -> _HabitPeriods:
+    """The Habit's Periods around ``end``; the one cut by the archive day is clipped there.
+
+    Periods are built from every Schedule that started by ``end`` or later, so a Period a later Schedule
+    change cut short is judged the way it is today, not as if it had run its full length.
+    """
+    archive_cap = habit.archived_at - timedelta(days=1) if habit.archived_at else None
+    archived = archive_cap is not None and archive_cap <= end
+    if archive_cap is not None and archived:
+        periods = build_periods(habit.schedules, archive_cap)
+        if periods and periods[-1].end > archive_cap:
+            periods[-1] = Period(periods[-1].start, archive_cap, cut=True)
+    else:
+        horizon = max([end, *(s.start_date for s in habit.schedules)])
+        periods = build_periods(habit.schedules, horizon)
+    return _HabitPeriods(periods, end, archived)
 
 
-def _count(periods: Sequence[Period], logged: set[date], freezes: set[date], start: date, end: date) -> _Counts:
-    counts = _Counts()
-    for p in periods:
-        if p.end < start or p.start > end:
-            continue
+def _due_in_range(
+    habit_periods: _HabitPeriods, logged: set[date], freezes: set[date], start: date
+) -> list[tuple[Period, bool]]:
+    """The due Periods overlapping the range, each with whether it was completed."""
+    due = []
+    for p in habit_periods.in_range(start):
         completed = p.contains_any(logged)
-        if _is_due(p, completed, p.contains_any(freezes)):
-            counts.due += 1
-            counts.done += completed
-    return counts
+        if habit_periods.is_due(p, completed, p.contains_any(freezes)):
+            due.append((p, completed))
+    return due
+
+
+def _count(habit_periods: _HabitPeriods, logged: set[date], freezes: set[date], start: date) -> _Counts:
+    due = _due_in_range(habit_periods, logged, freezes, start)
+    return _Counts(done=sum(1 for _, completed in due if completed), due=len(due))
 
 
 def _listed(habit: ReportHabit, start: date, end: date) -> bool:
@@ -88,10 +118,9 @@ def _listed(habit: ReportHabit, start: date, end: date) -> bool:
 
 def _streak_line(
     habit: ReportHabit,
-    periods: Sequence[Period],
+    habit_periods: _HabitPeriods,
     logged: set[date],
     freezes: set[date],
-    archived: bool,
     start: date,
 ) -> ReportStreakLine:
     """Replay the Periods oldest first with the streak rules; keep what happens in the range."""
@@ -99,14 +128,15 @@ def _streak_line(
     graced = False
     best = 0
     broken: list[int] = []
-    for i, p in enumerate(periods):
+    for p in habit_periods.periods:
+        if p.start > habit_periods.end:
+            break
         in_range = p.end >= start
         completed = p.contains_any(logged)
-        in_progress = i == len(periods) - 1 and not archived and not p.cut
-        if in_progress:
+        if habit_periods.in_progress(p):
             if completed:
                 run += 1
-        elif p.cut and not completed or p.contains_any(freezes):
+        elif (p.cut and not completed) or p.contains_any(freezes):
             continue
         elif completed:
             run += 1
@@ -123,15 +153,12 @@ def _streak_line(
     return ReportStreakLine(current=run, best=best, broken=broken)
 
 
-def _perfect_days(per_habit: Sequence[tuple[Sequence[Period], set[date], set[date]]], start: date, end: date) -> int:
-    """Days on which every covering Period is completed; a Period that is not due drops the Habit out."""
+def _perfect_days(per_habit: Sequence[tuple[_HabitPeriods, set[date], set[date]]], start: date, end: date) -> int:
+    """Days on which every covering Period is completed; a frozen or not due Period drops its Habit out."""
     covering: dict[date, list[bool]] = {}
-    for periods, logged, freezes in per_habit:
-        for p in periods:
-            if p.end < start or p.start > end:
-                continue
-            completed = p.contains_any(logged)
-            if not _is_due(p, completed, p.contains_any(freezes)):
+    for habit_periods, logged, freezes in per_habit:
+        for p, completed in _due_in_range(habit_periods, logged, freezes, start):
+            if p.contains_any(freezes):
                 continue
             for day in p.days():
                 if start <= day <= end:
@@ -140,6 +167,7 @@ def _perfect_days(per_habit: Sequence[tuple[Sequence[Period], set[date], set[dat
 
 
 def _rate(counts: _Counts) -> float | None:
+    """Done ÷ due; None when nothing is due."""
     return counts.done / counts.due if counts.due else None
 
 
@@ -159,19 +187,16 @@ def build_report(
     listed = [h for h in habits if _listed(h, start, end)]
     totals, prev_totals = _Counts(), _Counts()
     rows: list[ReportHabitRow] = []
-    perfect_input: list[tuple[Sequence[Period], set[date], set[date]]] = []
+    perfect_input: list[tuple[_HabitPeriods, set[date], set[date]]] = []
 
     for h in listed:
         logged = set(logged_by_habit.get(h.id, ()))
         freezes = set(freezes_by_habit.get(h.id, ()))
-        periods, archived = _periods(h, end)
-        counts = _count(periods, logged, freezes, start, end)
-        prev_periods, _ = _periods(h, prev_end)
-        prev = _count(prev_periods, logged, freezes, prev_start, prev_end)
-        totals.done += counts.done
-        totals.due += counts.due
-        prev_totals.done += prev.done
-        prev_totals.due += prev.due
+        periods = _periods(h, end)
+        counts = _count(periods, logged, freezes, start)
+        prev = _count(_periods(h, prev_end), logged, freezes, prev_start)
+        totals.add(counts)
+        prev_totals.add(prev)
         perfect_input.append((periods, logged, freezes))
         is_new = prev.due == 0
         rows.append(
@@ -186,7 +211,7 @@ def build_report(
                 previous_due=prev.due,
                 change=None if is_new else counts.done - prev.done,
                 is_new=is_new,
-                streak=None if h.streak_mode == "none" else _streak_line(h, periods, logged, freezes, archived, start),
+                streak=None if h.streak_mode == "none" else _streak_line(h, periods, logged, freezes, start),
             )
         )
 

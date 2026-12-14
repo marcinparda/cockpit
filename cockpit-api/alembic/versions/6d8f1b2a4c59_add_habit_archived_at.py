@@ -1,4 +1,4 @@
-"""Add habits.archived_at and backfill it for archived Habits
+"""Add habits.archived_at
 
 Revision ID: 6d8f1b2a4c59
 Revises: 5c7e0a3d9f48
@@ -20,17 +20,6 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.add_column("habits", sa.Column("archived_at", sa.Date(), nullable=True))
-    # An already archived Habit gets its last Entry's date, or its creation day when it has none.
-    op.execute(
-        """
-        UPDATE habits SET archived_at = COALESCE(
-            (SELECT MAX(e.logged_at) FROM habit_entries e WHERE e.habit_id = habits.id),
-            (SELECT MIN(s.start_date) FROM habit_schedules s WHERE s.habit_id = habits.id),
-            habits.created_at::date
-        )
-        WHERE is_archived
-        """
-    )
 
 
 def downgrade() -> None:

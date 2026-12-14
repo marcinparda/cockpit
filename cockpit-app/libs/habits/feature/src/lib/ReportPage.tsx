@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import {
@@ -18,8 +18,9 @@ import { parseReportPeriod } from './reportPeriod';
 import {
   formatChange,
   formatDay,
-  formatNumber,
+  formatNumbersLine,
   formatPercent,
+  formatPerfectDays,
   formatPp,
   formatRange,
   formatStreak,
@@ -28,15 +29,26 @@ import {
 } from './reportMarkdown';
 
 function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   async function copy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState('idle'), 2000);
   }
   return (
     <Button variant="outline" size="sm" onClick={() => void copy()}>
-      {copied ? 'Copied' : label}
+      {state === 'copied'
+        ? 'Copied'
+        : state === 'failed'
+          ? 'Copy failed'
+          : label}
     </Button>
   );
 }
@@ -93,8 +105,7 @@ function Summary({ report }: { report: HabitReport }) {
           </p>
         )}
         <p className="text-muted-foreground text-sm">
-          {summary.perfect_days} perfect{' '}
-          {summary.perfect_days === 1 ? 'day' : 'days'}
+          {formatPerfectDays(summary.perfect_days)}
         </p>
       </div>
     </section>
@@ -227,10 +238,7 @@ export function ReportPage() {
                       {n.name}
                       {n.unit ? ` (${n.unit})` : ''}
                     </span>
-                    : total {formatNumber(n.total)}
-                    {n.average !== null && ` · avg ${n.average.toFixed(1)}`}
-                    {n.days_at_target !== null &&
-                      ` · ${n.days_at_target} days at target`}
+                    : {formatNumbersLine(n)}
                   </li>
                 ))}
               </ul>

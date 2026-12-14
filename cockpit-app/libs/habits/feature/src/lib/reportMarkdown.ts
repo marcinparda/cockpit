@@ -40,17 +40,35 @@ export function formatPercent(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`;
 }
 
+/** `+6`, `−2`, `±0` */
+function formatSigned(n: number): string {
+  if (n === 0) return '±0';
+  return `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+}
+
 /** `+6 pp`, `−2 pp`, `±0 pp` */
 export function formatPp(change: number): string {
-  if (change === 0) return '±0 pp';
-  return `${change > 0 ? '+' : '−'}${Math.abs(change)} pp`;
+  return `${formatSigned(change)} pp`;
 }
 
 /** `+1`, `−2`, `±0`, or `new` when nothing was due before. */
 export function formatChange(row: { change: number | null; is_new: boolean }) {
   if (row.is_new || row.change === null) return 'new';
-  if (row.change === 0) return '±0';
-  return `${row.change > 0 ? '+' : '−'}${Math.abs(row.change)}`;
+  return formatSigned(row.change);
+}
+
+/** `9 perfect days`, `1 perfect day` */
+export function formatPerfectDays(n: number): string {
+  return `${n} perfect ${n === 1 ? 'day' : 'days'}`;
+}
+
+/** `total 28 · avg 2.0 · 10 days at target`: average and target parts only when they exist. */
+export function formatNumbersLine(n: HabitReport['numbers'][number]): string {
+  const parts = [`total ${formatNumber(n.total)}`];
+  if (n.average !== null) parts.push(`avg ${n.average.toFixed(1)}`);
+  if (n.days_at_target !== null)
+    parts.push(`${n.days_at_target} days at target`);
+  return parts.join(' · ');
 }
 
 /** `streak 4, best 6, broken 3/2`: best only when above the streak, broken only when a streak ended. */
@@ -85,9 +103,7 @@ export function reportMarkdown(report: HabitReport): string {
     `Completion ${formatPercent(summary.rate)} (${summary.done}/${summary.due})`,
   ];
   if (summary.change_pp !== null) headline.push(formatPp(summary.change_pp));
-  headline.push(
-    `${summary.perfect_days} perfect ${summary.perfect_days === 1 ? 'day' : 'days'}`,
-  );
+  headline.push(formatPerfectDays(summary.perfect_days));
   lines.push(headline.join(' · '), '');
 
   for (const h of report.habits) {
@@ -99,12 +115,8 @@ export function reportMarkdown(report: HabitReport): string {
   if (report.numbers.length > 0) {
     lines.push('', '#### Numbers');
     for (const n of report.numbers) {
-      const parts = [`total ${formatNumber(n.total)}`];
-      if (n.average !== null) parts.push(`avg ${n.average.toFixed(1)}`);
-      if (n.days_at_target !== null)
-        parts.push(`${n.days_at_target} days at target`);
       lines.push(
-        `- ${n.name}${n.unit ? ` (${n.unit})` : ''}: ${parts.join(' · ')}`,
+        `- ${n.name}${n.unit ? ` (${n.unit})` : ''}: ${formatNumbersLine(n)}`,
       );
     }
   }
