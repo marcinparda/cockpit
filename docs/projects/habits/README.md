@@ -31,12 +31,20 @@ Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared
 - **Numeric/text click**: opens `HabitSheet` for that date.
 - Mutations invalidate `['habits']` and `['habit', id]`, refreshing heatmap, streak and Today page.
 
+## Schedules and Periods
+
+A Habit's Schedule is "once every N days" (`habit_schedules`: `start_date`, `interval_days`; daily 1, weekly 7, monthly 30); see [ADR 0011](../../adr/0011-habit-schedules-are-every-n-days-periods.md). The API takes and returns `schedule_interval_days` (the current Schedule) and also exposes `created_on` (the first Schedule's start, the creation day in the User's Settings timezone, UTC when none) and `schedules` (the history). The creation sheet picks N with a number field and daily / weekly / monthly shortcuts; the detail page shows the Schedule label.
+
+- **Periods**: `streak_service.py` builds them from the Schedule history (`build_periods`, `current_period`): Period *k* is `[start + N·(k−1), start + N·k − 1]`, no ISO weeks. A Period is completed by one done Entry on any of its days; a Period is frozen when any of its days is frozen.
+- **Changing the Schedule** (`PATCH` with `schedule_interval_days`) starts a new Schedule today in the User's timezone; a change on the day the latest Schedule started (including the creation day) replaces it. The Period the change cuts short is clipped at the change and counts only if completed. Streaks run across Schedules as one sequence.
+- **Migration** `a7b8c9d0e1f2` turned each old frequency into one Schedule starting on the Habit's creation day (`custom_days_per_week` X → ⌊7/X⌋); stored `best_streak` is untouched.
+
 ## Daily reminder
 
 One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h clock dial time picker, hour then minute in 5-minute marks (clearable) and an IANA timezone. The timezone defaults to the browser's the first time a time is saved. Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
 
 - **Scheduler**: `core/scheduler.py` runs `push_notification_service.send_due_push_notifications` every minute. It iterates users with a reminder time and sends when notifications are enabled, a push subscription is stored, local time is within 5 minutes after the reminder time (tolerates a late tick) and `last_reminder_sent_on` is not today's local date (that column enforces once per local day).
-- **Skip rules**: no push when every due Habit (non-archived) already has a done Entry today, or none are due. Each skip is logged with its reason (INFO for habits-based skips, DEBUG for the rest); sends are logged at INFO.
+- **Skip rules**: no push when every non-archived Habit's current Period is already completed, or no Habit exists. Each skip is logged with its reason (INFO for habits-based skips, DEBUG for the rest); sends are logged at INFO.
 - **Send path**: `pywebpush` runs in `asyncio.to_thread`. HTTP 404/410 from the push service clears the subscription and disables notifications; other failures log status and body and leave state untouched (retried on the next tick inside the window).
 - **Client**: `public/sw.js` shows the notification; clicking opens `/today`.
 - **VAPID config**: `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, and `VAPID_CONTACT` (the `sub` claim, default `mailto:admin@parda.me`). See [`docs/deployment/GITHUB_SECRETS.md`](../../deployment/GITHUB_SECRETS.md).
