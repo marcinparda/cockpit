@@ -29,12 +29,12 @@ test.describe('Read the Habit report', () => {
 
     // A range that ends before the Habit existed lists no row for it.
     const today = todayKey();
-    await page.getByLabel('From').fill('2000-01-01');
-    await page.getByLabel('To').fill('2000-01-31');
+    await page.getByLabel('From', { exact: true }).fill('2000-01-01');
+    await page.getByLabel('To', { exact: true }).fill('2000-01-31');
     await expect(page).toHaveURL(/from=2000-01-01&to=2000-01-31/);
     await expect(row).toHaveCount(0);
 
-    await page.getByLabel('To').fill(today);
+    await page.getByLabel('To', { exact: true }).fill(today);
     await expect(row).toContainText('1/1');
 
     await page.getByRole('button', { name: 'Copy as Markdown' }).click();
