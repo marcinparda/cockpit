@@ -776,7 +776,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/habits/stats/today": {
+    "/api/v1/habits/report": {
         parameters: {
             query?: never;
             header?: never;
@@ -784,70 +784,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get Today Stats
-         * @description Today's habit completion stats.
+         * Get Report
+         * @description The Habit report of the Report period from..to (inclusive), compared with the period before it.
          */
-        get: operations["get_today_stats_api_v1_habits_stats_today_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/habits/stats/weekly": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Weekly Stats
-         * @description Weekly bar chart data (last 7 days).
-         */
-        get: operations["get_weekly_stats_api_v1_habits_stats_weekly_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/habits/stats/streaks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Streak Ranking
-         * @description Streak ranking — top habits by current_streak desc.
-         */
-        get: operations["get_streak_ranking_api_v1_habits_stats_streaks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/habits/stats/monthly-highlights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Monthly Highlights
-         * @description Monthly highlights.
-         */
-        get: operations["get_monthly_highlights_api_v1_habits_stats_monthly_highlights_get"];
+        get: operations["get_report_api_v1_habits_report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1439,6 +1379,36 @@ export interface components {
             /** Text Value */
             text_value?: string | null;
         };
+        /** HabitReportResponse */
+        HabitReportResponse: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Previous From Date
+             * Format: date
+             */
+            previous_from_date: string;
+            /**
+             * Previous To Date
+             * Format: date
+             */
+            previous_to_date: string;
+            summary: components["schemas"]["ReportSummary"];
+            /** Habits */
+            habits: components["schemas"]["ReportHabitRow"][];
+            /** Numbers */
+            numbers: components["schemas"]["ReportNumbersRow"][];
+            /** Journal */
+            journal: components["schemas"]["ReportJournalBlock"][];
+        };
         /** HabitResponse */
         HabitResponse: {
             /**
@@ -1478,6 +1448,8 @@ export interface components {
             category_id?: string | null;
             /** Is Archived */
             is_archived: boolean;
+            /** Archived At */
+            archived_at?: string | null;
             /** Sort Order */
             sort_order: number;
             /** Best Streak */
@@ -1973,6 +1945,104 @@ export interface components {
              *     ]
              */
             bearer_methods_supported: string[];
+        };
+        /** ReportHabitRow */
+        ReportHabitRow: {
+            /**
+             * Habit Id
+             * Format: uuid
+             */
+            habit_id: string;
+            /** Name */
+            name: string;
+            /** Icon */
+            icon: string;
+            /** Color */
+            color?: string | null;
+            /** Done */
+            done: number;
+            /** Due */
+            due: number;
+            /** Rate */
+            rate?: number | null;
+            /** Previous Due */
+            previous_due: number;
+            /** Change */
+            change?: number | null;
+            /** Is New */
+            is_new: boolean;
+            streak?: components["schemas"]["ReportStreakLine"] | null;
+        };
+        /** ReportJournalBlock */
+        ReportJournalBlock: {
+            /**
+             * Habit Id
+             * Format: uuid
+             */
+            habit_id: string;
+            /** Name */
+            name: string;
+            /** Icon */
+            icon: string;
+            /** Entries */
+            entries: components["schemas"]["ReportJournalEntry"][];
+        };
+        /** ReportJournalEntry */
+        ReportJournalEntry: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Text */
+            text: string;
+        };
+        /** ReportNumbersRow */
+        ReportNumbersRow: {
+            /**
+             * Habit Id
+             * Format: uuid
+             */
+            habit_id: string;
+            /** Name */
+            name: string;
+            /** Icon */
+            icon: string;
+            /** Unit */
+            unit?: string | null;
+            /** Total */
+            total: number;
+            /** Average */
+            average?: number | null;
+            /** Days At Target */
+            days_at_target?: number | null;
+        };
+        /**
+         * ReportStreakLine
+         * @description Streak at the end of the Report period, the best run within it and the runs it broke.
+         */
+        ReportStreakLine: {
+            /** Current */
+            current: number;
+            /** Best */
+            best: number;
+            /** Broken */
+            broken: number[];
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /** Done */
+            done: number;
+            /** Due */
+            due: number;
+            /** Rate */
+            rate?: number | null;
+            /** Previous Rate */
+            previous_rate?: number | null;
+            /** Change Pp */
+            change_pp?: number | null;
+            /** Perfect Days */
+            perfect_days: number;
         };
         /**
          * SchedulerInfo
@@ -4010,9 +4080,12 @@ export interface operations {
             };
         };
     };
-    get_today_stats_api_v1_habits_stats_today_get: {
+    get_report_api_v1_habits_report_get: {
         parameters: {
-            query?: never;
+            query: {
+                from: string;
+                to: string;
+            };
             header?: never;
             path?: never;
             cookie?: {
@@ -4027,100 +4100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_weekly_stats_api_v1_habits_stats_weekly_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                access_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_streak_ranking_api_v1_habits_stats_streaks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                access_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HabitResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_monthly_highlights_api_v1_habits_stats_monthly_highlights_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                access_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HabitReportResponse"];
                 };
             };
             /** @description Validation Error */
