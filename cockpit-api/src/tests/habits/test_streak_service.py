@@ -71,16 +71,16 @@ class TestNoneStreakMode:
 
 
 class TestFreezeDates:
-    def test_freeze_date_does_not_break_soft_streak(self):
-        """A freeze date counts as neither completion nor miss; grace state is preserved."""
+    def test_frozen_day_does_not_break_soft_streak(self):
+        """A frozen day counts as neither completion nor miss; grace state is preserved."""
         from src.services.habits.streak_service import calculate_streak
 
         habit = HabitStub(streak_mode="soft")
         today = date(2026, 5, 21)
         # Completed 2 days ago, yesterday was frozen — streak should survive
         logged_dates = [today - timedelta(days=2)]
-        freeze_dates = [today - timedelta(days=1)]
-        result = calculate_streak(habit, logged_dates, freeze_dates, today=today)
+        frozen_dates = [today - timedelta(days=1)]
+        result = calculate_streak(habit, logged_dates, frozen_dates, today=today)
         assert result.current_streak >= 1
 
     def test_weekly_period_frozen_only_when_every_day_frozen(self):

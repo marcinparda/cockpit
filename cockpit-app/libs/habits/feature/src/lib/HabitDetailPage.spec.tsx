@@ -113,7 +113,7 @@ describe('HabitDetailPage', () => {
     setFreezes([]);
   });
 
-  it('has no Apply Freeze button', () => {
+  it('has no button to freeze today', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
       data: createBooleanHabit(),

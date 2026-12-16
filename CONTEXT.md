@@ -155,11 +155,11 @@ The count of consecutive completed Periods of a Habit, governed by its Streak mo
 _Avoid_: chain, run
 
 **Streak mode**:
-How missed periods affect a Streak: `none` (no streak tracked), `hard` (any miss breaks it) or `soft` (a miss is forgiven once per allowance window).
+How missed periods affect a Streak: `none` (no streak tracked), `hard` (any miss breaks it) or `soft` (a single missed Period between completed Periods is forgiven).
 _Avoid_: strictness, difficulty
 
 **Streak freeze**:
-A period the User marks (e.g. a vacation) during which missed Entries do not break the Streak.
+A date range the User marks for chosen Habits, with an optional reason, during which those Habits have no Entries and are neither due nor missed.
 _Avoid_: pause, vacation mode, skip
 
 **Archived habit**:

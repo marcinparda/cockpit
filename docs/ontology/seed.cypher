@@ -114,7 +114,10 @@ MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_entries', method: 'GET', pat
 MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_entries', method: 'POST', path: '/api/v1/habits/{habit_id}/entries', statusCode: 200, requiresAuth: true});
 MERGE (:Endpoint {id: 'endpoint:delete_habits_habit_id_entries_entry_id', method: 'DELETE', path: '/api/v1/habits/{habit_id}/entries/{entry_id}', statusCode: 204, requiresAuth: true});
 MERGE (:Endpoint {id: 'endpoint:get_habits_habit_id_streak', method: 'GET', path: '/api/v1/habits/{habit_id}/streak', statusCode: 200, requiresAuth: true});
-MERGE (:Endpoint {id: 'endpoint:post_habits_habit_id_freezes', method: 'POST', path: '/api/v1/habits/{habit_id}/freezes', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:get_habits_freezes', method: 'GET', path: '/api/v1/habits/freezes', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:post_habits_freezes', method: 'POST', path: '/api/v1/habits/freezes', statusCode: 201, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:put_habits_freezes_freeze_id', method: 'PUT', path: '/api/v1/habits/freezes/{freeze_id}', statusCode: 200, requiresAuth: true});
+MERGE (:Endpoint {id: 'endpoint:delete_habits_freezes_freeze_id', method: 'DELETE', path: '/api/v1/habits/freezes/{freeze_id}', statusCode: 204, requiresAuth: true});
 
 // --- DB Models ---
 MERGE (:DBModel {id: 'model:user', name: 'User', tableName: 'users', primaryKey: 'UUID'});
