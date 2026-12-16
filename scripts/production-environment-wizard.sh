@@ -366,7 +366,8 @@ pause "Press Enter to continue"
 stage "Deploy and back up from master; a branch is refused"
 say "The repo-level copies still exist, but a job under 'environment: $ENVIRONMENT' reads"
 say "the environment's value first, so these runs test the new secrets. Each one covers"
-say "secrets the others don't: stage 4 deletes only after all four passed."
+say "secrets the others don't. Stage 4 deletes only after all four passed and the branch"
+say "run was refused."
 api_ok=false app_ok=false extras_ok=false backup_ok=false refused=false
 prove "Deploy API to Production" api-deploy-to-production.yml && api_ok=true
 prove "Deploy App (the reusable-workflow path)" app-deploy.yml && app_ok=true
@@ -390,18 +391,24 @@ if confirm "Run the refusal test?"; then
   fi
   gh api -X DELETE "repos/$REPO/git/refs/heads/env-refusal-test" >/dev/null || true
 fi
-$refused || warn "branch refusal not confirmed: re-run the test once the deletes are done"
+$refused || warn "branch refusal not confirmed, so stage 4 deletes nothing: fix stage 1 and re-run"
 pause "Press Enter to continue"
 
 # ── Stage 4: delete the repo-level copies ─────────────────────────────────
 stage "Delete the repo-level copies"
-say "Only after every run in stage 3 passed and every secret is set in '$ENVIRONMENT'."
+say "Only after every run in stage 3 passed, the branch run was refused, and every secret"
+say "is set in '$ENVIRONMENT'."
 say "Until then a same-repo branch workflow can still read the repo-level copies."
 missing=$(missing_secrets)
 if ! $api_ok || ! $app_ok || ! $extras_ok || ! $backup_ok; then
   warn "not every run in stage 3 passed, so this stage stops here."
   warn "Fix that and re-run: stages 1 and 2 skip what's already done."
   SKIPPED+=("delete the repo-level copies (after all four runs pass from master)")
+elif ! $refused; then
+  warn "the branch run wasn't refused (or the test didn't run), so the environment's branch"
+  warn "policy isn't proven: deleting now could leave the secrets readable from a branch."
+  warn "Check stage 1 and re-run: stages 1 and 2 skip what's already done."
+  SKIPPED+=("delete the repo-level copies (after a branch run is refused)")
 elif [[ -n "$missing" ]]; then
   warn "not set in '$ENVIRONMENT' yet, so their repo-level copy is the only one:"
   while read -r name; do note "  - $name"; done <<<"$missing"
