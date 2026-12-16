@@ -10,11 +10,13 @@ import asyncio
 import json
 import sys
 from pathlib import Path
-from typing import Any
+
+from src.services.brain.json_types import JsonMap
 
 
-async def export_tools() -> list[dict[str, Any]]:
+async def export_tools() -> list[JsonMap]:
     """The real server's tool list, one `{name, description, inputSchema, annotations}` dict per tool."""
+    # Imported here so `main`'s usage error does not load the whole server (settings, Langfuse) first.
     from src.services.mcp.server import mcp
 
     tools = await mcp.list_tools()
@@ -22,6 +24,7 @@ async def export_tools() -> list[dict[str, Any]]:
 
 
 def main(argv: list[str]) -> int:
+    """Write the export to `argv[1]`. Exit code 0 on success, 2 on a usage error."""
     if len(argv) != 2:
         print("usage: python -m evals.mcp_tools.export_tools <output.json>", file=sys.stderr)
         return 2

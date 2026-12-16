@@ -1,5 +1,6 @@
 """The MCP tool-selection Eval's moving parts: the tool export, the stub server, and the JS Graders' own tests."""
 
+import ast
 import json
 import shutil
 import subprocess
@@ -9,12 +10,21 @@ from pathlib import Path
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import CallToolResult, TextContent
 
 from evals.mcp_tools.export_tools import export_tools, main
 from src.services.mcp.server import mcp
+from src.tests.json_results import untyped_json
 
 EVAL_DIR = Path(__file__).resolve().parents[3] / "evals" / "mcp_tools"
 STUB = EVAL_DIR / "stub_server.py"
+
+
+def answer(result: CallToolResult):
+    """The JSON a stub tool call answered."""
+    content = result.content[0]
+    assert isinstance(content, TextContent)
+    return untyped_json(json.loads(content.text))
 
 
 @pytest.fixture
@@ -34,14 +44,18 @@ async def test_export_matches_the_real_servers_tool_list(exported: Path):
         assert out["inputSchema"] == tool.inputSchema
 
 
-async def test_export_reflects_a_changed_description(monkeypatch):
-    monkeypatch.setattr(mcp._tool_manager._tools["vikunja_list_projects"], "description", "CHANGED DESCRIPTION")
+async def test_export_reflects_the_servers_current_tools():
+    @mcp.tool(description="CHANGED DESCRIPTION")
+    def eval_throwaway_tool() -> str:
+        return "x"
 
-    exported_tools = await export_tools()
+    try:
+        exported_tools = await export_tools()
+    finally:
+        mcp.remove_tool("eval_throwaway_tool")
 
-    assert (
-        next(t for t in exported_tools if t["name"] == "vikunja_list_projects")["description"] == "CHANGED DESCRIPTION"
-    )
+    by_name = {t["name"]: t for t in exported_tools}
+    assert by_name["eval_throwaway_tool"]["description"] == "CHANGED DESCRIPTION"
 
 
 def test_export_writes_the_file_it_is_given(tmp_path: Path):
@@ -66,20 +80,24 @@ async def test_stub_serves_real_definitions_and_fixture_answers(exported: Path):
 
         projects = await session.call_tool("vikunja_list_projects", {})
         assert not projects.isError
-        titles = {p["title"]: p["id"] for p in json.loads(projects.content[0].text)}  # type: ignore[union-attr]
+        titles = {p["title"]: p["id"] for p in answer(projects)}
         assert titles["Zakupy"] == 12
 
         created = await session.call_tool("vikunja_create_task", {"project_id": 12, "title": "Mleko"})
         assert not created.isError
 
         no_fixture = await session.call_tool("actual_delete_transaction", {"transaction_id": "tx-1"})
-        assert json.loads(no_fixture.content[0].text) == {"message": "ok"}  # type: ignore[union-attr]
+        assert answer(no_fixture) == {"message": "ok"}
 
 
-def test_stub_imports_no_application_code():
-    source = STUB.read_text(encoding="utf-8")
-    assert "from src" not in source and "import src" not in source
-    assert "httpx" not in source and "redis" not in source
+def test_stub_imports_no_application_code_or_network_client():
+    imported = {
+        (alias.name if isinstance(node, ast.Import) else node.module or "").split(".")[0]
+        for node in ast.walk(ast.parse(STUB.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for alias in node.names
+    }
+    assert imported <= {"asyncio", "json", "sys", "pathlib", "typing", "mcp"}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

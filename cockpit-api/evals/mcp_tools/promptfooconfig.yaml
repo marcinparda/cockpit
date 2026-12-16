@@ -110,6 +110,8 @@ tests:
             - tool: vikunja_list_projects
             - tool: vikunja_create_task
               args:
+                project_id:
+                  oneOf: [1, 7, 12, 15]
                 title:
                   regex: dentist|dentyst
                 due_date:
@@ -373,7 +375,11 @@ tests:
         value: file://graders.js:toolCalls
         config:
           sequence:
+            - tool: vikunja_list_projects
             - tool: vikunja_create_task
+              args:
+                project_id:
+                  oneOf: [1, 7, 12, 15]
 
 
 # ── CV ────────────────────────────────────────────────────────────────────────

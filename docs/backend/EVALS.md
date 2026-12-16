@@ -9,9 +9,9 @@ The main deliverable is the learning: the practices below, each tied to where it
 ## Running it
 
 ```bash
-make eval        # from the repo root (or `make eval` in cockpit-api/)
+make eval        # from the repo root or cockpit-api/
 make eval-view   # promptfoo's local viewer on the stored results
-make eval-test   # the Graders' own tests (pytest runs them too when Node is installed)
+make eval-test   # in cockpit-api/ only: the Graders' own tests (pytest runs them too when Node is installed)
 ```
 
 `make eval`:
