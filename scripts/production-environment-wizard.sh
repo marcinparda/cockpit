@@ -382,7 +382,7 @@ if confirm "Run the refusal test?"; then
   if dispatch_and_watch scheduled-backup.yml env-refusal-test; then
     warn "the branch run SUCCEEDED: the branch policy isn't working. Fix stage 1 first."
   elif [[ -n "$RUN_ID" ]] &&
-       [[ "$(gh run view "$RUN_ID" --repo "$REPO" --json jobs --jq '[.jobs[].steps | length] | add // 0')" == 0 ]]; then
+       [[ "$(gh run view "$RUN_ID" --repo "$REPO" --json jobs --jq 'if (.jobs | length) > 0 then ([.jobs[].steps | length] | add) else -1 end')" == 0 ]]; then
     refused=true
     printf '  %s✓%s branch refused before any step\n' "$GREEN" "$RESET"
   else
