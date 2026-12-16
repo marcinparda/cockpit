@@ -198,9 +198,10 @@ ENVIRONMENT="production"
 # written to a local .env.
 ENV_FILE="$(mktemp -u)"
 
-# Every secret a job under `environment: production` reads. Keep in step with the list in
-# docs/deployment/GITHUB_SECRETS.md; .github/workflows/tests/ checks the workflows side.
-MOVED_SECRETS=(
+# Every secret a job under `environment: production` reads, as listed in
+# docs/deployment/GITHUB_SECRETS.md. `make actions-test` fails when it differs from the
+# secrets the workflows read.
+PRODUCTION_SECRETS=(
   CLOUDFLARE_TUNNEL_DOMAIN RASPBERRY_PI_USERNAME RASPBERRY_PI_SSH_KEY
   DB_USER DB_PASSWORD DB_HOST DB_NAME DB_PORT
   CORS_ORIGINS COOKIE_DOMAIN
@@ -216,6 +217,9 @@ MOVED_SECRETS=(
   OAUTH_SERVER_URL
   VAPID_PRIVATE_KEY VAPID_PUBLIC_KEY VAPID_CONTACT
 )
+# Values that span lines (a private key, a PEM), which a hidden one-line prompt can't take:
+# these are read from a file.
+FILE_SECRETS=(RASPBERRY_PI_SSH_KEY VAPID_PRIVATE_KEY)
 
 require_gh() {
   if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
@@ -234,7 +238,13 @@ repo_secrets() {
   gh secret list --repo "$REPO" --json name --jq '.[].name' 2>/dev/null || true
 }
 
-# set_env_secret NAME reads NAME from stdin into the environment.
+# missing_secrets prints the PRODUCTION_SECRETS not yet set in the environment, one per line.
+missing_secrets() {
+  comm -23 <(printf '%s\n' "${PRODUCTION_SECRETS[@]}" | sort) <(env_secrets | sort)
+}
+
+# set_env_secret NAME reads NAME's value from stdin into the environment. Call it with a
+# redirect, never in a pipe: a pipe runs it in a subshell and loses the summary lists.
 set_env_secret() {
   if gh secret set "$1" --repo "$REPO" --env "$ENVIRONMENT" >/dev/null; then
     WRITTEN_SECRET+=("$1")
@@ -245,13 +255,15 @@ set_env_secret() {
   fi
 }
 
-# dispatch_and_watch WORKFLOW_FILE REF starts the workflow on REF, waits for its run and
-# returns the run's exit status.
+# dispatch_and_watch WORKFLOW_FILE REF starts the workflow on REF and waits for its run.
+# Sets RUN_ID (empty when no run showed up) and returns the run's exit status.
+RUN_ID=""
 dispatch_and_watch() {
   local workflow="$1" ref="$2" before run_id=""
+  RUN_ID=""
   before=$(gh run list --repo "$REPO" --workflow "$workflow" --branch "$ref" --limit 1 \
     --json databaseId --jq '.[0].databaseId // empty')
-  gh workflow run "$workflow" --repo "$REPO" --ref "$ref" >/dev/null
+  gh workflow run "$workflow" --repo "$REPO" --ref "$ref" >/dev/null || return 1
   for _ in $(seq 1 30); do
     sleep 2
     run_id=$(gh run list --repo "$REPO" --workflow "$workflow" --branch "$ref" --limit 1 \
@@ -263,8 +275,22 @@ dispatch_and_watch() {
     warn "no run of $workflow on $ref showed up; check the Actions tab"
     return 1
   fi
+  RUN_ID="$run_id"
   note "run: https://github.com/$REPO/actions/runs/$run_id"
   gh run watch "$run_id" --repo "$REPO" --exit-status >/dev/null
+}
+
+# prove LABEL WORKFLOW_FILE asks to run the workflow on master and prints whether it passed.
+# Returns success only for a run that passed.
+prove() {
+  local label="$1" workflow="$2"
+  confirm "Run '$label' on master and wait for it?" || return 1
+  if dispatch_and_watch "$workflow" master; then
+    printf '  %s✓%s %s from master\n' "$GREEN" "$RESET" "$label"
+  else
+    warn "$label from master failed or didn't run"
+    return 1
+  fi
 }
 
 require_gh
@@ -298,88 +324,93 @@ step "Open '$ENVIRONMENT': 'Required reviewers' is off and 'Deployment branches 
 pause "Looks right? Press Enter"
 
 # ── Stage 2: re-enter each secret into the environment ───────────────────
-stage "Set the ${#MOVED_SECRETS[@]} deploy secrets in '$ENVIRONMENT'"
+stage "Set the ${#PRODUCTION_SECRETS[@]} deploy secrets in '$ENVIRONMENT'"
 say "GitHub can't read secret values back, so each one is typed again. Take the values"
 say "from your password manager or the Pi's deployment env. Input is hidden."
 note "Already set in '$ENVIRONMENT' are skipped. Enter on an empty prompt skips one for later."
 already=$(env_secrets)
 i=0
-for name in "${MOVED_SECRETS[@]}"; do
+for name in "${PRODUCTION_SECRETS[@]}"; do
   i=$((i + 1))
   if grep -qx "$name" <<<"$already"; then
-    note "[$i/${#MOVED_SECRETS[@]}] $name: already set"
+    note "[$i/${#PRODUCTION_SECRETS[@]}] $name: already set"
     continue
   fi
-  if [[ "$name" == "RASPBERRY_PI_SSH_KEY" ]]; then
-    # A private key spans lines, which a hidden one-line prompt can't take.
-    ask key_path "[$i/${#MOVED_SECRETS[@]}] Path to the Pi deploy private key file (Enter skips):"
-    key_path="${key_path/#\~/$HOME}"
-    if [[ -n "$key_path" && -f "$key_path" ]]; then
-      set_env_secret "$name" <"$key_path"
+  if [[ " ${FILE_SECRETS[*]} " == *" $name "* ]]; then
+    ask path "[$i/${#PRODUCTION_SECRETS[@]}] Path to the file holding $name (Enter skips):"
+    path="${path/#\~/$HOME}"
+    if [[ -n "$path" && -f "$path" ]]; then
+      set_env_secret "$name" <"$path"
     else
-      SKIPPED+=("$name (gh secret set $name --env $ENVIRONMENT < <key file>)")
+      SKIPPED+=("$name (gh secret set $name --env $ENVIRONMENT < <file>)")
     fi
     continue
   fi
-  ask_secret value "[$i/${#MOVED_SECRETS[@]}] $name:"
+  ask_secret value "[$i/${#PRODUCTION_SECRETS[@]}] $name:"
   if [[ -n "$value" ]]; then
-    printf '%s' "$value" | set_env_secret "$name"
+    set_env_secret "$name" < <(printf '%s' "$value")
   else
     SKIPPED+=("$name (gh secret set $name --env $ENVIRONMENT)")
   fi
   value=""
 done
-missing=$(comm -23 <(printf '%s\n' "${MOVED_SECRETS[@]}" | sort) <(env_secrets | sort))
+missing=$(missing_secrets)
 if [[ -n "$missing" ]]; then
   warn "still missing in '$ENVIRONMENT':"
   while read -r name; do note "  - $name"; done <<<"$missing"
-  warn "Don't go on to stage 4 until these are set: re-run the wizard to fill them in."
+  warn "Stage 4 won't delete anything until these are set: re-run the wizard to fill them in."
 fi
 pause "Press Enter to continue"
 
 # ── Stage 3: prove it from master, and prove a branch is refused ──────────
 stage "Deploy and back up from master; a branch is refused"
 say "The repo-level copies still exist, but a job under 'environment: $ENVIRONMENT' reads"
-say "the environment's value first, so these runs test the new secrets."
-deploy_ok=false backup_ok=false refused=false
-if confirm "Run 'Deploy API to Production' on master and wait for it?"; then
-  dispatch_and_watch api-deploy-to-production.yml master && deploy_ok=true
-fi
-if confirm "Run 'Deploy App' on master (the reusable-workflow path) and wait for it?"; then
-  dispatch_and_watch app-deploy.yml master || deploy_ok=false
-fi
-if confirm "Run 'Weekly Backup' on master and wait for it?"; then
-  dispatch_and_watch scheduled-backup.yml master && backup_ok=true
-fi
+say "the environment's value first, so these runs test the new secrets. Each one covers"
+say "secrets the others don't: stage 4 deletes only after all four passed."
+api_ok=false app_ok=false extras_ok=false backup_ok=false refused=false
+prove "Deploy API to Production" api-deploy-to-production.yml && api_ok=true
+prove "Deploy App (the reusable-workflow path)" app-deploy.yml && app_ok=true
+prove "Deploy Extras" deploy-extras.yml && extras_ok=true
+prove "Weekly Backup" scheduled-backup.yml && backup_ok=true
 say ""
 say "Next: push a throwaway branch 'env-refusal-test' at master and run 'Weekly Backup' on"
-say "it. The job should fail before any step: the branch may not use '$ENVIRONMENT'."
+say "it. Its job should end before any step: the branch may not use '$ENVIRONMENT'."
 if confirm "Run the refusal test?"; then
+  gh api -X DELETE "repos/$REPO/git/refs/heads/env-refusal-test" >/dev/null 2>&1 || true
   master_sha=$(gh api "repos/$REPO/git/ref/heads/master" --jq .object.sha)
   gh api -X POST "repos/$REPO/git/refs" -f ref=refs/heads/env-refusal-test -f sha="$master_sha" >/dev/null
   if dispatch_and_watch scheduled-backup.yml env-refusal-test; then
     warn "the branch run SUCCEEDED: the branch policy isn't working. Fix stage 1 first."
-  else
+  elif [[ -n "$RUN_ID" ]] &&
+       [[ "$(gh run view "$RUN_ID" --repo "$REPO" --json jobs --jq '[.jobs[].steps | length] | add // 0')" == 0 ]]; then
     refused=true
-    step "Open the run above: it should say the branch is not allowed to deploy to $ENVIRONMENT."
+    printf '  %s✓%s branch refused before any step\n' "$GREEN" "$RESET"
+  else
+    warn "the branch run failed for another reason; open it above to see why"
   fi
   gh api -X DELETE "repos/$REPO/git/refs/heads/env-refusal-test" >/dev/null || true
 fi
-$deploy_ok  && printf '  %s✓%s deploy from master\n' "$GREEN" "$RESET"  || warn "deploy from master not confirmed"
-$backup_ok  && printf '  %s✓%s backup from master\n' "$GREEN" "$RESET"  || warn "backup from master not confirmed"
-$refused    && printf '  %s✓%s branch refused\n' "$GREEN" "$RESET"     || warn "branch refusal not confirmed"
+$refused || warn "branch refusal not confirmed: re-run the test once the deletes are done"
 pause "Press Enter to continue"
 
 # ── Stage 4: delete the repo-level copies ─────────────────────────────────
 stage "Delete the repo-level copies"
-say "Only after a deploy and a backup from master have both worked. Until then a"
-say "same-repo branch workflow can still read the repo-level copies."
-if ! $deploy_ok || ! $backup_ok; then
-  warn "the deploy or the backup isn't confirmed in stage 3, so this stage stops here."
+say "Only after every run in stage 3 passed and every secret is set in '$ENVIRONMENT'."
+say "Until then a same-repo branch workflow can still read the repo-level copies."
+missing=$(missing_secrets)
+if ! $api_ok || ! $app_ok || ! $extras_ok || ! $backup_ok; then
+  warn "not every run in stage 3 passed, so this stage stops here."
   warn "Fix that and re-run: stages 1 and 2 skip what's already done."
-  SKIPPED+=("delete the repo-level copies (after a deploy and a backup from master work)")
+  SKIPPED+=("delete the repo-level copies (after all four runs pass from master)")
+elif [[ -n "$missing" ]]; then
+  warn "not set in '$ENVIRONMENT' yet, so their repo-level copy is the only one:"
+  while read -r name; do note "  - $name"; done <<<"$missing"
+  warn "Re-run the wizard to set them; nothing is deleted."
+  SKIPPED+=("delete the repo-level copies (after every secret is set in $ENVIRONMENT)")
 else
-  present=$(comm -12 <(printf '%s\n' "${MOVED_SECRETS[@]}" | sort) <(repo_secrets | sort))
+  # Only names set in both places: never delete the last copy of a secret.
+  present=$(comm -12 <(env_secrets | sort) <(repo_secrets | sort) |
+    comm -12 - <(printf '%s\n' "${PRODUCTION_SECRETS[@]}" | sort))
   if [[ -z "$present" ]]; then
     note "no repo-level copies left"
   else
