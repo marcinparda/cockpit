@@ -31,7 +31,7 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | PR proof | `/pr-evidence` (run by `/implement-issue` after `/pr`) | Journeys comment: journey clips, screenshots |
 | Issue to PR | `/implement-issue #<n>` (see The loop, step 3) | reviewed PR with its review report |
 | Review | `/code-review` | standards + spec review of the diff |
-| Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, grouped report of what is left |
+| Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, report of every finding in tables by status, with questions for the open decisions |
 | Hard bug | `/diagnosing-bugs` | root cause, regression test |
 | Big, fuzzy chunk of work | `/wayfinder` | map issue + decision tickets |
 | Not sure which | `/ask-matt` | router |
