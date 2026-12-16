@@ -75,9 +75,9 @@ async def update_habit_best_streak(db: AsyncSession, habit: Habit, best_streak: 
 
 
 async def delete_habit(db: AsyncSession, habit: Habit) -> None:
-    """Delete a habit (cascades to entries and its place on freezes)."""
+    """Delete a habit (cascades to entries and its place on freezes); the caller commits."""
     await db.delete(habit)
-    await db.commit()
+    await db.flush()
 
 
 # ---------------------------------------------------------------------------
@@ -246,7 +246,7 @@ async def commit_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStr
 
 
 async def delete_freezes_without_habits(db: AsyncSession, user_id: UUID) -> None:
-    """Delete the user's Streak freezes that no Habit is left on."""
+    """Delete the user's Streak freezes that no Habit is left on, and commit the transaction."""
     await db.execute(
         delete(HabitStreakFreeze).where(
             and_(

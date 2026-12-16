@@ -9,7 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy.dialects import postgresql
 
 from src.services.habits import push_notification_service as push
-from src.services.habits import repository
+from src.services.habits import repository, service
 from src.services.habits.models import HabitStreakFreeze, HabitStreakFreezeHabit
 from src.tests.factories import make_habit
 
@@ -192,8 +192,6 @@ class TestRepositoryDeletes:
         mock_db.commit.assert_awaited()
 
     async def test_deleting_a_habit_then_cleans_up_empty_freezes(self, mock_db):
-        from src.services.habits import service
-
         habit = make_habit(id=uuid.uuid4(), user_id=uuid.uuid4())
         with (
             patch(REPO + "get_habit_by_id", AsyncMock(return_value=habit)),
