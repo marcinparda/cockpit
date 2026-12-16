@@ -61,6 +61,14 @@ export const HabitEntrySchema = z.object({
   text_value: z.string().nullable().optional(),
 });
 
+export const StreakFreezeSchema = z.object({
+  id: z.string().uuid(),
+  start_date: z.string(),
+  end_date: z.string(),
+  habit_ids: z.array(z.string().uuid()),
+  reason: z.string().nullable().optional(),
+});
+
 export const StreakResponseSchema = z.object({
   current_streak: z.number(),
   best_streak: z.number(),
@@ -98,6 +106,7 @@ export type HabitType = Habit['type'];
 export type StreakMode = Habit['streak_mode'];
 export type HabitCategory = z.infer<typeof HabitCategorySchema>;
 export type HabitEntry = z.infer<typeof HabitEntrySchema>;
+export type StreakFreeze = z.infer<typeof StreakFreezeSchema>;
 export type StreakResponse = z.infer<typeof StreakResponseSchema>;
 export type PresetHabit = z.infer<typeof PresetHabitSchema>;
 export type UserHabitSettings = z.infer<typeof UserHabitSettingsSchema>;
@@ -106,6 +115,7 @@ const ReportStreakLineSchema = z.object({
   current: z.number(),
   best: z.number(),
   broken: z.array(z.number()),
+  frozen: z.number().default(0),
 });
 
 export const HabitReportSchema = z.object({

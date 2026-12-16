@@ -71,13 +71,14 @@ export function formatNumbersLine(n: HabitReport['numbers'][number]): string {
   return parts.join(' · ');
 }
 
-/** `streak 4, best 6, broken 3/2`: best only when above the streak, broken only when a streak ended. */
+/** `streak 4, best 6, broken 3/2, frozen 2`: best only when above the streak, broken only when a streak ended, frozen only when a Period was frozen. */
 export function formatStreak(
   streak: NonNullable<HabitReport['habits'][number]['streak']>,
 ): string {
   const parts = [`streak ${streak.current}`];
   if (streak.best > streak.current) parts.push(`best ${streak.best}`);
   if (streak.broken.length > 0) parts.push(`broken ${streak.broken.join('/')}`);
+  if (streak.frozen > 0) parts.push(`frozen ${streak.frozen}`);
   return parts.join(', ');
 }
 

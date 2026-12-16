@@ -7,14 +7,17 @@ import * as dataAccess from '@cockpit-app/habits-data-access';
 import { addDays, heatmapRange, toDateKey } from '@cockpit-app/habits-ui';
 import { HabitDetailPage } from './HabitDetailPage';
 import type { Habit } from '@cockpit-app/habits-data-access';
-import { createHabitMock } from '@cockpit-app/habits-data-access/testing';
+import {
+  createFreezeMock,
+  createHabitMock,
+} from '@cockpit-app/habits-data-access/testing';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useHabit: vi.fn(),
   useHabitEntries: vi.fn(),
   useHabitStreak: vi.fn(),
-  useFreezeMutations: vi.fn(),
+  useFreezes: vi.fn(),
   useEntryMutations: vi.fn(),
 }));
 
@@ -81,9 +84,11 @@ const createBooleanHabit = (overrides: Partial<Habit> = {}) =>
 const createNumericHabit = () =>
   createBooleanHabit({ id: 'habit-2', type: 'numeric', target_value: 30 });
 
-describe('HabitDetailPage', () => {
-  const mockMutate = vi.fn();
+function setFreezes(data: unknown[]) {
+  vi.mocked(dataAccess.useFreezes).mockReturnValue({ data } as any);
+}
 
+describe('HabitDetailPage', () => {
   beforeEach(() => {
     vi.mocked(dataAccess.useEntryMutations).mockReturnValue({
       upsertEntry: { mutate: vi.fn() },
@@ -105,13 +110,10 @@ describe('HabitDetailPage', () => {
       },
     } as any);
 
-    vi.mocked(dataAccess.useFreezeMutations).mockReturnValue({
-      createFreeze: { mutate: mockMutate, isPending: false },
-      freezesThisMonth: 1,
-    } as any);
+    setFreezes([]);
   });
 
-  it('shows freeze button with correct remaining count', () => {
+  it('has no Apply Freeze button', () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
       data: createBooleanHabit(),
@@ -119,10 +121,45 @@ describe('HabitDetailPage', () => {
 
     render(withProviders(<HabitDetailPage />));
 
-    // Should show freeze button with remaining count (2 - 1 used = 1 remaining)
-    const freezeBtn = screen.getByRole('button', { name: /freeze/i });
-    expect(freezeBtn).toBeInTheDocument();
-    expect(freezeBtn).toHaveTextContent('1');
+    expect(screen.queryByRole('button', { name: /freeze/i })).toBeNull();
+  });
+
+  it('lists the freezes naming this habit, each linking to its edit wizard', () => {
+    vi.mocked(dataAccess.useHabit).mockReturnValue({
+      isLoading: false,
+      data: createBooleanHabit(),
+    } as any);
+    setFreezes([
+      createFreezeMock({ id: 'f-1', habit_ids: ['habit-1'], reason: 'Trip' }),
+      createFreezeMock({ id: 'f-2', habit_ids: ['other'], reason: 'Not mine' }),
+    ]);
+
+    render(withProviders(<HabitDetailPage />));
+
+    const link = screen.getByRole('link', { name: /Trip/ });
+    expect(link).toHaveAttribute('href', '/settings/freezes/f-1');
+    expect(screen.queryByText('Not mine')).toBeNull();
+  });
+
+  it('shows frozen days in the heatmap, disabled, with a legend entry', () => {
+    vi.mocked(dataAccess.useHabit).mockReturnValue({
+      isLoading: false,
+      data: createBooleanHabit(),
+    } as any);
+    const yesterday = addDays(toDateKey(new Date()), -1);
+    setFreezes([
+      createFreezeMock({
+        habit_ids: ['habit-1'],
+        start_date: yesterday,
+        end_date: yesterday,
+      }),
+    ]);
+
+    render(withProviders(<HabitDetailPage />));
+
+    const cell = screen.getByLabelText(`${yesterday}: frozen`);
+    expect(cell).toBeDisabled();
+    expect(screen.getByLabelText('Heatmap legend')).toHaveTextContent('Frozen');
   });
 
   it('renders HeatmapCalendar for boolean habit', () => {
@@ -160,22 +197,6 @@ describe('HabitDetailPage', () => {
     render(withProviders(<HabitDetailPage />));
 
     expect(screen.getByText(/Habit not found/i)).toBeInTheDocument();
-  });
-
-  it('calls createFreeze mutate when freeze button is clicked', () => {
-    vi.mocked(dataAccess.useHabit).mockReturnValue({
-      isLoading: false,
-      data: createBooleanHabit(),
-    } as any);
-
-    render(withProviders(<HabitDetailPage />));
-
-    const freezeBtn = screen.getByRole('button', { name: /freeze/i });
-    fireEvent.click(freezeBtn);
-
-    expect(mockMutate).toHaveBeenCalledWith(
-      expect.objectContaining({ habitId: 'habit-1' }),
-    );
   });
 
   it('offers the periods 6M, 1Y, defaulting to 1Y', () => {

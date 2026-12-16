@@ -4,7 +4,7 @@ export * from './lib/push';
 export * from './lib/hooks/useCategories';
 export * from './lib/hooks/useEntriesByRange';
 export * from './lib/hooks/useEntryMutations';
-export * from './lib/hooks/useFreezeMutations';
+export * from './lib/hooks/useFreezes';
 export * from './lib/hooks/useHabitEntries';
 export * from './lib/hooks/useHabitMutations';
 export * from './lib/hooks/useHabitStreak';

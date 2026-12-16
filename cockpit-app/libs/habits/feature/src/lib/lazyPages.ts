@@ -21,3 +21,9 @@ export const ReportPage = lazy(() =>
 export const SettingsPage = lazy(() =>
   import('./SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+export const FreezesPage = lazy(() =>
+  import('./FreezesPage').then((m) => ({ default: m.FreezesPage })),
+);
+export const FreezeWizardPage = lazy(() =>
+  import('./FreezeWizardPage').then((m) => ({ default: m.FreezeWizardPage })),
+);

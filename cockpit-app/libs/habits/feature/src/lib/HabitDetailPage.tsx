@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Pencil } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Pencil, Snowflake } from 'lucide-react';
 import {
   useEntryMutations,
-  useFreezeMutations,
+  useFreezes,
   useHabit,
   useHabitEntries,
   useHabitStreak,
@@ -27,6 +27,12 @@ import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { HabitSheet } from './HabitSheet';
 import { HabitCreationSheet } from './HabitCreationSheet';
 import { entryStatus } from './entryStatus';
+import {
+  formatFreezeRange,
+  freezeStatus,
+  frozenDays,
+  sortFreezes,
+} from './freezes';
 
 const TIME_RANGES = ['6M', '1Y'] as const;
 type TimeRange = (typeof TIME_RANGES)[number];
@@ -37,16 +43,17 @@ const RANGE_WEEKS: Record<TimeRange, number> = {
   '1Y': 52,
 };
 
-const MAX_FREEZES_PER_MONTH = 2;
-
 function buildHeatmapEntries(
   habit: Habit,
   entries: HabitEntry[],
+  frozen: Set<string>,
 ): Record<string, HeatmapState> {
   const map: Record<string, HeatmapState> = {};
   for (const entry of entries) {
     map[entry.logged_at] = entryStatus(habit, entry);
   }
+  // A frozen day holds no Entries and cannot be logged.
+  for (const day of frozen) map[day] = 'frozen';
   return map;
 }
 
@@ -90,9 +97,7 @@ export function HabitDetailPage() {
   );
   const { upsertEntry, deleteEntry } = useEntryMutations();
   const { data: streak } = useHabitStreak(habitId);
-  const { createFreeze, freezesThisMonth } = useFreezeMutations();
-
-  const remainingFreezes = MAX_FREEZES_PER_MONTH - freezesThisMonth;
+  const { data: freezes = [] } = useFreezes();
 
   if (habitLoading) {
     return (
@@ -111,10 +116,20 @@ export function HabitDetailPage() {
   }
 
   const IconComponent = HABIT_ICONS[habit.icon] ?? HABIT_ICONS['Star'];
-  const heatmapEntries = buildHeatmapEntries(habit, entries);
+  const heatmapEntries = buildHeatmapEntries(
+    habit,
+    entries,
+    frozenDays(freezes, habit.id, dateRange.startDate, dateRange.endDate),
+  );
+  const today = toDateKey(new Date());
+  const habitFreezes = sortFreezes(
+    freezes.filter((f) => f.habit_ids.includes(habit.id)),
+    today,
+  );
   const chartData = buildChartData(entries);
 
   function handleCellClick(date: string, state: HeatmapState) {
+    if (state === 'frozen') return;
     if (habit!.type !== 'boolean') {
       setSheetDate(date);
       return;
@@ -136,11 +151,6 @@ export function HabitDetailPage() {
       const entry = entries.find((e) => e.logged_at === date);
       if (entry) deleteEntry.mutate({ habitId: habit!.id, entryId: entry.id });
     }
-  }
-
-  function handleApplyFreeze() {
-    const today = toDateKey(new Date());
-    createFreeze.mutate({ habitId: habit!.id, freeze_date: today });
   }
 
   return (
@@ -197,22 +207,6 @@ export function HabitDetailPage() {
           <span className="text-muted-foreground text-xs">Mode</span>
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        onClick={handleApplyFreeze}
-        disabled={createFreeze.isPending}
-        className="h-auto rounded-xl py-3"
-        aria-label={`Apply freeze — ${remainingFreezes} remaining this month`}
-      >
-        Apply Freeze
-        <Badge variant="secondary" className="rounded-full font-bold">
-          {remainingFreezes}
-        </Badge>
-        <span className="text-muted-foreground text-xs">remaining</span>
-      </Button>
-
       <SegmentedControl
         options={TIME_RANGES}
         value={timeRange}
@@ -268,6 +262,37 @@ export function HabitDetailPage() {
             </div>
           )}
         </>
+      )}
+      {habitFreezes.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-xl border p-4">
+          <SectionHeading variant="subsection">Streak freezes</SectionHeading>
+          {habitFreezes.map((freeze) => (
+            <Link
+              key={freeze.id}
+              to={`/settings/freezes/${freeze.id}`}
+              className="flex items-center justify-between gap-2 text-sm"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Snowflake
+                  size={14}
+                  className="shrink-0 text-sky-600"
+                  aria-hidden="true"
+                />
+                <span className="font-medium">
+                  {formatFreezeRange(freeze.start_date, freeze.end_date)}
+                </span>
+                {freeze.reason && (
+                  <span className="text-muted-foreground truncate">
+                    {freeze.reason}
+                  </span>
+                )}
+              </span>
+              <span className="text-muted-foreground shrink-0 text-xs capitalize">
+                {freezeStatus(freeze, today)}
+              </span>
+            </Link>
+          ))}
+        </div>
       )}
       {habit.type !== 'text' && (
         <div className="flex flex-col gap-2 rounded-xl border p-4">

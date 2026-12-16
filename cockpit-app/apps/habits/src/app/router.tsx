@@ -1,6 +1,8 @@
 import type { UserInfoResponse } from '@cockpit-app/api-types';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import {
+  FreezesPage,
+  FreezeWizardPage,
   HabitDetailPage,
   HabitsPage,
   ReportPage,
@@ -24,6 +26,9 @@ export default function Router({ user }: RouterProps) {
           <Route path="/report" element={<ReportPage />} />
           <Route path="/stats" element={<Navigate to="/report" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/freezes" element={<FreezesPage />} />
+          <Route path="/settings/freezes/new" element={<FreezeWizardPage />} />
+          <Route path="/settings/freezes/:id" element={<FreezeWizardPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
