@@ -220,6 +220,18 @@ _Avoid_: release (a release keeps the issue pickable for a later run)
 The note a pickup run leaves on the issue when it hands it back: what was tried, where the run stopped and how the next run should continue.
 _Avoid_: handover, run summary
 
+**Eval**:
+A repeatable set of Eval cases scored against an Agent, to measure how well it uses Cockpit (e.g. whether it picks the right MCP tool).
+_Avoid_: test suite, benchmark
+
+**Eval case**:
+One request to an Agent together with what a correct response looks like (e.g. the MCP tool calls it should make, with their key arguments).
+_Avoid_: test case, sample, example
+
+**Grader**:
+The check that scores an Agent's response to one Eval case: code, a judge model, or a human.
+_Avoid_: assertion, scorer, judge (a judge model is one kind of Grader)
+
 ### External services
 
 **Task**:
@@ -246,5 +258,6 @@ _Avoid_: server, prod box
 - Targets of an Edge are unrestricted: any Note type may point to any other.
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.
 - A Habit has many Entries and Streak freezes; a User's Habits may start from a Preset habit copy.
+- An Eval runs each Eval case against an Agent several times and reports a pass rate per case; Graders decide each run's pass or fail. Evals report only and never gate a build.
 - Claude Code sessions, local and in pickup runs, are logged to Langfuse by a Stop hook.
 - Every MCP tool call, from any client, is traced to Langfuse by the MCP server and written as a log line; a failed result carries the trace ID, so a Claude Code session links to the server's trace.

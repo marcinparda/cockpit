@@ -85,3 +85,7 @@ What runs when: [quality gate](../standards/global/quality-gate.md).
 # Install dependencies after modifying pyproject.toml
 poetry install
 ```
+
+## Evals
+
+`make eval` runs the MCP tool-selection Eval (not part of `make check`; needs a Claude Code login and costs usage). See [`EVALS.md`](EVALS.md).

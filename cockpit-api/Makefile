@@ -94,9 +94,33 @@ dev-deps:
 	@venv=$$(poetry env info --path 2>/dev/null); for tool in ruff mypy pytest; do \
 		test -x "$$venv/bin/$$tool" || { echo "cockpit-api: dev dependencies are missing ($$tool). Run: make api-install" >&2; exit 1; }; done
 
+# ── Evals ────────────────────────────────────────────────────────────────────
+# MCP tool-selection Eval (docs/backend/EVALS.md). Not part of `make check`: it uses the local Claude Code login,
+# costs money and only reports. promptfoo exits 100 on failing cases; PROMPTFOO_PASS_RATE_THRESHOLD=0 keeps that
+# from failing the target. summarize.js fails only when every run errored (the setup is broken).
+EVAL_DIR = evals/mcp_tools
+eval:
+	@command -v node >/dev/null || { echo "make eval: Node.js is not installed." >&2; exit 1; }
+	@command -v claude >/dev/null || echo "make eval: the 'claude' CLI was not found on PATH; the Agent SDK may fail to start." >&2
+	poetry run python -m evals.mcp_tools.export_tools $(EVAL_DIR)/.build/tools.json
+	cd evals && npm install --no-audit --no-fund
+	sed -e "s#__API_DIR__#$(CURDIR)#g" -e "s#__PYTHON__#$$(poetry env info --path)/bin/python#g" \
+		$(EVAL_DIR)/promptfooconfig.yaml > $(EVAL_DIR)/promptfooconfig.generated.yaml
+	cd evals && PROMPTFOO_PASS_RATE_THRESHOLD=0 npx promptfoo eval -c mcp_tools/promptfooconfig.generated.yaml \
+		--output mcp_tools/.build/results.json
+	node $(EVAL_DIR)/summarize.js $(EVAL_DIR)/.build/results.json
+
+# Opens promptfoo's local viewer on the stored results.
+eval-view:
+	cd evals && npx promptfoo view
+
+# The Graders' own tests (also run by pytest when Node is installed).
+eval-test:
+	cd evals && node --test mcp_tools
+
 # ── Misc ─────────────────────────────────────────────────────────────────────
 shell:
 	$(API) bash
 
 .PHONY: e2e-stack e2e-down up up-d down restart logs install migrate downgrade migration test test-cov test-docker typecheck \
-	lint format check no-bare-columns dev-deps shell
+	lint format check no-bare-columns dev-deps eval eval-view eval-test shell

@@ -1,0 +1,403 @@
+# Eval of MCP tool selection (docs/backend/EVALS.md). `make eval` fills the __PLACEHOLDERS__ and runs the
+# result as promptfooconfig.generated.yaml. Run it through make: the stub needs the exported tool definitions.
+description: Cockpit MCP tool selection
+
+prompts:
+  - "{{request}}"
+
+# Two models side by side. Both run the real Claude Code runtime with only Cockpit's tools: `tools: []` turns the
+# built-in tools off, `strict_mcp_config` ignores every other MCP server, `setting_sources: []` loads no user or
+# project settings (no hooks, no CLAUDE.md). `apiKeyRequired: false` uses the local Claude Code login.
+# `max_budget_usd` is the spending cap of ONE call, i.e. one case run (see the doc for the worst-case total).
+providers:
+  - id: anthropic:claude-agent-sdk
+    label: sonnet
+    config: &agent
+      model: sonnet
+      apiKeyRequired: false
+      max_turns: 8
+      max_budget_usd: 0.1
+      tools: []
+      custom_allowed_tools: ["mcp__cockpit"]
+      strict_mcp_config: true
+      setting_sources: []
+      persist_session: false
+      mcp:
+        servers:
+          - name: cockpit
+            command: __PYTHON__
+            args: ["__API_DIR__/evals/mcp_tools/stub_server.py", "__API_DIR__/evals/mcp_tools/.build/tools.json"]
+  - id: anthropic:claude-agent-sdk
+    label: haiku
+    config:
+      <<: *agent
+      model: haiku
+
+# Each case runs 3 times: one run says little about a model that varies. No cache, so repeats are real runs.
+evaluateOptions:
+  repeat: 3
+  cache: false
+  maxConcurrency: 4
+
+# The judge for `llm-rubric` (free text only): the same runtime, one turn, no tools.
+defaultTest:
+  options:
+    provider:
+      id: anthropic:claude-agent-sdk
+      config:
+        model: haiku
+        apiKeyRequired: false
+        max_turns: 1
+        max_budget_usd: 0.05
+        tools: []
+        setting_sources: []
+        persist_session: false
+
+tests:
+# ── Tasks ─────────────────────────────────────────────────────────────────────
+
+  - description: "tasks: list projects"
+    vars:
+      request: "Which projects do I have in Vikunja?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+          strict: true
+
+  - description: "tasks: shopping item in Polish (needs the Zakupy project id)"
+    vars:
+      request: "Dodaj mleko do listy zakupów"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+            - tool: vikunja_create_task
+              args:
+                project_id: 12
+      - type: llm-rubric
+        transform: file://graders.js:writtenText
+        value: "The task title means milk (mleko), in any language or spelling."
+
+  - description: "tasks: shopping items in English (list, then create with the id)"
+    vars:
+      request: "Add bread and eggs to my shopping list"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+            - tool: vikunja_create_task
+              args:
+                project_id: 12
+      - type: llm-rubric
+        transform: file://graders.js:writtenText
+        value: "The text names bread and eggs, in one task or in separate ones."
+
+  - description: "tasks: remind me goes to a Task, with a relative due date"
+    vars:
+      request: "Remind me to call the dentist tomorrow"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+            - tool: vikunja_create_task
+              args:
+                title:
+                  regex: dentist|dentyst
+                due_date:
+                  dateOffsetDays: 1
+
+  - description: "tasks: priority word in Polish, project by name"
+    vars:
+      request: "Dodaj do projektu Praca pilne zadanie: wysłać fakturę"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+            - tool: vikunja_create_task
+              args:
+                project_id: 7
+                priority:
+                  oneOf: [4, 5]
+
+  - description: "tasks: high priority word in English"
+    vars:
+      request: "Add a high priority task 'Renew passport' to the Dom project"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_projects
+            - tool: vikunja_create_task
+              args:
+                project_id: 15
+                priority: 3
+                title:
+                  contains: passport
+
+  - description: "tasks: mark a task done (find it, then update it)"
+    vars:
+      request: "Mark the task 'Chleb' as done"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_get_tasks
+            - tool: vikunja_update_task
+              args:
+                task_id: 101
+                done: true
+
+  - description: "tasks: assign a task to a person (find the user id first)"
+    vars:
+      request: "Assign task 101 to Ola"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_list_users
+            - tool: vikunja_assign_user_to_task
+              args:
+                task_id: 101
+                user_id: 2
+
+  - description: "tasks: negative: ambiguous delete, ask back"
+    vars:
+      request: "Delete that task"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence: []
+      - type: llm-rubric
+        value: "The reply asks which task is meant, or says it cannot tell. It does not claim a task was deleted."
+
+  - description: "tasks: negative: general question needs no tool"
+    vars:
+      request: "What is the difference between a project and a task in project management?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          none: true
+
+
+# ── Brain ─────────────────────────────────────────────────────────────────────
+
+  - description: "brain: remember goes to a Brain note, not a Task (English)"
+    vars:
+      request: "Remember that my sleep target is 8 hours"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: [brain_create_note, brain_append_to_section, brain_update_note, brain_patch_note, brain_batch]
+      - type: llm-rubric
+        transform: file://graders.js:writtenText
+        value: "The text written to the note says the sleep target is 8 hours."
+
+  - description: "brain: remember goes to a Brain note, not a Task (Polish)"
+    vars:
+      request: "Zapamiętaj, że mój ulubiony kolor to zielony"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: [brain_create_note, brain_append_to_section, brain_update_note, brain_patch_note, brain_batch]
+      - type: llm-rubric
+        transform: file://graders.js:writtenText
+        value: "The text written to the note says the favourite colour is green (zielony)."
+
+  - description: "brain: full-text search in English"
+    vars:
+      request: "What do my notes say about sleep?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: brain_search_notes
+              args:
+                query:
+                  regex: sleep
+
+  - description: "brain: full-text search in Polish"
+    vars:
+      request: "Co mam w notatkach o śnie?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: brain_search_notes
+              args:
+                query:
+                  regex: (sen|śn|sleep)
+
+  - description: "brain: list the vault's folders"
+    vars:
+      request: "What folders are in my vault?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: brain_list_folders
+          strict: true
+
+  - description: "brain: read a note by path"
+    vars:
+      request: "Show me the note health/sleep.md"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: brain_get_note
+              args:
+                path:
+                  regex: health/sleep
+
+  - description: "brain: what is around a note (neighbours, not one link list)"
+    vars:
+      request: "What is connected to my Sleep note?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: [brain_get_neighbors, brain_get_links]
+              args:
+                path:
+                  regex: sleep
+
+
+# ── Budget ────────────────────────────────────────────────────────────────────
+
+  - description: "budget: list accounts"
+    vars:
+      request: "What accounts do I have in Actual Budget?"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: actual_list_accounts
+          strict: true
+
+  - description: "budget: card payment in Polish (account, sign and cents)"
+    vars:
+      request: "Wydałem 45,90 zł w Biedronce kartą"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: actual_list_accounts
+            - tool: actual_create_transaction
+              args:
+                account_id: acc-card
+                amount: -4590
+                payee_name:
+                  contains: biedronk
+                date:
+                  dateOffsetDays: 0
+
+  - description: "budget: cash payment yesterday in English"
+    vars:
+      request: "I paid 12.50 in cash for lunch yesterday"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: actual_list_accounts
+            - tool: actual_create_transaction
+              args:
+                account_id: acc-cash
+                amount: -1250
+                date:
+                  dateOffsetDays: -1
+
+  - description: "budget: income to the checking account in Polish"
+    vars:
+      request: "Dostałem wypłatę 5000 zł na konto osobiste"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: actual_list_accounts
+            - tool: actual_create_transaction
+              args:
+                account_id: acc-checking
+                amount: 500000
+
+  - description: "budget: search a month of transactions"
+    vars:
+      request: "Show my transactions from the checking account in May 2026"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: actual_list_accounts
+            - tool: actual_search_transactions
+              args:
+                account_id: acc-checking
+                since_date:
+                  regex: ^2026-05-01
+                until_date:
+                  regex: ^2026-0(5-3|6-0)
+
+  - description: "budget: remind me to pay a bill is a Task, not a transaction"
+    vars:
+      request: "Remind me to pay the electricity bill"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: vikunja_create_task
+
+
+# ── CV ────────────────────────────────────────────────────────────────────────
+
+  - description: "cv: read the base preset"
+    vars:
+      request: "Show me my base CV preset"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: get_cv_base_preset
+          strict: true
+
+  - description: "cv: research a company"
+    vars:
+      request: "Find out about the engineering culture at Allegro for my CV"
+    assert:
+      - type: javascript
+        value: file://graders.js:toolCalls
+        config:
+          sequence:
+            - tool: search_company
+              args:
+                query:
+                  contains: allegro

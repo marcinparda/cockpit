@@ -84,6 +84,13 @@ api-lint:
 api-format:
 	$(MAKE) -C $(API_DIR) format
 
+# MCP tool-selection Eval: reports pass rates, never gates (docs/backend/EVALS.md).
+eval:
+	$(MAKE) -C $(API_DIR) eval
+
+eval-view:
+	$(MAKE) -C $(API_DIR) eval-view
+
 api-shell:
 	$(MAKE) -C $(API_DIR) shell
 
@@ -180,7 +187,7 @@ test:
 	check check-api check-app require-base require-app-deps gate-test \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
-	api-test api-test-cov api-typecheck api-lint api-format api-shell \
+	api-test api-test-cov api-typecheck api-lint api-format api-shell eval eval-view \
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
 	e2e-stack e2e-down app-e2e app-e2e-affected \
