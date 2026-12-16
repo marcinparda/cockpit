@@ -388,8 +388,3 @@ async def get_streak(
 ) -> StreakResponse:
     """Get current streak for a habit."""
     return await service.get_streak(db, habit_id, UUID(str(current_user.id)))
-
-
-# ---------------------------------------------------------------------------
-# Streak freeze
-# ---------------------------------------------------------------------------

@@ -13,7 +13,7 @@ import {
 import { HabitSheet } from './HabitSheet';
 import { entryStatus } from './entryStatus';
 import { groupByCategory } from './groupByCategory';
-import { formatFreezeEnd, freezeOn } from './freezes';
+import { formatDay, freezeOn } from './freezes';
 import {
   ConfettiAnimation,
   DayStrip,
@@ -235,7 +235,7 @@ export function TodayPage() {
               const Icon = HABIT_ICONS[habit.icon] ?? Star;
               const freeze = freezeOn(freezes, habit.id, selected);
               const subtitle = freeze
-                ? `Frozen until ${formatFreezeEnd(freeze.end_date)}${freeze.reason ? ` · ${freeze.reason}` : ''}`
+                ? `Frozen until ${formatDay(freeze.end_date)}${freeze.reason ? ` · ${freeze.reason}` : ''}`
                 : habit.type === 'numeric' && entry?.numeric_value != null
                   ? `${entry.numeric_value}${habit.target_value != null ? `/${habit.target_value}` : ''}`
                   : undefined;

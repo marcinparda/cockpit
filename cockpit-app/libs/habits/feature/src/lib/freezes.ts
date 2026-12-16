@@ -90,7 +90,8 @@ export function dayCount(start: string, end: string): number {
   return Math.round(ms / 86_400_000) + 1;
 }
 
-function formatDay(key: string): string {
+/** `Dec 20`: a day as shown on a Today row or in a freeze range. */
+export function formatDay(key: string): string {
   return parseDateKey(key).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -101,9 +102,4 @@ export function formatFreezeRange(start: string, end: string): string {
   return start === end
     ? formatDay(start)
     : `${formatDay(start)} – ${formatDay(end)}`;
-}
-
-/** `Dec 20`: the end day of a freeze as shown on a Today row. */
-export function formatFreezeEnd(end: string): string {
-  return formatDay(end);
 }

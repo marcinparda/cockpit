@@ -75,18 +75,8 @@ async def update_habit_best_streak(db: AsyncSession, habit: Habit, best_streak: 
 
 
 async def delete_habit(db: AsyncSession, habit: Habit) -> None:
-    """Delete a habit (cascades to entries and its place on freezes); a freeze left with no Habit is deleted."""
-    user_id = habit.user_id
+    """Delete a habit (cascades to entries and its place on freezes)."""
     await db.delete(habit)
-    await db.flush()
-    await db.execute(
-        delete(HabitStreakFreeze).where(
-            and_(
-                HabitStreakFreeze.user_id == user_id,
-                ~exists().where(HabitStreakFreezeHabit.freeze_id == HabitStreakFreeze.id),
-            )
-        )
-    )
     await db.commit()
 
 
@@ -203,6 +193,7 @@ async def get_logged_dates(db: AsyncSession, habit_id: UUID, user_id: UUID) -> l
 
 
 def _expand(freeze: HabitStreakFreeze) -> list[date]:
+    """Every day of the freeze's inclusive range."""
     return [freeze.start_date + timedelta(days=i) for i in range((freeze.end_date - freeze.start_date).days + 1)]
 
 
@@ -224,32 +215,47 @@ async def get_freeze_by_id(db: AsyncSession, freeze_id: UUID, user_id: UUID) -> 
     return result.scalars().first()
 
 
-async def _delete_covered_entries(db: AsyncSession, freeze: HabitStreakFreeze) -> None:
-    """Delete every Entry of the freeze's Habits on its days (a frozen day has no Entries)."""
-    habit_ids = freeze.habit_ids
-    if not habit_ids:
-        return
+async def stage_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> None:
+    """Add a new or changed Streak freeze to the transaction without committing it."""
+    db.add(freeze)
+    await db.flush()
+    await db.refresh(freeze, attribute_names=["habit_links"])
+
+
+async def delete_entries_in_range(
+    db: AsyncSession, user_id: UUID, habit_ids: Sequence[UUID], start_date: date, end_date: date
+) -> None:
+    """Delete, without committing, every Entry of the habits on the inclusive day range."""
     await db.execute(
         delete(HabitEntry).where(
             and_(
-                HabitEntry.user_id == freeze.user_id,
+                HabitEntry.user_id == user_id,
                 HabitEntry.habit_id.in_(habit_ids),
-                HabitEntry.logged_at >= freeze.start_date,
-                HabitEntry.logged_at <= freeze.end_date,
+                HabitEntry.logged_at >= start_date,
+                HabitEntry.logged_at <= end_date,
             )
         )
     )
 
 
-async def save_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStreakFreeze:
-    """Persist a new or changed Streak freeze and delete the Entries it now covers, in one transaction."""
-    db.add(freeze)
-    await db.flush()
-    await db.refresh(freeze, attribute_names=["habit_links"])
-    await _delete_covered_entries(db, freeze)
+async def commit_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStreakFreeze:
+    """Commit the transaction a staged Streak freeze belongs to."""
     await db.commit()
     await db.refresh(freeze)
     return freeze
+
+
+async def delete_freezes_without_habits(db: AsyncSession, user_id: UUID) -> None:
+    """Delete the user's Streak freezes that no Habit is left on."""
+    await db.execute(
+        delete(HabitStreakFreeze).where(
+            and_(
+                HabitStreakFreeze.user_id == user_id,
+                ~exists().where(HabitStreakFreezeHabit.freeze_id == HabitStreakFreeze.id),
+            )
+        )
+    )
+    await db.commit()
 
 
 async def delete_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> None:

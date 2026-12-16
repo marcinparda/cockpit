@@ -47,7 +47,9 @@ class TestFreezeCreate:
     async def test_creates_a_freeze_for_any_range(self, admin_client: AsyncClient, habit, start, end):
         with (
             patch(REPO + "get_habit_by_id", AsyncMock(return_value=habit)),
-            patch(REPO + "save_freeze", AsyncMock(side_effect=_save_echo)) as save,
+            patch(REPO + "stage_freeze", AsyncMock()),
+            patch(REPO + "delete_entries_in_range", AsyncMock()) as delete_entries,
+            patch(REPO + "commit_freeze", AsyncMock(side_effect=_save_echo)) as commit,
         ):
             response = await admin_client.post(URL, json=_body([habit.id], start, end, reason="  trip "))
 
@@ -59,7 +61,8 @@ class TestFreezeCreate:
             [str(habit.id)],
             "trip",
         )
-        save.assert_awaited_once()
+        delete_entries.assert_awaited_once()
+        commit.assert_awaited_once()
 
     async def test_end_before_start_is_rejected(self, admin_client: AsyncClient, habit):
         response = await admin_client.post(URL, json=_body([habit.id], "2026-05-12", "2026-05-10"))
@@ -83,7 +86,9 @@ class TestFreezeCreate:
     async def test_there_is_no_cap_on_the_number_of_freezes(self, admin_client: AsyncClient, habit):
         with (
             patch(REPO + "get_habit_by_id", AsyncMock(return_value=habit)),
-            patch(REPO + "save_freeze", AsyncMock(side_effect=_save_echo)),
+            patch(REPO + "stage_freeze", AsyncMock()),
+            patch(REPO + "delete_entries_in_range", AsyncMock()),
+            patch(REPO + "commit_freeze", AsyncMock(side_effect=_save_echo)),
         ):
             codes = [(await admin_client.post(URL, json=_body([habit.id]))).status_code for _ in range(4)]
         assert codes == [201] * 4
@@ -104,7 +109,9 @@ class TestFreezeUpdateDeleteList:
         with (
             patch(REPO + "get_freeze_by_id", AsyncMock(return_value=freeze)),
             patch(REPO + "get_habit_by_id", AsyncMock(side_effect=lambda _db, hid: habits[hid])),
-            patch(REPO + "save_freeze", AsyncMock(side_effect=_save_echo)),
+            patch(REPO + "stage_freeze", AsyncMock()),
+            patch(REPO + "delete_entries_in_range", AsyncMock()),
+            patch(REPO + "commit_freeze", AsyncMock(side_effect=_save_echo)),
         ):
             response = await admin_client.put(
                 f"{URL}/{freeze.id}", json=_body([other.id], "2026-05-09", "2026-05-20", "Flu")
@@ -121,7 +128,9 @@ class TestFreezeUpdateDeleteList:
         with (
             patch(REPO + "get_freeze_by_id", AsyncMock(return_value=freeze)),
             patch(REPO + "get_habit_by_id", AsyncMock(return_value=habit)),
-            patch(REPO + "save_freeze", AsyncMock(side_effect=_save_echo)),
+            patch(REPO + "stage_freeze", AsyncMock()),
+            patch(REPO + "delete_entries_in_range", AsyncMock()),
+            patch(REPO + "commit_freeze", AsyncMock(side_effect=_save_echo)),
         ):
             response = await admin_client.put(f"{URL}/{freeze.id}", json=_body([habit.id], reason="x"))
         assert response.status_code == 200
@@ -164,26 +173,36 @@ def _sql(db: AsyncMock) -> str:
 
 
 class TestRepositoryDeletes:
-    async def test_saving_a_freeze_deletes_only_its_habits_entries_on_its_days(self, mock_db):
-        habit_a, habit_b = uuid.uuid4(), uuid.uuid4()
-        freeze = _freeze([habit_a, habit_b])
-        mock_db.refresh = AsyncMock()
-        await repository.save_freeze(mock_db, freeze)
+    async def test_deletes_only_the_given_habits_entries_on_the_days(self, mock_db):
+        habit_a, habit_b, user_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        await repository.delete_entries_in_range(
+            mock_db, user_id, [habit_a, habit_b], date(2026, 5, 10), date(2026, 5, 12)
+        )
 
         sql = _sql(mock_db)
         assert sql.startswith("DELETE FROM habit_entries")
-        assert str(habit_a) in sql and str(habit_b) in sql
+        assert str(habit_a) in sql and str(habit_b) in sql and str(user_id) in sql
         assert "2026-05-10" in sql and "2026-05-12" in sql
-        assert str(freeze.user_id) in sql
-        mock_db.commit.assert_awaited()
 
-    async def test_deleting_a_habit_deletes_freezes_left_without_habits(self, mock_db):
-        habit = make_habit(id=uuid.uuid4(), user_id=uuid.uuid4())
-        await repository.delete_habit(mock_db, habit)
+    async def test_deleting_freezes_without_habits(self, mock_db):
+        await repository.delete_freezes_without_habits(mock_db, uuid.uuid4())
         sql = _sql(mock_db)
         assert sql.startswith("DELETE FROM habit_streak_freezes")
         assert "NOT (EXISTS" in sql
         mock_db.commit.assert_awaited()
+
+    async def test_deleting_a_habit_then_cleans_up_empty_freezes(self, mock_db):
+        from src.services.habits import service
+
+        habit = make_habit(id=uuid.uuid4(), user_id=uuid.uuid4())
+        with (
+            patch(REPO + "get_habit_by_id", AsyncMock(return_value=habit)),
+            patch(REPO + "delete_habit", AsyncMock()) as delete_habit,
+            patch(REPO + "delete_freezes_without_habits", AsyncMock()) as cleanup,
+        ):
+            await service.delete_habit(mock_db, habit.id, habit.user_id)
+        delete_habit.assert_awaited_once()
+        cleanup.assert_awaited_once_with(mock_db, habit.user_id)
 
 
 class TestReminderSkipsFrozenHabits:

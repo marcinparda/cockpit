@@ -160,6 +160,8 @@ async def update_habit(db: AsyncSession, habit_id: UUID, user_id: UUID, data: Ha
 async def delete_habit(db: AsyncSession, habit_id: UUID, user_id: UUID) -> None:
     habit = await _get_habit_or_404(db, habit_id, user_id)
     await repository.delete_habit(db, habit)
+    # Deleting a Habit removes it from its freezes; a freeze left with no Habit goes too.
+    await repository.delete_freezes_without_habits(db, user_id)
 
 
 # ---------------------------------------------------------------------------
@@ -276,21 +278,29 @@ async def _check_habits(db: AsyncSession, habit_ids: list[UUID], user_id: UUID, 
 
 
 def _clean_reason(reason: str | None) -> str | None:
+    """The trimmed reason; a blank one is None."""
     return (reason or "").strip() or None
+
+
+async def _save_freeze(db: AsyncSession, freeze: HabitStreakFreeze, data: HabitStreakFreezeCreate) -> HabitStreakFreeze:
+    """Apply the data to the freeze and save it; a frozen day has no Entries, so the covered ones are deleted."""
+    habit_ids = list(dict.fromkeys(data.habit_ids))
+    freeze.start_date = data.start_date
+    freeze.end_date = data.end_date
+    freeze.reason = _clean_reason(data.reason)
+    kept = [link for link in freeze.habit_links if link.habit_id in habit_ids]
+    named = {link.habit_id for link in kept}
+    freeze.habit_links = kept + [HabitStreakFreezeHabit(habit_id=h) for h in habit_ids if h not in named]
+    await repository.stage_freeze(db, freeze)
+    await repository.delete_entries_in_range(db, freeze.user_id, habit_ids, data.start_date, data.end_date)
+    return await repository.commit_freeze(db, freeze)
 
 
 async def create_freeze(db: AsyncSession, user_id: UUID, data: HabitStreakFreezeCreate) -> HabitStreakFreeze:
     """Create a Streak freeze and delete the Entries of its Habits on its days."""
-    habit_ids = list(dict.fromkeys(data.habit_ids))
-    await _check_habits(db, habit_ids, user_id, set())
-    freeze = HabitStreakFreeze(
-        user_id=user_id,
-        start_date=data.start_date,
-        end_date=data.end_date,
-        reason=_clean_reason(data.reason),
-    )
-    freeze.habit_links = [HabitStreakFreezeHabit(habit_id=h) for h in habit_ids]
-    return await repository.save_freeze(db, freeze)
+    await _check_habits(db, list(dict.fromkeys(data.habit_ids)), user_id, set())
+    freeze = HabitStreakFreeze(user_id=user_id, start_date=data.start_date, end_date=data.end_date)
+    return await _save_freeze(db, freeze, data)
 
 
 async def update_freeze(
@@ -298,15 +308,8 @@ async def update_freeze(
 ) -> HabitStreakFreeze:
     """Change a Streak freeze's dates, Habits and reason; newly covered Entries are deleted."""
     freeze = await _get_freeze_or_404(db, freeze_id, user_id)
-    habit_ids = list(dict.fromkeys(data.habit_ids))
-    await _check_habits(db, habit_ids, user_id, set(freeze.habit_ids))
-    freeze.start_date = data.start_date
-    freeze.end_date = data.end_date
-    freeze.reason = _clean_reason(data.reason)
-    kept = [link for link in freeze.habit_links if link.habit_id in habit_ids]
-    named = {link.habit_id for link in kept}
-    freeze.habit_links = kept + [HabitStreakFreezeHabit(habit_id=h) for h in habit_ids if h not in named]
-    return await repository.save_freeze(db, freeze)
+    await _check_habits(db, list(dict.fromkeys(data.habit_ids)), user_id, set(freeze.habit_ids))
+    return await _save_freeze(db, freeze, data)
 
 
 async def delete_freeze(db: AsyncSession, freeze_id: UUID, user_id: UUID) -> None:
