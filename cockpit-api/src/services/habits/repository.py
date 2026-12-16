@@ -4,10 +4,10 @@ No business logic — pure DB query layer.
 """
 
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, delete, exists, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from src.services.habits.models import (
     HabitCategory,
     HabitEntry,
     HabitStreakFreeze,
+    HabitStreakFreezeHabit,
     PresetHabit,
     UserHabitSettings,
 )
@@ -74,8 +75,18 @@ async def update_habit_best_streak(db: AsyncSession, habit: Habit, best_streak: 
 
 
 async def delete_habit(db: AsyncSession, habit: Habit) -> None:
-    """Delete a habit (cascades to entries and freezes)."""
+    """Delete a habit (cascades to entries and its place on freezes); a freeze left with no Habit is deleted."""
+    user_id = habit.user_id
     await db.delete(habit)
+    await db.flush()
+    await db.execute(
+        delete(HabitStreakFreeze).where(
+            and_(
+                HabitStreakFreeze.user_id == user_id,
+                ~exists().where(HabitStreakFreezeHabit.freeze_id == HabitStreakFreeze.id),
+            )
+        )
+    )
     await db.commit()
 
 
@@ -191,40 +202,99 @@ async def get_logged_dates(db: AsyncSession, habit_id: UUID, user_id: UUID) -> l
 # ---------------------------------------------------------------------------
 
 
-async def get_freeze_dates(db: AsyncSession, habit_id: UUID, user_id: UUID) -> list[date]:
-    """Return all freeze_date values for a habit (for streak calculation)."""
+def _expand(freeze: HabitStreakFreeze) -> list[date]:
+    return [freeze.start_date + timedelta(days=i) for i in range((freeze.end_date - freeze.start_date).days + 1)]
+
+
+async def list_freezes(db: AsyncSession, user_id: UUID) -> Sequence[HabitStreakFreeze]:
+    """List a user's Streak freezes, soonest start first."""
     result = await db.execute(
-        select(HabitStreakFreeze.freeze_date).where(
+        select(HabitStreakFreeze)
+        .where(HabitStreakFreeze.user_id == user_id)
+        .order_by(HabitStreakFreeze.start_date, HabitStreakFreeze.end_date)
+    )
+    return result.scalars().all()
+
+
+async def get_freeze_by_id(db: AsyncSession, freeze_id: UUID, user_id: UUID) -> HabitStreakFreeze | None:
+    """Get a single Streak freeze, scoped to user."""
+    result = await db.execute(
+        select(HabitStreakFreeze).where(and_(HabitStreakFreeze.id == freeze_id, HabitStreakFreeze.user_id == user_id))
+    )
+    return result.scalars().first()
+
+
+async def _delete_covered_entries(db: AsyncSession, freeze: HabitStreakFreeze) -> None:
+    """Delete every Entry of the freeze's Habits on its days (a frozen day has no Entries)."""
+    habit_ids = freeze.habit_ids
+    if not habit_ids:
+        return
+    await db.execute(
+        delete(HabitEntry).where(
             and_(
-                HabitStreakFreeze.habit_id == habit_id,
-                HabitStreakFreeze.user_id == user_id,
+                HabitEntry.user_id == freeze.user_id,
+                HabitEntry.habit_id.in_(habit_ids),
+                HabitEntry.logged_at >= freeze.start_date,
+                HabitEntry.logged_at <= freeze.end_date,
             )
         )
     )
-    return list(result.scalars().all())
 
 
-async def count_freezes_in_month(db: AsyncSession, habit_id: UUID, user_id: UUID, year: int, month: int) -> int:
-    """Count freeze records for a habit in the given calendar month."""
-    result = await db.execute(
-        select(func.count(HabitStreakFreeze.id)).where(
-            and_(
-                HabitStreakFreeze.habit_id == habit_id,
-                HabitStreakFreeze.user_id == user_id,
-                func.extract("year", HabitStreakFreeze.freeze_date) == year,
-                func.extract("month", HabitStreakFreeze.freeze_date) == month,
-            )
-        )
-    )
-    return result.scalar_one()
-
-
-async def create_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStreakFreeze:
-    """Persist a new streak freeze record."""
+async def save_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> HabitStreakFreeze:
+    """Persist a new or changed Streak freeze and delete the Entries it now covers, in one transaction."""
     db.add(freeze)
+    await db.flush()
+    await db.refresh(freeze, attribute_names=["habit_links"])
+    await _delete_covered_entries(db, freeze)
     await db.commit()
     await db.refresh(freeze)
     return freeze
+
+
+async def delete_freeze(db: AsyncSession, freeze: HabitStreakFreeze) -> None:
+    """Delete a Streak freeze; the days it covered become not logged."""
+    await db.delete(freeze)
+    await db.commit()
+
+
+async def get_frozen_dates_for_habit(db: AsyncSession, habit_id: UUID, user_id: UUID) -> list[date]:
+    """Every day frozen for a habit, expanded from the ranges of the freezes that name it."""
+    result = await db.execute(
+        select(HabitStreakFreeze)
+        .join(HabitStreakFreezeHabit, HabitStreakFreezeHabit.freeze_id == HabitStreakFreeze.id)
+        .where(and_(HabitStreakFreezeHabit.habit_id == habit_id, HabitStreakFreeze.user_id == user_id))
+    )
+    return sorted({d for f in result.scalars().all() for d in _expand(f)})
+
+
+async def get_frozen_dates_by_habit(db: AsyncSession, user_id: UUID) -> dict[UUID, list[date]]:
+    """Frozen days grouped by habit_id for a user, expanded from ranges."""
+    mapping: dict[UUID, set[date]] = {}
+    for freeze in await list_freezes(db, user_id):
+        days = _expand(freeze)
+        for habit_id in freeze.habit_ids:
+            mapping.setdefault(habit_id, set()).update(days)
+    return {habit_id: sorted(days) for habit_id, days in mapping.items()}
+
+
+async def is_frozen(db: AsyncSession, habit_id: UUID, user_id: UUID, day: date) -> bool:
+    """True when a freeze naming the habit covers the day."""
+    result = await db.execute(
+        select(
+            exists()
+            .where(HabitStreakFreezeHabit.freeze_id == HabitStreakFreeze.id)
+            .where(
+                and_(
+                    HabitStreakFreezeHabit.habit_id == habit_id,
+                    HabitStreakFreeze.user_id == user_id,
+                    HabitStreakFreeze.start_date <= day,
+                    HabitStreakFreeze.end_date >= day,
+                )
+            )
+        )
+    )
+    return bool(result.scalar())
 
 
 # ---------------------------------------------------------------------------
@@ -329,15 +399,4 @@ async def get_all_logged_dates_for_user(db: AsyncSession, user_id: UUID) -> dict
     mapping: dict[UUID, list[date]] = {}
     for habit_id, logged_at in result.all():
         mapping.setdefault(habit_id, []).append(logged_at)
-    return mapping
-
-
-async def get_all_freeze_dates_for_user(db: AsyncSession, user_id: UUID) -> dict[UUID, list[date]]:
-    """Return all freeze_dates grouped by habit_id for a user. Single query."""
-    result = await db.execute(
-        select(HabitStreakFreeze.habit_id, HabitStreakFreeze.freeze_date).where(HabitStreakFreeze.user_id == user_id)
-    )
-    mapping: dict[UUID, list[date]] = {}
-    for habit_id, freeze_date in result.all():
-        mapping.setdefault(habit_id, []).append(freeze_date)
     return mapping

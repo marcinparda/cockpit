@@ -181,14 +181,14 @@ class TestIncompleteCurrentPeriod:
     async def test_true_when_one_current_period_open(self, mock_db):
         daily, weekly = _habit((date(2026, 1, 1), 1)), _habit((date(2026, 5, 15), 7))
         mock_db.execute = AsyncMock(
-            side_effect=[_scalars_result([daily, weekly]), _rows_result([(daily.id, self.TODAY)])]
+            side_effect=[_scalars_result([daily, weekly]), _rows_result([(daily.id, self.TODAY)]), _scalars_result([])]
         )
         assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is True
 
     async def test_entry_in_previous_period_does_not_complete_current(self, mock_db):
         weekly = _habit((date(2026, 5, 15), 7))
         rows = [(weekly.id, date(2026, 5, 14))]  # last day of the previous Period
-        mock_db.execute = AsyncMock(side_effect=[_scalars_result([weekly]), _rows_result(rows)])
+        mock_db.execute = AsyncMock(side_effect=[_scalars_result([weekly]), _rows_result(rows), _scalars_result([])])
         assert await svc._has_incomplete_current_period(mock_db, uuid.uuid4(), self.TODAY) is True
 
 

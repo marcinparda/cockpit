@@ -5,7 +5,7 @@ from typing import Optional
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Category schemas
@@ -176,11 +176,32 @@ class VapidPublicKeyResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+MAX_FREEZE_DAYS = 3660
+
+
+class HabitStreakFreezeCreate(BaseModel):
+    """A Streak freeze: an inclusive date range, one or more Habits and an optional reason."""
+
+    start_date: date
+    end_date: date
+    habit_ids: list[UUID] = Field(min_length=1)
+    reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _validate_range(self) -> "HabitStreakFreezeCreate":
+        if self.end_date < self.start_date:
+            raise ValueError("end_date must not be before start_date")
+        if (self.end_date - self.start_date).days + 1 > MAX_FREEZE_DAYS:
+            raise ValueError(f"A freeze may cover at most {MAX_FREEZE_DAYS} days")
+        return self
+
+
 class HabitStreakFreezeResponse(BaseModel):
     id: UUID
-    habit_id: UUID
-    user_id: UUID
-    freeze_date: date
+    start_date: date
+    end_date: date
+    habit_ids: list[UUID]
+    reason: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -216,6 +237,7 @@ class ReportStreakLine(BaseModel):
     current: int
     best: int
     broken: list[int]
+    frozen: int = 0
 
 
 class ReportSummary(BaseModel):

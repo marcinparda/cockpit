@@ -18,7 +18,7 @@ def _patches(habits):
         patch(base + "get_settings", AsyncMock(return_value=None)),
         patch(base + "list_habits", AsyncMock(return_value=habits)),
         patch(base + "get_all_logged_dates_for_user", AsyncMock(return_value={})),
-        patch(base + "get_all_freeze_dates_for_user", AsyncMock(return_value={})),
+        patch(base + "get_frozen_dates_by_habit", AsyncMock(return_value={})),
         patch(base + "list_entries_for_user", AsyncMock(return_value=[])),
     )
 
