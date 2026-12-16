@@ -35,11 +35,21 @@ Every other finding goes to exactly one group: the first row it matches. **In sc
 
 The **round cap** is 3 rounds in total, round 1 included.
 
+## Source and rule
+
+Every finding carries one **source**, read from the axis that raised it, and the **rule** it breaks:
+
+| Source | When | Rule |
+|---|---|---|
+| **Spec** | raised by the Spec axis | the spec line or acceptance criterion it breaks, quoted short |
+| **Standard** | raised by the Standards axis, citing a doc | the doc and its rule |
+| **Other** | a baseline smell, or a bug, security problem or broken contract no doc names | the smell's name, or `—` |
+
 ## Finding lines
 
-Every file this skill writes holds findings as **finding lines**: severity, the file(s) where it applies, the problem, and the proposed solution, on one line.
+The scratchpad files this skill writes hold findings as **finding lines**: severity, source, rule, the file(s) where it applies, the problem, and the proposed solution, on one line.
 
-The **ledger**, `<scratchpad>/review-fix-ledger.md`, holds a finding line per finding, prefixed with its round and group. The Fix-once and Flip rules are checked against it.
+The **ledger**, `<scratchpad>/review-fix-ledger.md`, holds one finding line per finding, prefixed with its round and group. A fixed finding also carries its **applied fix**: what changed, and in which round. When a later round re-raises a finding (Fix once, Flip), its existing entry moves to the new group, so every finding stays one entry. The Fix-once and Flip rules are checked against it.
 
 ## 1. Pin the inputs
 
@@ -53,15 +63,15 @@ Run `/code-review` with these arguments:
 
 - **Round 1**: the fixed point, and the spec source.
 - **Round 2 and later**: the previous round's pre-fix commit as the fixed point, and `<scratchpad>/review-fix-round-<n-1>.md` (the previous round's fixed findings) as the spec. The Spec axis checks that each fix did what its finding asked; the Standards axis checks only the code the fixes added. Tell it this spec replaces any issue the commits reference.
-- **Every round**: paste the [Severity](#severity) section and ask for one severity tag per finding.
+- **Every round**: paste the [Severity](#severity) section and ask for one severity tag per finding, and for each finding's citation: the doc and rule, or the baseline smell, on the Standards axis; the quoted spec line on the Spec axis.
 
-Done when every finding of the round carries a severity tag.
+Done when every finding of the round carries a severity tag and its citation.
 
 ## 3. Sort
 
-Apply the two rules, then the table, to every finding of the round, and add each one to the ledger.
+Apply the two rules, then the table, to every finding of the round, give it its [source and rule](#source-and-rule), and add it to the ledger.
 
-Done when every finding of the round sits in the ledger in exactly one group.
+Done when every finding of the round sits in the ledger in exactly one group, with its source and rule.
 
 ## 4. Fix
 
@@ -71,9 +81,9 @@ Group the findings by the files they touch, joining any two groups that share a 
 
 Then run `make check`. Repair what a fix broke. A fix that cannot make `make check` pass is reverted, and its finding moves to Needs a decision; it no longer counts as fixed.
 
-Commit once: `fix(<scope>): address review round <n>`. Write the round's fixed findings as finding lines to `<scratchpad>/review-fix-round-<n>.md`.
+Commit once: `fix(<scope>): address review round <n>`. Write the round's fixed findings as finding lines to `<scratchpad>/review-fix-round-<n>.md`, and record each one's applied fix in the ledger.
 
-Done when `make check` passes, the round has one commit, and `review-fix-round-<n>.md` lists every finding it fixed; or the round fixed nothing and has neither.
+Done when `make check` passes, the round has one commit, `review-fix-round-<n>.md` lists every finding it fixed, and each carries its applied fix in the ledger; or the round fixed nothing and has neither.
 
 ## 5. Next round or stop
 
@@ -85,14 +95,31 @@ Done when step 2 has started the next round, or the stop condition holds.
 
 ## 6. Report
 
-Write the report to `<scratchpad>/review-fix-report.md` and return it. Sections in this order, empty ones left out:
+Write the report to `<scratchpad>/review-fix-report.md` in GitHub markdown and return it. Every ledger entry is one row, in the table of its final group. Parts in this order, empty ones left out:
 
-1. **Unresolved high**
-2. **Needs a decision**
-3. **Follow-up**
-4. **Accepted**
-5. **Dismissed**
+1. **Questions for you**, only when Needs a decision holds findings: one numbered question per such finding (`Q1`, `Q2`…) stating what is undecided, 2–3 lettered options, and the recommended one, so the user can answer "Q1: b".
+2. Open tables: **Needs a decision**, **Unresolved high**, **Follow-up**.
+3. Collapsed tables, each in `<details><summary><table> (<count>)</summary>`: **Fixed**, **Accepted**, **Dismissed**.
+4. One closing line counting the rounds run and the findings fixed.
 
-Each finding is a finding line. A Follow-up line stands on its own, so it can be copied into an issue as it is. A Dismissed line ends with its one-line reason. Close with one line counting the rounds run and the findings fixed. Issues are created by the user, from the Follow-up lines.
+Every table has the columns **Severity · Source · Rule · Finding · Where**, then one fix column:
 
-Done when every ledger entry not sorted as fixed, and every unverified High, appears in exactly one section.
+| Table | Fix column | Holds |
+|---|---|---|
+| Fixed | Applied fix | what changed, prefixed with its round: `R1: …` |
+| Unresolved high | Applied fix | `⚠️ unverified`, then what changed |
+| Dismissed | Applied fix | the one-line reason it was dismissed |
+| Needs a decision | Recommended fix | `see Q<n>`; for Fix once, which round's fix did not take; for Flip, both directions |
+| Follow-up | Recommended fix | the fix, standing on its own, so the row can be copied into an issue |
+| Accepted | Recommended fix | the fix, for anyone who takes it up |
+
+Cells:
+
+- **Finding**: the problem in one sentence.
+- **Rule**: a Standard links its doc on GitHub, `[<file>.md › <rule>](https://github.com/marcinparda/cockpit/blob/<branch>/<path>#<heading-anchor>)`, `<branch>` being `git branch --show-current`, the anchor left off when the rule has no heading; a Spec quotes its line; Other names the smell, or `—`.
+- **Where**: the file(s) and symbol, in backticks.
+- A `|` inside a cell is written `\|`.
+
+Issues are created by the user, from the Follow-up rows.
+
+Done when every ledger entry appears as exactly one row, every Needs-a-decision row has its question, and every unverified High sits in Unresolved high.
