@@ -19,7 +19,7 @@ Every finding carries exactly one:
 
 Two rules come first, so the loop never goes in circles:
 
-- **Fix once.** A finding is fixed automatically at most once. When a later round raises it again because the fix did not take, it moves to Needs a decision.
+- **Fix twice.** A finding is fixed automatically at most twice. When a third round raises it again because neither fix took, it moves to Needs a decision.
 - **Flip.** A finding that undoes an earlier fix (extract, then inline) moves to Needs a decision, naming both directions and noting it went back and forth.
 
 Every other finding goes to exactly one group: the first row it matches. **In scope** means inside the spec's scope. **Dictated** means a standard or the spec already names the fix, so applying it takes no choice.
@@ -28,12 +28,12 @@ Every other finding goes to exactly one group: the first row it matches. **In sc
 |---|---|---|
 | Wrong | **Dismissed**, with a one-line reason | no |
 | A real problem, outside the scope | **Follow-up** | no |
-| In scope, Low | **Accepted**: left in the code, reported | no |
+| In scope, Low | **Skipped**: left in the code, reported | no |
 | In scope, needs a choice (any severity) | **Needs a decision** | no |
 | In scope, dictated, High | fixed | yes |
 | In scope, dictated, Medium | fixed | no |
 
-The **round cap** is 3 rounds in total, round 1 included.
+The loop runs while it keeps fixing Highs, and stops on the first High that needs a decision (step 5). The **round cap** is 6 rounds in total, round 1 included.
 
 ## Source and rule
 
@@ -49,7 +49,7 @@ Every finding carries one **source**, read from the axis that raised it, and the
 
 The scratchpad files this skill writes hold findings as **finding lines**: severity, source, rule, the file(s) where it applies, the problem, and the proposed solution, on one line.
 
-The **ledger**, `<scratchpad>/review-fix-ledger.md`, holds one finding line per finding, prefixed with its round and group. A fixed finding also carries its **applied fix**: what changed, and in which round. When a later round re-raises a finding (Fix once, Flip), its existing entry moves to the new group, so every finding stays one entry. The Fix-once and Flip rules are checked against it.
+The **ledger**, `<scratchpad>/review-fix-ledger.md`, holds one finding line per finding, prefixed with its round and group. A fixed finding also carries its **applied fix**: what changed, and in which round. When a later round re-raises a finding (Fix twice, Flip), its existing entry moves to the new group, so every finding stays one entry. The Fix-twice and Flip rules are checked against it.
 
 ## 1. Pin the inputs
 
@@ -87,9 +87,9 @@ Done when `make check` passes, the round has one commit, `review-fix-round-<n>.m
 
 ## 5. Next round or stop
 
-Run another round from step 2 only when this round fixed at least one High and the round cap is not reached. Otherwise stop.
+Run another round from step 2 when this round fixed at least one High, no High sits in Needs a decision, and the round cap is not reached. Otherwise stop: no High is left to fix, a High waits on the user (a choice, a clarification, or a Fix-twice or Flip repeat), or the cap is reached.
 
-When the round cap stopped the loop, every High that last round fixed is **unverified**: no round is left to re-review its fix. Each one goes to **Unresolved high**, marked unverified, its fix left in the code.
+When the round cap stopped the loop, every High that last round fixed is **unchecked**: no round is left to re-review its fix. Each one goes to **Unchecked high**, its fix left in the code. A stop on a decision sends nothing there: the Highs this round fixed stay in Fixed.
 
 Done when step 2 has started the next round, or the stop condition holds.
 
@@ -98,20 +98,23 @@ Done when step 2 has started the next round, or the stop condition holds.
 Write the report to `<scratchpad>/review-fix-report.md` in GitHub markdown and return it. Every ledger entry is one row, in the table of its final group. Parts in this order, empty ones left out:
 
 1. **Questions for you**, only when Needs a decision holds findings: one numbered question per such finding (`Q1`, `Q2`…) stating what is undecided, 2–3 lettered options, and the recommended one, so the user can answer "Q1: b".
-2. Open tables: **Needs a decision**, **Unresolved high**, **Follow-up**.
-3. Collapsed tables, each in `<details><summary><table> (<count>)</summary>`: **Fixed**, **Accepted**, **Dismissed**.
-4. One closing line counting the rounds run and the findings fixed.
+2. `## Not fixed yet`: the tables **Needs a decision**, **Follow-up**, **Skipped**, each under a `### <table> (<count>)` heading.
+3. `## Fixed`: the tables **Unchecked high** and **Fixed**, each under a `### <table> (<count>)` heading.
+4. `## Dismissed (<count>)`: the **Dismissed** table.
+5. One closing line counting the rounds run and the findings fixed.
+
+Every table is shown in full; none is collapsed.
 
 Every table has the columns **Severity · Source · Rule · Finding · Where**, then one fix column:
 
 | Table | Fix column | Holds |
 |---|---|---|
 | Fixed | Applied fix | what changed, prefixed with its round: `R1: …` |
-| Unresolved high | Applied fix | `⚠️ unverified`, then what changed |
+| Unchecked high | Applied fix | `⚠️ unchecked`, then what changed |
 | Dismissed | Applied fix | the one-line reason it was dismissed |
-| Needs a decision | Recommended fix | `see Q<n>`; for Fix once, which round's fix did not take; for Flip, both directions |
+| Needs a decision | Recommended fix | `see Q<n>`; for Fix twice, which rounds' fixes did not take; for Flip, both directions |
 | Follow-up | Recommended fix | the fix, standing on its own, so the row can be copied into an issue |
-| Accepted | Recommended fix | the fix, for anyone who takes it up |
+| Skipped | Recommended fix | the fix, for anyone who takes it up |
 
 Cells:
 
@@ -122,4 +125,4 @@ Cells:
 
 Issues are created by the user, from the Follow-up rows.
 
-Done when every ledger entry appears as exactly one row, every Needs-a-decision row has its question, and every unverified High sits in Unresolved high.
+Done when every ledger entry appears as exactly one row, every Needs-a-decision row has its question, and every unchecked High sits in Unchecked high.
