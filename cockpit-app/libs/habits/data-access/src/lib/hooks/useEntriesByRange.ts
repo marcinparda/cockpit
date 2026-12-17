@@ -11,13 +11,18 @@ const EntryListSchema = z.array(HabitEntrySchema);
  * All entries across habits in [startDate, endDate]. The key is prefixed with
  * 'habits' so entry mutations invalidating ['habits'] refresh it.
  */
-export function useEntriesByRange(startDate: string, endDate: string) {
+export function useEntriesByRange(
+  startDate: string,
+  endDate: string,
+  enabled = true,
+) {
   const params = new URLSearchParams({
     start_date: startDate,
     end_date: endDate,
   });
   return useQuery<HabitEntry[]>({
     queryKey: ['habits', 'entries', startDate, endDate],
+    enabled,
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${ENTRIES_ENDPOINTS.ALL_BY_RANGE}?${params.toString()}`,

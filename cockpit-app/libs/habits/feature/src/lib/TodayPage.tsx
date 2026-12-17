@@ -7,11 +7,13 @@ import {
   HabitEntry,
   useEntriesByRange,
   useEntryMutations,
+  useFreezes,
   useHabits,
 } from '@cockpit-app/habits-data-access';
 import { HabitSheet } from './HabitSheet';
 import { entryStatus } from './entryStatus';
 import { groupByCategory } from './groupByCategory';
+import { formatDay, freezeOn } from './freezes';
 import {
   ConfettiAnimation,
   DayStrip,
@@ -47,6 +49,7 @@ export function TodayPage() {
   const { data: habits, isLoading } = useHabits();
   const { data: weekEntries } = useEntriesByRange(week[0], week[6]);
   const { upsertEntry, deleteEntry } = useEntryMutations();
+  const { data: freezes = [] } = useFreezes();
 
   const [activeSheet, setActiveSheet] = useState<Habit | null>(null);
   const [confettiFor, setConfettiFor] = useState<string | null>(null);
@@ -71,30 +74,36 @@ export function TodayPage() {
   const completion = useMemo(() => {
     const out: Record<string, DayCompletion> = {};
     for (const day of week) {
-      const done = activeHabits.filter(
+      const due = activeHabits.filter((h) => !freezeOn(freezes, h.id, day));
+      const done = due.filter(
         (h) => entryStatus(h, entryIndex.get(entryKey(h.id, day))) === 'done',
       ).length;
       out[day] =
-        activeHabits.length > 0 && done === activeHabits.length
+        due.length > 0 && done === due.length
           ? 'full'
           : done > 0
             ? 'partial'
             : 'empty';
     }
     return out;
-  }, [week, activeHabits, entryIndex]);
+  }, [week, activeHabits, entryIndex, freezes]);
+
+  // Habits frozen on the selected day are neither due nor counted.
+  const dueHabits = useMemo(
+    () => activeHabits.filter((h) => !freezeOn(freezes, h.id, selected)),
+    [activeHabits, freezes, selected],
+  );
 
   const completedCount = useMemo(
     () =>
-      activeHabits.filter(
+      dueHabits.filter(
         (h) =>
           entryStatus(h, entryIndex.get(entryKey(h.id, selected))) === 'done',
       ).length,
-    [activeHabits, entryIndex, selected],
+    [dueHabits, entryIndex, selected],
   );
 
-  const allDone =
-    activeHabits.length > 0 && completedCount === activeHabits.length;
+  const allDone = dueHabits.length > 0 && completedCount === dueHabits.length;
 
   // Confetti once per selected day when all habits become done
   useEffect(() => {
@@ -176,7 +185,7 @@ export function TodayPage() {
           actions={
             activeHabits.length > 0 ? (
               <span className="text-muted-foreground text-sm font-medium">
-                {completedCount}/{activeHabits.length}
+                {completedCount}/{dueHabits.length}
               </span>
             ) : undefined
           }
@@ -224,8 +233,10 @@ export function TodayPage() {
             {group.habits.map((habit) => {
               const entry = entryFor(habit, selected);
               const Icon = HABIT_ICONS[habit.icon] ?? Star;
-              const subtitle =
-                habit.type === 'numeric' && entry?.numeric_value != null
+              const freeze = freezeOn(freezes, habit.id, selected);
+              const subtitle = freeze
+                ? `Frozen until ${formatDay(freeze.end_date)}${freeze.reason ? ` · ${freeze.reason}` : ''}`
+                : habit.type === 'numeric' && entry?.numeric_value != null
                   ? `${entry.numeric_value}${habit.target_value != null ? `/${habit.target_value}` : ''}`
                   : undefined;
               return (
@@ -241,7 +252,8 @@ export function TodayPage() {
                       currentStreak={habit.current_streak}
                     />
                   }
-                  value={rowValue(habit, entry)}
+                  frozen={!!freeze}
+                  value={freeze ? 'unset' : rowValue(habit, entry)}
                   onSelectDone={() => selectDone(habit)}
                   onSelectNotDone={() => selectNotDone(habit)}
                   onRowClick={() => void navigate(`/habits/${habit.id}`)}

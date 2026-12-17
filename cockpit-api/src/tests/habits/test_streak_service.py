@@ -71,28 +71,29 @@ class TestNoneStreakMode:
 
 
 class TestFreezeDates:
-    def test_freeze_date_does_not_break_soft_streak(self):
-        """A freeze date counts as neither completion nor miss; grace state is preserved."""
+    def test_frozen_day_does_not_break_soft_streak(self):
+        """A frozen day counts as neither completion nor miss; grace state is preserved."""
         from src.services.habits.streak_service import calculate_streak
 
         habit = HabitStub(streak_mode="soft")
         today = date(2026, 5, 21)
         # Completed 2 days ago, yesterday was frozen — streak should survive
         logged_dates = [today - timedelta(days=2)]
-        freeze_dates = [today - timedelta(days=1)]
-        result = calculate_streak(habit, logged_dates, freeze_dates, today=today)
+        frozen_dates = [today - timedelta(days=1)]
+        result = calculate_streak(habit, logged_dates, frozen_dates, today=today)
         assert result.current_streak >= 1
 
-    def test_weekly_freeze_covers_entire_period(self):
-        """A freeze date covers the whole Period it falls in, not an ISO week."""
+    def test_weekly_period_frozen_only_when_every_day_frozen(self):
+        """A freeze covers a Period only when all its days are frozen, not an ISO week."""
         from src.services.habits.streak_service import calculate_streak
 
         # Periods: 05-07..05-13, 05-14..05-20, 05-21..05-27 (Thursday-anchored)
         habit = HabitStub(streak_mode="soft", schedules=[Sched(date(2026, 4, 30), 7)])
         today = date(2026, 5, 21)
         logged_dates = [date(2026, 5, 8)]
-        # 05-14 is the first day of the middle Period: freezing it protects the whole Period
-        result = calculate_streak(habit, logged_dates, [date(2026, 5, 14)], today=today)
+        # The middle Period 05-14..05-20 is frozen on all 7 days: skipped, neither counted nor a miss
+        week = [date(2026, 5, 14) + timedelta(days=i) for i in range(7)]
+        result = calculate_streak(habit, logged_dates, week, today=today)
         assert result.current_streak == 1  # 05-07 Period completed; the frozen one is skipped
 
 
@@ -213,3 +214,60 @@ class TestPeriodHelpers:
         from src.services.habits.streak_service import current_period
 
         assert current_period([], date(2026, 5, 15)) is None
+
+
+def _days(start: date, n: int) -> list[date]:
+    return [start + timedelta(days=i) for i in range(n)]
+
+
+class TestFrozenPeriods:
+    """A Period is frozen only when every one of its days is frozen."""
+
+    def test_weekly_with_five_of_seven_days_frozen_is_still_due(self):
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 4, 30), 7)])
+        today = date(2026, 5, 21)  # Periods 04-30.., 05-07.., 05-14.., 05-21..
+        logged = [date(2026, 4, 30), date(2026, 5, 7), date(2026, 5, 21)]
+        frozen = _days(date(2026, 5, 14), 5)  # 5 of the 7 days of the 05-14 Period
+        assert _count(habit, logged, today, frozen) == 1  # the 05-14 Period is a miss: only the current one counts
+
+    def test_weekly_fully_frozen_is_skipped_in_hard_mode(self):
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 4, 30), 7)])
+        today = date(2026, 5, 21)
+        logged = [date(2026, 4, 30), date(2026, 5, 7), date(2026, 5, 21)]
+        assert _count(habit, logged, today, _days(date(2026, 5, 14), 7)) == 3
+
+    def test_one_frozen_day_does_not_protect_a_30_day_period(self):
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 1, 1), 30)])
+        today = date(2026, 3, 15)  # Periods 01-01.., 01-31.., 03-02..
+        logged = [date(2026, 1, 5), date(2026, 3, 2)]
+        assert _count(habit, logged, today, [date(2026, 2, 10)]) == 1  # the 01-31 Period is a miss
+
+    def test_thirty_day_period_frozen_on_every_day_is_skipped(self):
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 1, 1), 30)])
+        today = date(2026, 3, 15)
+        logged = [date(2026, 1, 5), date(2026, 3, 2)]
+        assert _count(habit, logged, today, _days(date(2026, 1, 31), 30)) == 2
+
+    def test_every_two_days_needs_both_days_frozen(self):
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 5, 1), 2)])
+        today = date(2026, 5, 9)  # Periods 05-01/02, 03/04, 05/06, 07/08, 09/10
+        logged = [date(2026, 5, 1), date(2026, 5, 3), date(2026, 5, 9)]
+        assert _count(habit, logged, today, [date(2026, 5, 5)]) == 1  # half frozen: 05-05 Period missed
+        assert _count(habit, logged, today, _days(date(2026, 5, 5), 4)) == 3  # 05-05..08 frozen: both skipped
+
+    def test_freeze_crossing_a_schedule_change_covers_the_cut_period(self):
+        # Weekly from 05-01 (05-01..07, 05-08..14); daily from 05-12, so 05-08..05-11 is cut short.
+        habit = HabitStub(streak_mode="hard", schedules=[Sched(date(2026, 5, 1), 7), Sched(date(2026, 5, 12), 1)])
+        today = date(2026, 5, 14)
+        logged = [date(2026, 5, 3), date(2026, 5, 14)]
+        # Frozen 05-08..05-12: the cut Period 05-08..11 is fully frozen, and so is the daily Period 05-12
+        assert _count(habit, logged, today, _days(date(2026, 5, 8), 5)) == 1  # 05-13 missed breaks before 05-03
+        logged = [date(2026, 5, 3), date(2026, 5, 13), date(2026, 5, 14)]
+        assert _count(habit, logged, today, _days(date(2026, 5, 8), 5)) == 3
+
+    def test_frozen_period_does_not_use_up_the_soft_grace(self):
+        habit = HabitStub(streak_mode="soft")
+        today = date(2026, 5, 21)
+        logged = [today, today - timedelta(days=3), today - timedelta(days=5)]
+        # 05-19 frozen, 05-18 missed (grace), 05-17 done... a second miss would break
+        assert _count(habit, logged, today, [today - timedelta(days=2)]) == 3

@@ -19,6 +19,7 @@ from src.services.habits.schemas import (
     HabitEntryResponse,
     HabitReportResponse,
     HabitResponse,
+    HabitStreakFreezeCreate,
     HabitStreakFreezeResponse,
     HabitUpdate,
     PresetHabitResponse,
@@ -154,6 +155,58 @@ async def delete_category(
 
 
 # ---------------------------------------------------------------------------
+# Streak freezes (before /habits/{habit_id} so "freezes" is not read as an id)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/habits/freezes", response_model=list[HabitStreakFreezeResponse])
+async def list_freezes(
+    current_user: User = Depends(require_permission(Features.HABITS, Actions.READ)),
+    db: AsyncSession = Depends(get_db),
+) -> list[HabitStreakFreezeResponse]:
+    """List the user's Streak freezes."""
+    freezes = await service.list_freezes(db, UUID(str(current_user.id)))
+    return [HabitStreakFreezeResponse.model_validate(f) for f in freezes]
+
+
+@router.post(
+    "/habits/freezes",
+    response_model=HabitStreakFreezeResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_freeze(
+    data: HabitStreakFreezeCreate,
+    current_user: User = Depends(require_permission(Features.HABITS, Actions.CREATE)),
+    db: AsyncSession = Depends(get_db),
+) -> HabitStreakFreezeResponse:
+    """Create a Streak freeze; the Entries of its Habits on its days are deleted."""
+    freeze = await service.create_freeze(db, UUID(str(current_user.id)), data)
+    return HabitStreakFreezeResponse.model_validate(freeze)
+
+
+@router.put("/habits/freezes/{freeze_id}", response_model=HabitStreakFreezeResponse)
+async def update_freeze(
+    freeze_id: UUID,
+    data: HabitStreakFreezeCreate,
+    current_user: User = Depends(require_permission(Features.HABITS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> HabitStreakFreezeResponse:
+    """Replace a Streak freeze's dates, Habits and reason; newly covered Entries are deleted."""
+    freeze = await service.update_freeze(db, freeze_id, UUID(str(current_user.id)), data)
+    return HabitStreakFreezeResponse.model_validate(freeze)
+
+
+@router.delete("/habits/freezes/{freeze_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_freeze(
+    freeze_id: UUID,
+    current_user: User = Depends(require_permission(Features.HABITS, Actions.DELETE)),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete a Streak freeze; its days become not logged."""
+    await service.delete_freeze(db, freeze_id, UUID(str(current_user.id)))
+
+
+# ---------------------------------------------------------------------------
 # Habits CRUD
 # ---------------------------------------------------------------------------
 
@@ -182,7 +235,7 @@ async def list_habits(
     categories = await repository.list_categories(db, user_id)
     category_names = {c.id: c.name for c in categories}
     all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
-    all_freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
+    all_freezes = await repository.get_frozen_dates_by_habit(db, user_id)
     user_today = await service.today_for_user(db, user_id)
     result: list[HabitResponse] = []
     for h in habits:
@@ -335,24 +388,3 @@ async def get_streak(
 ) -> StreakResponse:
     """Get current streak for a habit."""
     return await service.get_streak(db, habit_id, UUID(str(current_user.id)))
-
-
-# ---------------------------------------------------------------------------
-# Streak freeze
-# ---------------------------------------------------------------------------
-
-
-@router.post(
-    "/habits/{habit_id}/freezes",
-    response_model=HabitStreakFreezeResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_freeze(
-    habit_id: UUID,
-    freeze_date: date = Query(...),
-    current_user: User = Depends(require_permission(Features.HABITS, Actions.CREATE)),
-    db: AsyncSession = Depends(get_db),
-):
-    """Apply a streak freeze for a specific date."""
-    freeze = await service.create_freeze(db, habit_id, UUID(str(current_user.id)), freeze_date)
-    return freeze

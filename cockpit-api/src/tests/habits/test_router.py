@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -95,8 +95,9 @@ class TestEntryUpsert:
             patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
             patch("src.services.habits.service.repository.upsert_entry", AsyncMock(return_value=mock_entry)),
             patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
+            patch("src.services.habits.service.repository.is_frozen", AsyncMock(return_value=False)),
             patch("src.services.habits.service.repository.get_logged_dates", AsyncMock(return_value=[])),
-            patch("src.services.habits.service.repository.get_freeze_dates", AsyncMock(return_value=[])),
+            patch("src.services.habits.service.repository.get_frozen_dates_for_habit", AsyncMock(return_value=[])),
             patch(
                 "src.services.habits.service.repository.update_habit_best_streak", AsyncMock(return_value=mock_habit)
             ),
@@ -107,57 +108,6 @@ class TestEntryUpsert:
         # Both calls should succeed (not raise); upsert was called twice
         assert entry1 is not None
         assert entry2 is not None
-
-
-# ---------------------------------------------------------------------------
-# Test: freeze quota enforcement
-# ---------------------------------------------------------------------------
-
-
-class TestFreezeQuota:
-    async def test_second_freeze_in_month_succeeds(self, mock_db):
-        """2nd freeze in the same calendar month is accepted."""
-        from src.services.habits import service
-
-        habit_id = uuid.uuid4()
-        user_id = uuid.uuid4()
-        freeze_date = date(2026, 5, 21)
-
-        mock_habit = make_habit(id=habit_id, user_id=user_id)
-
-        mock_freeze = MagicMock()
-        mock_freeze.id = uuid.uuid4()
-        mock_freeze.freeze_date = freeze_date
-
-        with (
-            patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
-            patch("src.services.habits.service.repository.count_freezes_in_month", AsyncMock(return_value=1)),
-            patch("src.services.habits.service.repository.create_freeze", AsyncMock(return_value=mock_freeze)),
-        ):
-            result = await service.create_freeze(mock_db, habit_id, user_id, freeze_date)
-
-        assert result is not None
-
-    async def test_third_freeze_in_month_raises_422(self, mock_db):
-        """3rd freeze in the same calendar month raises HTTP 422."""
-        from fastapi import HTTPException
-
-        from src.services.habits import service
-
-        habit_id = uuid.uuid4()
-        user_id = uuid.uuid4()
-        freeze_date = date(2026, 5, 21)
-
-        mock_habit = make_habit(id=habit_id, user_id=user_id)
-
-        with (
-            patch("src.services.habits.service.repository.get_habit_by_id", AsyncMock(return_value=mock_habit)),
-            patch("src.services.habits.service.repository.count_freezes_in_month", AsyncMock(return_value=2)),
-            pytest.raises(HTTPException) as exc_info,
-        ):
-            await service.create_freeze(mock_db, habit_id, user_id, freeze_date)
-
-        assert exc_info.value.status_code == 422
 
 
 # ---------------------------------------------------------------------------

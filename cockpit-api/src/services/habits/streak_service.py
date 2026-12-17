@@ -49,6 +49,9 @@ class Period:
     def contains_any(self, dates: set[date]) -> bool:
         return any(self.start <= d <= self.end for d in dates)
 
+    def contains_all(self, dates: set[date]) -> bool:
+        return all(day in dates for day in self.days())
+
 
 @dataclass
 class StreakResult:
@@ -97,7 +100,7 @@ def build_periods(schedules: Sequence[ScheduleLike], today: date) -> list[Period
 def calculate_streak(
     habit: HabitLike,
     logged_dates: list[date],
-    freeze_dates: list[date],
+    frozen_dates: list[date],
     today: date | None = None,
 ) -> StreakResult:
     """Calculate the current and best streak for a habit.
@@ -105,7 +108,7 @@ def calculate_streak(
     Args:
       habit: Object with streak_mode, schedules (start_date, interval_days), best_streak.
       logged_dates: Dates on which the habit was completed.
-      freeze_dates: Dates protected by a streak freeze.
+      frozen_dates: Days frozen for the habit by Streak freezes.
       today: Reference date (defaults to date.today()).
 
     Returns:
@@ -122,7 +125,7 @@ def calculate_streak(
         )
 
     logged_set: set[date] = set(logged_dates)
-    freeze_set: set[date] = set(freeze_dates)
+    frozen_set: set[date] = set(frozen_dates)
 
     periods = build_periods(habit.schedules, today)
     in_progress = current_period(habit.schedules, today)
@@ -146,7 +149,7 @@ def calculate_streak(
             continue
 
         # A frozen Period neither counts nor misses, and does not reset the grace.
-        if _is_period_frozen(period, freeze_set):
+        if _is_period_frozen(period, frozen_set):
             continue
 
         if completed:
@@ -170,6 +173,6 @@ def _is_period_completed(period: Period, logged_dates: set[date]) -> bool:
     return period.contains_any(logged_dates)
 
 
-def _is_period_frozen(period: Period, freeze_set: set[date]) -> bool:
-    """A Period is frozen when any of its days is frozen."""
-    return period.contains_any(freeze_set)
+def _is_period_frozen(period: Period, frozen_set: set[date]) -> bool:
+    """A Period is frozen only when every one of its days is frozen."""
+    return period.contains_all(frozen_set)

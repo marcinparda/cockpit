@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Snowflake, X } from 'lucide-react';
 
 import { cn } from '@cockpit-app/shared-utils';
 import { Button } from '../Button/Button';
@@ -21,6 +21,8 @@ export interface LogRowProps {
   onSelectDone: () => void;
   onSelectNotDone: () => void;
   onRowClick: () => void;
+  /** Frozen rows show in ice blue and cannot be logged: both buttons are disabled. */
+  frozen?: boolean;
   className?: string;
 }
 
@@ -39,16 +41,20 @@ export function LogRow({
   onSelectDone,
   onSelectNotDone,
   onRowClick,
+  frozen = false,
   className,
 }: LogRowProps) {
   return (
     <div
       data-testid="log-row"
       data-value={value}
+      data-frozen={frozen || undefined}
       className={cn(
         'flex items-center gap-3 rounded-xl border p-2 transition-colors',
-        value === 'done' && 'bg-green-50 dark:bg-green-900/20',
-        value === 'notDone' && 'bg-muted/60',
+        frozen &&
+          'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-100',
+        !frozen && value === 'done' && 'bg-green-50 dark:bg-green-900/20',
+        !frozen && value === 'notDone' && 'bg-muted/60',
         className,
       )}
     >
@@ -58,10 +64,20 @@ export function LogRow({
         className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-[3px]"
       >
         <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
+          className={cn(
+            'relative flex size-10 shrink-0 items-center justify-center rounded-full text-white',
+            frozen && 'opacity-60',
+          )}
           style={{ backgroundColor: color }}
         >
           {icon}
+          {frozen && (
+            <Snowflake
+              data-testid="frozen-icon"
+              aria-label="Frozen"
+              className="absolute -right-1 -bottom-1 size-4 rounded-full bg-sky-50 p-0.5 text-sky-600"
+            />
+          )}
         </span>
         <span className="min-w-0 flex-1">
           <span
@@ -74,7 +90,14 @@ export function LogRow({
             {title}
           </span>
           {subtitle != null && (
-            <span className="text-muted-foreground block text-xs">
+            <span
+              className={cn(
+                'block text-xs',
+                frozen
+                  ? 'text-sky-700 dark:text-sky-300'
+                  : 'text-muted-foreground',
+              )}
+            >
               {subtitle}
             </span>
           )}
@@ -88,6 +111,7 @@ export function LogRow({
           variant={value === 'notDone' ? 'destructive' : 'outline'}
           aria-label={`Mark ${title} not done`}
           aria-pressed={value === 'notDone'}
+          disabled={frozen}
           onClick={onSelectNotDone}
         >
           <X aria-hidden="true" />
@@ -103,6 +127,7 @@ export function LogRow({
           }
           aria-label={`Mark ${title} done`}
           aria-pressed={value === 'done'}
+          disabled={frozen}
           onClick={onSelectDone}
         >
           <Check aria-hidden="true" />

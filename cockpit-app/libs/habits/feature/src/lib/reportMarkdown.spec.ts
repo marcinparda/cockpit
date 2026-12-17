@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HabitReport } from '@cockpit-app/habits-data-access';
-import { formatRange, reportMarkdown } from './reportMarkdown';
+import { formatRange, formatStreak, reportMarkdown } from './reportMarkdown';
 
 const report: HabitReport = {
   from_date: '2026-12-01',
@@ -26,7 +26,7 @@ const report: HabitReport = {
       previous_due: 13,
       change: 1,
       is_new: false,
-      streak: { current: 4, best: 6, broken: [3] },
+      streak: { current: 4, best: 6, broken: [3], frozen: 0 },
     },
     {
       habit_id: 'b',
@@ -38,7 +38,7 @@ const report: HabitReport = {
       previous_due: 14,
       change: 0,
       is_new: false,
-      streak: { current: 12, best: 12, broken: [] },
+      streak: { current: 12, best: 12, broken: [], frozen: 0 },
     },
     {
       habit_id: 'c',
@@ -117,5 +117,29 @@ describe('formatRange', () => {
       'Dec 20, 2025 – Jan 3, 2026',
     );
     expect(formatRange('2026-12-01', '2026-12-01')).toBe('Dec 1, 2026');
+  });
+});
+
+describe('formatStreak', () => {
+  it('adds frozen N only when N > 0', () => {
+    expect(formatStreak({ current: 4, best: 6, broken: [], frozen: 2 })).toBe(
+      'streak 4, best 6, frozen 2',
+    );
+    expect(formatStreak({ current: 4, best: 6, broken: [], frozen: 0 })).toBe(
+      'streak 4, best 6',
+    );
+  });
+
+  it('puts frozen after broken in the Markdown copy', () => {
+    const md = reportMarkdown({
+      ...report,
+      habits: [
+        {
+          ...report.habits[0],
+          streak: { current: 4, best: 6, broken: [3], frozen: 2 },
+        },
+      ],
+    });
+    expect(md).toContain('streak 4, best 6, broken 3, frozen 2');
   });
 });

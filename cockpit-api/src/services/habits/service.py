@@ -15,6 +15,7 @@ from src.services.habits.models import (
     HabitEntry,
     HabitSchedule,
     HabitStreakFreeze,
+    HabitStreakFreezeHabit,
     PresetHabit,
     UserHabitSettings,
 )
@@ -23,6 +24,7 @@ from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCreate,
     HabitReportResponse,
+    HabitStreakFreezeCreate,
     HabitUpdate,
     StreakResponse,
     UserHabitSettingsUpdate,
@@ -158,6 +160,8 @@ async def update_habit(db: AsyncSession, habit_id: UUID, user_id: UUID, data: Ha
 async def delete_habit(db: AsyncSession, habit_id: UUID, user_id: UUID) -> None:
     habit = await _get_habit_or_404(db, habit_id, user_id)
     await repository.delete_habit(db, habit)
+    # Deleting a Habit removes it from its freezes; a freeze left with no Habit goes too.
+    await repository.delete_freezes_without_habits(db, user_id)
 
 
 # ---------------------------------------------------------------------------
@@ -179,6 +183,12 @@ async def upsert_entry(
 
     _validate_entry_type(habit.type, boolean_value, numeric_value, text_value)
 
+    if await repository.is_frozen(db, habit_id, user_id, logged_at):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"{logged_at} is frozen for this habit by a Streak freeze; it cannot hold an Entry",
+        )
+
     entry = await repository.upsert_entry(
         db,
         habit_id=habit_id,
@@ -192,8 +202,8 @@ async def upsert_entry(
 
     # Recalculate streak and update best_streak if necessary
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
-    freeze_dates = await repository.get_freeze_dates(db, habit_id, user_id)
-    streak_result = calculate_streak(habit, logged_dates, freeze_dates, today=await today_for_user(db, user_id))
+    frozen_dates = await repository.get_frozen_dates_for_habit(db, habit_id, user_id)
+    streak_result = calculate_streak(habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id))
 
     if streak_result.best_streak > habit.best_streak:
         await repository.update_habit_best_streak(db, habit, streak_result.best_streak)
@@ -231,8 +241,8 @@ async def delete_entry(db: AsyncSession, habit_id: UUID, entry_id: UUID, user_id
 async def get_streak(db: AsyncSession, habit_id: UUID, user_id: UUID) -> StreakResponse:
     habit = await _get_habit_or_404(db, habit_id, user_id)
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
-    freeze_dates = await repository.get_freeze_dates(db, habit_id, user_id)
-    result = calculate_streak(habit, logged_dates, freeze_dates, today=await today_for_user(db, user_id))
+    frozen_dates = await repository.get_frozen_dates_for_habit(db, habit_id, user_id)
+    result = calculate_streak(habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id))
     return StreakResponse(
         current_streak=result.current_streak,
         best_streak=result.best_streak,
@@ -245,27 +255,66 @@ async def get_streak(db: AsyncSession, habit_id: UUID, user_id: UUID) -> StreakR
 # ---------------------------------------------------------------------------
 
 
-async def create_freeze(
-    db: AsyncSession,
-    habit_id: UUID,
-    user_id: UUID,
-    freeze_date: date,
+async def list_freezes(db: AsyncSession, user_id: UUID) -> Sequence[HabitStreakFreeze]:
+    return await repository.list_freezes(db, user_id)
+
+
+async def _get_freeze_or_404(db: AsyncSession, freeze_id: UUID, user_id: UUID) -> HabitStreakFreeze:
+    freeze = await repository.get_freeze_by_id(db, freeze_id, user_id)
+    if freeze is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Streak freeze not found")
+    return freeze
+
+
+async def _check_habits(db: AsyncSession, habit_ids: list[UUID], user_id: UUID, already_named: set[UUID]) -> None:
+    """Every Habit must be the User's; only active ones can be newly added to a freeze."""
+    for habit_id in habit_ids:
+        habit = await _get_habit_or_404(db, habit_id, user_id)
+        if habit.is_archived and habit_id not in already_named:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Habit '{habit.name}' is archived and cannot be added to a Streak freeze",
+            )
+
+
+def _clean_reason(reason: str | None) -> str | None:
+    """The trimmed reason; a blank one is None."""
+    return (reason or "").strip() or None
+
+
+async def _save_freeze(db: AsyncSession, freeze: HabitStreakFreeze, data: HabitStreakFreezeCreate) -> HabitStreakFreeze:
+    """Apply the data to the freeze and save it; a frozen day has no Entries, so the covered ones are deleted."""
+    habit_ids = list(dict.fromkeys(data.habit_ids))
+    freeze.start_date = data.start_date
+    freeze.end_date = data.end_date
+    freeze.reason = _clean_reason(data.reason)
+    kept = [link for link in freeze.habit_links if link.habit_id in habit_ids]
+    named = {link.habit_id for link in kept}
+    freeze.habit_links = kept + [HabitStreakFreezeHabit(habit_id=h) for h in habit_ids if h not in named]
+    await repository.stage_freeze(db, freeze)
+    await repository.delete_entries_in_range(db, freeze.user_id, habit_ids, data.start_date, data.end_date)
+    return await repository.commit_freeze(db, freeze)
+
+
+async def create_freeze(db: AsyncSession, user_id: UUID, data: HabitStreakFreezeCreate) -> HabitStreakFreeze:
+    """Create a Streak freeze and delete the Entries of its Habits on its days."""
+    await _check_habits(db, list(dict.fromkeys(data.habit_ids)), user_id, set())
+    freeze = HabitStreakFreeze(user_id=user_id, start_date=data.start_date, end_date=data.end_date)
+    return await _save_freeze(db, freeze, data)
+
+
+async def update_freeze(
+    db: AsyncSession, freeze_id: UUID, user_id: UUID, data: HabitStreakFreezeCreate
 ) -> HabitStreakFreeze:
-    await _get_habit_or_404(db, habit_id, user_id)
+    """Change a Streak freeze's dates, Habits and reason; newly covered Entries are deleted."""
+    freeze = await _get_freeze_or_404(db, freeze_id, user_id)
+    await _check_habits(db, list(dict.fromkeys(data.habit_ids)), user_id, set(freeze.habit_ids))
+    return await _save_freeze(db, freeze, data)
 
-    count = await repository.count_freezes_in_month(db, habit_id, user_id, freeze_date.year, freeze_date.month)
-    if count >= 2:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Maximum of 2 streak freezes per calendar month already used",
-        )
 
-    freeze = HabitStreakFreeze(
-        habit_id=habit_id,
-        user_id=user_id,
-        freeze_date=freeze_date,
-    )
-    return await repository.create_freeze(db, freeze)
+async def delete_freeze(db: AsyncSession, freeze_id: UUID, user_id: UUID) -> None:
+    freeze = await _get_freeze_or_404(db, freeze_id, user_id)
+    await repository.delete_freeze(db, freeze)
 
 
 # ---------------------------------------------------------------------------
@@ -326,7 +375,7 @@ async def get_report(db: AsyncSession, user_id: UUID, start: date, end: date) ->
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="to must not be after today")
     habits = await repository.list_habits(db, user_id, archived=None)
     logged = await repository.get_all_logged_dates_for_user(db, user_id)
-    freezes = await repository.get_all_freeze_dates_for_user(db, user_id)
+    freezes = await repository.get_frozen_dates_by_habit(db, user_id)
     entries = await repository.list_entries_for_user(db, user_id, start, end)
     return build_report(habits, logged, freezes, entries, start, end)
 

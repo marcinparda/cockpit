@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, describe, it, expect } from 'vitest';
 import '@testing-library/jest-dom';
 import { toDateKey, addDays } from './utils/date';
-import { HeatmapCalendar, heatmapRange } from './HeatmapCalendar';
+import { FROZEN_COLOR, HeatmapCalendar, heatmapRange } from './HeatmapCalendar';
 
 /** Cheap whole-heatmap cell query; role queries are slow in jsdom. */
 const gridCells = () =>
@@ -74,6 +74,27 @@ describe('HeatmapCalendar states', () => {
       screen.getByRole('gridcell', { name: `${yesterday}: unlogged` }),
     );
     expect(onCellClick).toHaveBeenCalledWith(yesterday, 'unlogged');
+  });
+});
+
+describe('HeatmapCalendar frozen days', () => {
+  it('shows frozen days in the freeze colour, disabled, with a legend entry', () => {
+    const onCellClick = vi.fn();
+    const key = toDateKey(new Date());
+    render(
+      <HeatmapCalendar
+        entries={{ [key]: 'frozen' }}
+        color="#22c55e"
+        weeks={2}
+        onCellClick={onCellClick}
+      />,
+    );
+    const cell = screen.getByLabelText(`${key}: frozen`);
+    expect(cell).toBeDisabled();
+    expect(cell).toHaveStyle({ backgroundColor: FROZEN_COLOR });
+    fireEvent.click(cell);
+    expect(onCellClick).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Heatmap legend')).toHaveTextContent('Frozen');
   });
 });
 

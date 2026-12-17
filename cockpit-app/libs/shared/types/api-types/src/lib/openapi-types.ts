@@ -888,6 +888,54 @@ export interface paths {
         patch: operations["update_category_api_v1_habits_categories__category_id__patch"];
         trace?: never;
     };
+    "/api/v1/habits/freezes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Freezes
+         * @description List the user's Streak freezes.
+         */
+        get: operations["list_freezes_api_v1_habits_freezes_get"];
+        put?: never;
+        /**
+         * Create Freeze
+         * @description Create a Streak freeze; the Entries of its Habits on its days are deleted.
+         */
+        post: operations["create_freeze_api_v1_habits_freezes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/habits/freezes/{freeze_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Freeze
+         * @description Replace a Streak freeze's dates, Habits and reason; newly covered Entries are deleted.
+         */
+        put: operations["update_freeze_api_v1_habits_freezes__freeze_id__put"];
+        post?: never;
+        /**
+         * Delete Freeze
+         * @description Delete a Streak freeze; its days become not logged.
+         */
+        delete: operations["delete_freeze_api_v1_habits_freezes__freeze_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/habits": {
         parameters: {
             query?: never;
@@ -1018,26 +1066,6 @@ export interface paths {
         get: operations["get_streak_api_v1_habits__habit_id__streak_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/habits/{habit_id}/freezes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Freeze
-         * @description Apply a streak freeze for a specific date.
-         */
-        post: operations["create_freeze_api_v1_habits__habit_id__freezes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1473,6 +1501,26 @@ export interface components {
             /** Interval Days */
             interval_days: number;
         };
+        /**
+         * HabitStreakFreezeCreate
+         * @description A Streak freeze: an inclusive date range, one or more Habits and an optional reason.
+         */
+        HabitStreakFreezeCreate: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Habit Ids */
+            habit_ids: string[];
+            /** Reason */
+            reason?: string | null;
+        };
         /** HabitStreakFreezeResponse */
         HabitStreakFreezeResponse: {
             /**
@@ -1481,20 +1529,19 @@ export interface components {
              */
             id: string;
             /**
-             * Habit Id
-             * Format: uuid
-             */
-            habit_id: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Freeze Date
+             * Start Date
              * Format: date
              */
-            freeze_date: string;
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Habit Ids */
+            habit_ids: string[];
+            /** Reason */
+            reason?: string | null;
         };
         /** HabitUpdate */
         HabitUpdate: {
@@ -2028,6 +2075,11 @@ export interface components {
             best: number;
             /** Broken */
             broken: number[];
+            /**
+             * Frozen
+             * @default 0
+             */
+            frozen: number;
         };
         /** ReportSummary */
         ReportSummary: {
@@ -4345,6 +4397,140 @@ export interface operations {
             };
         };
     };
+    list_freezes_api_v1_habits_freezes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitStreakFreezeResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_freeze_api_v1_habits_freezes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitStreakFreezeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitStreakFreezeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_freeze_api_v1_habits_freezes__freeze_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                freeze_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitStreakFreezeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitStreakFreezeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_freeze_api_v1_habits_freezes__freeze_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                freeze_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_habits_api_v1_habits_get: {
         parameters: {
             query?: {
@@ -4674,41 +4860,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StreakResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_freeze_api_v1_habits__habit_id__freezes_post: {
-        parameters: {
-            query: {
-                freeze_date: string;
-            };
-            header?: never;
-            path: {
-                habit_id: string;
-            };
-            cookie?: {
-                access_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HabitStreakFreezeResponse"];
                 };
             };
             /** @description Validation Error */

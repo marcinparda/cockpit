@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Snowflake } from 'lucide-react';
 import {
   fetchVapidPublicKey,
+  useFreezes,
   useSettings,
   useUpdateSettings,
 } from '@cockpit-app/habits-data-access';
@@ -9,8 +12,10 @@ import {
   SectionHeading,
   Switch,
   ClockTimePicker,
+  toDateKey,
 } from '@cockpit-app/habits-ui';
 import { Button } from '@cockpit-app/shared-react-ui';
+import { freezeCounts } from './freezes';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -30,6 +35,8 @@ export function SettingsPage() {
     isPending,
     isError: saveFailed,
   } = useUpdateSettings();
+  const { data: freezes = [] } = useFreezes();
+  const freezeTotals = freezeCounts(freezes, toDateKey(new Date()));
   const [pushError, setPushError] = useState<string | null>(null);
   const [isSubscribing, setIsSubscribing] = useState(false);
 
@@ -129,6 +136,31 @@ export function SettingsPage() {
             {pushError}
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="freezes-heading">
+        <SectionHeading id="freezes-heading" className="mb-4">
+          Streaks
+        </SectionHeading>
+        <Link
+          to="/settings/freezes"
+          className="hover:bg-muted/50 flex items-center justify-between rounded-lg border p-4"
+        >
+          <span className="flex items-center gap-3">
+            <Snowflake className="text-sky-600" size={20} aria-hidden="true" />
+            <span>
+              <span className="block font-medium">Streak freezes</span>
+              <span className="text-muted-foreground block text-sm">
+                {freezeTotals.active} active · {freezeTotals.upcoming} upcoming
+              </span>
+            </span>
+          </span>
+          <ChevronRight
+            className="text-muted-foreground"
+            size={18}
+            aria-hidden="true"
+          />
+        </Link>
       </section>
 
       <section aria-labelledby="reminder-heading">

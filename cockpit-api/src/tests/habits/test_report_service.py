@@ -84,6 +84,16 @@ class TestCounting:
         rep = report([h], {h: [d(12)]}, {h: [d(12), d(13)]}, frm=d(11), to=d(14))
         assert (row(rep, h).done, row(rep, h).due) == (1, 3)  # 11 missed, 12 done, 13 frozen (skipped), 14 missed
 
+    def test_weekly_period_with_some_unfrozen_days_is_still_due(self):
+        h = HabitStub(start=d(1), interval=7)  # periods 1-7, 8-14
+        rep = report([h], {h: []}, {h: [d(8), d(9), d(10), d(11), d(12)]}, frm=d(8), to=d(14))
+        assert (row(rep, h).done, row(rep, h).due) == (0, 1)
+
+    def test_weekly_period_frozen_on_every_day_is_not_due(self):
+        h = HabitStub(start=d(1), interval=7)
+        rep = report([h], {h: []}, {h: [d(8 + i) for i in range(7)]}, frm=d(8), to=d(14))
+        assert (row(rep, h).done, row(rep, h).due) == (0, 0)
+
     def test_not_due_before_creation(self):
         h = HabitStub(start=d(13))
         rep = report([h], {h: []}, frm=d(11), to=d(14))
@@ -223,3 +233,24 @@ class TestLaterScheduleChange:
         h = HabitStub()
         rep = report([h], {h: [d(11)]}, {h: [d(11)]}, frm=d(11), to=d(11))
         assert rep.summary.perfect_days == 0
+
+
+class TestFrozenCount:
+    def test_streak_line_counts_frozen_periods_in_the_report_period(self):
+        h = HabitStub()
+        rep = report([h], {h: [d(11)]}, {h: [d(12), d(13)]}, frm=d(11), to=d(14))
+        assert row(rep, h).streak.frozen == 2
+
+    def test_frozen_periods_before_the_report_period_are_not_counted(self):
+        h = HabitStub()
+        rep = report([h], {h: []}, {h: [d(5), d(6), d(12)]}, frm=d(11), to=d(14))
+        assert row(rep, h).streak.frozen == 1
+
+    def test_zero_when_nothing_is_frozen(self):
+        h = HabitStub()
+        assert row(report([h], {h: []}, frm=d(11), to=d(14)), h).streak.frozen == 0
+
+    def test_perfect_day_drops_a_fully_frozen_habit(self):
+        a, b = HabitStub(), HabitStub()
+        rep = report([a, b], {a: [d(12)]}, {b: [d(12)]}, frm=d(12), to=d(12))
+        assert rep.summary.perfect_days == 1

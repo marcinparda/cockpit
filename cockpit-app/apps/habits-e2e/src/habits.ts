@@ -109,3 +109,59 @@ export async function dayCount(
   const [done, total] = (text ?? '').split('/').map(Number);
   return { done, total };
 }
+
+export interface ApiFreeze {
+  id: string;
+  start_date: string;
+  end_date: string;
+  habit_ids: string[];
+  reason: string | null;
+}
+
+/** Every Streak freeze of the user. */
+export async function listFreezes(page: Page): Promise<ApiFreeze[]> {
+  const response = await page.request.get(`${API_URL}/freezes`);
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+
+/**
+ * Deletes every Streak freeze, so one test's freeze never freezes the next test's Habits
+ * (the tests share the admin's data). Call it in an `afterEach`.
+ */
+export async function deleteAllFreezes(page: Page): Promise<void> {
+  for (const freeze of await listFreezes(page)) {
+    await page.request.delete(`${API_URL}/freezes/${freeze.id}`);
+  }
+}
+
+/** Logs a done Entry for a Habit on a day through the API. */
+export async function logDone(
+  page: Page,
+  habit: ApiHabit,
+  day: string,
+): Promise<void> {
+  const response = await page.request.post(`${API_URL}/${habit.id}/entries`, {
+    data: { logged_at: day, boolean_value: true },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+/** Opens Settings → Streak freezes and starts the New freeze wizard. */
+export async function openNewFreezeWizard(page: Page): Promise<void> {
+  await page.goto('/settings');
+  await page.getByRole('link', { name: /Streak freezes/ }).click();
+  await page.getByRole('button', { name: '+ New freeze' }).click();
+  await expect(page.getByRole('dialog', { name: 'New freeze' })).toBeVisible();
+}
+
+/** Wizard step 2: select exactly the given Habits, whatever the other Habits are. */
+export async function selectOnlyHabits(
+  page: Page,
+  habits: Pick<ApiHabit, 'name'>[],
+): Promise<void> {
+  await page.getByRole('button', { name: 'None' }).click();
+  for (const habit of habits) {
+    await page.getByLabel(habit.name).check();
+  }
+}

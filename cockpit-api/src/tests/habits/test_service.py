@@ -309,7 +309,7 @@ class TestRemainingPaths:
                 AsyncMock(return_value=[]),
             ),
             patch(
-                "src.services.habits.service.repository.get_freeze_dates",
+                "src.services.habits.service.repository.get_frozen_dates_for_habit",
                 AsyncMock(return_value=[]),
             ),
         ):
@@ -481,12 +481,13 @@ class TestRemainingPaths:
                 AsyncMock(return_value=mock_entry),
             ),
             patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
+            patch("src.services.habits.service.repository.is_frozen", AsyncMock(return_value=False)),
             patch(
                 "src.services.habits.service.repository.get_logged_dates",
                 AsyncMock(return_value=logged_dates),
             ),
             patch(
-                "src.services.habits.service.repository.get_freeze_dates",
+                "src.services.habits.service.repository.get_frozen_dates_for_habit",
                 AsyncMock(return_value=[]),
             ),
             patch(
@@ -602,7 +603,7 @@ class TestStreakUsesUserToday:
             patch(
                 "src.services.habits.service.repository.get_logged_dates", AsyncMock(return_value=[date(2026, 5, 22)])
             ),
-            patch("src.services.habits.service.repository.get_freeze_dates", AsyncMock(return_value=[])),
+            patch("src.services.habits.service.repository.get_frozen_dates_for_habit", AsyncMock(return_value=[])),
         ):
             result = await service.get_streak(mock_db, habit.id, habit.user_id)
 
@@ -663,7 +664,7 @@ class TestGetReport:
             patch("src.services.habits.service.repository.get_settings", AsyncMock(return_value=None)),
             patch("src.services.habits.service.repository.list_habits", AsyncMock(return_value=[])) as list_habits,
             patch("src.services.habits.service.repository.get_all_logged_dates_for_user", AsyncMock(return_value={})),
-            patch("src.services.habits.service.repository.get_all_freeze_dates_for_user", AsyncMock(return_value={})),
+            patch("src.services.habits.service.repository.get_frozen_dates_by_habit", AsyncMock(return_value={})),
             patch("src.services.habits.service.repository.list_entries_for_user", AsyncMock(return_value=[])),
         ):
             report = await service.get_report(mock_db, uuid.uuid4(), date(2026, 5, 1), date(2026, 5, 21))

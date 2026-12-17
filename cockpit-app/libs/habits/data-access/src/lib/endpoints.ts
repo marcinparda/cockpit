@@ -24,6 +24,13 @@ export const ENTRIES_ENDPOINTS = {
     `/api/v1/habits/${habitId}/entries/${entryId}`,
 } as const;
 
+export const FREEZES_ENDPOINTS = {
+  LIST: '/api/v1/habits/freezes',
+  CREATE: '/api/v1/habits/freezes',
+  UPDATE: (id: string) => `/api/v1/habits/freezes/${id}`,
+  DELETE: (id: string) => `/api/v1/habits/freezes/${id}`,
+} as const;
+
 export const STREAK_ENDPOINTS = {
   STREAK: (habitId: string) => `/api/v1/habits/${habitId}/streak`,
 } as const;

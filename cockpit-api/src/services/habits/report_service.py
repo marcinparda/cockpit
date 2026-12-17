@@ -99,7 +99,7 @@ def _due_in_range(
     due = []
     for p in habit_periods.in_range(start):
         completed = p.contains_any(logged)
-        if habit_periods.is_due(p, completed, p.contains_any(freezes)):
+        if habit_periods.is_due(p, completed, p.contains_all(freezes)):
             due.append((p, completed))
     return due
 
@@ -128,15 +128,18 @@ def _streak_line(
     graced = False
     best = 0
     broken: list[int] = []
+    frozen = 0
     for p in habit_periods.periods:
         if p.start > habit_periods.end:
             break
         in_range = p.end >= start
+        if in_range and p.contains_all(freezes):
+            frozen += 1
         completed = p.contains_any(logged)
         if habit_periods.in_progress(p):
             if completed:
                 run += 1
-        elif (p.cut and not completed) or p.contains_any(freezes):
+        elif (p.cut and not completed) or p.contains_all(freezes):
             continue
         elif completed:
             run += 1
@@ -150,7 +153,7 @@ def _streak_line(
             graced = False
         if in_range:
             best = max(best, run)
-    return ReportStreakLine(current=run, best=best, broken=broken)
+    return ReportStreakLine(current=run, best=best, broken=broken, frozen=frozen)
 
 
 def _perfect_days(per_habit: Sequence[tuple[_HabitPeriods, set[date], set[date]]], start: date, end: date) -> int:
@@ -158,7 +161,7 @@ def _perfect_days(per_habit: Sequence[tuple[_HabitPeriods, set[date], set[date]]
     covering: dict[date, list[bool]] = {}
     for habit_periods, logged, freezes in per_habit:
         for p, completed in _due_in_range(habit_periods, logged, freezes, start):
-            if p.contains_any(freezes):
+            if p.contains_all(freezes):
                 continue
             for day in p.days():
                 if start <= day <= end:

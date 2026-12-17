@@ -6,11 +6,14 @@ import { SettingsPage } from './SettingsPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
+import { createFreezeMock } from '@cockpit-app/habits-data-access/testing';
+import { addDays, toDateKey } from '@cockpit-app/habits-ui';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSettings: vi.fn(),
   useUpdateSettings: vi.fn(),
+  useFreezes: vi.fn(),
 }));
 
 function makeQueryClient() {
@@ -41,10 +44,34 @@ describe('SettingsPage', () => {
       error: null,
     } as any);
 
+    vi.mocked(dataAccess.useFreezes).mockReturnValue({ data: [] } as any);
     vi.mocked(dataAccess.useUpdateSettings).mockReturnValue({
       mutate: mockMutate,
       isPending: false,
     } as any);
+  });
+
+  it('has a Streak freezes row with counts that opens the Freezes page', () => {
+    const today = toDateKey(new Date());
+    vi.mocked(dataAccess.useFreezes).mockReturnValue({
+      data: [
+        createFreezeMock({ start_date: today, end_date: addDays(today, 2) }),
+        createFreezeMock({
+          start_date: addDays(today, 5),
+          end_date: addDays(today, 6),
+        }),
+        createFreezeMock({
+          start_date: addDays(today, -9),
+          end_date: addDays(today, -8),
+        }),
+      ],
+    } as any);
+
+    render(withProviders(<SettingsPage />));
+
+    const row = screen.getByRole('link', { name: /Streak freezes/ });
+    expect(row).toHaveAttribute('href', '/settings/freezes');
+    expect(row).toHaveTextContent('1 active · 1 upcoming');
   });
 
   it('push toggle calls PATCH /api/v1/habits/settings on change', () => {

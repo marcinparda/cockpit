@@ -6,7 +6,10 @@ import { TodayPage } from './TodayPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { Habit } from '@cockpit-app/habits-data-access';
-import { createHabitMock } from '@cockpit-app/habits-data-access/testing';
+import {
+  createFreezeMock,
+  createHabitMock,
+} from '@cockpit-app/habits-data-access/testing';
 import { addDays, toDateKey } from '@cockpit-app/habits-ui';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
@@ -14,6 +17,7 @@ vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   useHabits: vi.fn(),
   useEntriesByRange: vi.fn(),
   useEntryMutations: vi.fn(),
+  useFreezes: vi.fn(),
 }));
 
 const today = toDateKey(new Date());
@@ -45,6 +49,10 @@ function setEntries(entries: unknown[]) {
   } as never);
 }
 
+function setFreezes(freezes: unknown[]) {
+  vi.mocked(dataAccess.useFreezes).mockReturnValue({ data: freezes } as never);
+}
+
 function entry(habitId: string, date: string, extra: object = {}) {
   return {
     id: `e-${habitId}-${date}`,
@@ -68,6 +76,7 @@ describe('TodayPage', () => {
     } as never);
     setEntries([]);
     setHabits([]);
+    setFreezes([]);
   });
 
   it('groups habits by category, uncategorized last', () => {
@@ -235,5 +244,61 @@ describe('TodayPage', () => {
     setHabits([createRun({ streak_mode: 'none' })]);
     renderPage();
     expect(screen.queryByTestId('streak-badge')).not.toBeInTheDocument();
+  });
+  describe('frozen habits', () => {
+    it('shows a frozen habit as a blue row with the end date and reason, buttons disabled', () => {
+      setHabits([createRun()]);
+      setFreezes([
+        createFreezeMock({
+          habit_ids: ['h1'],
+          start_date: addDays(today, -1),
+          end_date: addDays(today, 3),
+          reason: 'Holiday',
+        }),
+      ]);
+
+      renderPage();
+
+      const row = screen.getByTestId('log-row');
+      expect(row).toHaveAttribute('data-frozen', 'true');
+      expect(screen.getByTestId('frozen-icon')).toBeInTheDocument();
+      expect(row).toHaveTextContent(/Frozen until .* · Holiday/);
+      expect(screen.getByRole('button', { name: /not done/i })).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: /Mark Run done/i }),
+      ).toBeDisabled();
+    });
+
+    it('leaves a frozen habit out of the done/total count', () => {
+      setHabits([createRun(), createRun({ id: 'h2', name: 'Read' })]);
+      setFreezes([
+        createFreezeMock({
+          habit_ids: ['h2'],
+          start_date: today,
+          end_date: today,
+        }),
+      ]);
+      setEntries([entry('h1', today, { boolean_value: true })]);
+
+      renderPage();
+
+      expect(screen.getByText('1/1')).toBeInTheDocument();
+      expect(screen.getByTestId('all-done-state')).toBeInTheDocument();
+    });
+
+    it('is not frozen on a day outside the freeze', () => {
+      setHabits([createRun()]);
+      setFreezes([
+        createFreezeMock({
+          habit_ids: ['h1'],
+          start_date: addDays(today, 2),
+          end_date: addDays(today, 3),
+        }),
+      ]);
+
+      renderPage();
+
+      expect(screen.getByTestId('log-row')).not.toHaveAttribute('data-frozen');
+    });
   });
 });

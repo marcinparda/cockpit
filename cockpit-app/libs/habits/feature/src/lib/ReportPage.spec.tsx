@@ -34,7 +34,7 @@ const report: dataAccess.HabitReport = {
       previous_due: 4,
       change: 1,
       is_new: false,
-      streak: { current: 2, best: 3, broken: [] },
+      streak: { current: 2, best: 3, broken: [], frozen: 0 },
     },
   ],
   numbers: [],

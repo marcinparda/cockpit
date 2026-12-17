@@ -12,6 +12,7 @@ export * from './lib/SortableCategoryGroup';
 export * from './lib/SortableHabitRow';
 export * from './lib/StreakBadge';
 export * from './lib/Checkbox';
+export * from './lib/HabitCheckboxRow';
 export * from './lib/ColorSwatchPicker';
 export * from './lib/PageHeader';
 export * from './lib/ProgressBar';

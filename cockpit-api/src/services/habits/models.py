@@ -109,9 +109,6 @@ class Habit(BaseModel):
     entries: Mapped[list["HabitEntry"]] = relationship(
         "HabitEntry", back_populates="habit", cascade="all, delete-orphan", init=False
     )
-    streak_freezes: Mapped[list["HabitStreakFreeze"]] = relationship(
-        "HabitStreakFreeze", back_populates="habit", cascade="all, delete-orphan", init=False
-    )
     schedules: Mapped[list["HabitSchedule"]] = relationship(
         "HabitSchedule",
         back_populates="habit",
@@ -196,12 +193,12 @@ class HabitEntry(BaseModel):
 
 
 class HabitStreakFreeze(BaseModel):
-    """A streak freeze protecting a habit's streak on a specific date."""
+    """A Streak freeze: an inclusive date range during which the chosen Habits are neither due nor missed."""
 
     __tablename__ = "habit_streak_freezes"
     __table_args__ = (
-        UniqueConstraint("habit_id", "freeze_date", name="uq_habit_streak_freezes_habit_date"),
-        Index("ix_habit_streak_freezes_habit_id", "habit_id"),
+        CheckConstraint("start_date <= end_date", name="ck_habit_streak_freezes_range"),
+        Index("ix_habit_streak_freezes_user_id", "user_id"),
     )
 
     id: Mapped[UUID] = mapped_column(
@@ -210,20 +207,56 @@ class HabitStreakFreeze(BaseModel):
         server_default=text("uuid_generate_v4()"),
         init=False,
     )
-    habit_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("habits.id"),
-        nullable=False,
-    )
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("users.id"),
         nullable=False,
     )
-    freeze_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
-    # Relationships
-    habit: Mapped["Habit"] = relationship("Habit", back_populates="streak_freezes", init=False)
+    habit_links: Mapped[list["HabitStreakFreezeHabit"]] = relationship(
+        "HabitStreakFreezeHabit",
+        back_populates="freeze",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        init=False,
+    )
+
+    @property
+    def habit_ids(self) -> list[UUID]:
+        return [link.habit_id for link in self.habit_links]
+
+
+class HabitStreakFreezeHabit(BaseModel):
+    """One Habit named by a Streak freeze. Deleting the Habit or the freeze removes the row."""
+
+    __tablename__ = "habit_streak_freeze_habits"
+    __table_args__ = (
+        UniqueConstraint("freeze_id", "habit_id", name="uq_habit_streak_freeze_habits_freeze_habit"),
+        Index("ix_habit_streak_freeze_habits_habit_id", "habit_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("uuid_generate_v4()"),
+        init=False,
+    )
+    freeze_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("habit_streak_freezes.id", ondelete="CASCADE"),
+        nullable=False,
+        init=False,
+    )
+    habit_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("habits.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    freeze: Mapped["HabitStreakFreeze"] = relationship("HabitStreakFreeze", back_populates="habit_links", init=False)
 
 
 class UserHabitSettings(BaseModel):

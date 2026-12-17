@@ -57,4 +57,29 @@ describe('LogRow', () => {
       notDone,
     );
   });
+
+  it('disables both buttons and marks the row when frozen', () => {
+    const onSelectDone = vi.fn();
+    render(
+      <LogRow
+        icon={<svg />}
+        title="Run"
+        subtitle="Frozen until Dec 20"
+        value="unset"
+        frozen
+        onSelectDone={onSelectDone}
+        onSelectNotDone={vi.fn()}
+        onRowClick={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('log-row')).toHaveAttribute(
+      'data-frozen',
+      'true',
+    );
+    expect(screen.getByTestId('frozen-icon')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mark Run done')).toBeDisabled();
+    expect(screen.getByLabelText('Mark Run not done')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Mark Run done'));
+    expect(onSelectDone).not.toHaveBeenCalled();
+  });
 });

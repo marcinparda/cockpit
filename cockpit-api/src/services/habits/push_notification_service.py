@@ -18,7 +18,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
-from src.services.habits.models import Habit, HabitEntry, UserHabitSettings
+from src.services.habits.models import Habit, HabitEntry, HabitStreakFreeze, HabitStreakFreezeHabit, UserHabitSettings
 from src.services.habits.repository import COMPLETED_ENTRY
 from src.services.habits.streak_service import current_period
 
@@ -48,7 +48,7 @@ def _is_reminder_time(local_now: datetime, user_settings: UserHabitSettings) -> 
 async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today: date) -> bool | None:
     """True if some non-archived Habit's current Period is not completed; None if no Habit exists.
 
-    A Period is completed by one done Entry on any of its days.
+    A Period is completed by one done Entry on any of its days. A Habit frozen today is not due.
     """
     habits = (
         (await db.execute(select(Habit).where(and_(Habit.user_id == user_id, Habit.is_archived == False))))
@@ -76,10 +76,30 @@ async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today:
         )
     ).all()
     done = {(habit_id, logged_at) for habit_id, logged_at in rows}
-    for habit_id, period in due.items():
-        if not any((habit_id, day) in done for day in period.days()):
-            return True
-    return False
+    incomplete = [
+        habit_id for habit_id, period in due.items() if not any((habit_id, day) in done for day in period.days())
+    ]
+    if not incomplete:
+        return False
+    frozen_today = set(
+        (
+            await db.execute(
+                select(HabitStreakFreezeHabit.habit_id)
+                .join(HabitStreakFreeze, HabitStreakFreeze.id == HabitStreakFreezeHabit.freeze_id)
+                .where(
+                    and_(
+                        HabitStreakFreeze.user_id == user_id,
+                        HabitStreakFreezeHabit.habit_id.in_(incomplete),
+                        HabitStreakFreeze.start_date <= today,
+                        HabitStreakFreeze.end_date >= today,
+                    )
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return any(habit_id not in frozen_today for habit_id in incomplete)
 
 
 async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: date) -> None:
