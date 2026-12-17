@@ -31,6 +31,7 @@ jobs:
               - 'deployment-scripts/**'
             actions:
               - '.github/actions/**'
+              - '.github/workflows/**'
 
   checks:
     needs: changes
@@ -95,7 +96,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Test the local actions (setup-pi-ssh config via ssh -G)
+      - name: Test the local actions (setup-pi-ssh config via ssh -G) and the workflow guards
         run: make actions-test
 
   # The one check the master ruleset requires (see docs/agents/branch-protection.md). It always

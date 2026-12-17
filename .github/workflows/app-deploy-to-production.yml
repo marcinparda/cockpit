@@ -12,6 +12,8 @@ on:
 
 jobs:
   deploy-to-production:
+    # The secrets resolve from the master-only `production` environment; the caller must still pass them by name.
+    environment: production
     runs-on: ubuntu-latest
     outputs:
       deployment-status: ${{ steps.wait.outcome }}

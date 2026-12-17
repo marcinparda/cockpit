@@ -7,6 +7,8 @@ on:
 
 jobs:
   backup:
+    # The SSH and database secrets live in the master-only `production` environment (docs/deployment/GITHUB_SECRETS.md).
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

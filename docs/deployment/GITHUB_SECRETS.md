@@ -1,6 +1,19 @@
 # GitHub Secrets (required on MarcinParda/cockpit)
 
-All of these are repo-level Actions secrets; no GitHub environment holds any.
+The deploy and production secrets live in the **`production` environment**, and only there. Its deployment branch policy allows only `master`, and it has no required reviewers, so deploys from `master` start without a click. A job on any other branch that asks for the environment is refused before its first step, and gets none of its secrets. Every job that reads one declares `environment: production`: the API, app and extras deploys and the Weekly Backup. `make actions-test` fails when a job reads one of them without declaring it, or when a PR check reads one.
+
+Held in `production`: every secret under SSH, API, Mail, Extras and Habits below, and the API's Langfuse pair `COCKPIT_API_LANGFUSE_PUBLIC_KEY` and `COCKPIT_API_LANGFUSE_SECRET_KEY`. A job under the environment still sees the repo-level secrets; when both hold the same name, the environment's value wins.
+
+Stay repo-level, each for a reason:
+
+- `CI_BOT_PAT`: the daily type-drift job's GitHub token, not a deploy secret.
+- `PICKUP_RUN_PAT`, `CLAUDE_CODE_OAUTH_TOKEN`: held by the pickup job itself, which runs on whatever branch dispatches it. Protecting them is out of scope here ([ADR 0007](../adr/0007-agents-pick-up-issues-on-github-hosted-runners.md#consequences)).
+- `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`: read by the pickup run's tracing step, which declares no environment. The API deploy reads `LANGFUSE_HOST` from repo level too; it is a URL, not a credential.
+- `GITHUB_TOKEN`: provided by GitHub for each run, not a stored secret.
+
+**Reusable workflows.** "Deploy App" and "Deploy All Apps" call `app-deploy-to-production.yml` from a `uses:` job, and a `uses:` job can't declare `environment:`. The called workflow's job declares it, and the callers still pass `CLOUDFLARE_TUNNEL_DOMAIN`, `RASPBERRY_PI_USERNAME` and `RASPBERRY_PI_SSH_KEY` by name: GitHub requires that even for a secret that exists only in the environment, and resolves the name from the environment in the called job. A secret the caller doesn't pass comes through as an empty string, which is why `workflow_call` marks the three `required: true`.
+
+**Moving or rotating them.** GitHub can't read secret values back, so moving means typing each value again: `scripts/production-environment-wizard.sh` creates the environment and its branch policy, runs `gh secret set <NAME> --env production` for each (it reads the multi-line `RASPBERRY_PI_SSH_KEY` and `VAPID_PRIVATE_KEY` from a file), runs the API, app and extras deploys and a backup from `master`, then a branch run that should be refused. It deletes a repo-level copy only after all four runs passed, the branch run was refused, and every secret is set in the environment. To rotate one later: `gh secret set <NAME> --env production`. A new deploy secret goes in the environment, in the wizard's `PRODUCTION_SECRETS` list (`make actions-test` fails until it is) and in this file.
 
 SSH: `RASPBERRY_PI_SSH_KEY`, `RASPBERRY_PI_USERNAME`, `CLOUDFLARE_TUNNEL_DOMAIN`. The Pi's SSH host key is not a secret: it is pinned in the committed [`.github/actions/setup-pi-ssh/known_hosts`](../../.github/actions/setup-pi-ssh/known_hosts) ([how to rotate it](OVERVIEW.md#1-ssh-via-cloudflare-tunnel)). The old `SSH_KNOWN_HOSTS` secret is obsolete and can be deleted.
 

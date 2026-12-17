@@ -4,7 +4,7 @@ LLM observability service (Langfuse Cloud, EU region). External and hosted, not 
 
 - **What logs to it**: Claude Code sessions, through Langfuse's Claude Code Stop hook ([setup below](#claude-code-langfuse-stop-hook)). Pickup runs use the same script ([tracing](../../agents/pickup-run.md#tracing)). Cloud Claude Code sessions are not traced. The MCP server also sends one trace per MCP tool call, from any client (claude.ai included), tagged `mcp` and named after the tool ([MCP server telemetry](../../backend/MCP_SERVER.md#tool-call-telemetry), [ADR 0009](../../adr/0009-mcp-tool-calls-traced-to-langfuse.md)).
 - **Plan**: Hobby (free) tier, 50k units/month, 30-day retention.
-- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run and the API read theirs from repo secrets ([secrets](../../deployment/GITHUB_SECRETS.md)).
+- **Keys**: one project key pair per client. The local hook reads its pair from `~/.claude/hooks/langfuse.env`; the pickup run reads its pair from repo secrets and the API deploy reads its own from the `production` environment ([secrets](../../deployment/GITHUB_SECRETS.md)).
 
 ## Project and keys
 
