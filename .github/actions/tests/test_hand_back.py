@@ -80,10 +80,10 @@ class HandBackTest(unittest.TestCase):
         )
 
     def test_comment_starts_with_the_disclaimer_and_carries_reason_and_run_link(self) -> None:
-        self.assertEqual(self.hand_back("85", "ready-for-human", "The spec changes a workflow.").returncode, 0)
+        self.assertEqual(self.hand_back("85", "needs-info", "The spec leaves the retry limit open.").returncode, 0)
         body = self.body.read_text()
         self.assertEqual(body.splitlines()[0], DISCLAIMER)
-        self.assertIn("The spec changes a workflow.", body)
+        self.assertIn("The spec leaves the retry limit open.", body)
         self.assertIn(RUN_URL, body)
 
     def test_comment_without_a_handoff_file_is_the_short_reason_comment(self) -> None:
