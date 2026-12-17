@@ -29,7 +29,7 @@ make eval-test   # in cockpit-api/ only: the Graders' own tests (pytest runs the
 ### Reading the results
 
 - Terminal summary: pass rate per case (both models side by side), per model, overall. A case is a pass in a run when **all** its Graders pass.
-- `make eval-view`: promptfoo's viewer, one row per run (repeat). Open a failing row to see the Agent's tool calls and the Grader's `reason` (for example `project_id: got 1, expected 12`).
+- `make eval-view`: promptfoo's viewer, one row per run (repeat). It has no per-case pass rate across repeats: by design the aggregate lives in the terminal summary only, and the viewer is for reading transcripts. Open a failing row to see the Agent's tool calls and the Grader's `reason` (for example `project_id: got 1, expected 12`).
 - Runs that errored (provider failure, not a wrong answer) are counted as failures and reported separately; a row of errors means the setup is broken, not the tool descriptions.
 
 ## How the Eval is built

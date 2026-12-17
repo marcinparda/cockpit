@@ -103,6 +103,10 @@ def test_stub_imports_no_application_code_or_network_client():
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_graders_and_summary_pass_their_own_tests():
     result = subprocess.run(
-        ["node", "--test", str(EVAL_DIR)], capture_output=True, text=True, cwd=EVAL_DIR, check=False
+        ["node", "--test", *map(str, sorted(EVAL_DIR.glob("*.test.js")))],
+        capture_output=True,
+        text=True,
+        cwd=EVAL_DIR,
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
