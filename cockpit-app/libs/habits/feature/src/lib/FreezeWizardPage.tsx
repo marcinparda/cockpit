@@ -11,7 +11,7 @@ import {
   type Habit,
   type StreakFreeze,
 } from '@cockpit-app/habits-data-access';
-import { addDays, Checkbox, toDateKey } from '@cockpit-app/habits-ui';
+import { addDays, HabitCheckboxRow, toDateKey } from '@cockpit-app/habits-ui';
 import { Button, Input, Textarea } from '@cockpit-app/shared-react-ui';
 import { dayCount, formatFreezeRange } from './freezes';
 
@@ -219,17 +219,14 @@ function WizardForm({
                 None
               </Button>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {selectable.map((h) => (
-                <Checkbox
+                <HabitCheckboxRow
                   key={h.id}
+                  habit={h}
                   checked={habitIds.includes(h.id)}
                   onCheckedChange={(checked) => toggleHabit(h.id, checked)}
-                  className="text-foreground"
-                >
-                  {h.name}
-                  {h.is_archived ? ' (archived)' : ''}
-                </Checkbox>
+                />
               ))}
             </div>
             {habitsError && (
