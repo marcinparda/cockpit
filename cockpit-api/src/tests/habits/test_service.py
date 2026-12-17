@@ -456,7 +456,9 @@ class TestRemainingPaths:
 
         habit_id = uuid.uuid4()
         user_id = uuid.uuid4()
-        today = date.today()
+        # The service reads "today" in the user's time zone (UTC here, no settings): pin the clock
+        # late in the UTC day, when the machine's local date may already be tomorrow.
+        today = _LATE_UTC.date()
         logged_at = today
 
         mock_habit = _make_habit(habit_id, user_id)
@@ -491,6 +493,7 @@ class TestRemainingPaths:
                 "src.services.habits.service.repository.update_habit_best_streak",
                 mock_update_best_streak,
             ),
+            _freeze_now(_LATE_UTC),
         ):
             result = await service.upsert_entry(mock_db, habit_id, user_id, logged_at, boolean_value=True)
 
