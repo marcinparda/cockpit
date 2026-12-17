@@ -157,10 +157,11 @@ e2e-down:
 scripts-test:
 	deployment-scripts/tests/redis-backup-restore.sh
 
-# ── Local GitHub Actions (.github/actions/) ───────────────────────────────────
+# ── Local GitHub Actions (.github/actions/) and workflow guards ────────────────
 # Needs OpenSSH (ssh, ssh-keygen) and bash; no network.
 actions-test:
 	python3 -m unittest discover -s .github/actions/tests -v
+	python3 -m unittest discover -s .github/workflows/tests -v
 
 # ── Combined ──────────────────────────────────────────────────────────────────
 install:

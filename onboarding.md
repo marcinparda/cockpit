@@ -31,7 +31,7 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | PR proof | `/pr-evidence` (run by `/implement-issue` after `/pr`) | Journeys comment: journey clips, screenshots |
 | Issue to PR | `/implement-issue #<n>` (see The loop, step 3) | reviewed PR with its review report |
 | Review | `/code-review` | standards + spec review of the diff |
-| Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in capped rounds) | fix commits, report of every finding in tables by status, with questions for the open decisions |
+| Review and fix | `/review-fix` (`/code-review`, fix what a standard or the spec dictates, re-review the fixes in rounds while Highs are found, 6 at most) | fix commits, report of every finding in tables by status, with questions for the open decisions |
 | Hard bug | `/diagnosing-bugs` | root cause, regression test |
 | Big, fuzzy chunk of work | `/wayfinder` | map issue + decision tickets |
 | Not sure which | `/ask-matt` | router |
@@ -42,7 +42,7 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
 2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
-3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High finding is unresolved or awaits a decision), the review report posted on the PR. Labelling a ticket `ready-for-agent` (by hand or through `/to-tickets`) already starts this in CI: a [pickup run](docs/agents/pickup-run.md) takes the oldest pickable ticket, one at a time.
+3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High fix is unchecked or a High awaits a decision), the review report posted on the PR. Labelling a ticket `ready-for-agent` (by hand or through `/to-tickets`) already starts this in CI: a [pickup run](docs/agents/pickup-run.md) takes the oldest pickable ticket, one at a time.
 4. Human review: you read the PR (implementation review, "Using simpler words", review report comment), answer its Needs-a-decision findings, and turn Follow-up lines into issues as you see fit, then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
 Before touching code, read the relevant `AGENTS.md` and `docs/standards/` for the domain (see [`docs/AGENTS.md`](docs/AGENTS.md)).

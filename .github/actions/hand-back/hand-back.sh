@@ -13,11 +13,11 @@
 # the bot is no longer assigned, so repeated releases never touch the issue again.
 # The pickup run: docs/agents/pickup-run.md
 #
-# Usage: hand-back.sh <issue> <needs-triage|needs-info|ready-for-human|release> <reason> [--body-file <path>]
+# Usage: hand-back.sh <issue> <needs-triage|needs-info|release> <reason> [--body-file <path>]
 # Env: GH_TOKEN, BOT_LOGIN, PICKUP_LABEL, RUN_URL; GITHUB_STEP_SUMMARY when set
 set -euo pipefail
 
-usage="usage: hand-back.sh <issue> <needs-triage|needs-info|ready-for-human|release> <reason> [--body-file <path>]"
+usage="usage: hand-back.sh <issue> <needs-triage|needs-info|release> <reason> [--body-file <path>]"
 issue=${1:-}
 label=${2:-}
 reason=${3:-}
@@ -34,9 +34,9 @@ if [ "${4:-}" = --body-file ]; then
   body_file=${5:-}
 fi
 case $label in
-  needs-triage | needs-info | ready-for-human | release) ;;
+  needs-triage | needs-info | release) ;;
   *)
-    echo "hand-back: label must be needs-triage, needs-info, ready-for-human or release, not '$label'. $usage" >&2
+    echo "hand-back: label must be needs-triage, needs-info or release, not '$label'. $usage" >&2
     exit 2
     ;;
 esac

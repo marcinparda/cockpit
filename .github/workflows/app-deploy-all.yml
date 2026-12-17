@@ -100,6 +100,7 @@ jobs:
   deploy-to-raspberry:
     needs: [validate-types, build-test-and-push]
     uses: ./.github/workflows/app-deploy-to-production.yml
+    # A `uses:` job can't declare `environment:`. The called job does, and these names resolve from it.
     secrets:
       CLOUDFLARE_TUNNEL_DOMAIN: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
       RASPBERRY_PI_USERNAME: ${{ secrets.RASPBERRY_PI_USERNAME }}
