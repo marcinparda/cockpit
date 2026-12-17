@@ -53,7 +53,7 @@ test.describe('Create a Streak freeze', () => {
     await createHabit(page, uniqueHabitName('freeze'));
     await openNewFreezeWizard(page);
 
-    await page.getByLabel('To').fill('2000-01-01');
+    await page.getByLabel('To', { exact: true }).fill('2000-01-01');
     await expect(page.getByRole('alert')).toHaveText(
       "The end can't be before the start.",
     );

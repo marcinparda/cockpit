@@ -379,7 +379,7 @@ describe('EntryPanel', () => {
       );
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /edit/i }));
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
   });
