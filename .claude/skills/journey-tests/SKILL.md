@@ -25,9 +25,13 @@ Done when every path has a tier and a reason when it is Mocked E2E.
 
 Every path needs the fresh stack: `make e2e-stack` (it wipes the local dev data volumes; that data is disposable, so run it without asking), seeded by migrations and the seed scripts. Run an App with `make app-e2e APP=<app>` (`PROJECT=e2e` or `PROJECT=mocked-e2e` for one tier; it boots the stack for the Apps that need it). When the App has no `<app>-e2e` project yet, copy the shape of `store-e2e`.
 
+When Playwright reports a missing browser, run `npx playwright install --with-deps chromium` once from `cockpit-app/`.
+
+Missing browsers, a down stack or a stopped Docker are yours to fix: install, boot or start them, then run the tests. Writing journey tests without running them is never an exit. When a fix fails, stop and report the command and its error.
+
 Each test creates the data it needs and never relies on another test's data.
 
-Done when the stack answers.
+Done when the stack answers and Playwright launches a browser.
 
 ## 4. Outer loop
 
