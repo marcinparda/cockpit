@@ -456,7 +456,7 @@ class TestRemainingPaths:
 
         habit_id = uuid.uuid4()
         user_id = uuid.uuid4()
-        today = date.today()
+        today = datetime.now(UTC).date()  # the service's "today" with no Settings timezone
         logged_at = today
 
         mock_habit = _make_habit(habit_id, user_id)
