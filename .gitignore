@@ -19,3 +19,8 @@ cockpit-app/.nx/cache/
 .mypy_cache
 .playwright-mcp
 __pycache__/
+
+# cockpit-api evals
+cockpit-api/evals/node_modules/
+cockpit-api/evals/mcp_tools/.build/
+cockpit-api/evals/mcp_tools/promptfooconfig.generated.yaml

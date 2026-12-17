@@ -258,6 +258,7 @@ _Avoid_: server, prod box
 - Targets of an Edge are unrestricted: any Note type may point to any other.
 - The Brain owns the Vault; Tasks, Projects and the Budget belong to external services, not the API.
 - A Habit has many Entries and Streak freezes; a User's Habits may start from a Preset habit copy.
+- An Eval runs each Eval case against an Agent several times and reports a pass rate per case; Graders decide each run's pass or fail. Evals report only and never gate a build.
 - Claude Code sessions, local and in pickup runs, are logged to Langfuse by a Stop hook.
 - An Eval runs each Eval case against an Agent several times and reports a pass rate per case; Graders decide each run's pass or fail. Evals report only and never gate a build.
 - Every MCP tool call, from any client, is traced to Langfuse by the MCP server and written as a log line; a failed result carries the trace ID, so a Claude Code session links to the server's trace.

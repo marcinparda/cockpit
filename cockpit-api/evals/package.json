@@ -1,0 +1,16 @@
+{
+  "name": "cockpit-evals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Evals for Cockpit (promptfoo). Run with `make eval`; see docs/backend/EVALS.md.",
+  "scripts": {
+    "test": "node --test mcp_tools"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.214",
+    "promptfoo": "0.121.20"
+  },
+  "engines": {
+    "node": "^20.20.0 || >=22.22.0"
+  }
+}

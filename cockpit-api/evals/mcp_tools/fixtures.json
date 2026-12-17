@@ -1,0 +1,54 @@
+{
+  "vikunja_list_projects": [
+    {"id": 1, "title": "Inbox", "description": ""},
+    {"id": 7, "title": "Praca", "description": "Work"},
+    {"id": 12, "title": "Zakupy", "description": "Shopping list"},
+    {"id": 15, "title": "Dom", "description": "Household"}
+  ],
+  "vikunja_get_tasks": [
+    {"id": 101, "project_id": 12, "title": "Chleb", "done": false, "due_date": "0001-01-01T00:00:00Z", "priority": 0},
+    {"id": 102, "project_id": 7, "title": "Wyślij fakturę", "done": false, "due_date": "2026-05-02T00:00:00Z", "priority": 3}
+  ],
+  "vikunja_create_task": {"id": 200, "project_id": 12, "title": "created", "done": false},
+  "vikunja_list_users": [
+    {"id": 1, "username": "marcin", "name": "Marcin"},
+    {"id": 2, "username": "ola", "name": "Ola"}
+  ],
+  "actual_list_accounts": [
+    {"id": "acc-checking", "name": "Konto osobiste", "offbudget": false, "closed": false},
+    {"id": "acc-card", "name": "Karta kredytowa", "offbudget": false, "closed": false},
+    {"id": "acc-cash", "name": "Gotówka", "offbudget": false, "closed": false},
+    {"id": "acc-old", "name": "Stare konto", "offbudget": false, "closed": true}
+  ],
+  "actual_list_categories": [
+    {"id": "cat-food", "name": "Jedzenie", "group_id": "grp-1", "is_income": false, "hidden": false},
+    {"id": "cat-transport", "name": "Transport", "group_id": "grp-1", "is_income": false, "hidden": false},
+    {"id": "cat-salary", "name": "Wypłata", "group_id": "grp-2", "is_income": true, "hidden": false}
+  ],
+  "actual_list_payees": [
+    {"id": "pay-biedronka", "name": "Biedronka"},
+    {"id": "pay-orlen", "name": "Orlen"}
+  ],
+  "actual_search_transactions": [
+    {"id": "tx-1", "date": "2026-05-01", "amount": -4590, "payee": "Biedronka", "category": "Jedzenie", "notes": ""}
+  ],
+  "brain_search_notes": {
+    "items": [{"path": "health/sleep.md", "title": "Sleep", "type": "note", "excerpt": "Aim for 8 hours"}]
+  },
+  "brain_get_note": {
+    "path": "health/sleep.md",
+    "title": "Sleep",
+    "type": "note",
+    "tags": [],
+    "body": "Aim for 8 hours.",
+    "properties": {},
+    "version": "0123456789abcdef"
+  },
+  "brain_list_folders": {"folders": ["health", "programming", "ideas"]},
+  "brain_query_notes": {
+    "items": [{"path": "health/sleep.md", "title": "Sleep", "type": "note"}],
+    "next_cursor": null,
+    "total": 1
+  },
+  "brain_create_note": {"path": "ideas/new.md", "title": "created", "type": "note", "version": "fedcba9876543210"}
+}

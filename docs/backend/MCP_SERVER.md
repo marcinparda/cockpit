@@ -25,7 +25,7 @@ Same model as REST (ADR 0002): a check at the door plus a Feature/Action check o
 Tools registered in `src/services/mcp/tools/`: `budget`, `tasks`, `cv`, `brain`.
 Resources registered in `src/services/mcp/resources/`: `brain`.
 
-When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`, and declare the tool's permission (see Permissions).
+When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`, and declare the tool's permission (see Permissions). Tool descriptions are graded by the tool-selection Eval (`make eval`, [`EVALS.md`](EVALS.md)); it picks up new and changed tools with no extra step.
 
 ## Tool-call telemetry
 
