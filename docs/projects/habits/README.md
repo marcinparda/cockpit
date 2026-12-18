@@ -38,6 +38,7 @@ A Habit's Schedule is "once every N days" (`habit_schedules`: `start_date`, `int
 
 - **Periods**: `streak_service.py` builds them from the Schedule history (`build_periods`, `current_period`): Period _k_ is `[start + N·(k−1), start + N·k − 1]`, no ISO weeks. A Period is completed by one done Entry on any of its days; a Period is frozen only when **every** day of it is frozen for the Habit (see [Streak freezes](#streak-freezes)).
 - **Changing the Schedule** (`PATCH` with `schedule_interval_days`) starts a new Schedule today in the User's timezone; a change on the day the latest Schedule started (including the creation day) replaces it, and changing back to the previous N on that day removes it. Streak calculations use "today" in the User's timezone. The Period the change cuts short is clipped at the change and counts only if completed. Streaks run across Schedules as one sequence.
+- **Habit list**: `GET /habits` is one service call (`service.list_habits_with_status`): each Habit with today's Entry, category name and current/best Streak. Today's Entry and the Streak use the same "today" (User timezone). `GET /habits/entries` goes through `service.list_entries_for_user`, which returns 422 when `end_date` is before `start_date`.
 - **Migrations** `3f1a9c4e7b21` (table), `4b2d8e6f1a93` (backfill) and `5c7e0a3d9f48` (drop the old columns) turned each old frequency into one Schedule starting on the Habit's creation day (`custom_days_per_week` X → ⌊7/X⌋); stored `best_streak` is untouched.
 
 ## Streak freezes

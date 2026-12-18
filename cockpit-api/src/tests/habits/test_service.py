@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 from src.services.habits import service
 from src.tests.factories import make_habit as _make_habit_factory
+from src.tests.factories import make_habit_entry
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -670,3 +671,130 @@ class TestGetReport:
             report = await service.get_report(mock_db, uuid.uuid4(), date(2026, 5, 1), date(2026, 5, 21))
         assert list_habits.call_args.kwargs["archived"] is None
         assert report.habits == [] and report.summary.perfect_days == 0
+
+
+def _listable_habit(user_id: uuid.UUID, **overrides) -> MagicMock:
+    """A mock Habit carrying every field HabitResponse reads."""
+    fields = {
+        "user_id": user_id,
+        "name": "Read",
+        "icon": "book",
+        "type": "boolean",
+        "color": None,
+        "schedule_interval_days": 1,
+        "created_on": date(2026, 5, 1),
+        "schedules": [],
+        "target_value": None,
+        "target_unit": None,
+        "category_id": None,
+        "is_archived": False,
+        "archived_at": None,
+        "sort_order": 0,
+        "today_entry": None,
+        "category_name": None,
+        "current_streak": 0,
+    }
+    fields.update(overrides)
+    return _make_habit_factory(**fields)
+
+
+def _patch_list_reads(habits, *, today_entries=None, categories=(), logged=None, frozen=None, tz=None):
+    repo = "src.services.habits.service.repository."
+    settings = MagicMock(timezone=tz) if tz else None
+    list_habits = AsyncMock(return_value=habits)
+    get_today = AsyncMock(return_value=today_entries or {})
+    patches = [
+        patch(repo + "list_habits", list_habits),
+        patch(repo + "get_today_entries_by_habit", get_today),
+        patch(repo + "list_categories", AsyncMock(return_value=list(categories))),
+        patch(repo + "get_all_logged_dates_for_user", AsyncMock(return_value=logged or {})),
+        patch(repo + "get_frozen_dates_by_habit", AsyncMock(return_value=frozen or {})),
+        patch(repo + "get_settings", AsyncMock(return_value=settings)),
+    ]
+    return patches, list_habits, get_today
+
+
+class TestListHabitsWithStatus:
+    async def _run(self, mock_db, user_id, habits, archived=False, **reads):
+        patches, list_habits, get_today = _patch_list_reads(habits, **reads)
+        for p in patches:
+            p.start()
+        try:
+            result = await service.list_habits_with_status(mock_db, user_id, archived=archived)
+        finally:
+            patch.stopall()
+        return result, list_habits, get_today
+
+    async def test_habit_with_todays_entry_gets_it_and_one_without_gets_none(self, mock_db):
+        user_id = uuid.uuid4()
+        with_entry = _listable_habit(user_id)
+        without = _listable_habit(user_id)
+        entry = make_habit_entry(
+            habit_id=with_entry.id, user_id=user_id, logged_at=date(2026, 5, 21), boolean_value=True, numeric_unit=None
+        )
+
+        result, _, _ = await self._run(mock_db, user_id, [with_entry, without], today_entries={with_entry.id: entry})
+
+        assert result[0].today_entry is not None
+        assert result[0].today_entry.id == entry.id
+        assert result[1].today_entry is None
+
+    async def test_category_name_is_set_only_for_habits_in_a_category(self, mock_db):
+        user_id = uuid.uuid4()
+        category = MagicMock(id=uuid.uuid4())
+        category.name = "Health"
+        in_cat = _listable_habit(user_id, category_id=category.id)
+        no_cat = _listable_habit(user_id)
+
+        result, _, _ = await self._run(mock_db, user_id, [in_cat, no_cat], categories=[category])
+
+        assert result[0].category_name == "Health"
+        assert result[1].category_name is None
+
+    async def test_streaks_come_from_the_habits_logged_and_freeze_dates(self, mock_db):
+        from src.services.habits.models import HabitSchedule
+
+        user_id = uuid.uuid4()
+        habit = _listable_habit(user_id)
+        habit.schedules = [HabitSchedule(start_date=date(2026, 5, 1), interval_days=1)]
+        other = _listable_habit(user_id)
+        other.schedules = [HabitSchedule(start_date=date(2026, 5, 1), interval_days=1)]
+        logged = {habit.id: [date(2026, 5, 19), date(2026, 5, 21)]}
+        frozen = {habit.id: [date(2026, 5, 20)]}
+
+        with _freeze_now(_LATE_UTC):
+            result, _, _ = await self._run(mock_db, user_id, [habit, other], logged=logged, frozen=frozen)
+
+        assert result[0].current_streak == 2
+        assert result[0].best_streak >= 2
+        assert result[1].current_streak == 0
+
+    async def test_todays_entries_are_looked_up_by_the_users_timezone_today(self, mock_db):
+        user_id = uuid.uuid4()
+        # 23:30 UTC on 21 May is already 22 May in Warsaw.
+        with _freeze_now(_LATE_UTC):
+            _, _, get_today = await self._run(mock_db, user_id, [_listable_habit(user_id)], tz="Europe/Warsaw")
+
+        assert get_today.await_args.args[2] == date(2026, 5, 22)
+
+    async def test_archived_filter_is_passed_through(self, mock_db):
+        user_id = uuid.uuid4()
+
+        _, list_habits, _ = await self._run(mock_db, user_id, [], archived=None)
+
+        assert list_habits.await_args.kwargs["archived"] is None
+
+
+class TestListEntriesForUser:
+    async def test_reversed_range_raises_422(self, mock_db):
+        with pytest.raises(HTTPException) as exc:
+            await service.list_entries_for_user(mock_db, uuid.uuid4(), date(2026, 5, 10), date(2026, 5, 1))
+
+        assert exc.value.status_code == 422
+
+    async def test_valid_range_returns_the_repository_entries(self, mock_db):
+        entries = [make_habit_entry()]
+        with patch("src.services.habits.service.repository.list_entries_for_user", AsyncMock(return_value=entries)):
+            result = await service.list_entries_for_user(mock_db, uuid.uuid4(), date(2026, 5, 1), date(2026, 5, 10))
+
+        assert result == entries

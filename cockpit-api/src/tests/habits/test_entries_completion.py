@@ -18,7 +18,7 @@ class TestListAllEntries:
             e.numeric_unit = None
 
         with patch(
-            "src.services.habits.router.repository.list_entries_for_user",
+            "src.services.habits.service.repository.list_entries_for_user",
             AsyncMock(return_value=[e2, e1]),
         ) as mocked:
             response = await admin_client.get(
@@ -36,7 +36,7 @@ class TestListAllEntries:
 
     async def test_same_start_and_end_date_is_accepted(self, admin_client: AsyncClient):
         with patch(
-            "src.services.habits.router.repository.list_entries_for_user",
+            "src.services.habits.service.repository.list_entries_for_user",
             AsyncMock(return_value=[]),
         ):
             response = await admin_client.get(

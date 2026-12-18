@@ -23,7 +23,9 @@ from src.services.habits.report_service import build_report
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCreate,
+    HabitEntryResponse,
     HabitReportResponse,
+    HabitResponse,
     HabitStreakFreezeCreate,
     HabitUpdate,
     StreakResponse,
@@ -85,6 +87,33 @@ async def list_habits(
     archived: bool | None = False,
 ) -> Sequence[Habit]:
     return await repository.list_habits(db, user_id, archived=archived)
+
+
+async def list_habits_with_status(
+    db: AsyncSession,
+    user_id: UUID,
+    archived: bool | None = False,
+) -> list[HabitResponse]:
+    """The User's Habits with today's Entry, category name and current/best Streak."""
+    habits = await list_habits(db, user_id, archived=archived)
+    user_today = await today_for_user(db, user_id)
+    today_entries = await repository.get_today_entries_by_habit(db, user_id, user_today)
+    category_names = {c.id: c.name for c in await repository.list_categories(db, user_id)}
+    all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
+    all_freezes = await repository.get_frozen_dates_by_habit(db, user_id)
+    result: list[HabitResponse] = []
+    for h in habits:
+        r = HabitResponse.model_validate(h)
+        entry = today_entries.get(h.id)
+        if entry:
+            r.today_entry = HabitEntryResponse.model_validate(entry)
+        if h.category_id:
+            r.category_name = category_names.get(h.category_id)
+        streak = calculate_streak(h, all_logged.get(h.id, []), all_freezes.get(h.id, []), today=user_today)
+        r.current_streak = streak.current_streak
+        r.best_streak = streak.best_streak
+        result.append(r)
+    return result
 
 
 async def today_for_user(db: AsyncSession, user_id: UUID) -> date:
@@ -220,6 +249,18 @@ async def list_entries(
 ) -> Sequence[HabitEntry]:
     await _get_habit_or_404(db, habit_id, user_id)
     return await repository.list_entries(db, habit_id, user_id, from_date, to_date)
+
+
+async def list_entries_for_user(
+    db: AsyncSession, user_id: UUID, start_date: date, end_date: date
+) -> Sequence[HabitEntry]:
+    """All of the User's Entries across Habits within start_date..end_date (inclusive)."""
+    if end_date < start_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="end_date must not be before start_date",
+        )
+    return await repository.list_entries_for_user(db, user_id, start_date, end_date)
 
 
 async def delete_entry(db: AsyncSession, habit_id: UUID, entry_id: UUID, user_id: UUID) -> None:
