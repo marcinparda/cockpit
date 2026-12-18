@@ -3,14 +3,14 @@
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.core.database import get_db
 from src.services.authorization.permissions.dependencies import require_permission
 from src.services.authorization.permissions.enums import Actions, Features
-from src.services.habits import repository, service
+from src.services.habits import service
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCategoryResponse,
@@ -28,7 +28,6 @@ from src.services.habits.schemas import (
     UserHabitSettingsUpdate,
     VapidPublicKeyResponse,
 )
-from src.services.habits.streak_service import calculate_streak
 from src.services.users.models import User
 
 router = APIRouter()
@@ -229,32 +228,7 @@ async def list_habits(
     else:
         archived_filter = False
 
-    user_id = UUID(str(current_user.id))
-    habits = await service.list_habits(db, user_id, archived=archived_filter)
-    today_entries = await repository.get_today_entries_by_habit(db, user_id, date.today())
-    categories = await repository.list_categories(db, user_id)
-    category_names = {c.id: c.name for c in categories}
-    all_logged = await repository.get_all_logged_dates_for_user(db, user_id)
-    all_freezes = await repository.get_frozen_dates_by_habit(db, user_id)
-    user_today = await service.today_for_user(db, user_id)
-    result: list[HabitResponse] = []
-    for h in habits:
-        r = HabitResponse.model_validate(h)
-        entry = today_entries.get(h.id)
-        if entry:
-            r.today_entry = HabitEntryResponse.model_validate(entry)
-        if h.category_id:
-            r.category_name = category_names.get(h.category_id)
-        streak_result = calculate_streak(
-            h,
-            all_logged.get(h.id, []),
-            all_freezes.get(h.id, []),
-            today=user_today,
-        )
-        r.current_streak = streak_result.current_streak
-        r.best_streak = streak_result.best_streak
-        result.append(r)
-    return result
+    return await service.list_habits_with_status(db, UUID(str(current_user.id)), archived=archived_filter)
 
 
 @router.get("/habits/entries", response_model=list[HabitEntryResponse])
@@ -265,12 +239,7 @@ async def list_all_entries(
     db: AsyncSession = Depends(get_db),
 ) -> list[HabitEntryResponse]:
     """List all of the user's entries across habits within start_date..end_date (inclusive)."""
-    if end_date < start_date:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="end_date must not be before start_date",
-        )
-    entries = await repository.list_entries_for_user(db, UUID(str(current_user.id)), start_date, end_date)
+    entries = await service.list_entries_for_user(db, UUID(str(current_user.id)), start_date, end_date)
     return [HabitEntryResponse.model_validate(e) for e in entries]
 
 
