@@ -1,4 +1,4 @@
-// Tests for the Graders themselves: a fake Agent response in, pass or fail out. Run: node --test mcp_tools
+// Tests for the Graders themselves: a fake Agent response in, pass or fail out. Run: make eval-test
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { toolCalls, writtenText } = require("./graders");
@@ -98,7 +98,12 @@ test("writtenText collects the free text of write calls only", () => {
 });
 
 test("summarize: pass rate per case, per model and overall", () => {
-  const row = (label, description, success) => ({ provider: { label }, description, success });
+  const row = (label, description, success) => ({
+    provider: { label },
+    description,
+    success,
+    response: { metadata: { toolCalls: [call("vikunja_list_projects")] } },
+  });
   const { text, ok } = summarize({
     results: { results: [row("sonnet", "a", true), row("sonnet", "a", false), row("haiku", "a", true), row("haiku", "b", false)] },
   });
@@ -109,8 +114,39 @@ test("summarize: pass rate per case, per model and overall", () => {
 });
 
 test("summarize: all runs errored means the setup is broken", () => {
-  const { ok } = summarize({ results: { results: [{ provider: { label: "m" }, description: "a", success: false, error: "no login" }] } });
+  const { ok } = summarize({
+    results: { results: [{ provider: { label: "m" }, description: "a", success: false, failureReason: 2, error: "no login" }] },
+  });
   assert.equal(ok, false);
+});
+
+test("summarize: a failed assertion is not an errored run", () => {
+  // promptfoo fills `error` with the assertion's reason too; only failureReason 2 (ERROR) is a provider failure.
+  const row = (failureReason, error) => ({
+    provider: { label: "m" },
+    description: "a",
+    success: false,
+    failureReason,
+    error,
+    response: { metadata: { toolCalls: [call("vikunja_list_projects")] } },
+  });
+  const { text, ok } = summarize({ results: { results: [row(1, "x was not called"), row(2, "Reached maximum budget")] } });
+  assert.equal(ok, true);
+  assert.match(text, /Errored runs \(provider failed, counted as failures\): 1\/2/);
+});
+
+test("summarize: no run calling any tool means the setup is broken", () => {
+  // What a stub that never connected looks like: every run answers without tools, and the no-tool cases still pass.
+  const row = (success) => ({ provider: { label: "m" }, description: "a", success, response: { metadata: { toolCalls: [] } } });
+  const { text, ok } = summarize({ results: { results: [row(true), row(false)] } });
+  assert.equal(ok, false);
+  assert.match(text, /No run called a tool/);
+});
+
+test("summarize: one run calling a tool is enough", () => {
+  const row = (calls) => ({ provider: { label: "m" }, description: "a", success: false, response: { metadata: { toolCalls: calls } } });
+  const { ok } = summarize({ results: { results: [row([]), row([call("brain_list_folders")])] } });
+  assert.equal(ok, true);
 });
 
 test("a step may accept a list of tools", () => {

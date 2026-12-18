@@ -22,9 +22,9 @@ make eval-test   # in cockpit-api/ only: the Graders' own tests (pytest runs the
 
 **Needs:** Node, Poetry, and a local Claude Code login (`claude` signed in). No API key. **It costs real usage**: 25 cases × 3 repeats × 2 models = 150 Agent runs, plus a judge call for the few rubric asserts.
 
-**Spending cap:** `max_budget_usd: 0.10` per Agent run (promptfoo's Agent SDK provider option; the judge has 0.05). The ceiling for a whole run is therefore 150 × $0.10 = $15; a run is expected to cost a small fraction of that.
+**Spending cap:** `max_budget_usd` per Agent run (promptfoo's Agent SDK provider option): $0.20 for Sonnet, $0.10 for Haiku, $0.05 for the judge. With Cockpit's tools loaded a Sonnet run costs about $0.06 and can pass $0.10, and a run that hits the cap errors out. The ceiling for a whole run is therefore 75 × $0.20 + 75 × $0.10 = $22.50; a run is expected to cost about a quarter of that (one run cost about $5.70).
 
-**Exit code:** promptfoo's pass-rate threshold is set to 0 (`PROMPTFOO_PASS_RATE_THRESHOLD=0`), so failing cases do not fail the target. It fails when the setup is broken: a missing tool, or every run errored (for example, not logged in).
+**Exit code:** promptfoo's pass-rate threshold is set to 0 (`PROMPTFOO_PASS_RATE_THRESHOLD=0`), so failing cases do not fail the target. It fails when the setup is broken: a missing tool, every run errored (for example, not logged in), or no run called a tool (the models never saw Cockpit's tools, for example the stub did not connect; the no-tool cases still pass then, so the pass rate alone would look like bad models).
 
 ### Reading the results
 
@@ -38,7 +38,7 @@ make eval-test   # in cockpit-api/ only: the Graders' own tests (pytest runs the
 |---|---|---|
 | Export | `export_tools.py` | Reads the real tool list; read-only, calls no tool. |
 | Stub server | `stub_server.py`, `fixtures.json` | stdio MCP server serving the exported definitions and answering each tool from a fixed fixture. Imports nothing from `src` and has no network code: an Eval run cannot reach Vikunja, Actual Budget, the Vault or any real service. A tool without a fixture answers `{"message": "ok"}`. |
-| Config | `promptfooconfig.yaml` | Two providers (`anthropic:claude-agent-sdk`: `sonnet`, `haiku`), the stub as the only MCP server, `tools: []` (built-in tools off), `strict_mcp_config`, no settings sources (no hooks, no CLAUDE.md), 3 repeats, no cache, and the 25 Eval cases. |
+| Config | `promptfooconfig.yaml` | Two providers (`anthropic:claude-agent-sdk`: `sonnet`, `haiku`), the stub as the only MCP server, `tools: []` (built-in tools off), `strict_mcp_config`, `MCP_CONNECTION_NONBLOCKING: "false"` (wait for the stub to connect before the first turn; without it every run answers with no tools), no settings sources (no hooks, no CLAUDE.md), 3 repeats, no cache, and the 25 Eval cases. |
 | Graders | `graders.js` | Code Graders over `metadata.toolCalls`; tested by `graders.test.js`. |
 | Summary | `summarize.js` | Pass rates from the results file. |
 

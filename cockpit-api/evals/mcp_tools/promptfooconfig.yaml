@@ -8,7 +8,10 @@ prompts:
 # Two models side by side. Both run the real Claude Code runtime with only Cockpit's tools: `tools: []` turns the
 # built-in tools off, `strict_mcp_config` ignores every other MCP server, `setting_sources: []` loads no user or
 # project settings (no hooks, no CLAUDE.md). `apiKeyRequired: false` uses the local Claude Code login.
-# `max_budget_usd` is the spending cap of ONE call, i.e. one case run (see the doc for the worst-case total).
+# `max_budget_usd` is the spending cap of ONE call, i.e. one case run (see the doc for the worst-case total). Sonnet
+# gets $0.20: with the tools loaded its runs cost about $0.06 and reach $0.10, which made them error out.
+# `MCP_CONNECTION_NONBLOCKING: "false"` makes the runtime wait for the stub to connect before the first turn; MCP
+# startup is non-blocking by default, so without it the model answers before Cockpit's tools exist.
 providers:
   - id: anthropic:claude-agent-sdk
     label: sonnet
@@ -16,12 +19,14 @@ providers:
       model: sonnet
       apiKeyRequired: false
       max_turns: 8
-      max_budget_usd: 0.1
+      max_budget_usd: 0.2
       tools: []
       custom_allowed_tools: ["mcp__cockpit"]
       strict_mcp_config: true
       setting_sources: []
       persist_session: false
+      env:
+        MCP_CONNECTION_NONBLOCKING: "false"
       mcp:
         servers:
           - name: cockpit
@@ -32,6 +37,7 @@ providers:
     config:
       <<: *agent
       model: haiku
+      max_budget_usd: 0.1
 
 # Each case runs 3 times: one run says little about a model that varies. No cache, so repeats are real runs.
 evaluateOptions:
