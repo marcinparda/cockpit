@@ -108,3 +108,34 @@ class TestCompletionRuleInQueries:
 
         sql = str(db.execute.call_args.args[0].compile(dialect=postgresql.dialect()))
         assert "boolean_value IS DISTINCT FROM false" in sql
+
+
+class TestListHabitsEndpoint:
+    async def test_returns_habits_with_status(self, admin_client: AsyncClient, mock_admin_user):
+        from src.services.habits.schemas import HabitResponse
+
+        habit = HabitResponse(
+            id=uuid.uuid4(),
+            user_id=mock_admin_user.id,
+            name="Read",
+            icon="book",
+            type="boolean",
+            schedule_interval_days=1,
+            streak_mode="soft",
+            is_archived=False,
+            sort_order=0,
+            best_streak=3,
+            current_streak=2,
+            category_name="Health",
+        )
+        with patch(
+            "src.services.habits.service.list_habits_with_status",
+            AsyncMock(return_value=[habit]),
+        ) as mocked:
+            response = await admin_client.get("/api/v1/habits", params={"archived": "all"})
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body[0]["current_streak"] == 2
+        assert body[0]["category_name"] == "Health"
+        assert mocked.call_args.kwargs["archived"] is None
