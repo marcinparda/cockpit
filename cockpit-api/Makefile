@@ -116,7 +116,7 @@ eval-view:
 
 # The Graders' own tests (also run by pytest when Node is installed).
 eval-test:
-	cd evals && node --test mcp_tools
+	cd evals && node --test mcp_tools/*.test.js
 
 # ── Misc ─────────────────────────────────────────────────────────────────────
 shell:
