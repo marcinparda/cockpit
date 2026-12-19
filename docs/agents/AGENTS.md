@@ -7,3 +7,4 @@ Per-repo configuration for the Matt Pocock engineering skills (`mattpocock-skill
 - [`domain.md`](domain.md) — how skills read `CONTEXT.md` and `docs/adr/`.
 - [`branch-protection.md`](branch-protection.md) — the `master` ruleset: PR-only, marcinparda's approval, required checks, agents acting as a bot account; one-time GitHub setup.
 - [`pickup-run.md`](pickup-run.md) — the pickup run: a workflow that implements the oldest pickable `ready-for-agent` issue and opens the PR as the bot; terms, what each failure does (hand back, release, chain or stop), the scheduled sweep, setup and secret rotation.
+- [`architecture-audit.md`](architecture-audit.md) — the weekly AI audit of code against `audit` rules, ADRs and descriptive docs; scope, finding kinds, the rolling "Architecture drift" issue.
