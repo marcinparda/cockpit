@@ -126,6 +126,7 @@ cockpit-app/
 Note: `store` was migrated from Angular 19 to React 19 (see GitHub issue #81) — all apps are React 19.
 
 ### State Management by App
+Enforced by: review
 
 | App     | Pattern                                                                        |
 | ------- | ------------------------------------------------------------------------------ |
@@ -149,4 +150,6 @@ Each app has `apps/{name}/Dockerfile`:
 Images pushed to `ghcr.io/{owner}/cockpit-{appname}:{sha}` and `:latest`. CI uses `nx affected` — only changed apps rebuild on each push to `master`.
 
 ### Adding a New Component to `@cockpit-app/shared-react-ui`
+Enforced by: review
+
 See [`libs/shared/ui/react/README.md`](../../../cockpit-app/libs/shared/ui/react/README.md).

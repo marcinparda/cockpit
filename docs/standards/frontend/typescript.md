@@ -1,17 +1,17 @@
 ## TypeScript Configuration Standards
 
 ### TypeScript Strict Mode
-Enforced by: lint (tsc strict, tsconfig.base.json)
+Enforced by: script (nx typecheck, tsconfig.base.json strict)
 
 Enable `strict: true` plus `noImplicitOverride`, `noImplicitReturns`, `noPropertyAccessFromIndexSignature`, `noFallthroughCasesInSwitch`. Source: `tsconfig.base.json`.
 
 ### ES2022 Target
-Enforced by: lint (tsc target, tsconfig.base.json)
+Enforced by: script (nx typecheck, tsconfig.base.json target)
 
 Compile to ES2022 module format. Source: `tsconfig.base.json` target/module: ES2022.
 
 ### Consistent File Name Casing
-Enforced by: lint (tsc forceConsistentCasingInFileNames)
+Enforced by: script (nx typecheck, forceConsistentCasingInFileNames)
 
 `forceConsistentCasingInFileNames: true`. Source: `tsconfig.base.json`.
 

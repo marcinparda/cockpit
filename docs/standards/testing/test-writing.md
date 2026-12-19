@@ -1,6 +1,7 @@
 ## Test Tiers
 
 ### Glossary
+Enforced by: review
 
 - **Unit test**: any Vitest or pytest test, in-process, no browser. It may use real collaborators and mocks only the I/O boundary. An **API route test** (a test through the ASGI client, see [API Endpoints Tested Over HTTP](#api-endpoints-tested-over-http)) is a named kind of Unit test.
 - **E2E test**: a browser drives an App against the real API, database, Redis and real (or staging) external services. Nothing is faked.
@@ -131,6 +132,7 @@ Enforced by: review
 E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). Tiers, rules and file suffixes: [Test Tiers](#test-tiers).
 
 ### Running Journey Tests
+Enforced by: review
 
 Each App's journey tests live in its own Nx project `cockpit-app/apps/<app>-e2e`, whose Playwright config has one project per tier (`e2e`, `mocked-e2e`), matched by file suffix. Today `store-e2e`, `cockpit-e2e`, `habits-e2e`, `cv-e2e`, `login-e2e` and `parda-me-e2e` exist; `login-e2e` has only the `mocked-e2e` tier (the Login App's magic link journeys fake the whole API, so it needs no stack). `parda-me-e2e` has only the `e2e` tier and needs no stack either: its `serve.sh` prerenders the site from `fixtures/content` and serves it with the production nginx config in Docker (port 4300), so the tests run against what the Pi serves.
 
