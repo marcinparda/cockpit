@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { getCurrentUserPermissions, getCurrentUserRoles } from './api';
 
 const { mockBaseApi } = vi.hoisted(() => ({
   mockBaseApi: {
@@ -13,8 +14,6 @@ vi.mock('./endpoints', () => ({
     currentUserRoles: () => '/api/v1/authorization/roles/me',
   },
 }));
-
-import { getCurrentUserPermissions, getCurrentUserRoles } from './api';
 
 describe('authorization api', () => {
   beforeEach(() => {

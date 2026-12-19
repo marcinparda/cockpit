@@ -18,4 +18,4 @@ Format, lint, typecheck and tests run through one entry point, `make check`, whi
 - The gate checks the working tree you push from, not the pushed ref.
 - ruff 0.17's default rule set is broad (bugbear, pyupgrade, simplify and more, not only pyflakes); adopting it meant hand fixes such as narrowing blind `except Exception` handlers.
 - Deployed migrations keep their blind `except Exception` handlers under a line-level `# noqa: BLE001`, because migrations are never changed after deployment; formatting them changed no behaviour.
-- Generated files (`openapi.json`, `openapi-types.ts`) are excluded from Prettier so the type-drift bot's PRs pass.
+- Generated files (`openapi.json`, `openapiTypes.ts`) are excluded from Prettier so the type-drift bot's PRs pass.

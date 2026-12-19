@@ -32,6 +32,7 @@ export function Layout({ children }: LayoutProps) {
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width" />
         <meta name="color-scheme" content="light dark" />
+        {/* eslint-disable-next-line react/no-danger -- constant theme bootstrap script, no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <Meta />
         <Links />

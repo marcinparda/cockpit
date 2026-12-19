@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { SimpleRefreshResponse } from '@cockpit-app/api-types';
 
-export type LogoutResponse = {
+export interface LogoutResponse {
   detail: string;
-};
+}
 
 export const simpleRefreshResponseSchema = z
   .object({

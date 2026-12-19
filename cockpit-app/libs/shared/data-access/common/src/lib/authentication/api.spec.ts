@@ -1,4 +1,11 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import {
+  login,
+  getCurrentUser,
+  refreshAccessToken,
+  logout,
+  changePassword,
+} from './api';
 
 const { mockBaseApi } = vi.hoisted(() => ({
   mockBaseApi: {
@@ -17,14 +24,6 @@ vi.mock('./endpoints', () => ({
     changePassword: () => '/api/v1/authentication/passwords/change',
   },
 }));
-
-import {
-  login,
-  getCurrentUser,
-  refreshAccessToken,
-  logout,
-  changePassword,
-} from './api';
 
 const userInfo = {
   user_id: '1',

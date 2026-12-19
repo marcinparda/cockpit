@@ -113,7 +113,14 @@ export function PresetDropdown({
                   key={option.id}
                   role="option"
                   aria-selected={isSelected}
+                  tabIndex={0}
                   onClick={() => handleSelect(option.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleSelect(option.id);
+                    }
+                  }}
                   onMouseEnter={() => setHoveredId(option.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${TOUCH_ROW_CLASS} ${

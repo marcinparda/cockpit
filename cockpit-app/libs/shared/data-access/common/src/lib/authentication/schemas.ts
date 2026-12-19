@@ -10,9 +10,9 @@ import {
 } from '@cockpit-app/api-types';
 import { z } from 'zod';
 
-export type LogoutResponse = {
+export interface LogoutResponse {
   detail: string;
-};
+}
 
 // create shema basing on the UserInfoResponse type
 export const currentUserSchema = z

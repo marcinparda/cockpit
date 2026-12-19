@@ -1,12 +1,11 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { logoutAndRedirect } from './redirect';
+import { logout } from './api';
 
 vi.mock('./api', () => ({ logout: vi.fn() }));
 vi.mock('@cockpit-app/shared-utils', () => ({
   environments: { loginUrl: 'http://login.test' },
 }));
-
-import { logoutAndRedirect } from './redirect';
-import { logout } from './api';
 
 describe('logoutAndRedirect', () => {
   afterEach(() => vi.unstubAllGlobals());

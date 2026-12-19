@@ -418,7 +418,7 @@ class FormatHookTest(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_APP_DEPS, "cockpit-app dependencies not installed")
     def test_formats_an_edited_tsx_file(self):
-        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.tsx", 'export const x = "a"\n')
+        path = self.scratch("cockpit-app/libs/shared/utils/src/GateScratch.tsx", 'export const x = "a"\n')
         result = self.edit(path, tool="Write")
         self.assertEqual((result.returncode, result.stderr), (0, ""))
         self.assertEqual(path.read_text(), "export const x = 'a';\n")
@@ -426,7 +426,7 @@ class FormatHookTest(unittest.TestCase):
     @unittest.skipUnless(HAVE_APP_DEPS, "cockpit-app dependencies not installed")
     def test_reports_eslint_errors_it_cannot_fix(self):
         text = "export function f() {\n  debugger;\n}\n"
-        path = self.scratch("cockpit-app/libs/shared/utils/src/gate-scratch.ts", text)
+        path = self.scratch("cockpit-app/libs/shared/utils/src/gateScratch.ts", text)
         result = self.edit(path)
         self.assertEqual(result.returncode, 2)
         self.assertIn("no-debugger", result.stderr)
@@ -454,7 +454,7 @@ class FormatHookTest(unittest.TestCase):
 
     def test_leaves_ignored_files_alone(self):
         text = 'export function f() { debugger; return "x" }\n'
-        path = self.scratch("cockpit-app/tmp/gate-scratch.ts", text)  # git- and prettier-ignored
+        path = self.scratch("cockpit-app/tmp/gateScratch.ts", text)  # git- and prettier-ignored
         result = self.edit(path)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual(path.read_text(), text)

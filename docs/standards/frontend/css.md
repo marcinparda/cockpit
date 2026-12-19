@@ -48,7 +48,7 @@ Enforced by: review
 React apps use Vite 6 bundler. Source: `nx.json` generators.
 
 ### Plain CSS as Default Style Format
-Enforced by: review
+Enforced by: lint (no-restricted-imports for CSS-in-JS libraries)
 
 React components use plain CSS (not SCSS or CSS-in-JS). Source: `nx.json` style: css.
 

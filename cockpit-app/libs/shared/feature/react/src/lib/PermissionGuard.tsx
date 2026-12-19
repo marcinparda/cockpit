@@ -1,5 +1,5 @@
 import { useHasPermission } from '@cockpit-app/shared-react-data-access';
-import { logout } from '@cockpit-app/common-shared-data-access';
+import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
 
 interface PermissionGuardProps {
   feature: string;
@@ -19,7 +19,7 @@ export function PermissionGuard({
   if (isLoading) return <>{fallback}</>;
 
   if (!hasPermission) {
-    logout();
+    logoutAndRedirect();
     return null;
   }
 

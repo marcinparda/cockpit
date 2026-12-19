@@ -4,11 +4,11 @@ import { createRef } from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { MonacoEditor, type MonacoEditorRef } from './MonacoEditor';
 
-type MockEditorProps = {
+interface MockEditorProps {
   value: string;
   onMount?: (editor: { getValue: () => string }) => void;
   onChange?: (value: string | undefined) => void;
-};
+}
 
 const mockEditorInstance = { getValue: () => '' };
 

@@ -79,7 +79,7 @@ Enforced by: review
 Run tasks via `nx`, not underlying tooling directly, and use the Nx MCP tools. See the "General Guidelines for working with Nx" section in [`cockpit-app/AGENTS.md`](../../../cockpit-app/AGENTS.md) (auto-maintained by Nx — canonical copy lives there, don't duplicate).
 
 ### Cookie-Based Auth with `credentials: 'include'`
-Enforced by: review
+Enforced by: lint (no-restricted-imports for bare `logout`)
 
 Cookie-based sessions with refresh token, all apps are React now (no Angular exceptions):
 

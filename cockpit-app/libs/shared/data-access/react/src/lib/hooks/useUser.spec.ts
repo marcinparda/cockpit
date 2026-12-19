@@ -3,12 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useUser } from './useUser';
+import { getCurrentUser } from '@cockpit-app/common-shared-data-access';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   getCurrentUser: vi.fn(),
 }));
-
-import { getCurrentUser } from '@cockpit-app/common-shared-data-access';
 
 function createWrapper() {
   const queryClient = new QueryClient({
