@@ -4,7 +4,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 
 ### `make check` Is the Gate
 
-`make check` (root `Makefile`) runs the checks of each project that changed and skips the others with one line. It exits 0 when nothing changed, and non-zero with the tool's own output on any failure.
+`make check` (root `Makefile`) runs the checks of each project that changed and skips the others with one line, then `make standards-check`, which always runs. It exits 0 when nothing changed and the standards checks pass, and non-zero with the tool's own output on any failure.
 
 - **Changed** means changed since `BASE`: committed since the merge-base with `origin/master`, uncommitted, or untracked and not ignored. Override with `make check BASE=<ref>`. A clone without `origin/master` fails with `git fetch origin master` as the fix.
 - **`make check-api`**: no bare `Column()` in `models.py`, `ruff format --check`, `ruff check`, `mypy src`, `pytest` with the 80% coverage threshold. pytest fails on SQLAlchemy (`SADeprecationWarning`) and Pydantic v2 (`PydanticDeprecatedSince20`) deprecation warnings (`filterwarnings` in `cockpit-api/pyproject.toml`). It checks all of `cockpit-api`.
