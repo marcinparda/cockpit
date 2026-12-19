@@ -16,7 +16,7 @@ Enforced by: script (nx typecheck, forceConsistentCasingInFileNames)
 `forceConsistentCasingInFileNames: true`. Source: `tsconfig.base.json`.
 
 ### Path Aliases for Cross-Library Imports
-Enforced by: review
+Enforced by: review | script (scripts/standards-checks/frontend-workspace)
 
 Always use `@cockpit-app/*` path aliases for cross-library imports. Never use relative paths across library boundaries. One exception: parda-me's `react-router.config.ts` imports `parda-me-data-access`'s `prerender` module by a relative path held in a variable, because Nx and React Router load that file without the aliases ([ADR 0010](../../adr/0010-parda-me-prerendered-react-router.md)). Aliases declared in `tsconfig.base.json`. Source: `tsconfig.base.json` paths, confirmed in 15+ call sites. Project-level `tsconfig*.json` must not set `compilerOptions.paths`/`baseUrl`: they replace (not merge with) the workspace map and break `typecheck`. CI runs the inferred Nx `typecheck` target (from the `@nx/js/typescript` plugin in `nx.json`) on every affected project. A React Router App (parda-me) overrides it in its `project.json` to run `react-router typegen` before `tsc`, since its route modules import the generated `+types`. Every `vite.config` resolves the aliases with `tsconfigPaths({ projects: [path.resolve(__dirname, '<rel>/tsconfig.base.json')] })` from `vite-tsconfig-paths` (Nx 24 made `nxViteTsPaths()` an inert stub). Point it at the base file, not the project tsconfig, so a project can build another lib's sources.
 

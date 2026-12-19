@@ -31,7 +31,7 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 **Rule:** `data-access` cannot import `ui`. `shared-utils` cannot import `shared-react-data-access`. A shared lib cannot import an app-specific lib.
 
 ### UI and Feature Libraries
-Enforced by: audit
+Enforced by: audit | script (scripts/standards-checks/frontend-workspace)
 
 | Library | Tags | Holds |
 |---------|------|-------|

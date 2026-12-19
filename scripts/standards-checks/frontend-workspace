@@ -110,19 +110,30 @@ def check_tailwind_sources() -> None:
                 fail(stylesheets[0], f"no Tailwind `@source` covers the lib {lib}")
 
 
+def strip_comments(text: str) -> str:
+    return re.sub(r"/\*.*?\*/|(?<![:'\"])//[^\n]*", "", text, flags=re.S)
+
+
+THRESHOLDS_RE = re.compile(r"thresholds\s*:\s*\{([^}]*)\}")
+METRICS = ("lines", "functions", "branches", "statements")
+
+
 def check_vite_configs() -> None:
     for config in files("vite.config.*"):
-        text = config.read_text()
+        text = strip_comments(config.read_text())
         if "chunkSizeWarningLimit" in text:
             fail(config, "raises `chunkSizeWarningLimit`; split the chunks instead")
-        is_app = config.parent.parent.name == "apps"
-        if is_app and "manualChunks" not in text:
+        if config.parent.parent.name == "apps" and "manualChunks" not in text:
             fail(config, "app vite config defines no `manualChunks`")
-        if re.search(r"\btest\s*:", text) and "thresholds" not in text:
-            fail(config, "vite config with tests sets no coverage `thresholds`")
-        for call in re.findall(r"tsconfigPaths\((.*?)\)\s*,", text, re.S):
-            if "tsconfig.base.json" not in call:
-                fail(config, "`tsconfigPaths` does not point at tsconfig.base.json")
+        if re.search(r"^\s*test\s*:\s*\{", text, re.M):
+            match = THRESHOLDS_RE.search(text)
+            values = dict(re.findall(r"(\w+)\s*:\s*(\d+)", match.group(1))) if match else {}
+            if not all(int(values.get(m, 0)) >= 80 for m in METRICS):
+                fail(config, "vite config with tests must set coverage `thresholds` of 80 or more for lines, functions, branches and statements")
+        if "tsconfigPaths" in text and not re.search(
+            r"tsconfigPaths\(\s*\{[^;]*?tsconfig\.base\.json", text, re.S
+        ):
+            fail(config, "`tsconfigPaths` does not point at tsconfig.base.json")
 
 
 def check_tsconfig_paths() -> None:
