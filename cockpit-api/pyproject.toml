@@ -51,6 +51,7 @@ pytest-mock = "^3.14.0"
 fakeredis = "^2.26.0"
 respx = "^0.21.0"
 ruff = "^0.17.6"
+import-linter = "^2"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -115,3 +116,73 @@ ignore_missing_imports = true
 # instead of being narrowed at every level.
 module = ["src.tests.*"]
 check_untyped_defs = true
+
+[tool.importlinter]
+# Backend layering: docs/standards/backend/architecture.md. Run by `make check-api` (lint-imports).
+root_package = "src"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Routers call services, services call repositories"
+type = "layers"
+layers = ["(router)", "(service)", "(repository)"]
+containers = [
+    "src.services.authentication.magic_links",
+    "src.services.authentication.passwords",
+    "src.services.authentication.sessions",
+    "src.services.authentication.tokens",
+    "src.services.authorization.permissions",
+    "src.services.authorization.roles",
+    "src.services.authorization.user_permissions",
+    "src.services.brain",
+    "src.services.dashboard",
+    "src.services.habits",
+    "src.services.health",
+    "src.services.oauth",
+    "src.services.redis_store",
+    "src.services.users",
+]
+
+[[tool.importlinter.contracts]]
+name = "Routers do not import repositories"
+type = "forbidden"
+source_modules = [
+    "src.services.*.router",
+    "src.services.*.*.router",
+]
+forbidden_modules = [
+    "src.services.*.repository",
+    "src.services.*.*.repository",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Repositories do not import fastapi"
+type = "forbidden"
+source_modules = [
+    "src.services.*.repository",
+    "src.services.*.*.repository",
+]
+forbidden_modules = ["fastapi"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Schemas do not import ORM models"
+type = "forbidden"
+source_modules = [
+    "src.services.*.schemas",
+    "src.services.*.*.schemas",
+]
+forbidden_modules = [
+    "src.services.*.models",
+    "src.services.*.*.models",
+    "src.common.models",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Brain does not touch git or subprocess"
+type = "forbidden"
+source_modules = ["src.services.brain"]
+forbidden_modules = ["git", "subprocess"]
+allow_indirect_imports = true
