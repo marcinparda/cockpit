@@ -45,8 +45,13 @@ Located in [`docs/projects/`](../projects/). `cockpit/` covers the whole monorep
 
 - [`test-writing.md`](testing/test-writing.md): test-tier glossary (Unit, E2E, Mocked E2E), E2E-first and journeys-only rules, file suffixes, test setup, coverage
 
+## Enforcement Markers
+
+Every rule heading (and every ADR) carries one line `Enforced by: lint (<rule>) | test (<test>) | script (<check>) | audit | review`. `lint`, `test` and `script` fail `make check`; `audit` is judged by the architecture audit; `review` is left to `/code-review`. When a rule gains a mechanical check, move its marker to match.
+
 ## Updating Documentation
 
 - Add/remove a file here whenever a standards file is added, removed, or renamed — this list must stay accurate.
 - Don't restate a file's content here; link to it. If you find yourself summarizing, delete the summary.
+- Give every new rule heading an `Enforced by:` line.
 - New patterns discovered during implementation go directly into the relevant standards file.

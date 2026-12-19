@@ -1,35 +1,55 @@
 ## API Design
 
 ### RESTful Principles
+Enforced by: review
+
 Use resource-based URLs with appropriate HTTP methods (GET, POST, PUT, PATCH, DELETE).
 
 ### Consistent Naming
+Enforced by: review
+
 Use lowercase, hyphenated or underscored names consistently across endpoints.
 
 ### Versioning
+Enforced by: review
+
 Implement versioning (URL path or headers) to manage breaking changes.
 
 ### Plural Nouns
+Enforced by: review
+
 Use plural nouns for resources (`/users`, `/products`).
 
 ### Limited Nesting
+Enforced by: review
+
 Keep URL nesting to 2-3 levels maximum for readability.
 
 ### Query Parameters
+Enforced by: review
+
 Use query parameters for filtering, sorting, and pagination.
 
 ### Proper Status Codes
+Enforced by: review
+
 Return appropriate HTTP status codes (200, 201, 400, 404, 500).
 
 ### Rate Limit Headers
+Enforced by: review
+
 Include rate limit information in response headers.
 
 ## Project API Patterns
 
 ### `/api/v1/` URL Prefix on All Endpoints
+Enforced by: review
+
 All REST endpoints prefixed `/api/v1/`. Registered centrally in `main.py` via `include_router()`. Observed: `/api/v1/users`, `/api/v1/authentication`, `/api/v1/brain`, `/api/v1/authorization`.
 
 ### `fastapi.status` Constants for HTTP Status Codes
+Enforced by: review
+
 Use `status.HTTP_201_CREATED`, `status.HTTP_204_NO_CONTENT` etc. instead of raw integers.
 
 ```python
@@ -37,6 +57,8 @@ Use `status.HTTP_201_CREATED`, `status.HTTP_204_NO_CONTENT` etc. instead of raw 
 ```
 
 ### `HTTPException` in Service Layer
+Enforced by: review
+
 Service functions raise `fastapi.HTTPException` directly. No custom exception subclasses. Repository returns `None` for not-found; service checks and raises.
 
 ```python

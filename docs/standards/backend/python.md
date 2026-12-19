@@ -1,9 +1,13 @@
 ## Python Language Standards
 
 ### Python 3.12 Minimum
+Enforced by: review
+
 `requires-python = >=3.12,<4.0` (the upper bound lets Poetry resolve `rsa` 4.9.x, which ships wheels). Source: `pyproject.toml`, `Dockerfile`.
 
 ### Full Type Hints on All Function Signatures
+Enforced by: review
+
 All parameters and return types annotated (tests may skip annotations, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
 
 ```python
@@ -12,6 +16,8 @@ async def list_notes(path: str, filter: str | None) -> list[NoteMeta]:
 ```
 
 ### Avoid `Any`
+Enforced by: review
+
 Don't annotate with `Any` when a real type exists. Order of preference:
 
 1. A concrete type, `Protocol`, or `TypedDict`.
@@ -25,6 +31,8 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 ```
 
 ### MyPy Strict Optional, Enforced in CI
+Enforced by: lint (mypy strict_optional)
+
 `strict_optional = true`, `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
 
 `poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. It is part of `make check-api`, so a type error blocks a push and a PR like a failing test ([quality gate](../global/quality-gate.md)).
@@ -35,6 +43,8 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 - **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
 
 ### Ruff Formats and Lints
+Enforced by: lint (ruff format, ruff check)
+
 ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
 
 - A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
@@ -42,9 +52,13 @@ ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length
 - Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`.
 
 ### Poetry for Dependency Management
+Enforced by: review
+
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.
 
 ### `pydantic-settings BaseSettings` for App Config
+Enforced by: review
+
 Application config uses `pydantic_settings.BaseSettings` with `UPPER_SNAKE_CASE` field names. Module-level `settings` singleton exported for import throughout.
 
 ```python
@@ -55,6 +69,8 @@ settings = Settings(POSTGRES_USER=os.getenv('DB_USER'), ...)
 ```
 
 ### Pydantic v2 for Schemas, SQLAlchemy BaseModel for ORM
+Enforced by: review
+
 `schemas.py` files use `pydantic.BaseModel` with v2 patterns (`model_config`, `@field_validator` + `@classmethod`, `model_validate`). ORM models inherit from `src.common.models.BaseModel`. Never mix the two. Configure a schema with `model_config = ConfigDict(...)`, never a nested `class Config:`: pytest turns `PydanticDeprecatedSince20` into an error ([quality gate](../global/quality-gate.md)).
 
 ```python

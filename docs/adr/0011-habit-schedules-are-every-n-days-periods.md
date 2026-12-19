@@ -1,5 +1,7 @@
 # Habit schedules are every-N-days Periods anchored on the Schedule start
 
+Enforced by: audit
+
 A Habit's Schedule is a single "once every N days" rule (daily 1, weekly 7, monthly 30). Its Periods are consecutive N-day windows counted from the day the Schedule started: the Habit's creation day (in the User's Settings timezone, UTC if none), or the day the Schedule was last changed. A Period is completed by one done Entry on any of its days. Streaks, the Daily reminder and the Habit report all count these same Periods, so they never disagree.
 
 ## Considered options

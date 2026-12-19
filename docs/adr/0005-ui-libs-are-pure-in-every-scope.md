@@ -1,5 +1,7 @@
 # UI libs are pure in every scope
 
+Enforced by: lint (@nx/enforce-module-boundaries)
+
 Every `type:ui` lib, shared or App-specific, may import only `type:ui` and `type:util` libs, never `type:data-access`. Data-connected containers live in a separate `type:feature` lib (`<app>-feature`); presentational components live in `<app>-ui`. ESLint enforces this through `@nx/enforce-module-boundaries`.
 
 ## Considered options

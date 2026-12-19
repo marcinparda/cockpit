@@ -1,5 +1,7 @@
 # Every MCP tool call leaves a Langfuse trace and a log line, linked by a server trace ID
 
+Enforced by: audit
+
 MCP failures were invisible unless you SSHed into the Raspberry Pi, and calls from claude.ai weren't traced at all (#214). So every MCP tool call now leaves two records with the same fields: a structured log line on the API container's stdout and a Langfuse trace. The log line is there even when Langfuse is down or has no keys configured. The trace is what makes failures readable without SSH. Both are written through one telemetry sink port at the single point every tool passes through (`TelemetryFastMCP.call_tool`). Neither holds tool arguments or result content, and error messages are masked.
 
 ## Decisions

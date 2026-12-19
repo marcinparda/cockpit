@@ -1,5 +1,7 @@
 # Streak freezes replace Entries and freeze whole Periods only
 
+Enforced by: audit
+
 A Streak freeze is one record: an inclusive date range, one or more Habits and an optional reason. Freezes are unlimited and may overlap; a day is frozen for a Habit when any freeze naming it covers the day. Two rules follow from "a frozen day is neither due nor missed":
 
 - **Saving a freeze deletes the Entries of its Habits on its days.** The UI lists them and asks for confirmation first; the API rejects creating or changing an Entry on a frozen day. Shrinking or deleting a freeze restores nothing: those days become _not logged_.

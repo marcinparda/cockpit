@@ -1,5 +1,7 @@
 # parda.me is a prerendered React Router app
 
+Enforced by: review
+
 `parda-me` is the first App that is public, has no API and must keep static, crawlable URLs. Every other App is a client-rendered SPA served with an `index.html` fallback. parda.me uses React Router 7 in framework mode with `ssr: false` and `prerender` instead: the build runs each route's loader in Node and writes every page, post, newsletter and RSS feed as a static file. nginx serves those files and returns a real 404 for anything else.
 
 ## Considered options

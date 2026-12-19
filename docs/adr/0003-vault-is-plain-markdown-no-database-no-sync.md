@@ -1,5 +1,7 @@
 # The Vault is plain Markdown files; the API never syncs or commits
 
+Enforced by: audit
+
 The Brain reads and writes Markdown files in the Obsidian Vault (`BRAIN_NOTES_PATH`) directly. There is no notes table in Postgres, and the API performs no git commit, push or pull; syncing happens outside the app.
 
 ## Considered options

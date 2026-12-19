@@ -1,5 +1,7 @@
 # Keep the user, role and permission model despite a single owner
 
+Enforced by: audit
+
 Cockpit is built for one owner, but it keeps Users, Roles, per-User Permissions and Feature-gated endpoints instead of collapsing to a single hard-coded login.
 
 ## Considered options
