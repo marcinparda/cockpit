@@ -11,7 +11,7 @@ Enforced by: review
 Validate inputs and check preconditions early; reject invalid data before it causes deeper issues.
 
 ### Catch Specific Exception Types
-Enforced by: lint (ruff BLE001)
+Enforced by: lint (ruff BLE)
 
 Catch specific exception types instead of generic ones (`except ValueError`, not `except Exception`) to enable precise error handling. This is about catching, not defining: the backend defines no custom exception subclasses ([api.md](../backend/api.md#httpexception-in-service-layer)).
 
@@ -31,6 +31,6 @@ Enforced by: review
 Use exponential backoff for transient failures when calling external services.
 
 ### Resource Cleanup
-Enforced by: review
+Enforced by: lint (ruff SIM115)
 
 Always release resources (file handles, connections) in finally blocks or equivalent cleanup mechanisms.

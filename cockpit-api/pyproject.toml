@@ -77,7 +77,7 @@ line-length = 120
 force-exclude = true
 
 [tool.ruff.lint]
-# Ruff's default rules plus import sorting.
+# Ruff's default rules plus import sorting and the rule families of docs/standards/backend/python.md.
 extend-select = ["I", "BLE", "TRY002", "TRY400", "ERA001", "SIM115", "S608", "S602", "PGH003", "PGH004", "RUF100", "N999", "PIE790"]
 
 [tool.ruff.lint.flake8-bugbear]
