@@ -43,7 +43,7 @@ Balance normalization with query performance needs.
 ## Project ORM Patterns
 
 ### `Mapped[]` for All ORM Columns
-Enforced by: script (no-bare-columns in cockpit-api/Makefile)
+Enforced by: test (src/tests/architecture/test_modules.py)
 
 Every ORM column uses `Mapped[T]` + `mapped_column()`. Never use bare `Column()`. Required for MyPy + SQLAlchemy plugin.
 

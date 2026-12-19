@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.habits import repository
+from src.services.habits import report_service, repository, streak_service
 from src.services.habits.models import (
     Habit,
     HabitCategory,
@@ -19,7 +19,6 @@ from src.services.habits.models import (
     PresetHabit,
     UserHabitSettings,
 )
-from src.services.habits.report_service import build_report
 from src.services.habits.schemas import (
     HabitCategoryCreate,
     HabitCreate,
@@ -31,7 +30,6 @@ from src.services.habits.schemas import (
     StreakResponse,
     UserHabitSettingsUpdate,
 )
-from src.services.habits.streak_service import calculate_streak
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -109,7 +107,9 @@ async def list_habits_with_status(
             r.today_entry = HabitEntryResponse.model_validate(entry)
         if h.category_id:
             r.category_name = category_names.get(h.category_id)
-        streak = calculate_streak(h, all_logged.get(h.id, []), all_freezes.get(h.id, []), today=user_today)
+        streak = streak_service.calculate_streak(
+            h, all_logged.get(h.id, []), all_freezes.get(h.id, []), today=user_today
+        )
         r.current_streak = streak.current_streak
         r.best_streak = streak.best_streak
         result.append(r)
@@ -232,7 +232,9 @@ async def upsert_entry(
     # Recalculate streak and update best_streak if necessary
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
     frozen_dates = await repository.get_frozen_dates_for_habit(db, habit_id, user_id)
-    streak_result = calculate_streak(habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id))
+    streak_result = streak_service.calculate_streak(
+        habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id)
+    )
 
     if streak_result.best_streak > habit.best_streak:
         await repository.update_habit_best_streak(db, habit, streak_result.best_streak)
@@ -283,7 +285,7 @@ async def get_streak(db: AsyncSession, habit_id: UUID, user_id: UUID) -> StreakR
     habit = await _get_habit_or_404(db, habit_id, user_id)
     logged_dates = await repository.get_logged_dates(db, habit_id, user_id)
     frozen_dates = await repository.get_frozen_dates_for_habit(db, habit_id, user_id)
-    result = calculate_streak(habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id))
+    result = streak_service.calculate_streak(habit, logged_dates, frozen_dates, today=await today_for_user(db, user_id))
     return StreakResponse(
         current_streak=result.current_streak,
         best_streak=result.best_streak,
@@ -418,7 +420,7 @@ async def get_report(db: AsyncSession, user_id: UUID, start: date, end: date) ->
     logged = await repository.get_all_logged_dates_for_user(db, user_id)
     freezes = await repository.get_frozen_dates_by_habit(db, user_id)
     entries = await repository.list_entries_for_user(db, user_id, start, end)
-    return build_report(habits, logged, freezes, entries, start, end)
+    return report_service.build_report(habits, logged, freezes, entries, start, end)
 
 
 # ---------------------------------------------------------------------------

@@ -15,7 +15,7 @@ users/
 ```
 
 ### Import Service Module, Not Individual Functions
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_modules.py)
 
 When calling across layers, import the module itself.
 

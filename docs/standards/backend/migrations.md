@@ -1,9 +1,9 @@
 ## Database Migrations
 
 ### Reversible
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_migrations.py)
 
-Always implement rollback methods for safe migration reversals.
+Always implement rollback methods for safe migration reversals. `downgrade()` must do something: a migration that cannot be reversed raises `NotImplementedError` with the reason; a bare `pass` fails the architecture test.
 
 ### Small and Focused
 Enforced by: review
