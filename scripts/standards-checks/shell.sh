@@ -9,9 +9,9 @@ scripts=(
   deployment-scripts/tests/redis-backup-restore.sh
 )
 
-shellcheck "${scripts[@]}"
-
 status=0
+shellcheck "${scripts[@]}" || status=1
+
 for script in "${scripts[@]}"; do
   # The first line that is neither blank nor a comment must be the strict-mode line.
   first=$(grep -v -E '^[[:space:]]*(#|$)' "$script" | head -n 1)
