@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Standards check: the backup and restore scripts pass shellcheck and start with
+# `set -euo pipefail` (docs/standards/backend/operations.md).
+set -euo pipefail
+
+scripts=(
+  deployment-scripts/backup.sh
+  deployment-scripts/restore.sh
+  deployment-scripts/tests/redis-backup-restore.sh
+)
+
+shellcheck "${scripts[@]}"
+
+status=0
+for script in "${scripts[@]}"; do
+  # The first line that is neither blank nor a comment must be the strict-mode line.
+  first=$(grep -v -E '^[[:space:]]*(#|$)' "$script" | head -n 1)
+  if [[ "$first" != 'set -euo pipefail' ]]; then
+    echo "$script: must start with 'set -euo pipefail', found: ${first:-<empty>}" >&2
+    status=1
+  fi
+done
+exit "$status"

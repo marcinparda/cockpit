@@ -20,7 +20,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # gitleaks scans history; shellcheck and the scripts need only the tree.
+          # The checks read the working tree; full history keeps `git merge-base` checks working.
           fetch-depth: 0
 
       - name: Install gitleaks and editorconfig-checker (shellcheck ships with the runner image)

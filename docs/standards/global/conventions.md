@@ -16,7 +16,7 @@ Enforced by: review
 Write clear commit messages, use feature branches, and add meaningful descriptions to pull requests.
 
 ### Environment Variables
-Enforced by: review
+Enforced by: script (scripts/standards-checks/secrets.sh)
 
 Store configuration in environment variables; never commit secrets or API keys.
 

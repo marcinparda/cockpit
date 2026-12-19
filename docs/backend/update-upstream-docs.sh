@@ -6,6 +6,8 @@ DOCS_DIR="$(cd "$(dirname "$0")" && pwd)"
 echo "Fetching Vikunja OpenAPI spec..."
 curl -sf "https://raw.githubusercontent.com/go-vikunja/vikunja/main/pkg/swagger/swagger.json" \
   -o "$DOCS_DIR/vikunja.openapi.json"
+# Upstream's example token is the public jwt.io sample; gitleaks flags it, so replace it.
+sed -i -E 's/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.[A-Za-z0-9_.-]*/<jwt>/' "$DOCS_DIR/vikunja.openapi.json"
 echo "  -> vikunja.openapi.json ($(wc -c < "$DOCS_DIR/vikunja.openapi.json") bytes)"
 
 echo "Fetching Actual Budget HTTP API spec (from raspberry via SSH)..."
