@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # `make check`: run a project's checks (make check-api / check-app) only when that project
 # changed since <base>. Changed means committed since <base>, uncommitted, or untracked and
-# not ignored. Every changed project runs, and any failure fails the whole run.
+# not ignored. Every changed project runs, and any failure fails the whole run. The repo-level
+# standards checks (make standards-check) run whatever changed.
 # The gate: docs/standards/global/quality-gate.md
 #
 # Usage: scripts/check.sh <base>   (the root Makefile passes BASE)
@@ -30,4 +31,5 @@ for project in cockpit-api cockpit-app; do
     echo "$project: no changes since $short_base, skipping $target"
   fi
 done
+make --no-print-directory standards-check || status=1
 exit "$status"

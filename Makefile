@@ -40,6 +40,18 @@ require-app-deps:
 gate-test:
 	python3 -m unittest discover -s scripts/tests -v
 
+# Repo-level standards checks: gate-test, then every executable file in scripts/standards-checks/
+# (run from the repo root, in name order; any failure fails the run after all have run). Add a
+# check by dropping a script there. Needs gitleaks, shellcheck and editorconfig-checker on PATH
+# for the checks that use them (docs/standards/global/quality-gate.md).
+standards-check: gate-test
+	@status=0; \
+	for check in $$(find scripts/standards-checks -maxdepth 1 -type f -perm -u+x 2>/dev/null | sort); do \
+		echo "standards-check: $$check"; \
+		"$$check" || status=1; \
+	done; \
+	exit $$status
+
 # ── API (cockpit-api) ─────────────────────────────────────────────────────────
 api-up:
 	$(MAKE) -C $(API_DIR) up
@@ -185,7 +197,7 @@ test:
 	$(MAKE) app-test
 
 .PHONY: run \
-	check check-api check-app require-base require-app-deps gate-test \
+	check check-api check-app require-base require-app-deps gate-test standards-check \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
 	api-test api-test-cov api-typecheck api-lint api-format api-shell eval eval-view \
