@@ -1,6 +1,6 @@
-"""Give tiles and favorite_tiles UUID primary keys and index every foreign key column
+"""Give tiles and favorite_tiles UUID primary keys
 
-Revision ID: b1d2e3f4a5c6
+Revision ID: fb220b419c2a
 Revises: 8a3c5e7b9d21
 Create Date: 2026-12-19 00:00:00.000000
 
@@ -13,19 +13,10 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "b1d2e3f4a5c6"
+revision: str = "fb220b419c2a"
 down_revision: str | None = "8a3c5e7b9d21"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
-
-FK_INDEXES = [
-    ("ix_habits_category_id", "habits", "category_id"),
-    ("ix_permissions_feature_id", "permissions", "feature_id"),
-    ("ix_permissions_action_id", "permissions", "action_id"),
-    ("ix_user_permissions_permission_id", "user_permissions", "permission_id"),
-    ("ix_users_created_by", "users", "created_by"),
-    ("ix_users_role_id", "users", "role_id"),
-]
 
 
 def _id_column() -> sa.Column:
@@ -49,14 +40,8 @@ def upgrade() -> None:
         "favorite_tiles_tile_key_fkey", "favorite_tiles", "tiles", ["tile_key"], ["key"], ondelete="CASCADE"
     )
 
-    for name, table, column in FK_INDEXES:
-        op.create_index(name, table, [column])
-
 
 def downgrade() -> None:
-    for name, table, _ in reversed(FK_INDEXES):
-        op.drop_index(name, table_name=table)
-
     op.drop_constraint("favorite_tiles_tile_key_fkey", "favorite_tiles", type_="foreignkey")
 
     op.drop_constraint("uq_favorite_tiles_user_id_tile_key", "favorite_tiles", type_="unique")
