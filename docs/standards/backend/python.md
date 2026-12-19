@@ -45,11 +45,12 @@ Enforced by: lint (mypy strict_optional)
 ### Ruff Formats and Lints
 Enforced by: lint (ruff format, ruff check)
 
-ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
+ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`, blind `except` `BLE`, `TRY002`/`TRY400`, commented-out code `ERA001`, `SIM115`, SQL built from strings `S608`/`S602`, `# type: ignore` and `# noqa` hygiene `PGH003`/`PGH004`/`RUF100`, module names `N999`, `PIE790`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
 
 - A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
 - No per-file ignores for existing code. A `# noqa` names the code and says why, like `# type: ignore`.
-- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`.
+- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`, and their SQL built from f-strings keeps `# noqa: S608` with the same reason.
+- Inside an `except` block, `logger.exception("message")` already logs the exception: don't pass it again (`TRY401`).
 
 ### Poetry for Dependency Management
 Enforced by: review

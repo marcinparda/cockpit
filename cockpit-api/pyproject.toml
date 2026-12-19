@@ -78,7 +78,7 @@ force-exclude = true
 
 [tool.ruff.lint]
 # Ruff's default rules plus import sorting.
-extend-select = ["I"]
+extend-select = ["I", "BLE", "TRY002", "TRY400", "ERA001", "SIM115", "S608", "S602", "PGH003", "PGH004", "RUF100", "N999", "PIE790"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI declares dependencies and parameters as argument defaults (B008); require_permission

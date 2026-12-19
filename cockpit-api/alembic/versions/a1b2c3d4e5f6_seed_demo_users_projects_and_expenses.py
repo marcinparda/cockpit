@@ -20,7 +20,7 @@ try:
     from src.services.authentication.passwords.service import hash_password
 except Exception:  # noqa: BLE001  # deployed migration, kept as written
     # Fallback: simple noop if import not possible (e.g. offline SQL generation)
-    def hash_password(p: str) -> str:  # type: ignore
+    def hash_password(p: str) -> str:  # type: ignore[no-redef]  # deployed migration, kept as written
         return p
 
 

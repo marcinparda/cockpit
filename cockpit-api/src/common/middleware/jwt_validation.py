@@ -66,8 +66,8 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
 
                     await tokens_service.update_access_token_last_used_timestamp(db, token_id)
 
-            except DatabaseError as db_error:
-                logging.getLogger(__name__).error(f"Database error during token validation: {db_error!s}")
+            except DatabaseError:
+                logging.getLogger(__name__).exception("Database error during token validation")
             except JWTError as jwt_error:
                 logging.getLogger(__name__).warning(f"JWT error during token validation: {jwt_error!s}")
 
