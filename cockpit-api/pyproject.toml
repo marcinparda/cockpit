@@ -126,22 +126,7 @@ include_external_packages = true
 name = "Routers call services, services call repositories"
 type = "layers"
 layers = ["(router)", "(service)", "(repository)"]
-containers = [
-    "src.services.authentication.magic_links",
-    "src.services.authentication.passwords",
-    "src.services.authentication.sessions",
-    "src.services.authentication.tokens",
-    "src.services.authorization.permissions",
-    "src.services.authorization.roles",
-    "src.services.authorization.user_permissions",
-    "src.services.brain",
-    "src.services.dashboard",
-    "src.services.habits",
-    "src.services.health",
-    "src.services.oauth",
-    "src.services.redis_store",
-    "src.services.users",
-]
+containers = ["src.services.*", "src.services.*.*"]
 
 [[tool.importlinter.contracts]]
 name = "Routers do not import repositories"
