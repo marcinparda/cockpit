@@ -22,7 +22,7 @@ Layer 4 — apps          (can import: anything)     → type:app
 | apps | `type:app` | `apps/*` |
 
 ### Nx Library Tags Required
-Enforced by: lint (@nx/enforce-module-boundaries)
+Enforced by: lint (@nx/enforce-module-boundaries) | script (scripts/standards-checks/frontend-workspace)
 
 Every library must have both `type:*` (util/data-access/ui/feature) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
 
@@ -58,7 +58,7 @@ Apps only wire providers, routing, and top-level composition. Business logic liv
 All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json` (see [typescript.md](typescript.md)).
 
 ### Code Splitting Keeps Every App Chunk Under 500 kB
-Enforced by: review
+Enforced by: script (scripts/standards-checks/frontend-workspace)
 
 No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSizeWarningLimit` is never raised for an app (only for the Storybook build, in `viteFinal`).
 

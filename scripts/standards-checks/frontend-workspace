@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Frontend workspace standards checks for cockpit-app.
+
+Fails (exit 1, one line per violation) when:
+- an Nx project lacks a `type:*` or `scope:*` tag
+- an app's stylesheet misses a Tailwind `@source` for a ui/feature lib it renders
+- a vite config sets `chunkSizeWarningLimit`, or an app's lacks `manualChunks`
+- a vite config with tests sets no coverage thresholds
+- a project tsconfig sets `paths`/`baseUrl`, or `tsconfigPaths` doesn't point at the base tsconfig
+- a `tailwind.config.*`, `@config` or `.scss` file exists
+- a spec file in a `*-e2e` project lacks a standard suffix
+
+Rules: docs/standards/frontend/architecture.md, css.md, typescript.md,
+docs/standards/testing/test-writing.md.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / "cockpit-app"
+SKIP_DIRS = {"node_modules", "dist", "coverage", ".nx", ".git", "storybook-static"}
+
+errors: list[str] = []
+
+
+def fail(path: Path, message: str) -> None:
+    errors.append(f"{path.relative_to(ROOT)}: {message}")
+
+
+def files(pattern: str) -> list[Path]:
+    return sorted(
+        p
+        for p in APP.rglob(pattern)
+        if p.is_file() and not SKIP_DIRS.intersection(p.relative_to(APP).parts)
+    )
+
+
+def check_nx_tags() -> None:
+    for project in files("project.json"):
+        tags = json.loads(project.read_text()).get("tags", [])
+        for prefix in ("type:", "scope:"):
+            if not any(t.startswith(prefix) for t in tags):
+                fail(project, f"Nx project has no `{prefix}*` tag")
+
+
+def lib_dir_of_alias() -> dict[str, str]:
+    base = json.loads((APP / "tsconfig.base.json").read_text())
+    paths = base["compilerOptions"]["paths"]
+    result = {}
+    for alias, targets in paths.items():
+        lib = Path(targets[0]).parts
+        # <libs>/<...>/src/index.ts -> <libs>/<...>
+        result[alias] = "/".join(lib[: lib.index("src")]) if "src" in lib else ""
+    return result
+
+
+IMPORT_RE = re.compile(r"""(?:from|import)\s*\(?\s*['"](@cockpit-app/[^'"]+)['"]""")
+SOURCE_RE = re.compile(r"""@source\s+(?:not\s+)?['"]([^'"]+)['"]""")
+
+
+def imported_libs(root: Path, alias_dirs: dict[str, str]) -> set[str]:
+    libs = set()
+    for src in root.rglob("*"):
+        if (
+            src.suffix in {".ts", ".tsx"}
+            and src.is_file()
+            and not SKIP_DIRS.intersection(src.relative_to(root).parts)
+        ):
+            for alias in IMPORT_RE.findall(src.read_text()):
+                if alias in alias_dirs:
+                    libs.add(alias_dirs[alias])
+    return libs
+
+
+def check_tailwind_sources() -> None:
+    alias_dirs = lib_dir_of_alias()
+    for project in files("project.json"):
+        meta = json.loads(project.read_text())
+        if meta.get("projectType") != "application" or project.parent.name.endswith("-e2e"):
+            continue
+        app_dir = project.parent
+        stylesheets = [
+            s for s in files("styles.css") if app_dir in s.parents
+        ]
+        if not stylesheets:
+            fail(project, "app has no styles.css")
+            continue
+        sources = {
+            (stylesheet.parent / glob.split("*")[0]).resolve()
+            for stylesheet in stylesheets
+            for glob in SOURCE_RE.findall(stylesheet.read_text())
+        }
+        seen: set[str] = set()
+        todo = imported_libs(app_dir, alias_dirs)
+        while todo:
+            lib = todo.pop()
+            if lib in seen:
+                continue
+            seen.add(lib)
+            todo |= imported_libs(APP / lib, alias_dirs)
+        for lib in sorted(seen):
+            lib_meta = json.loads((APP / lib / "project.json").read_text())
+            if not {"type:ui", "type:feature"} & set(lib_meta.get("tags", [])):
+                continue
+            lib_path = (APP / lib).resolve()
+            covers = (lib_path, lib_path / "src")
+            if not any(s in covers or s in lib_path.parents for s in sources):
+                fail(stylesheets[0], f"no Tailwind `@source` covers the lib {lib}")
+
+
+def check_vite_configs() -> None:
+    for config in files("vite.config.*"):
+        text = config.read_text()
+        if "chunkSizeWarningLimit" in text:
+            fail(config, "raises `chunkSizeWarningLimit`; split the chunks instead")
+        is_app = config.parent.parent.name == "apps"
+        if is_app and "manualChunks" not in text:
+            fail(config, "app vite config defines no `manualChunks`")
+        if re.search(r"\btest\s*:", text) and "thresholds" not in text:
+            fail(config, "vite config with tests sets no coverage `thresholds`")
+        for call in re.findall(r"tsconfigPaths\((.*?)\)\s*,", text, re.S):
+            if "tsconfig.base.json" not in call:
+                fail(config, "`tsconfigPaths` does not point at tsconfig.base.json")
+
+
+def check_tsconfig_paths() -> None:
+    for config in files("tsconfig*.json"):
+        if config == APP / "tsconfig.base.json":
+            continue
+        text = config.read_text()
+        for key in ("paths", "baseUrl"):
+            if re.search(rf'"{key}"\s*:', text):
+                fail(config, f"project tsconfig sets `{key}`; only tsconfig.base.json may")
+
+
+def check_no_tailwind_config_or_scss() -> None:
+    for config in files("tailwind.config.*"):
+        fail(config, "Tailwind is configured in CSS; delete the config file")
+    for scss in files("*.scss"):
+        fail(scss, "SCSS is not used; write plain CSS")
+    for css in files("*.css"):
+        if re.search(r"^\s*@config\b", css.read_text(), re.M):
+            fail(css, "`@config` is not used; configure Tailwind in the stylesheet")
+
+
+def check_e2e_suffixes() -> None:
+    suffixes = (".e2e.spec.ts", ".mocked-e2e.spec.ts")
+    for project in files("project.json"):
+        if not project.parent.name.endswith("-e2e"):
+            continue
+        for spec in project.parent.rglob("*"):
+            if SKIP_DIRS.intersection(spec.relative_to(project.parent).parts):
+                continue
+            if re.search(r"\.(spec|test)\.[cm]?[jt]sx?$", spec.name) and not spec.name.endswith(suffixes):
+                fail(spec, "E2E test file must end `.e2e.spec.ts` or `.mocked-e2e.spec.ts`")
+
+
+for check in (
+    check_nx_tags,
+    check_tailwind_sources,
+    check_vite_configs,
+    check_tsconfig_paths,
+    check_no_tailwind_config_or_scss,
+    check_e2e_suffixes,
+):
+    check()
+
+if errors:
+    print("\n".join(errors), file=sys.stderr)
+    print(f"frontend-workspace: {len(errors)} violation(s)", file=sys.stderr)
+    sys.exit(1)
+print("frontend-workspace: ok")

@@ -19,7 +19,7 @@ Enforced by: review
 Journey tests cover user journeys only, never component variants (e.g. a label's colour per variant). Those stay in Unit tests.
 
 ### File Suffixes
-Enforced by: review
+Enforced by: script (scripts/standards-checks/frontend-workspace)
 
 E2E tests are `*.e2e.spec.ts`; Mocked E2E tests are `*.mocked-e2e.spec.ts`.
 
@@ -155,7 +155,7 @@ Tests log in through the Login App as the admin the migrations seed (`admin@exam
 ## Coverage Thresholds
 
 ### 80% Minimum Coverage Required
-Enforced by: test (coverage thresholds: fail_under, vite.config.mts)
+Enforced by: test (coverage thresholds: fail_under, vite.config.mts) | script (scripts/standards-checks/frontend-workspace)
 
 Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. `make check-app` and `make check-api` enforce the thresholds on push and in CI ([quality gate](../global/quality-gate.md)).
 
