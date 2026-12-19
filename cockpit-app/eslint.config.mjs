@@ -180,9 +180,17 @@ export default [
         {
           '**/*.tsx': '[a-zA-Z]*([a-zA-Z0-9])',
           '**/*.ts': 'CAMEL_CASE',
-          '**/use*.{ts,tsx}': 'use[A-Z]*',
         },
         { ignoreMiddleExtensions: true },
+      ],
+    },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'check-file/filename-blocklist': [
+        'error',
+        { '**/*.test.{ts,tsx}': '*.spec.{ts,tsx}' },
       ],
     },
   },

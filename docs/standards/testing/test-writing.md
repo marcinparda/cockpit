@@ -90,10 +90,10 @@ Enforced by: review
 
 `@vitest/coverage-v8`. Source: `vite.config.mts`, `package.json`.
 
-### `.spec.ts(x)` Suffix Dominant
-Enforced by: review
+### `.spec.ts(x)` Suffix
+Enforced by: lint (check-file/filename-blocklist)
 
-Frontend test files use `.spec.tsx` or `.spec.ts` suffix (8 of 10 sampled). One `.test.tsx` found in cockpit app. Prefer `.spec.*`.
+Frontend test files use the `.spec.tsx` or `.spec.ts` suffix; `.test.*` files fail lint.
 
 ### `describe/it/expect` with Testing Library
 Enforced by: review

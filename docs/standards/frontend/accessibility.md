@@ -6,7 +6,7 @@ Enforced by: review
 Use appropriate elements (nav, main, button) that convey meaning to assistive technologies.
 
 ### Keyboard Navigation
-Enforced by: lint (jsx-a11y recommended)
+Enforced by: review
 
 Make all interactive elements accessible via keyboard with visible focus indicators.
 
@@ -26,7 +26,7 @@ Enforced by: review
 Verify all views work with screen readers.
 
 ### ARIA When Needed
-Enforced by: lint (jsx-a11y recommended)
+Enforced by: review
 
 Use ARIA attributes to enhance complex components when semantic HTML isn't enough.
 

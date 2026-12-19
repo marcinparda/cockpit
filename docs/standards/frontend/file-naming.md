@@ -11,7 +11,7 @@ Enforced by: lint (check-file/filename-naming-convention)
 Hooks, services, utils, config, endpoints, schemas use camelCase. Example: `useUser.ts`, `fetcher.ts`, `baseApi.ts`, `queryKeys.ts`.
 
 ### Hooks Prefixed with `use`
-Enforced by: lint (check-file/filename-naming-convention)
+Enforced by: review
 
 Hook files always use `use` prefix in camelCase. Example: `useUser.ts`, `usePresets.ts`, `usePermissions.ts`.
 
