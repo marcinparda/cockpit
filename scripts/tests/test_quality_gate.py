@@ -39,6 +39,9 @@ check-api:
 check-app:
 \t@echo "ran check-app BASE=$(BASE)"
 \t@test ! -e FAIL_APP
+standards-check:
+\t@echo "standards checks ran"
+\t@test ! -e FAIL_STANDARDS
 """
 
 
@@ -168,6 +171,19 @@ class MakeCheckProjectSelectionTest(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertRan(result, "check-api", "check-app")
+
+    def test_standards_checks_run_whatever_changed(self):
+        for change in (None, "cockpit-api/main.py"):
+            with self.subTest(change=change):
+                if change:
+                    self.repo.write(change, "x = 3\n")
+                result = self.check()
+                self.assertEqual(result.stdout.count("standards checks ran"), 1, result.stdout)
+
+    def test_a_failing_standards_check_fails_the_run(self):
+        (self.repo.path / "FAIL_STANDARDS").touch()
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
 
     def test_a_base_that_is_not_a_commit_fails_with_a_message(self):
         result = self.check(base="no-such-ref")
