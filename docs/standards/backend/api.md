@@ -59,7 +59,7 @@ Use `status.HTTP_201_CREATED`, `status.HTTP_204_NO_CONTENT` etc. instead of raw 
 ### `HTTPException` in Service Layer
 Enforced by: test (src/tests/architecture/test_modules.py)
 
-Service functions raise `fastapi.HTTPException` directly. No custom exception subclasses. Repository returns `None` for not-found; service checks and raises.
+Service functions raise `fastapi.HTTPException` directly. No custom exception subclasses (the test checks the `service.py` and `*_service.py` modules). Repository returns `None` for not-found; service checks and raises.
 
 ```python
 if not user:
