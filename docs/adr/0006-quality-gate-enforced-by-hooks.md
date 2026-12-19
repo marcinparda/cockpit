@@ -1,5 +1,7 @@
 # The quality gate is enforced by hooks, not by skill prose
 
+Enforced by: script (make check, .githooks/pre-push, .claude/hooks)
+
 Format, lint, typecheck and tests run through one entry point, `make check`, which checks only the projects changed since the merge-base with `origin/master`. Two local layers enforce it: a Claude Code `PostToolUse` hook formats and lints each edited file, and a git `pre-push` hook runs `make check`. CI calls the same make targets as the backstop. Skills no longer say which checks to run or when. Existing violations were fixed up front, not baselined. Details: [`standards/global/quality-gate.md`](../standards/global/quality-gate.md).
 
 ## Considered options

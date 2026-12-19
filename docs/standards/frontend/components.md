@@ -1,44 +1,54 @@
 ## Components
 
 ### Single Responsibility
+Enforced by: review
 
 Each component should do one thing well.
 
 ### Reusability
+Enforced by: review
 
 Design components to work across different contexts with configurable props.
 
 ### Composability
+Enforced by: review
 
 Build complex UIs by combining smaller components rather than creating monoliths.
 
 ### Clear Interface
+Enforced by: review
 
 Define explicit, documented props with sensible defaults.
 
 ### Encapsulation
+Enforced by: review
 
 Keep implementation details private; expose only what's necessary.
 
 ### Consistent Naming
+Enforced by: review
 
 Use descriptive names that indicate purpose and follow team conventions.
 
 ### Local State
+Enforced by: review
 
 Keep state as close to where it's used as possible; lift only when needed.
 
 ### Minimal Props
+Enforced by: review
 
 If a component needs many props, consider composition or splitting it.
 
 ### Documentation
+Enforced by: review
 
 Document usage, props, and examples to help team adoption.
 
 ## Project React Component Patterns
 
 ### Named Function Declarations
+Enforced by: review
 
 Export React components as named function declarations (not arrow functions, not class components). Props typed with `<ComponentName>Props` interface, destructured in signature.
 
@@ -48,13 +58,17 @@ export function Tile({ name, url }: TileProps) { ... }
 ```
 
 ### TanStack Query for All Server State
+Enforced by: review
 
 All data fetching via `useQuery`/`useMutation` in thin custom hooks. Central `queryKeys` const object for all query keys. Source: confirmed in useUser.ts, usePresets.ts, usePermissions.ts.
 
 ### Multi-Step Inputs Keep Their Own Picks
+Enforced by: review
+
 A control that saves each step to the server (e.g. `ClockTimePicker`: hour, then minute) keeps the steps picked so far in local state and builds the next value from them, not from its `value` prop. The prop only catches up after the save and refetch, so a fast second pick would otherwise use the stale value or be dropped.
 
 ### Zod Schema Validation on All API Responses
+Enforced by: review
 
 Every API call goes through `fetcher()` which requires a Zod schema. No raw fetch without schema. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.
 
@@ -64,6 +78,7 @@ baseApi.getRequest(AUTHENTICATION_ENDPOINTS.user(), currentUserSchema);
 ```
 
 ### Endpoint Constants as SCREAMING_SNAKE_CASE Objects
+Enforced by: review
 
 API endpoint paths in dedicated `endpoints.ts` as typed const objects with arrow function entries. Never hardcode paths inline.
 
@@ -76,17 +91,21 @@ export const AUTHENTICATION_ENDPOINTS = {
 ## UI Design System
 
 ### Primitives
+Enforced by: audit
 
 Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-style, Radix UI + Tailwind + CVA) — see `libs/shared/ui/react/README.md` for the add-component process. A primitive goes there once two Apps need it (the promotion rule in [architecture.md](architecture.md)); until then it lives in that App's UI lib (e.g. `Switch`, `Spinner`, `Sheet` in `habits-ui`; `TabBar` and `Textarea` moved to Shared UI when CV adopted them). Never copy a primitive between Apps: promote it.
 
 ### Page-Level Blocks
+Enforced by: review
 
 Source page-level blocks from [shadcnui-blocks](https://www.shadcnui-blocks.com/blocks): inspect the preview HTML (Playwright or devtools), then adapt using primitives from the shared lib — never hand-roll a block that already exists there.
 
 ### Stack With Gap, Not Space
+Enforced by: review
 
 Space a column of form fields and buttons with `flex flex-col gap-*`, not `space-y-*`. `space-y` works by margins on every child but the last, and `Button` has `transition-all`, so when a child appears later (a button shown after a fetch, an error) the button above it animates its margin from 0 and looks glued to the new one; a gap is fixed.
 
 ### Dark Mode
+Enforced by: review
 
 System preference detected in `index.html` via `prefers-color-scheme`, applied as a `.dark` class on root. All components use CSS variables that swap under `.dark` — never hardcode light-only colors in component styles. A surface that must stay light in dark mode (e.g. the CV document, a paper page) is pinned by re-declaring the light tokens on its subtree in a scoped class (`cv-light`), not by hardcoding colors on each child, so shared components inside it (`Badge`) come out light too. Exception: parda-me uses Tailwind palette colours with `dark:` utilities and a `data-theme` attribute instead of swapped tokens (see `css.md`, "parda.me Dark Mode"), so it keeps its own copy of the theme toggle in `SiteLayout`: Shared UI's `ThemeToggle` sets `.dark`, reads storage in its first render (a hydration mismatch on prerendered pages) and saves on mount (the system setting stops deciding). Keep the copy looking like the shared one (ghost icon button, moon in light, sun in dark, `aria-label="Toggle dark mode"`).

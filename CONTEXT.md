@@ -250,6 +250,20 @@ _Avoid_: finance, money
 The single home host where all Cockpit containers and external services run.
 _Avoid_: server, prod box
 
+### Architecture checks
+
+**Architecture audit**:
+The scheduled AI review that compares the code with the `audit`-marked rules, the ADRs and the descriptive docs, and reports Drift findings. It never blocks a merge.
+_Avoid_: code review, lint
+
+**Drift finding**:
+One gap between the docs and the code that the Architecture audit reports. Its kind is one of: code broke the rule, stale doc, or undocumented architecture choice.
+_Avoid_: violation, bug
+
+**Enforcement marker**:
+The `Enforced by:` line on a rule or ADR, saying what guarantees it: lint, test, script, audit or review.
+_Avoid_: tag, label
+
 ## Relationships
 
 - Cockpit is built for one owner today; the User, Role and Permission model stays so multi-user remains possible.

@@ -1,5 +1,7 @@
 # Tasks and finance stay in Vikunja and Actual Budget
 
+Enforced by: audit
+
 Cockpit does not own task or finance data. Tasks and Projects live in Vikunja, the Budget lives in Actual Budget; the API proxies them (Vikunja via a client, Actual via the `actual-http-api` wrapper) and exposes them as MCP tools.
 
 ## Considered options

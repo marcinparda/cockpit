@@ -1,32 +1,50 @@
 ## Models
 
 ### Clear Naming
+Enforced by: review
+
 Use singular names for models and plural for tables (or follow framework conventions).
 
 ### Timestamps
+Enforced by: review
+
 Include created and updated timestamps for auditing and debugging.
 
 ### Database Constraints
+Enforced by: review
+
 Enforce data rules at the database level (NOT NULL, UNIQUE, foreign keys).
 
 ### Appropriate Types
+Enforced by: review
+
 Choose data types that match purpose and size requirements.
 
 ### Index Foreign Keys
+Enforced by: review
+
 Index foreign key columns and frequently queried fields.
 
 ### Multi-Layer Validation
+Enforced by: review
+
 Validate at both model and database levels for defense in depth.
 
 ### Clear Relationships
+Enforced by: review
+
 Define relationships with appropriate cascade behaviors and naming.
 
 ### Practical Normalization
+Enforced by: review
+
 Balance normalization with query performance needs.
 
 ## Project ORM Patterns
 
 ### `Mapped[]` for All ORM Columns
+Enforced by: script (no-bare-columns in cockpit-api/Makefile)
+
 Every ORM column uses `Mapped[T]` + `mapped_column()`. Never use bare `Column()`. Required for MyPy + SQLAlchemy plugin.
 
 ```python
@@ -39,13 +57,21 @@ id = Column(PG_UUID(as_uuid=True), primary_key=True)
 ```
 
 ### UUID Primary Keys with uuid_generate_v4()
+Enforced by: review
+
 All models use UUID primary keys. Source: `docs/backend/ARCHITECTURE.md`.
 
 ### TimestampMixin for All Models
+Enforced by: review
+
 All models inherit from `BaseModel` which provides `created_at` and `updated_at` via `TimestampMixin`. Timestamp columns use `init=False`.
 
 ### Mixins Subclass `MappedAsDataclass`
+Enforced by: review
+
 `Base` is a `MappedAsDataclass`, so every mixin or superclass that declares mapped attributes (like `TimestampMixin`) must subclass `MappedAsDataclass` too. Otherwise SQLAlchemy 2.0 warns and 2.1 raises; pytest turns that `SADeprecationWarning` into an error ([quality gate](../global/quality-gate.md)).
 
 ### snake_case for All Python Files, Fixed Service Module Names
+Enforced by: review
+
 Service domains have fixed internal filenames: `router.py`, `service.py`, `repository.py`, `schemas.py`, `models.py`, `dependencies.py`. 100% snake_case confirmed across all Python files.

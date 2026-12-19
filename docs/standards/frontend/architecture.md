@@ -1,6 +1,8 @@
 ## Frontend Architecture Standards
 
 ### Unidirectional Nx Library Dependency Flow
+Enforced by: lint (@nx/enforce-module-boundaries)
+
 Strict dependency direction enforced by ESLint `@nx/enforce-module-boundaries`. Flow: `util → data-access → ui → feature → app`. Lower layers must not import from higher layers.
 
 ```
@@ -20,6 +22,8 @@ Layer 4 — apps          (can import: anything)     → type:app
 | apps | `type:app` | `apps/*` |
 
 ### Nx Library Tags Required
+Enforced by: lint (@nx/enforce-module-boundaries)
+
 Every library must have both `type:*` (util/data-access/ui/feature) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
 
 Libs are also split by scope — **shared** libs (under `libs/shared/`) may be imported by any lib or app at the same or higher layer. **App-specific** libs (e.g. `libs/cockpit/ui/`) may only be imported by their own app.
@@ -27,6 +31,8 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 **Rule:** `data-access` cannot import `ui`. `shared-utils` cannot import `shared-react-data-access`. A shared lib cannot import an app-specific lib.
 
 ### UI and Feature Libraries
+Enforced by: audit
+
 | Library | Tags | Holds |
 |---------|------|-------|
 | Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside (nav items optional: one-page Apps pass none) |
@@ -45,11 +51,15 @@ Libs are also split by scope — **shared** libs (under `libs/shared/`) may be i
 - **ui purity:** a ui component may hold local UI state (open/closed, active tab). It must not import data-access, call the API or hold domain rules. This holds in every scope and is lint-enforced (`type:ui` may depend only on `type:ui` and `type:util`). Why: [ADR 0005](../../adr/0005-ui-libs-are-pure-in-every-scope.md).
 
 ### Apps Are Thin Composition Entry Points
+Enforced by: audit
+
 Apps only wire providers, routing, and top-level composition. Business logic lives in libs, not in app-level code. Apps compose building blocks from libs rather than implementing logic directly — `apps/store` is the canonical example: frame → `AppShell` (`@cockpit-app/shared-react-ui`), login check and user area → `RequireUser` / `UserMenu` (`@cockpit-app/shared-react-feature`), the page → `@cockpit-app/store-feature`.
 
 All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json` (see [typescript.md](typescript.md)).
 
 ### Code Splitting Keeps Every App Chunk Under 500 kB
+Enforced by: review
+
 No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSizeWarningLimit` is never raised for an app (only for the Storybook build, in `viteFinal`).
 
 - **Route pages are lazy.** Export them from the feature lib's barrel as `lazy(() => import('./Page'))` (`habits-feature`'s `lazyPages.ts`), and render the routes inside a `Suspense` with `LoadingFallback` (`@cockpit-app/shared-react-ui`).
@@ -59,12 +69,18 @@ No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSiz
 - **Tests** of a lazy component await it (`findBy*`), they don't `getBy*` it.
 
 ### OpenAPI-Generated TypeScript Types
+Enforced by: review
+
 All apps use `@cockpit-app/api-types` (`libs/shared/types/api-types`, auto-generated OpenAPI types + Zod schemas). Refresh with `make app-update-types`. Never manually write types that duplicate API response shapes.
 
 ### Nx Tooling
+Enforced by: review
+
 Run tasks via `nx`, not underlying tooling directly, and use the Nx MCP tools. See the "General Guidelines for working with Nx" section in [`cockpit-app/AGENTS.md`](../../../cockpit-app/AGENTS.md) (auto-maintained by Nx — canonical copy lives there, don't duplicate).
 
 ### Cookie-Based Auth with `credentials: 'include'`
+Enforced by: review
+
 Cookie-based sessions with refresh token, all apps are React now (no Angular exceptions):
 
 1. **Login**: `POST /api/v1/authentication/sessions/login` → API sets HttpOnly cookies (session + refresh token)
@@ -121,6 +137,7 @@ Note: `store` was migrated from Angular 19 to React 19 (see GitHub issue #81) �
 | parda-me | None: route loaders run at build time (prerender), pages are static             |
 
 ### Deployment
+Enforced by: review
 
 Each app has `apps/{name}/Dockerfile`:
 

@@ -1,6 +1,8 @@
 ## Backend Architecture Standards
 
 ### Strict 3-Layer Service Structure
+Enforced by: audit
+
 Every service domain follows: `router.py` (HTTP/FastAPI decorators) → `service.py` (business logic, raises HTTPException) → `repository.py` (async SQLAlchemy queries). Routers call service only; services call repository only. No cross-layer skipping.
 
 ```
@@ -13,6 +15,8 @@ users/
 ```
 
 ### Import Service Module, Not Individual Functions
+Enforced by: review
+
 When calling across layers, import the module itself.
 
 ```python
@@ -25,6 +29,8 @@ from src.services.authentication.sessions.service import login_user
 ```
 
 ### `require_permission` on All Business Endpoints
+Enforced by: audit
+
 All business endpoints use the `require_permission` dependency injected into the route handler. Source: `docs/backend/ARCHITECTURE.md`.
 
 ```python
@@ -35,6 +41,8 @@ async def list_notes(
 ```
 
 ### MCP Tools and Resources Declare a Permission
+Enforced by: test (src/tests/mcp/test_permissions.py)
+
 Every MCP tool and resource declares exactly one (`Feature`, `Action`) with `@requires` / `@requires_resource` (`src/services/mcp/permissions.py`), directly under `@mcp.tool` / `@mcp.resource`. Choose the action from what the tool does (`read`, `create`, `update`, `delete`). A test fails when one is missing. Source: `docs/backend/MCP_SERVER.md`.
 
 ```python
@@ -44,6 +52,8 @@ async def actual_list_accounts() -> Any: ...
 ```
 
 ### `Depends()` for DB Sessions and Auth
+Enforced by: review
+
 Database sessions and authentication always injected via `Depends()`. Never manually instantiated in endpoint bodies.
 
 ```python
@@ -54,7 +64,11 @@ async def list_users(
 ```
 
 ### `async def` for All Service, Repository, and Router Functions
+Enforced by: review
+
 All three layers are fully async. Private helpers with no I/O may be plain `def`.
 
 ### New Feature Database Workflow
+Enforced by: review
+
 (1) Create model, (2) add to `Features` enum, (3) `alembic revision --autogenerate`, (4) add feature-action pairs to permissions migration, (5) apply migration.

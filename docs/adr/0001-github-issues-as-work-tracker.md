@@ -1,5 +1,7 @@
 # GitHub Issues are the source of truth for work
 
+Enforced by: audit
+
 Specs (PRDs), tickets, bugs and task history live in GitHub Issues of `marcinparda/cockpit`, driven by the Matt Pocock skills. Repo files hold only durable knowledge: `CONTEXT.md`, `docs/adr/`, `docs/standards/`, `docs/projects/`.
 
 ## Considered options

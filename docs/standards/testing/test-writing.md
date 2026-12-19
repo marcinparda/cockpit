@@ -8,32 +8,39 @@
 - _Avoid_: bare "integration test", "frontend/backend integration test". Say which tier you mean.
 
 ### E2E First
+Enforced by: review
 
 Write an E2E test wherever the real stack can produce the path. Drop to a Mocked E2E test only for what it can't produce (an API 500, a timeout), and fake only that: intercept the one request that has to fail and let everything else, login included, hit the real stack. So both tiers run against the stack.
 
 ### Journeys Only
+Enforced by: review
 
 Journey tests cover user journeys only, never component variants (e.g. a label's colour per variant). Those stay in Unit tests.
 
 ### File Suffixes
+Enforced by: review
 
 E2E tests are `*.e2e.spec.ts`; Mocked E2E tests are `*.mocked-e2e.spec.ts`.
 
 ## Test Writing
 
 ### Test Behavior
+Enforced by: review
 
 Focus on what code does, not how it does it, to allow safe refactoring.
 
 ### Clear Names
+Enforced by: review
 
 Use descriptive names explaining what's tested and expected (`shouldReturnErrorWhenUserNotFound`).
 
 ### Mock External Dependencies
+Enforced by: review
 
 Isolate tests by mocking databases, APIs, and external services.
 
 ### Mock Data via Factories
+Enforced by: review
 
 Build entity mock data with `createXMock(overrides)` factory functions, not hand-rolled literals or shared module-level objects.
 
@@ -46,40 +53,49 @@ Build entity mock data with `createXMock(overrides)` factory functions, not hand
 - For a one-off single-field override with no reuse, a plain object literal is fine — don't force a factory for it.
 
 ### Fast Execution
+Enforced by: review
 
 Keep unit tests fast (milliseconds) so developers run them frequently.
 
 ### Risk-Based Testing
+Enforced by: review
 
 Prioritize testing based on business criticality and likelihood of bugs.
 
 ### Balance Coverage and Velocity
+Enforced by: review
 
 Adjust test coverage based on project needs and team workflow.
 
 ### Critical Path Focus
+Enforced by: review
 
 Ensure core user workflows and critical business logic are well-tested.
 
 ### Appropriate Depth
+Enforced by: review
 
 Match edge case testing to the risk profile of the code.
 
 ## Project Test Setup
 
 ### Vitest with jsdom for React/Vite Apps
+Enforced by: review
 
 React and Vite-based apps use Vitest with `environment: 'jsdom'`. Test targets are inferred by the `@nx/vitest` plugin in `nx.json`. Source: `nx.json`, each package's `vite.config.mts`.
 
 ### Coverage via V8 Provider
+Enforced by: review
 
 `@vitest/coverage-v8`. Source: `vite.config.mts`, `package.json`.
 
 ### `.spec.ts(x)` Suffix Dominant
+Enforced by: review
 
 Frontend test files use `.spec.tsx` or `.spec.ts` suffix (8 of 10 sampled). One `.test.tsx` found in cockpit app. Prefer `.spec.*`.
 
 ### `describe/it/expect` with Testing Library
+Enforced by: review
 
 Frontend component tests use Vitest `describe`/`it`/`expect` + `@testing-library/react` (`render`, `screen`, `getByText`). Co-locate test file with source as sibling.
 
@@ -94,6 +110,7 @@ describe("Button", () => {
 ```
 
 ### Pytest Asyncio Auto Mode
+Enforced by: review
 
 Python tests use `asyncio_mode = auto` — no explicit `@pytest.mark.asyncio` markers needed. Source: `pyproject.toml [tool.pytest.ini_options]`.
 
@@ -104,10 +121,12 @@ async def test_something():  # works without @pytest.mark.asyncio
 ```
 
 ### API Endpoints Tested Over HTTP
+Enforced by: review
 
 A service test does not cover the router: a response model built with the wrong field name only fails there, as a 500 after the change is committed (#235). Give each new or changed endpoint at least one test through the ASGI client: the `client` fixture in `cockpit-api/src/tests/conftest.py` overrides `get_db` and `get_current_user` (non-admin `mock_user`). For an admin-only endpoint, set `test_app.dependency_overrides[get_current_user] = lambda: mock_admin_user` in the test. Patch at the DB boundary (`src.services.<module>.service.repository.*`) so router and service run for real (tests hash passwords with `BCRYPT_ROUNDS=4`, so real hashing stays fast), and assert status and JSON body. Example: `cockpit-api/src/tests/users/test_router.py`.
 
 ### Playwright for Browser Tests
+Enforced by: review
 
 E2E and Mocked E2E tests use Playwright (`@nx/playwright` plugin in `nx.json`). Tiers, rules and file suffixes: [Test Tiers](#test-tiers).
 
@@ -134,6 +153,7 @@ Tests log in through the Login App as the admin the migrations seed (`admin@exam
 ## Coverage Thresholds
 
 ### 80% Minimum Coverage Required
+Enforced by: test (coverage thresholds: fail_under, vite.config.mts)
 
 Both `cockpit-app` and `cockpit-api` must maintain ≥80% coverage across lines, functions, branches, and statements. `make check-app` and `make check-api` enforce the thresholds on push and in CI ([quality gate](../global/quality-gate.md)).
 
@@ -158,9 +178,11 @@ coverage: {
 ```
 
 ### Mocking a lib barrel
+Enforced by: review
 
 When a component imports hooks from a lib barrel (e.g. `@cockpit-app/habits-data-access`), mock the barrel once and keep the real exports: `vi.mock('<lib>', async (importOriginal) => ({ ...(await importOriginal<object>()), useX: vi.fn() }))`, then `import * as dataAccess from '<lib>'` and `vi.mocked(dataAccess.useX)`. Don't `await import('<lib>')` in tests: Nx lint treats it as lazy-loading the lib. Lib ESLint configs enforce `import/first`, so put imports above `vi.mock` (it is hoisted anyway).
 
 ### Driving Radix components in jsdom
+Enforced by: review
 
 Shared `Select` (Radix) needs `hasPointerCapture`, `setPointerCapture`, `releasePointerCapture` and `scrollIntoView` stubs in the project's `setupTests.ts` (see `libs/habits/feature/setupTests.ts`). Open it with `userEvent.click(trigger)` then `userEvent.click(findByRole('option', { name }))`; `fireEvent.change` does nothing. `Sheet` (`habits-ui`, Radix Dialog) closes on Escape (`userEvent.keyboard('{Escape}')`); overlay clicks are covered in the `Sheet` spec, not per sheet.

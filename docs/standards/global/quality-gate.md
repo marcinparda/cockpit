@@ -3,6 +3,7 @@
 Formatting, lint, typecheck and tests are enforced by tooling, not by instructions to agents or people. This file is the one description of the gate; other docs link here. Decision record: [`adr/0006-quality-gate-enforced-by-hooks.md`](../../adr/0006-quality-gate-enforced-by-hooks.md).
 
 ### `make check` Is the Gate
+Enforced by: test (scripts/tests/test_quality_gate.py)
 
 `make check` (root `Makefile`) runs the checks of each project that changed and skips the others with one line. It exits 0 when nothing changed, and non-zero with the tool's own output on any failure.
 
@@ -12,6 +13,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 - Fix commands: `make app-format` (Prettier on the files changed since `BASE`), `make api-format` (`ruff format`), and `poetry run ruff check --fix` in `cockpit-api/` for the lint findings ruff can fix. `make api-lint` runs `ruff check` report-only. Missing dependencies fail with the install command (`make app-install`, `make api-install`).
 
 ### When It Runs
+Enforced by: test (scripts/tests/test_quality_gate.py)
 
 | When | What | How |
 |---|---|---|
@@ -26,6 +28,7 @@ Formatting, lint, typecheck and tests are enforced by tooling, not by instructio
 - The hooks live in `.claude/settings.json`; their tests run with `make gate-test`.
 
 ### Deliberately Absent
+Enforced by: review
 
 - **No pre-commit hook**: commits stay cheap and local; the gate sits where code leaves the machine.
 - **No Claude Code `Stop` hook**: it would run at the end of every reply, plain conversation included.

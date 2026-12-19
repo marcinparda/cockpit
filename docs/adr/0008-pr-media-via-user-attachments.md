@@ -1,5 +1,7 @@
 # PR media is attached as `user-attachments` videos
 
+Enforced by: review
+
 Agents prove UI work with video clips in a PR comment. Only videos hosted on GitHub's `user-attachments` play inline in a PR, so that is where clips go. `gh` ≥ 2.99 uploads them with `gh pr comment --attach`; in pickup runs it is authenticated with the bot's classic PAT. Each clip is an H.264 `.mp4` under 10 MB.
 
 Fallback: GIFs committed to an orphan `pr-media` branch and embedded as images.
