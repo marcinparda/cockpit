@@ -6,7 +6,7 @@ Fails (exit 1, one line per violation) when:
 - an app's stylesheet misses a Tailwind `@source` for a ui/feature lib it renders
 - a vite config sets `chunkSizeWarningLimit`, or an app's lacks `manualChunks`
 - a vite config with tests sets no coverage thresholds
-- a project tsconfig sets `paths`/`baseUrl`, or `tsconfigPaths` doesn't point at the base tsconfig
+- a project tsconfig sets `paths`/`baseUrl`, or a vite config lacks a `tsconfigPaths` call pointing at the base tsconfig
 - a `tailwind.config.*`, `@config` or `.scss` file exists
 - a spec file in a `*-e2e` project lacks a standard suffix
 
@@ -110,8 +110,25 @@ def check_tailwind_sources() -> None:
                 fail(stylesheets[0], f"no Tailwind `@source` covers the lib {lib}")
 
 
+# Strings first, so a `/*` inside a glob string is not read as a comment.
+TOKEN_RE = re.compile(r"""('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*""", re.S)
+
+
 def strip_comments(text: str) -> str:
-    return re.sub(r"/\*.*?\*/|(?<![:'\"])//[^\n]*", "", text, flags=re.S)
+    return TOKEN_RE.sub(lambda m: m.group(1) or "", text)
+
+
+def call_args(text: str, name: str) -> list[str]:
+    """The argument text of every `name(...)` call, parentheses balanced."""
+    calls = []
+    for match in re.finditer(rf"\b{name}\(", text):
+        depth, start = 1, match.end()
+        for i in range(start, len(text)):
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            if depth == 0:
+                calls.append(text[start:i])
+                break
+    return calls
 
 
 THRESHOLDS_RE = re.compile(r"thresholds\s*:\s*\{([^}]*)\}")
@@ -130,10 +147,9 @@ def check_vite_configs() -> None:
             values = dict(re.findall(r"(\w+)\s*:\s*(\d+)", match.group(1))) if match else {}
             if not all(int(values.get(m, 0)) >= 80 for m in METRICS):
                 fail(config, "vite config with tests must set coverage `thresholds` of 80 or more for lines, functions, branches and statements")
-        if "tsconfigPaths" in text and not re.search(
-            r"tsconfigPaths\(\s*\{[^;]*?tsconfig\.base\.json", text, re.S
-        ):
-            fail(config, "`tsconfigPaths` does not point at tsconfig.base.json")
+        calls = call_args(text, "tsconfigPaths")
+        if not calls or not all("tsconfig.base.json" in args for args in calls):
+            fail(config, "vite config must resolve aliases with `tsconfigPaths` pointing at tsconfig.base.json")
 
 
 def check_tsconfig_paths() -> None:
