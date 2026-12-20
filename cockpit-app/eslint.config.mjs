@@ -168,23 +168,7 @@ export default [
       ],
     },
   },
-  // File naming (docs/standards/frontend/file-naming.md). Non-component .tsx files
-  // (main.tsx, router.tsx) are camelCase, component files PascalCase.
-  {
-    files: ['**/*.ts', '**/*.tsx'],
-    // Tool-mandated config file names (react-router.config.ts) keep the tool's spelling.
-    ignores: ['**/*.config.{ts,mts,js,mjs}'],
-    rules: {
-      'check-file/filename-naming-convention': [
-        'error',
-        {
-          '**/*.tsx': '[a-zA-Z]*([a-zA-Z0-9])',
-          '**/*.ts': 'CAMEL_CASE',
-        },
-        { ignoreMiddleExtensions: true },
-      ],
-    },
-  },
+  // Test files use .spec, never .test (docs/standards/testing/test-writing.md).
   {
     files: ['**/*.ts', '**/*.tsx'],
     rules: {

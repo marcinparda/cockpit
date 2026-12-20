@@ -1,4 +1,4 @@
-import { components } from './lib/openapiTypes';
+import { components } from './lib/openapi-types';
 type ApiTypes = components['schemas'];
 
 // Named exports for each schema type

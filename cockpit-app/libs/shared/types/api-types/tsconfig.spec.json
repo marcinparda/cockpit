@@ -24,6 +24,6 @@
     "src/**/*.test.jsx",
     "src/**/*.spec.jsx",
     "src/**/*.d.ts",
-    "src/lib/openapiTypes.ts"
+    "src/lib/openapi-types.ts"
   ]
 }
