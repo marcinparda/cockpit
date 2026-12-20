@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
-from src.services.authorization.roles.models import UserRole
+from src.services.authorization.roles.schemas import UserRole
 
 
 class UserBase(BaseModel):
