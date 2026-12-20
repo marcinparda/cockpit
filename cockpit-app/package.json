@@ -141,6 +141,12 @@
     },
     "@swc/cli": {
       "minimatch": "11.0.10"
-    }
+    },
+    "dompurify": "3.5.1",
+    "katex": "0.19.1",
+    "semver@^6.0.0": "6.3.2",
+    "semver@^7.0.0": "7.8.6",
+    "minimatch@^11.0.0": "11.0.19",
+    "postcss-selector-parser": "7.2.1"
   }
 }
