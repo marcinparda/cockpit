@@ -1,5 +1,8 @@
 """Permission system core endpoints."""
 
+from collections.abc import Sequence
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +16,8 @@ router = APIRouter()
 
 
 @router.get("", response_model=list[Permission])
-async def get_all_permissions(admin_user: User = Depends(require_admin_role), db: AsyncSession = Depends(get_db)):
+async def get_all_permissions(
+    admin_user: User = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
+) -> Sequence[Any]:  # ORM rows; response_model serialises them
     """Get all permissions (admin only)."""
     return await permission_service.get_all_permissions(db)

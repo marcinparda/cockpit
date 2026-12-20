@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 from src.services.authentication.tokens import repository
+from src.services.authentication.tokens.models import AccessToken, RefreshToken
 
 
 def create_access_token_jwt(data: dict[str, Any], expires_delta: timedelta | None = None) -> str:
@@ -206,7 +207,7 @@ async def create_tokens_with_storage(user_id: UUID, email: str, db: AsyncSession
     return access_token, refresh_token
 
 
-async def create_access_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime):
+async def create_access_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime) -> AccessToken:
     """Create a new access token record with timezone handling."""
     if expires_at.tzinfo is not None:
         expires_at = expires_at.replace(tzinfo=None)
@@ -214,7 +215,7 @@ async def create_access_token(db: AsyncSession, jti: str, user_id: UUID, expires
     return await repository.create_access_token_record(db, jti, user_id, expires_at)
 
 
-async def create_refresh_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime):
+async def create_refresh_token(db: AsyncSession, jti: str, user_id: UUID, expires_at: datetime) -> RefreshToken:
     """Create a new refresh token record with timezone handling."""
     if expires_at.tzinfo is not None:
         expires_at = expires_at.replace(tzinfo=None)
@@ -280,7 +281,7 @@ def _extract_user_credentials(payload: dict[str, Any]) -> tuple[str, str]:
     return user_id, email
 
 
-async def refresh_access_token(refresh_token: str, db: AsyncSession):
+async def refresh_access_token(refresh_token: str, db: AsyncSession) -> tuple[str, str]:
     """
     Create new access token using refresh token.
 

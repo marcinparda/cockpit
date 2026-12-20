@@ -98,6 +98,8 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 warn_unreachable = true
 strict_optional = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 
 # Untyped libraries with no stub package on PyPI: skip analysing them instead of failing on import-untyped.
 [[tool.mypy.overrides]]
@@ -116,6 +118,8 @@ ignore_missing_imports = true
 # instead of being narrowed at every level.
 module = ["src.tests.*"]
 check_untyped_defs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
 
 [tool.importlinter]
 # Backend layering: docs/standards/backend/architecture.md. Run by `make check-api` (lint-imports).

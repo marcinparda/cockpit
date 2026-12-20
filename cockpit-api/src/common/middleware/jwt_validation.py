@@ -5,8 +5,9 @@ import logging
 from fastapi import Request, status
 from jose import JWTError
 from sqlalchemy.exc import SQLAlchemyError as DatabaseError
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp
 
 from src.core.database import async_session_maker
 from src.services.authentication.tokens import service as tokens_service
@@ -15,7 +16,7 @@ from src.services.authentication.tokens import service as tokens_service
 class JWTValidationMiddleware(BaseHTTPMiddleware):
     """Middleware to validate JWT tokens using database token tracking."""
 
-    def __init__(self, app, exclude_paths: list[str] | None = None):
+    def __init__(self, app: ASGIApp, exclude_paths: list[str] | None = None) -> None:
         super().__init__(app)
         self.exclude_paths = (
             [
@@ -39,7 +40,7 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
             else exclude_paths
         )
 
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Process request with JWT validation using database token tracking."""
         if request.url.path in self.exclude_paths:
             return await call_next(request)
