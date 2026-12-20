@@ -18,10 +18,14 @@ Enforced by: review
 | Vikunja files (`~/vikunja/files`) | `tar` | `.tar.gz` |
 | Brain notes (`$BRAIN_NOTES_PATH`) | `tar` | `.tar.gz` |
 
+### Backup Scripts Are Strict and shellcheck-Clean
+Enforced by: script (scripts/standards-checks/shell.sh)
+
+`backup.sh`, `restore.sh` and `tests/redis-backup-restore.sh` start with `set -euo pipefail` and pass shellcheck. Fix a finding, or disable one rule on one line with a comment saying why.
+
 ### Conventions for Backup Scripts
 Enforced by: review
 
-- Use `set -euo pipefail` for strict error handling
 - Compress all outputs with gzip
 - Name files with ISO date: `<service>_YYYY-MM-DD_HHMM.<ext>.gz`
 - Log success/failure per step; don't abort entire script on single service failure
