@@ -26,7 +26,7 @@ _HASH = "encode(sha256(convert_to({col}, 'UTF8')), 'hex')"
 def upgrade() -> None:
     op.drop_index("ix_oauth_authorization_codes_code", table_name="oauth_authorization_codes")
     op.alter_column("oauth_authorization_codes", "code", new_column_name="code_hash")
-    op.execute(f"UPDATE oauth_authorization_codes SET code_hash = {_HASH.format(col='code_hash')}")
+    op.execute(f"UPDATE oauth_authorization_codes SET code_hash = {_HASH.format(col='code_hash')}")  # noqa: S608  # deployed migration, kept as written
     op.create_index("ix_oauth_authorization_codes_code_hash", "oauth_authorization_codes", ["code_hash"], unique=True)
 
     op.drop_index("ix_oauth_access_tokens_token", table_name="oauth_access_tokens")
@@ -34,7 +34,7 @@ def upgrade() -> None:
     op.alter_column("oauth_access_tokens", "token", new_column_name="token_hash")
     op.alter_column("oauth_access_tokens", "refresh_token", new_column_name="refresh_token_hash")
     op.execute(
-        "UPDATE oauth_access_tokens SET "
+        "UPDATE oauth_access_tokens SET "  # noqa: S608  # deployed migration, kept as written
         f"token_hash = {_HASH.format(col='token_hash')}, "
         "refresh_token_hash = CASE WHEN refresh_token_hash IS NULL THEN NULL "
         f"ELSE {_HASH.format(col='refresh_token_hash')} END"

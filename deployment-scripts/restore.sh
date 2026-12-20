@@ -20,6 +20,8 @@ usage() {
 
 [[ $# -lt 1 ]] && usage
 
+# $1 is a glob (e.g. "postgres_*.sql.gz"): it must stay unquoted so the shell expands it.
+# shellcheck disable=SC2086,SC2012
 latest() { ls -t "${BACKUP_DIR}"/$1 2>/dev/null | head -1; }
 
 REDIS=cockpit_redis_prod

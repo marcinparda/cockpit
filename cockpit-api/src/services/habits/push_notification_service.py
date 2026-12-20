@@ -122,12 +122,11 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
             user_settings.notifications_enabled = False
             await db.commit()
         else:
-            logger.error(
-                "Push failed for user %s: status=%s body=%s error=%s",
+            logger.exception(
+                "Push failed for user %s: status=%s body=%s",
                 user_id,
                 status,
                 body,
-                exc,
             )
         return
     except Exception:

@@ -18,7 +18,12 @@ Write clear commit messages, use feature branches, and add meaningful descriptio
 ### Environment Variables
 Enforced by: review
 
-Store configuration in environment variables; never commit secrets or API keys.
+Store configuration in environment variables.
+
+### Never Commit Secrets
+Enforced by: script (scripts/standards-checks/secrets.sh)
+
+Never commit secrets or API keys. gitleaks scans the working tree with its default rules.
 
 ### Minimal Dependencies
 Enforced by: script (dependencies)
