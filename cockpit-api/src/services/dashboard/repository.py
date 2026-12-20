@@ -18,7 +18,8 @@ async def list_tiles(db: AsyncSession) -> Sequence[Tile]:
 
 async def get_tile(db: AsyncSession, key: str) -> Tile | None:
     """A Tile by key, or None."""
-    return await db.get(Tile, key)
+    result = await db.execute(select(Tile).where(Tile.key == key))
+    return result.scalar_one_or_none()
 
 
 async def list_favorite_tile_keys(db: AsyncSession, user_id: UUID) -> set[str]:
