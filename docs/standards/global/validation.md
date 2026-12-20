@@ -31,7 +31,7 @@ Enforced by: review
 Validate data types, formats, ranges, and required fields systematically.
 
 ### Input Sanitization
-Enforced by: review
+Enforced by: lint (ruff S608, S602)
 
 Sanitize user input to prevent injection attacks (SQL, XSS, command injection).
 

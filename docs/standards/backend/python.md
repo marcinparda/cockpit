@@ -40,16 +40,17 @@ Enforced by: lint (mypy strict_optional)
 - **Tests** (`src.tests.*` override, `check_untyped_defs = true`): test functions and fixtures may stay unannotated, and mypy still checks their bodies (calls, attributes, `Optional` narrowing), the same as annotated code. To assert on a JSON-shaped result (`JsonMap`/`JsonValue`), pass it through `untyped_json(...)` from `src/tests/json_results.py`: it returns the value as `Any` (reason in its docstring), while the service call that produced it stays checked. For example, `r = untyped_json(await service.query_notes(...))`. Narrow other `Optional` results with `assert x is not None`. Build pydantic models from raw input with `Model.model_validate({...})` when the test is about parsing. An annotated `yield` fixture returns `AsyncIterator[T]` / `Iterator[T]`, not `T`.
 - **Untyped libraries**: add the `types-*` stub package as a dev dependency when one exists. Otherwise add a `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` and a comment naming the library. Source: `pyproject.toml [[tool.mypy.overrides]]`.
 - **Framework typing gaps**: when a library's stubs are wrong (e.g. redis-py types JSON commands as sync on the asyncio client), `cast(...)` to the real type and say why in a comment.
-- **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore is a review finding; `warn_unused_ignores` fails ignores that no longer suppress anything.
+- **`# type: ignore`**: always name the code and say why on the same line or the line above, e.g. `# type: ignore[return-value]  # upsert RETURNING always yields one row`. A bare ignore fails `make check` (ruff `PGH003`); `warn_unused_ignores` fails ignores that no longer suppress anything.
 
 ### Ruff Formats and Lints
 Enforced by: lint (ruff format, ruff check)
 
-ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
+ruff is the formatter (`ruff format`, double quotes, 4-space indent, line length 120) and the linter (`ruff check`: ruff's default rule set plus import sorting `I`, blind `except` `BLE`, `TRY002`/`TRY400`, commented-out code `ERA001`, `SIM115`, SQL built from strings `S608`/`S602`, `# type: ignore` and `# noqa` hygiene `PGH003`/`PGH004`/`RUF100`, module names `N999`, `PIE790`). Source: `pyproject.toml [tool.ruff]`. FastAPI's `Depends`/`Query` and `require_permission` count as immutable calls for B008, so dependencies stay argument defaults. The [quality gate](../global/quality-gate.md) runs both checks and lists the fix commands.
 
 - A deliberate catch-all `except Exception` logs the traceback (`logger.exception`, or `exc_info=True` on a warning) or re-raises with `from e`; otherwise catch the exceptions the code can actually raise.
 - No per-file ignores for existing code. A `# noqa` names the code and says why, like `# type: ignore`.
-- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`.
+- Deployed migrations (`alembic/versions/`) are not changed after deployment ([migrations.md](migrations.md)): their catch-alls keep `except Exception` with `# noqa: BLE001  # deployed migration, kept as written`, and their SQL built from f-strings keeps `# noqa: S608` with the same reason.
+- Inside an `except` block, `logger.exception("message")` already logs the exception: don't pass it again (`TRY401`).
 
 ### Poetry for Dependency Management
 Enforced by: review
