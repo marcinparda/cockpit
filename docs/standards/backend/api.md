@@ -59,7 +59,7 @@ Use `status.HTTP_201_CREATED`, `status.HTTP_204_NO_CONTENT` etc. instead of raw 
 ### `HTTPException` in Service Layer
 Enforced by: test (src/tests/architecture/test_modules.py)
 
-Service functions raise `fastapi.HTTPException` directly. No custom exception subclasses (the test checks the `service.py` and `*_service.py` modules). Repository returns `None` for not-found; service checks and raises.
+Service functions raise `fastapi.HTTPException` directly. No custom exception subclasses in the service layer: the `service.py` and `*_service.py` modules, which is all the test checks. Other modules may define their own errors when they have their own contract and handler: brain's filesystem errors (`services/brain/errors.py`, mapped to HTTP in `main.py`) and `McpPermissionDenied` (`services/mcp/permissions.py`). Repository returns `None` for not-found; service checks and raises.
 
 ```python
 if not user:
