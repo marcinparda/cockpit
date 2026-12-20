@@ -125,6 +125,6 @@ async def revoke_permission_from_user(
 @router.get("/{user_id}/permissions", response_model=list[Permission])
 async def get_user_permissions_endpoint(
     user_id: UUID, admin_user: UserModel = Depends(require_admin_role), db: AsyncSession = Depends(get_db)
-) -> Sequence[Any]:
+) -> Sequence[Any]:  # ORM rows; response_model serialises them
     """Get all permissions assigned to a user (admin only)."""
     return await user_permissions_service.get_user_permissions(db, user_id)

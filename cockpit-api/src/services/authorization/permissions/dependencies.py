@@ -1,7 +1,6 @@
 """FastAPI dependencies for authorization permissions."""
 
-from collections.abc import Callable, Coroutine
-from typing import Any
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
@@ -15,7 +14,7 @@ from src.services.authorization.roles.enums import Roles
 from src.services.users.models import User
 
 
-def require_permission(feature: Features, action: Actions) -> Callable[..., Coroutine[Any, Any, User]]:
+def require_permission(feature: Features, action: Actions) -> Callable[..., Awaitable[User]]:
     """
     Factory function that returns a dependency to check if user has specific permission.
 

@@ -19,6 +19,6 @@ router = APIRouter()
 @router.get("/me", response_model=list[Permission])
 async def get_current_user_permission(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> Sequence[Any]:
+) -> Sequence[Any]:  # ORM rows; response_model serialises them
     """Get current user's permissions."""
     return await user_permissions_service.get_user_permissions(db, UUID(str(current_user.id)))

@@ -16,7 +16,7 @@ from src.services.authentication.tokens import service as tokens_service
 class JWTValidationMiddleware(BaseHTTPMiddleware):
     """Middleware to validate JWT tokens using database token tracking."""
 
-    def __init__(self, app: ASGIApp, exclude_paths: list[str] | None = None):
+    def __init__(self, app: ASGIApp, exclude_paths: list[str] | None = None) -> None:
         super().__init__(app)
         self.exclude_paths = (
             [

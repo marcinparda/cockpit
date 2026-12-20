@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 logger = logging.getLogger(__name__)
 
 
+# The decorator wraps any async service function, so its signature is generic and untyped on purpose.
 def handle_auth_exceptions(service_name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
     Decorator to handle common authentication service exceptions.

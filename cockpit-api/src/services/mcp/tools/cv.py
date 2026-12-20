@@ -23,6 +23,7 @@ def register_cv_tools(mcp: FastMCP) -> None:
     def _get_redis() -> Redis:
         from src.services.mcp import server
 
+        # redis_client is set in the app lifespan before any tool runs; its stub type is Redis | None
         return cast(Redis, server.redis_client)
 
     @mcp.tool(annotations=WEB_READ)

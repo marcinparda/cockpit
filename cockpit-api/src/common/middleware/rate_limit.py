@@ -105,7 +105,7 @@ class RateLimitStore:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware with configurable rules."""
 
-    def __init__(self, app: ASGIApp, rate_limit_rules: dict[str, dict[str, int]] | None = None):
+    def __init__(self, app: ASGIApp, rate_limit_rules: dict[str, dict[str, int]] | None = None) -> None:
         super().__init__(app)
         self.store = RateLimitStore()
         self.rate_limit_rules = rate_limit_rules or self._get_default_rules()

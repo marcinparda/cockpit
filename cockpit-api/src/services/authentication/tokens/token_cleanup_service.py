@@ -14,7 +14,7 @@ from src.services.authentication.tokens import token_cleanup_repository
 logger = logging.getLogger(__name__)
 
 
-async def cleanup_expired_tokens(db: AsyncSession) -> dict:
+async def cleanup_expired_tokens(db: AsyncSession) -> dict[str, Any]:
     """Clean up expired tokens from the database."""
     now = datetime.now(UTC)
     now_naive = now.replace(tzinfo=None)
@@ -32,7 +32,7 @@ async def cleanup_expired_tokens(db: AsyncSession) -> dict:
     }
 
 
-async def cleanup_old_revoked_tokens(db: AsyncSession, retention_days: int | None = None) -> dict:
+async def cleanup_old_revoked_tokens(db: AsyncSession, retention_days: int | None = None) -> dict[str, Any]:
     """Clean up old revoked tokens that are past retention period."""
 
     if retention_days is None:
@@ -53,7 +53,7 @@ async def cleanup_old_revoked_tokens(db: AsyncSession, retention_days: int | Non
     }
 
 
-async def get_token_statistics(db: AsyncSession) -> dict:
+async def get_token_statistics(db: AsyncSession) -> dict[str, Any]:
     """Get token usage statistics."""
     now = datetime.now(UTC)
     now_naive = now.replace(tzinfo=None)
