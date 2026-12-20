@@ -4,6 +4,8 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.core.config import settings
 from src.core.database import async_session_maker
 from src.services.authentication.magic_links import service as magic_links_service
@@ -12,7 +14,7 @@ from src.services.authentication.tokens import token_cleanup_repository
 logger = logging.getLogger(__name__)
 
 
-async def cleanup_expired_tokens(db) -> dict:
+async def cleanup_expired_tokens(db: AsyncSession) -> dict:
     """Clean up expired tokens from the database."""
     now = datetime.now(UTC)
     now_naive = now.replace(tzinfo=None)
@@ -30,7 +32,7 @@ async def cleanup_expired_tokens(db) -> dict:
     }
 
 
-async def cleanup_old_revoked_tokens(db, retention_days: int | None = None) -> dict:
+async def cleanup_old_revoked_tokens(db: AsyncSession, retention_days: int | None = None) -> dict:
     """Clean up old revoked tokens that are past retention period."""
 
     if retention_days is None:
@@ -51,7 +53,7 @@ async def cleanup_old_revoked_tokens(db, retention_days: int | None = None) -> d
     }
 
 
-async def get_token_statistics(db) -> dict:
+async def get_token_statistics(db: AsyncSession) -> dict:
     """Get token usage statistics."""
     now = datetime.now(UTC)
     now_naive = now.replace(tzinfo=None)

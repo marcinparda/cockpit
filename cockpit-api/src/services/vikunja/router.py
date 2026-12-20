@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -22,7 +24,7 @@ async def _get_token() -> str:
 @router.get("/projects")
 async def list_projects(
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
-):
+) -> Any:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -39,7 +41,7 @@ async def list_projects(
 async def list_tasks(
     project_id: int,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
-):
+) -> Any:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -56,7 +58,7 @@ async def list_tasks(
 async def create_task(
     body: CreateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.CREATE)),
-):
+) -> Any:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -74,7 +76,7 @@ async def update_task(
     task_id: int,
     body: UpdateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.UPDATE)),
-):
+) -> Any:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:

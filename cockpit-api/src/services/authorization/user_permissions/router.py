@@ -1,5 +1,7 @@
 """User permission management endpoints."""
 
+from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -17,6 +19,6 @@ router = APIRouter()
 @router.get("/me", response_model=list[Permission])
 async def get_current_user_permission(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
+) -> Sequence[Any]:
     """Get current user's permissions."""
     return await user_permissions_service.get_user_permissions(db, UUID(str(current_user.id)))

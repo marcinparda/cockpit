@@ -1,8 +1,9 @@
 from datetime import UTC
-from typing import Any
+from typing import Any, cast
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from redis.asyncio import Redis
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
@@ -19,10 +20,10 @@ CV_SECTIONS = ["header", "summary", "skills", "achievements", "experience", "edu
 def register_cv_tools(mcp: FastMCP) -> None:
     from src.core.config import settings
 
-    def _get_redis():
+    def _get_redis() -> Redis:
         from src.services.mcp import server
 
-        return server.redis_client
+        return cast(Redis, server.redis_client)
 
     @mcp.tool(annotations=WEB_READ)
     @requires(Features.CV, Actions.READ)

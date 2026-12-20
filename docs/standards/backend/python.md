@@ -6,7 +6,7 @@ Enforced by: review
 `requires-python = >=3.12,<4.0` (the upper bound lets Poetry resolve `rsa` 4.9.x, which ships wheels). Source: `pyproject.toml`, `Dockerfile`.
 
 ### Full Type Hints on All Function Signatures
-Enforced by: review
+Enforced by: lint (mypy disallow_untyped_defs, disallow_incomplete_defs)
 
 All parameters and return types annotated (tests may skip annotations, see the MyPy section below). Use `Optional[T]` (legacy) or `T | None` (3.10+ style) — both coexist but type hints are universal.
 
@@ -33,7 +33,7 @@ data: object = YAML(typ="safe").load(text)  # ruamel is untyped; narrowed with i
 ### MyPy Strict Optional, Enforced in CI
 Enforced by: lint (mypy strict_optional)
 
-`strict_optional = true`, `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
+`strict_optional = true`, `disallow_untyped_defs`, `disallow_incomplete_defs` (switched off for `src.tests.*`), `warn_unused_ignores`, `warn_redundant_casts`, `warn_unreachable`, `show_error_codes`. SQLAlchemy plugin required: `sqlalchemy.ext.mypy.plugin`. Source: `pyproject.toml [tool.mypy]`.
 
 `poetry run mypy src` (or `make typecheck` in `cockpit-api/`) checks app code and tests. It is part of `make check-api`, so a type error blocks a push and a PR like a failing test ([quality gate](../global/quality-gate.md)).
 

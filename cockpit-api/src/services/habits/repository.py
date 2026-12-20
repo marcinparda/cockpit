@@ -5,6 +5,7 @@ No business logic — pure DB query layer.
 
 from collections.abc import Sequence
 from datetime import date, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, delete, exists, select
@@ -363,7 +364,7 @@ async def get_settings(db: AsyncSession, user_id: UUID) -> UserHabitSettings | N
     return result.scalars().first()
 
 
-async def upsert_settings(db: AsyncSession, user_id: UUID, **kwargs) -> UserHabitSettings:
+async def upsert_settings(db: AsyncSession, user_id: UUID, **kwargs: Any) -> UserHabitSettings:
     """Create or update user habit settings."""
     settings = await get_settings(db, user_id)
     if settings is None:

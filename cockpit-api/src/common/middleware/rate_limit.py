@@ -5,7 +5,8 @@ from typing import Any
 
 from fastapi import Request, Response, status
 from jose import JWTError
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.types import ASGIApp
 
 from src.common.client_ip import get_client_ip
 from src.common.login_throttle import login_throttle
@@ -84,7 +85,7 @@ class RateLimitStore:
 
         return self.store[key]
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         """Remove expired entries."""
         current_time = time.time()
         expired_keys = []
@@ -104,7 +105,7 @@ class RateLimitStore:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Rate limiting middleware with configurable rules."""
 
-    def __init__(self, app, rate_limit_rules: dict[str, dict[str, int]] | None = None):
+    def __init__(self, app: ASGIApp, rate_limit_rules: dict[str, dict[str, int]] | None = None):
         super().__init__(app)
         self.store = RateLimitStore()
         self.rate_limit_rules = rate_limit_rules or self._get_default_rules()
@@ -147,7 +148,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "DELETE:*": {"window": 60, "max_requests": 100},
         }
 
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         """Process request with rate limiting."""
         # Skip rate limiting for health checks and documentation
         path = request.url.path

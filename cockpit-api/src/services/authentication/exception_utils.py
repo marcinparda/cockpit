@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 logger = logging.getLogger(__name__)
 
 
-def handle_auth_exceptions(service_name: str):
+def handle_auth_exceptions(service_name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
     Decorator to handle common authentication service exceptions.
 
@@ -18,9 +18,9 @@ def handle_auth_exceptions(service_name: str):
         service_name: Name of the service for error messages
     """
 
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
-        async def wrapper(*args, **kwargs) -> Any:
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
                 return await func(*args, **kwargs)
             except HTTPException:
