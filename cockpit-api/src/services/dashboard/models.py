@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,7 +18,10 @@ class Tile(BaseModel):
 
     __tablename__ = "tiles"
 
-    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
+    )
+    key: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str] = mapped_column(String(255), nullable=False)
     icon: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -37,9 +40,10 @@ class FavoriteTile(BaseModel):
 
     __tablename__ = "favorite_tiles"
 
-    user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    __table_args__ = (UniqueConstraint("user_id", "tile_key", name="uq_favorite_tiles_user_id_tile_key"),)
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
-    tile_key: Mapped[str] = mapped_column(
-        String(50), ForeignKey("tiles.key", ondelete="CASCADE"), primary_key=True, index=True
-    )
+    user_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"))
+    tile_key: Mapped[str] = mapped_column(String(50), ForeignKey("tiles.key", ondelete="CASCADE"), index=True)

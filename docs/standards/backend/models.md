@@ -6,7 +6,7 @@ Enforced by: review
 Use singular names for models and plural for tables (or follow framework conventions).
 
 ### Timestamps
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_models.py)
 
 Include created and updated timestamps for auditing and debugging.
 
@@ -21,7 +21,7 @@ Enforced by: review
 Choose data types that match purpose and size requirements.
 
 ### Index Foreign Keys
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_models.py)
 
 Index foreign key columns and frequently queried fields.
 
@@ -57,12 +57,12 @@ id = Column(PG_UUID(as_uuid=True), primary_key=True)
 ```
 
 ### UUID Primary Keys with uuid_generate_v4()
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_models.py)
 
 All models use UUID primary keys. Source: `docs/backend/ARCHITECTURE.md`.
 
 ### TimestampMixin for All Models
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_models.py)
 
 All models inherit from `BaseModel` which provides `created_at` and `updated_at` via `TimestampMixin`. Timestamp columns use `init=False`.
 
@@ -72,6 +72,6 @@ Enforced by: review
 `Base` is a `MappedAsDataclass`, so every mixin or superclass that declares mapped attributes (like `TimestampMixin`) must subclass `MappedAsDataclass` too. Otherwise SQLAlchemy 2.0 warns and 2.1 raises; pytest turns that `SADeprecationWarning` into an error ([quality gate](../global/quality-gate.md)).
 
 ### snake_case for All Python Files, Fixed Service Module Names
-Enforced by: review
+Enforced by: lint (ruff N999)
 
 Service domains have fixed internal filenames: `router.py`, `service.py`, `repository.py`, `schemas.py`, `models.py`, `dependencies.py`. 100% snake_case confirmed across all Python files.

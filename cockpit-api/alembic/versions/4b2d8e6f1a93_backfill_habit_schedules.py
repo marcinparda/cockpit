@@ -39,7 +39,7 @@ def upgrade() -> None:
                {_INTERVAL_SQL}
         FROM habits h
         LEFT JOIN user_habit_settings s ON s.user_id = h.user_id
-        """
+        """  # noqa: S608  # deployed migration, kept as written
     )
     op.execute("UPDATE preset_habits SET default_interval_days = 7 WHERE default_frequency_type::text = 'weekly'")
 

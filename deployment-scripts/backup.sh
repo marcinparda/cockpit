@@ -70,4 +70,4 @@ find "${BACKUP_DIR}" -type f -mtime +${RETENTION_DAYS} -delete
 
 # --- Summary ---
 log "Backup complete! Files in ${BACKUP_DIR}:"
-ls -lh "${BACKUP_DIR}"/*_${DATE}* 2>/dev/null
+ls -lh "${BACKUP_DIR}"/*_"${DATE}"* 2>/dev/null

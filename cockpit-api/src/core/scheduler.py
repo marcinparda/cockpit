@@ -1,6 +1,7 @@
 """Background task scheduler for the FastAPI application."""
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -163,7 +164,7 @@ task_scheduler = TaskScheduler()
 
 
 @asynccontextmanager
-async def scheduler_lifespan():
+async def scheduler_lifespan() -> AsyncIterator[None]:
     """Context manager for scheduler lifecycle."""
     try:
         await task_scheduler.start()

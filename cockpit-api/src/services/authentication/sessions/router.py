@@ -35,7 +35,7 @@ async def login(
 
 
 @router.get("/me", response_model=UserInfoResponse)
-async def get_current_user_info(current_user: User = Depends(get_current_user)):
+async def get_current_user_info(current_user: User = Depends(get_current_user)) -> UserInfoResponse:
     """Get current authenticated user information."""
     return UserInfoResponse(
         user_id=UUID(str(current_user.id)),
@@ -53,12 +53,14 @@ async def logout(
     access_token_cookie: str | None = Cookie(None, alias="access_token"),
     refresh_token_cookie: str | None = Cookie(None, alias="refresh_token"),
     db: AsyncSession = Depends(get_db),
-):
+) -> LogoutResponse:
     return await service.logout(response, access_token_cookie, refresh_token_cookie, db)
 
 
 @router.get("/magic-link/availability", response_model=magic_link_schemas.MagicLinkAvailabilityResponse)
-async def magic_link_availability(mailer: Mailer | None = Depends(get_mailer)):
+async def magic_link_availability(
+    mailer: Mailer | None = Depends(get_mailer),
+) -> magic_link_schemas.MagicLinkAvailabilityResponse:
     """Whether magic links can be requested; the Login App hides its button when not."""
     return magic_link_schemas.MagicLinkAvailabilityResponse(available=mailer is not None)
 
@@ -71,7 +73,7 @@ async def request_magic_link(
     background_tasks: BackgroundTasks,
     mailer: Mailer = Depends(require_mailer),
     db: AsyncSession = Depends(get_db),
-):
+) -> magic_link_schemas.MagicLinkRequestResponse:
     """Email a sign-in link and code. The answer is the same for every email address."""
     return await magic_links_service.request_link(
         db=db,
@@ -86,7 +88,9 @@ async def request_magic_link(
 
 @router.post("/magic-link/preview", response_model=magic_link_schemas.MagicLinkPreviewResponse)
 @login_exception_handler
-async def preview_magic_link(body: magic_link_schemas.MagicLinkRedeemBody, db: AsyncSession = Depends(get_db)):
+async def preview_magic_link(
+    body: magic_link_schemas.MagicLinkRedeemBody, db: AsyncSession = Depends(get_db)
+) -> magic_link_schemas.MagicLinkPreviewResponse:
     """Who the link signs in, without using it up (opening the link page must not consume it)."""
     return await magic_links_service.preview_link(db, body.token)
 
@@ -95,7 +99,7 @@ async def preview_magic_link(body: magic_link_schemas.MagicLinkRedeemBody, db: A
 @login_exception_handler
 async def redeem_magic_link(
     body: magic_link_schemas.MagicLinkRedeemBody, response: Response, db: AsyncSession = Depends(get_db)
-):
+) -> magic_link_schemas.MagicLinkRedeemResponse:
     """Sign in with the link token from the emailed URL."""
     return await magic_links_service.redeem_link(db, body.token, response)
 
@@ -104,6 +108,6 @@ async def redeem_magic_link(
 @login_exception_handler
 async def redeem_magic_link_code(
     body: magic_link_schemas.MagicLinkRedeemCodeBody, response: Response, db: AsyncSession = Depends(get_db)
-):
+) -> magic_link_schemas.MagicLinkRedeemResponse:
     """Sign in with the 6-digit code, on the device that requested the link."""
     return await magic_links_service.redeem_code(db, body.request_id, body.code, response)
