@@ -4,12 +4,10 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitEntrySchema, HabitEntry } from '../schemas';
 import { ENTRIES_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
-import { queryKeys } from '@cockpit-app/shared-react-data-access';
-
-interface DateRange {
-  startDate: string;
-  endDate: string;
-}
+import {
+  queryKeys,
+  type DateRange,
+} from '@cockpit-app/shared-react-data-access';
 
 const HabitEntryListSchema = z.array(HabitEntrySchema);
 

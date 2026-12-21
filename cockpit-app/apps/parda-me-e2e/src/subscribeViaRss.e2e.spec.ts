@@ -49,6 +49,7 @@ test.describe('Subscribe via RSS', () => {
       Promise.all(
         ['/blog.xml', '/news.xml'].map(async (path) => {
           const doc = new DOMParser().parseFromString(
+            // eslint-disable-next-line @nx/workspace-no-raw-fetch -- reads the static RSS file in the browser, not the API.
             await (await fetch(path)).text(),
             'application/xml',
           );

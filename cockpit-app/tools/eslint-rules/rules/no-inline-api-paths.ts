@@ -6,7 +6,13 @@ export const RULE_NAME = 'no-inline-api-paths';
 
 /** Endpoint constant modules: the only files allowed to spell out API paths. */
 const ENDPOINTS_FILE = 'endpoints.ts';
-const API_PATH = /^\/api\//;
+/**
+ * An API path: `/api/...` at the start of the text, after the dev API origin
+ * (`http://localhost:8000/api/...`) or after a Playwright route glob
+ * (`**` + `/api/...`). Public links such as `https://api.parda.me/api/docs` are
+ * pages, not calls, and stay allowed.
+ */
+const API_PATH = /^(?:https?:\/\/localhost(?::\d+)?|\*\*)?\/api\//;
 const SCREAMING_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 
 /** String literal types (OpenAPI's generated path map) are types, not paths. */
@@ -21,7 +27,7 @@ function isTypePosition(node: TSESTree.Node): boolean {
 /**
  * API paths live in `endpoints.ts` modules as SCREAMING_SNAKE const objects
  * (docs/standards/frontend/components.md). A string or template literal that
- * starts a path with `/api/` anywhere else is flagged.
+ * starts an API path (see `API_PATH`) anywhere else is flagged.
  */
 export const rule = ESLintUtils.RuleCreator(() => __filename)({
   name: RULE_NAME,

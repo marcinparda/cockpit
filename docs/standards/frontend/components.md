@@ -67,7 +67,7 @@ Don't inject raw HTML. The two exceptions are constant or build-time HTML (parda
 ### TanStack Query for All Server State
 Enforced by: lint (@nx/workspace-query-keys-from-registry) | review
 
-All data fetching via `useQuery`/`useMutation` in thin custom hooks (review). Every `queryKey` comes from the central `queryKeys` registry exported by `@cockpit-app/shared-react-data-access` (`libs/shared/data-access/react/src/lib/queryKeys.ts`), grouped by App: `queryKeys.habits.habit.detail(id)`. Its builders return arrays, and a shorter builder is the prefix of the longer ones (`queryKeys.habits.all()` covers every cross-habit key), so invalidate with the shorter builder. A new key goes into the registry first.
+All data fetching via `useQuery`/`useMutation` in thin custom hooks (review). Every query key (a `queryKey` option, or the key argument of `getQueryData`/`getQueryState`/`setQueryData`) comes from the central `queryKeys` registry imported from `@cockpit-app/shared-react-data-access` (`libs/shared/data-access/react/src/lib/queryKeys.ts`), grouped by App: `queryKeys.habits.habit.detail(id)`. Its builders return arrays, and a shorter builder is the prefix of the longer ones (`queryKeys.habits.all()` covers every cross-habit key), so invalidate with the shorter builder. A new key goes into the registry first.
 
 ### Multi-Step Inputs Keep Their Own Picks
 Enforced by: review
@@ -77,7 +77,7 @@ A control that saves each step to the server (e.g. `ClockTimePicker`: hour, then
 ### Zod Schema Validation on All API Responses
 Enforced by: lint (@nx/workspace-no-raw-fetch)
 
-Every API call goes through `fetcher()` which requires a Zod schema. No raw `fetch`, `XMLHttpRequest` or HTTP client package outside it; the fetcher's own `fetch` carries the one `eslint-disable-next-line`. A call that must not log the user out passes `withRedirect: false` (e.g. the habits VAPID key) instead of bypassing the fetcher. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.
+Every API call goes through `fetcher()` which requires a Zod schema. No raw `fetch`, `XMLHttpRequest`, `navigator.sendBeacon` or HTTP client package (or its subpath) outside it, tests included; the fetcher's own `fetch` carries an `eslint-disable-next-line` with its reason, as does a test that reads a static file. Playwright's `page.request` in journey tests is the test runner's client, not an app call, and is allowed. A call that must not log the user out passes `withRedirect: false` (e.g. the habits VAPID key) instead of bypassing the fetcher. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.
 
 ```ts
 export const currentUserSchema = z.object({ ... }).transform(data => data as UserInfoResponse);
@@ -85,9 +85,9 @@ baseApi.getRequest(AUTHENTICATION_ENDPOINTS.user(), currentUserSchema);
 ```
 
 ### Endpoint Constants as SCREAMING_SNAKE_CASE Objects
-Enforced by: lint (@nx/workspace-no-inline-api-paths)
+Enforced by: lint (@nx/workspace-no-inline-api-paths) | review
 
-API endpoint paths in dedicated `endpoints.ts` as typed const objects with arrow function entries. Never hardcode paths inline: a string or template literal starting a path with `/api/` fails lint outside an `endpoints.ts`, and every top-level const in an `endpoints.ts` must be SCREAMING_SNAKE_CASE. `*.spec.*` files may spell out paths, so tests pin the real wire contract.
+API endpoint paths in dedicated `endpoints.ts` as typed const objects with arrow function entries (the arrow entries are review). Never hardcode paths inline: outside an `endpoints.ts`, lint fails a string or template literal that starts an API path (`/api/...`, `http://localhost:<port>/api/...` or a Playwright glob `**/api/...`), and every top-level const in an `endpoints.ts` must be SCREAMING_SNAKE_CASE. This covers journey-test helpers too (`apps/<app>-e2e/src/endpoints.ts`). `*.spec.*` files may spell out paths, so tests pin the real wire contract; public links such as `https://api.parda.me/api/docs` are pages, not calls.
 
 ```ts
 export const AUTHENTICATION_ENDPOINTS = {

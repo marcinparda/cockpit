@@ -1,9 +1,19 @@
-import { ESLintUtils, TSESLint, TSESTree } from '@typescript-eslint/utils';
+import { ASTUtils, ESLintUtils, TSESTree } from '@typescript-eslint/utils';
 
 // Available in ESLint configs as "@nx/workspace-query-keys-from-registry".
 export const RULE_NAME = 'query-keys-from-registry';
 
 const REGISTRY = 'queryKeys';
+const REGISTRY_PACKAGE = '@cockpit-app/shared-react-data-access';
+/** Inside shared-react-data-access itself the registry is imported by relative path. */
+const REGISTRY_LIB = '/libs/shared/data-access/react/';
+const REGISTRY_RELATIVE = /^\.{1,2}\/(?:.*\/)?queryKeys$/;
+/** QueryClient methods that take a query key as their first argument. */
+const KEY_FIRST_METHODS = new Set([
+  'getQueryData',
+  'getQueryState',
+  'setQueryData',
+]);
 
 /** The identifier at the root of `a.b(c).d(e)`, if any. */
 function rootIdentifier(node: TSESTree.Node): TSESTree.Identifier | null {
@@ -17,17 +27,6 @@ function rootIdentifier(node: TSESTree.Node): TSESTree.Identifier | null {
   }
 }
 
-function isImported(scope: TSESLint.Scope.Scope, name: string): boolean {
-  let current: TSESLint.Scope.Scope | null = scope;
-  while (current) {
-    const variable = current.set.get(name);
-    if (variable)
-      return variable.defs.some((def) => def.type === 'ImportBinding');
-    current = current.upper;
-  }
-  return false;
-}
-
 function isQueryKeyProperty(node: TSESTree.Property): boolean {
   if (node.computed) return false;
   return (
@@ -37,9 +36,10 @@ function isQueryKeyProperty(node: TSESTree.Property): boolean {
 }
 
 /**
- * Every TanStack `queryKey` comes from the central `queryKeys` registry of
+ * Every TanStack query key comes from the central `queryKeys` registry of
  * @cockpit-app/shared-react-data-access (docs/standards/frontend/components.md),
- * so invalidations and queries can't drift apart.
+ * so invalidations and queries can't drift apart. Checks `queryKey:` options and
+ * the key argument of `getQueryData`/`getQueryState`/`setQueryData`.
  */
 export const rule = ESLintUtils.RuleCreator(() => __filename)({
   name: RULE_NAME,
@@ -47,27 +47,63 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
     type: 'problem',
     docs: {
       description:
-        'Require TanStack `queryKey` values to come from the imported `queryKeys` registry.',
+        'Require TanStack query keys to come from the `queryKeys` registry of @cockpit-app/shared-react-data-access.',
     },
     schema: [],
     messages: {
       notFromRegistry:
-        'Build this query key with the imported `queryKeys` registry (@cockpit-app/shared-react-data-access), e.g. `queryKeys.habits.list()`.',
+        'Build this query key with `queryKeys` from @cockpit-app/shared-react-data-access, e.g. `queryKeys.habits.list()`.',
     },
   },
   defaultOptions: [],
   create(context) {
+    const inRegistryLib = context.filename
+      .replaceAll('\\', '/')
+      .includes(REGISTRY_LIB);
+    const isRegistryImport = (identifier: TSESTree.Identifier): boolean => {
+      const variable = ASTUtils.findVariable(
+        context.sourceCode.getScope(identifier),
+        identifier,
+      );
+      return (
+        variable?.defs.some(
+          (def) =>
+            def.type === 'ImportBinding' &&
+            def.parent.type === 'ImportDeclaration' &&
+            (def.parent.source.value === REGISTRY_PACKAGE ||
+              (inRegistryLib &&
+                REGISTRY_RELATIVE.test(def.parent.source.value))),
+        ) ?? false
+      );
+    };
+
+    const check = (key: TSESTree.Node) => {
+      const root = rootIdentifier(key);
+      const fromRegistry =
+        root !== null &&
+        root !== key &&
+        root.name === REGISTRY &&
+        isRegistryImport(root);
+      if (!fromRegistry) {
+        context.report({ node: key, messageId: 'notFromRegistry' });
+      }
+    };
+
     return {
       'ObjectExpression > Property'(node: TSESTree.Property) {
-        if (!isQueryKeyProperty(node)) return;
-        const root = rootIdentifier(node.value);
-        const fromRegistry =
-          root !== null &&
-          root !== node.value &&
-          root.name === REGISTRY &&
-          isImported(context.sourceCode.getScope(root), REGISTRY);
-        if (!fromRegistry) {
-          context.report({ node: node.value, messageId: 'notFromRegistry' });
+        if (isQueryKeyProperty(node)) check(node.value);
+      },
+      CallExpression(node) {
+        const [key] = node.arguments;
+        if (
+          key &&
+          key.type !== 'SpreadElement' &&
+          node.callee.type === 'MemberExpression' &&
+          !node.callee.computed &&
+          node.callee.property.type === 'Identifier' &&
+          KEY_FIRST_METHODS.has(node.callee.property.name)
+        ) {
+          check(key);
         }
       },
     };

@@ -1,5 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import {
@@ -18,7 +19,6 @@ import {
   useCreateOrUpdateStoreEntry,
   useDeleteStoreEntry,
   useStoreTreeFetchers,
-  storeQueries,
 } from './hooks';
 import { createStoreEnvelopeMock } from './mocks/storeEnvelope';
 import { createStoreMetaMock } from './mocks/storeMeta';
@@ -188,15 +188,17 @@ describe('store hooks', () => {
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(
-      client.getQueryData(storeQueries.entry('p', 'c', 'k').queryKey),
-    ).toEqual(envelope);
+    expect(client.getQueryData(queryKeys.store.entry('p', 'c', 'k'))).toEqual(
+      envelope,
+    );
   });
 
   it('useDeleteStoreEntry: drops the deleted entry from the cache', async () => {
     const client = new QueryClient();
-    const entryKey = storeQueries.entry('p', 'c', 'k').queryKey;
-    client.setQueryData(entryKey, createStoreEnvelopeMock());
+    client.setQueryData(
+      queryKeys.store.entry('p', 'c', 'k'),
+      createStoreEnvelopeMock(),
+    );
     mockDeleteStoreEntry.mockResolvedValue(undefined);
 
     const { result } = renderHook(() => useDeleteStoreEntry(), {
@@ -207,6 +209,8 @@ describe('store hooks', () => {
     result.current.mutate({ prefix: 'p', category: 'c', key: 'k' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(client.getQueryData(entryKey)).toBeUndefined();
+    expect(
+      client.getQueryData(queryKeys.store.entry('p', 'c', 'k')),
+    ).toBeUndefined();
   });
 });

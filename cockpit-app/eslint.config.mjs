@@ -173,15 +173,15 @@ export default [
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
     rules: {
+      '@nx/workspace-no-raw-fetch': 'error',
       '@nx/workspace-query-keys-from-registry': 'error',
     },
   },
   {
-    // Tests pin the real wire paths and stub or call `fetch` themselves.
+    // Tests spell out the real wire paths, so they pin the API contract.
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
     ignores: ['**/*.spec.ts', '**/*.spec.tsx'],
     rules: {
-      '@nx/workspace-no-raw-fetch': 'error',
       '@nx/workspace-no-inline-api-paths': 'error',
     },
   },

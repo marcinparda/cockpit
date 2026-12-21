@@ -1,9 +1,9 @@
-import { ESLintUtils, TSESLint, TSESTree } from '@typescript-eslint/utils';
+import { ASTUtils, ESLintUtils, TSESTree } from '@typescript-eslint/utils';
 
 // Available in ESLint configs as "@nx/workspace-no-raw-fetch".
 export const RULE_NAME = 'no-raw-fetch';
 
-const HTTP_CLIENT_PACKAGES = new Set([
+const HTTP_CLIENT_PACKAGES = [
   'axios',
   'cross-fetch',
   'got',
@@ -13,18 +13,27 @@ const HTTP_CLIENT_PACKAGES = new Set([
   'ofetch',
   'superagent',
   'undici',
-]);
+];
 const GLOBAL_OBJECTS = new Set(['window', 'globalThis', 'self']);
 
-/** True when `name` is not declared anywhere up the scope chain (or only implicitly). */
-function isGlobal(scope: TSESLint.Scope.Scope, name: string): boolean {
-  let current: TSESLint.Scope.Scope | null = scope;
-  while (current) {
-    const variable = current.set.get(name);
-    if (variable) return variable.defs.length === 0;
-    current = current.upper;
+function isHttpClient(source: string): boolean {
+  return HTTP_CLIENT_PACKAGES.some(
+    (pkg) => source === pkg || source.startsWith(`${pkg}/`),
+  );
+}
+
+/** The property name of `a.b` or `a['b']`, if it is static. */
+function propertyName(node: TSESTree.MemberExpression): string | null {
+  if (!node.computed && node.property.type === 'Identifier') {
+    return node.property.name;
   }
-  return true;
+  if (
+    node.property.type === 'Literal' &&
+    typeof node.property.value === 'string'
+  ) {
+    return node.property.value;
+  }
+  return null;
 }
 
 /**
@@ -38,7 +47,7 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
     type: 'problem',
     docs: {
       description:
-        'Disallow direct `fetch`, `XMLHttpRequest` and HTTP client libraries outside the shared fetcher.',
+        'Disallow direct `fetch`, `XMLHttpRequest`, `sendBeacon` and HTTP client libraries outside the shared fetcher.',
     },
     schema: [],
     messages: {
@@ -50,30 +59,47 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
   },
   defaultOptions: [],
   create(context) {
-    const isGlobalName = (node: TSESTree.Node, name: string) =>
-      isGlobal(context.sourceCode.getScope(node), name);
+    /** True when `name` is not declared in code (only an implicit global). */
+    const isGlobal = (node: TSESTree.Identifier) => {
+      const variable = ASTUtils.findVariable(
+        context.sourceCode.getScope(node),
+        node,
+      );
+      return !variable || variable.defs.length === 0;
+    };
 
+    /** `name`, or `window.name` / `globalThis['name']` / ..., as the global. */
     const isGlobalRef = (node: TSESTree.Node, name: string): boolean => {
       if (node.type === 'Identifier') {
-        return node.name === name && isGlobalName(node, name);
+        return node.name === name && isGlobal(node);
       }
       return (
         node.type === 'MemberExpression' &&
-        !node.computed &&
-        node.property.type === 'Identifier' &&
-        node.property.name === name &&
+        propertyName(node) === name &&
         node.object.type === 'Identifier' &&
         GLOBAL_OBJECTS.has(node.object.name) &&
-        isGlobalName(node.object, node.object.name)
+        isGlobal(node.object)
       );
     };
 
-    const checkSource = (node: TSESTree.Node, source: string) => {
-      if (HTTP_CLIENT_PACKAGES.has(source)) {
+    const isSendBeacon = (node: TSESTree.Node): boolean =>
+      node.type === 'MemberExpression' &&
+      propertyName(node) === 'sendBeacon' &&
+      isGlobalRef(node.object, 'navigator');
+
+    const checkSource = (
+      node: TSESTree.Node,
+      source: TSESTree.Node | null | undefined,
+    ) => {
+      if (
+        source?.type === 'Literal' &&
+        typeof source.value === 'string' &&
+        isHttpClient(source.value)
+      ) {
         context.report({
           node,
           messageId: 'httpClient',
-          data: { name: source },
+          data: { name: source.value },
         });
       }
     };
@@ -86,14 +112,17 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
             messageId: 'rawFetch',
             data: { name: 'fetch' },
           });
-        }
-        if (
+        } else if (isSendBeacon(node.callee)) {
+          context.report({
+            node,
+            messageId: 'rawFetch',
+            data: { name: 'navigator.sendBeacon' },
+          });
+        } else if (
           node.callee.type === 'Identifier' &&
-          node.callee.name === 'require' &&
-          node.arguments[0]?.type === 'Literal' &&
-          typeof node.arguments[0].value === 'string'
+          node.callee.name === 'require'
         ) {
-          checkSource(node, node.arguments[0].value);
+          checkSource(node, node.arguments[0]);
         }
       },
       NewExpression(node) {
@@ -106,15 +135,16 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
         }
       },
       ImportDeclaration(node) {
-        checkSource(node, node.source.value);
+        checkSource(node, node.source);
+      },
+      ExportNamedDeclaration(node) {
+        checkSource(node, node.source);
+      },
+      ExportAllDeclaration(node) {
+        checkSource(node, node.source);
       },
       ImportExpression(node) {
-        if (
-          node.source.type === 'Literal' &&
-          typeof node.source.value === 'string'
-        ) {
-          checkSource(node, node.source.value);
-        }
+        checkSource(node, node.source);
       },
     };
   },

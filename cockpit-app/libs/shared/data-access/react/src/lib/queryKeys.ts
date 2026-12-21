@@ -1,4 +1,5 @@
-interface DateRange {
+/** An inclusive `YYYY-MM-DD` range, as the Habits entry queries take it. */
+export interface DateRange {
   startDate: string;
   endDate: string;
 }
