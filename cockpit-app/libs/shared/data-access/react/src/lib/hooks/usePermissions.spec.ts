@@ -3,16 +3,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { useHasPermission, useIsAdmin } from './usePermissions';
+import {
+  getCurrentUserPermissions,
+  getCurrentUserRoles,
+} from '@cockpit-app/common-shared-data-access';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   getCurrentUserPermissions: vi.fn(),
   getCurrentUserRoles: vi.fn(),
 }));
-
-import {
-  getCurrentUserPermissions,
-  getCurrentUserRoles,
-} from '@cockpit-app/common-shared-data-access';
 
 function createWrapper() {
   const queryClient = new QueryClient({

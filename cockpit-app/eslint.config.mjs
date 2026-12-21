@@ -1,4 +1,8 @@
 import nx from '@nx/eslint-plugin';
+import checkFile from 'eslint-plugin-check-file';
+import importPlugin from 'eslint-plugin-import';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import react from 'eslint-plugin-react';
 
 export default [
   ...nx.configs['flat/base'],
@@ -89,5 +93,89 @@ export default [
     ],
     // Override or add rules here
     rules: {},
+  },
+  // Frontend standards that existing plugins check (docs/standards/frontend).
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    plugins: {
+      'check-file': checkFile,
+      import: importPlugin,
+      'jsx-a11y': jsxA11y,
+      react,
+    },
+    settings: { react: { version: 'detect' } },
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      'jsx-a11y/label-has-associated-control': [
+        'error',
+        { controlComponents: ['Input', 'Textarea'], assert: 'either' },
+      ],
+      'import/first': 'error',
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+      '@typescript-eslint/no-empty-function': 'error',
+      'react/function-component-definition': [
+        'error',
+        {
+          namedComponents: 'function-declaration',
+          unnamedComponents: ['function-expression', 'arrow-function'],
+        },
+      ],
+      'react/no-danger': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@cockpit-app/common-shared-data-access',
+              importNames: ['logout'],
+              message: 'Use logoutAndRedirect() so the user lands on login.',
+            },
+            ...[
+              'styled-components',
+              '@emotion/react',
+              '@emotion/styled',
+              '@emotion/css',
+              '@mui/styled-engine',
+              'styled-jsx',
+              'goober',
+              'linaria',
+              '@linaria/core',
+              '@stitches/react',
+              '@vanilla-extract/css',
+              'jss',
+              'react-jss',
+              'aphrodite',
+              'radium',
+            ].map((name) => ({
+              name,
+              message: 'Style with plain CSS and Tailwind, not CSS-in-JS.',
+            })),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Test doubles are throwaway local helpers: arrow functions are fine there.
+    files: ['**/*.spec.tsx'],
+    rules: {
+      'react/function-component-definition': [
+        'error',
+        {
+          namedComponents: ['function-declaration', 'arrow-function'],
+          unnamedComponents: ['function-expression', 'arrow-function'],
+        },
+      ],
+    },
+  },
+  // Test files use .spec, never .test (docs/standards/testing/test-writing.md).
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'check-file/filename-blocklist': [
+        'error',
+        { '**/*.test.{ts,tsx}': '*.spec.{ts,tsx}' },
+      ],
+    },
   },
 ];

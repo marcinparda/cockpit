@@ -28,7 +28,7 @@ import { cn } from '../../shared/utils/src';
 ```
 
 ### `interface` for Object Shapes, `type` for Aliases
-Enforced by: review
+Enforced by: lint (@typescript-eslint/consistent-type-definitions)
 
 Use `interface` for component props, hook return types, structured data. Use `type` for unions, simple aliases, and Zod-inferred types.
 

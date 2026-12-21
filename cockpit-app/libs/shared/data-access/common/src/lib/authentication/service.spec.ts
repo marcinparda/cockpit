@@ -1,4 +1,6 @@
 import { vi, describe, it, expect } from 'vitest';
+import { isLoggedIn, magicLinkFailure } from './service';
+import { getCurrentUser } from './api';
 
 vi.mock('./api', () => ({
   getCurrentUser: vi.fn(),
@@ -12,9 +14,6 @@ vi.mock('./api', () => ({
   redeemMagicLinkCode: vi.fn(),
   requestMagicLink: vi.fn(),
 }));
-
-import { isLoggedIn, magicLinkFailure } from './service';
-import { getCurrentUser } from './api';
 
 describe('isLoggedIn', () => {
   it('returns true when getCurrentUser resolves with a user', async () => {

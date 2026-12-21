@@ -111,6 +111,7 @@ export function ManageCategoriesSheet({ onClose }: ManageCategoriesSheetProps) {
                       )
                     }
                     onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
+                    // eslint-disable-next-line jsx-a11y/no-autofocus -- inline rename starts in the field
                     autoFocus
                     className="h-8 flex-1"
                     aria-label="Category name"

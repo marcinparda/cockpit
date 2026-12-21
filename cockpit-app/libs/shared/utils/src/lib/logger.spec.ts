@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { logger } from './logger';
 
 const mockMode = { value: 'development' };
 
@@ -9,8 +10,6 @@ vi.mock('./environments/environments', () => ({
     },
   },
 }));
-
-import { logger } from './logger';
 
 describe('logger', () => {
   beforeEach(() => {

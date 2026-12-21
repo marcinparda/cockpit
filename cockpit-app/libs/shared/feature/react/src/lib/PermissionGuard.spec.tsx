@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { PermissionGuard } from './PermissionGuard';
 import { useHasPermission } from '@cockpit-app/shared-react-data-access';
-import { logout } from '@cockpit-app/common-shared-data-access';
+import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
 
 vi.mock('@cockpit-app/shared-react-data-access', () => ({
   useHasPermission: vi.fn(),
 }));
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
-  logout: vi.fn(),
+  logoutAndRedirect: vi.fn(),
 }));
 
 describe('PermissionGuard', () => {
@@ -47,7 +47,7 @@ describe('PermissionGuard', () => {
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
   });
 
-  it('calls logout when user lacks permission', () => {
+  it('calls logoutAndRedirect when user lacks permission', () => {
     vi.mocked(useHasPermission).mockReturnValue({
       hasPermission: false,
       isLoading: false,
@@ -59,7 +59,7 @@ describe('PermissionGuard', () => {
       </PermissionGuard>,
     );
 
-    expect(logout).toHaveBeenCalled();
+    expect(logoutAndRedirect).toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
 });

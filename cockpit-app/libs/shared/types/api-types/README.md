@@ -28,7 +28,7 @@ This will fetch the latest OpenAPI spec and regenerate the TypeScript types.
 
 - `validateTypes.ts` - The main validation script
 - `openapi.json` - Local cached version of the OpenAPI specification
-- `lib/openapi-types.d.ts` - Generated TypeScript type definitions
+- `lib/openapi-types.ts` - Generated TypeScript type definitions
 
 ## CI/CD Integration
 

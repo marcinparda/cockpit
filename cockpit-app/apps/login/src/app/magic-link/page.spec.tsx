@@ -2,7 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import * as dataAccess from '@cockpit-app/common-shared-data-access';
+import {
+  previewMagicLink,
+  redeemMagicLink,
+  magicLinkFailure,
+} from '@cockpit-app/common-shared-data-access';
 import MagicLinkPage from './page';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
@@ -27,9 +31,9 @@ vi.mock('@cockpit-app/shared-react-ui', async (importOriginal) => {
   return { ...actual, ThemeToggle: () => <div data-testid="theme-toggle" /> };
 });
 
-const preview = dataAccess.previewMagicLink as ReturnType<typeof vi.fn>;
-const redeem = dataAccess.redeemMagicLink as ReturnType<typeof vi.fn>;
-const failure = dataAccess.magicLinkFailure as ReturnType<typeof vi.fn>;
+const preview = previewMagicLink as ReturnType<typeof vi.fn>;
+const redeem = redeemMagicLink as ReturnType<typeof vi.fn>;
+const failure = magicLinkFailure as ReturnType<typeof vi.fn>;
 const replace = vi.fn();
 
 describe('MagicLinkPage', () => {

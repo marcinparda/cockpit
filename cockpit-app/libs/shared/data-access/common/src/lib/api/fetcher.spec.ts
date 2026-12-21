@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
+import { fetcher } from './fetcher';
 
 const { mockRefreshAccessToken, mockLogout } = vi.hoisted(() => ({
   mockRefreshAccessToken: vi.fn(),
@@ -17,8 +18,6 @@ vi.mock('@cockpit-app/shared-utils', () => ({
     apiUrl: 'http://localhost',
   },
 }));
-
-import { fetcher } from './fetcher';
 
 function makeResponse(status: number, body?: unknown, ok?: boolean) {
   return {

@@ -16,7 +16,7 @@ Enforced by: review
 Remove helper methods and utilities created during development that ended up unused.
 
 ### No Future Stubs
-Enforced by: review
+Enforced by: lint (@typescript-eslint/no-empty-function)
 
 Avoid empty methods, placeholder functions, or interfaces "for future extensibility".
 

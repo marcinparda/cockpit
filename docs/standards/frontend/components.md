@@ -48,7 +48,7 @@ Document usage, props, and examples to help team adoption.
 ## Project React Component Patterns
 
 ### Named Function Declarations
-Enforced by: review
+Enforced by: lint (react/function-component-definition)
 
 Export React components as named function declarations (not arrow functions, not class components). Props typed with `<ComponentName>Props` interface, destructured in signature.
 
@@ -56,6 +56,13 @@ Export React components as named function declarations (not arrow functions, not
 interface TileProps { name: string; url: string; }
 export function Tile({ name, url }: TileProps) { ... }
 ```
+
+The lint rule applies to every component; unnamed wrappers (`forwardRef`, inline render callbacks) may be arrow functions, and named test doubles in `*.spec.tsx` files may be arrow functions too.
+
+### No `dangerouslySetInnerHTML`
+Enforced by: lint (react/no-danger)
+
+Don't inject raw HTML. The two exceptions are constant or build-time HTML (parda.me's theme bootstrap script, rendered Markdown); each carries an `eslint-disable-next-line react/no-danger -- <reason>` comment.
 
 ### TanStack Query for All Server State
 Enforced by: review

@@ -59,8 +59,11 @@ vi.mock('@radix-ui/react-select', () => {
     <div
       ref={ref}
       role="option"
+      aria-selected={false}
+      tabIndex={-1}
       data-value={value}
       onClick={() => capturedOnValueChange?.(value)}
+      onKeyDown={() => undefined}
       {...props}
     >
       {children}

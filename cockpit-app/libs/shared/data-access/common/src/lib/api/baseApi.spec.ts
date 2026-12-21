@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { z } from 'zod';
+import { baseApi } from './baseApi';
 
 const { mockFetcher } = vi.hoisted(() => ({
   mockFetcher: vi.fn(),
@@ -12,8 +13,6 @@ vi.mock('./fetcher', () => ({
 vi.mock('@cockpit-app/shared-utils', () => ({
   environments: { apiUrl: 'http://localhost' },
 }));
-
-import { baseApi } from './baseApi';
 
 const schema = z.object({ id: z.number() });
 

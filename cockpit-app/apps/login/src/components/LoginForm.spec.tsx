@@ -3,7 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import { LoginForm } from './LoginForm';
-import * as dataAccess from '@cockpit-app/common-shared-data-access';
+import {
+  getMagicLinkAvailability,
+  login,
+  magicLinkFailure,
+  redeemMagicLinkCode,
+  requestMagicLink,
+} from '@cockpit-app/common-shared-data-access';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   login: vi.fn(),
@@ -44,13 +50,13 @@ vi.mock('@cockpit-app/shared-react-ui', () => ({
 }));
 
 describe('LoginForm', () => {
-  const mockLogin = dataAccess.login as ReturnType<typeof vi.fn>;
+  const mockLogin = login as ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.resetAllMocks();
-    (
-      dataAccess.getMagicLinkAvailability as ReturnType<typeof vi.fn>
-    ).mockResolvedValue(false);
+    (getMagicLinkAvailability as ReturnType<typeof vi.fn>).mockResolvedValue(
+      false,
+    );
   });
 
   it('renders email input', () => {
@@ -173,14 +179,12 @@ describe('LoginForm', () => {
   });
 
   describe('magic link', () => {
-    const mockAvailability = dataAccess.getMagicLinkAvailability as ReturnType<
+    const mockAvailability = getMagicLinkAvailability as ReturnType<
       typeof vi.fn
     >;
-    const mockRequest = dataAccess.requestMagicLink as ReturnType<typeof vi.fn>;
-    const mockRedeemCode = dataAccess.redeemMagicLinkCode as ReturnType<
-      typeof vi.fn
-    >;
-    const mockFailure = dataAccess.magicLinkFailure as ReturnType<typeof vi.fn>;
+    const mockRequest = requestMagicLink as ReturnType<typeof vi.fn>;
+    const mockRedeemCode = redeemMagicLinkCode as ReturnType<typeof vi.fn>;
+    const mockFailure = magicLinkFailure as ReturnType<typeof vi.fn>;
     const replace = vi.fn();
 
     beforeEach(() => {

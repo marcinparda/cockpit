@@ -16,7 +16,7 @@ Enforced by: review
 Maintain 4.5:1 contrast for normal text; don't rely solely on color to convey information.
 
 ### Alt Text and Labels
-Enforced by: review
+Enforced by: lint (jsx-a11y recommended)
 
 Provide descriptive alt text for images and labels for form inputs.
 

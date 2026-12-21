@@ -54,6 +54,8 @@ export function TabBar<T extends string>({
   }
 
   return (
+    // Arrow keys bubble from the focused tab; the tablist itself is not a tab stop.
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus
     <div
       ref={listRef}
       role="tablist"

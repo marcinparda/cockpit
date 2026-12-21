@@ -1,6 +1,10 @@
 import { render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import * as auth from '@cockpit-app/common-shared-data-access';
+import {
+  getMagicLinkAvailability,
+  isLoggedIn,
+  previewMagicLink,
+} from '@cockpit-app/common-shared-data-access';
 import { App } from './app';
 import { vi, describe, beforeEach, it, expect } from 'vitest';
 
@@ -22,7 +26,7 @@ vi.mock('@cockpit-app/shared-react-ui', async (importOriginal) => {
   return { ...actual, ThemeToggle: () => <div data-testid="theme-toggle" /> };
 });
 
-const mockIsLoggedIn = auth.isLoggedIn as unknown as ReturnType<typeof vi.fn>;
+const mockIsLoggedIn = isLoggedIn as unknown as ReturnType<typeof vi.fn>;
 
 const mockReplace = vi.fn();
 Object.defineProperty(window, 'location', {
@@ -33,7 +37,7 @@ Object.defineProperty(window, 'location', {
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(auth.getMagicLinkAvailability).mockResolvedValue(false);
+    vi.mocked(getMagicLinkAvailability).mockResolvedValue(false);
   });
 
   it('redirects to cockpit if user is logged in', async () => {
@@ -68,7 +72,7 @@ describe('App', () => {
   it('renders the magic link page on /magic-link without checking the session', async () => {
     window.location.pathname = '/magic-link';
     window.location.search = '?token=abc';
-    vi.mocked(auth.previewMagicLink).mockResolvedValue('m…@…');
+    vi.mocked(previewMagicLink).mockResolvedValue('m…@…');
     const { findByText } = render(<App />);
 
     expect(

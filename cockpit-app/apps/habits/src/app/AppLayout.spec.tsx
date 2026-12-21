@@ -3,13 +3,12 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import AppLayout from './AppLayout';
+import { navItems } from './navItems';
 
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   logoutAndRedirect: vi.fn(),
 }));
-
-import AppLayout from './AppLayout';
-import { navItems } from './navItems';
 
 function renderLayout(path = '/') {
   return render(

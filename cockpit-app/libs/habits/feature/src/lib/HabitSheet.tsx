@@ -97,6 +97,7 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
                 onChange={(e) => setNumericValue(e.target.value)}
                 className="h-11 text-lg"
                 placeholder="0"
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the value is the sheet's one task
                 autoFocus
               />
             </div>
