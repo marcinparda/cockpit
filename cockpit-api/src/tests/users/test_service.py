@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-from src.services.authentication.passwords import hashing as password_hashing
 from src.services.users import service
 
 
@@ -158,17 +157,6 @@ class TestAssignPermissionsToUser:
             patch("src.services.users.service.repository.save_user_permissions", AsyncMock(return_value=saved)),
         ):
             assert await service.assign_permissions_to_user(mock_db, mock_user.id, [uuid.uuid4()]) == saved
-
-
-class TestGenerateTemporaryPassword:
-    def test_default_length(self):
-        assert len(password_hashing.generate_temporary_password()) == 12
-
-    def test_custom_length(self):
-        assert len(password_hashing.generate_temporary_password(16)) == 16
-
-    def test_unique(self):
-        assert password_hashing.generate_temporary_password() != password_hashing.generate_temporary_password()
 
 
 class TestUserModel:

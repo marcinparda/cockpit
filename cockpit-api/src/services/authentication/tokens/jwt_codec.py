@@ -56,22 +56,30 @@ def create_refresh_token_jwt(data: dict[str, Any], expires_delta: timedelta | No
     return encoded_jwt
 
 
-def validate_token_format(token: str) -> None:
+def _validate_token_format(token: str) -> None:
     """Validate basic JWT token format."""
     if not token or len(token.split(".")) != 3:
         raise JWTError("Invalid token format: not a valid JWT")
 
 
-def decode_jwt_payload(token: str) -> dict[str, Any]:
+def _decode_jwt_payload(token: str) -> dict[str, Any]:
     """Decode JWT and extract payload."""
     return jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
 
 
-def validate_payload_claims(payload: dict[str, Any]) -> None:
+def _validate_payload_claims(payload: dict[str, Any]) -> None:
     """Validate required JWT payload claims."""
     user_id: str | None = payload.get("sub")
     if user_id is None:
         raise JWTError("Token missing user identifier")
+
+
+def decode_and_validate(token: str) -> dict[str, Any]:
+    """Check the token's shape, decode and verify it, and require a `sub` claim. Raises JWTError."""
+    _validate_token_format(token)
+    payload = _decode_jwt_payload(token)
+    _validate_payload_claims(payload)
+    return payload
 
 
 def extract_token_id(token: str) -> str | None:
@@ -89,10 +97,7 @@ def extract_token_id(token: str) -> str | None:
 def parse_token_payload(token: str) -> dict[str, Any]:
     """Parse token payload without database verification for lightweight operations."""
     try:
-        validate_token_format(token)
-        payload = decode_jwt_payload(token)
-        validate_payload_claims(payload)
-        return payload
+        return decode_and_validate(token)
     except JWTError:
         raise
     except ValueError as e:

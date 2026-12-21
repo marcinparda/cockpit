@@ -1,6 +1,7 @@
 """Tests for password hashing and validation utilities."""
 
 from src.services.authentication.passwords.hashing import (
+    generate_temporary_password,
     hash_password,
     validate_password_strength,
     verify_password,
@@ -104,3 +105,14 @@ class TestPasswordUtils:
 
         assert is_valid is False
         assert len(errors) > 1
+
+
+class TestGenerateTemporaryPassword:
+    def test_default_length(self):
+        assert len(generate_temporary_password()) == 12
+
+    def test_custom_length(self):
+        assert len(generate_temporary_password(16)) == 16
+
+    def test_unique(self):
+        assert generate_temporary_password() != generate_temporary_password()

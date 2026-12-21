@@ -23,7 +23,7 @@ OUTSIDE_API_PREFIX = re.compile(r"^/$|^/health(/|$)|^/\.well-known/|^/oauth/")
 # Routes that need no permission: sign-in, sign-out and token refresh, and self-service on the caller's
 # own account. Routes outside /api/v1 (above) are exempt too.
 AUTH_ROUTES = re.compile(
-    r"^/api/v1/authentication/(sessions/(login|logout|me|magic-link/.+)|tokens/refresh|passwords/change)$"
+    r"^/api/v1/authentication/(sessions/(login|logout|me|magic-link/(availability|request|preview|redeem|redeem-code))|tokens/refresh|passwords/change)$"
     r"|^/api/v1/authorization/(roles|user-permissions)/me$"
 )
 

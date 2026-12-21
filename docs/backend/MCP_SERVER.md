@@ -41,7 +41,7 @@ Every MCP tool call writes one structured log line to the API container's stdout
 
 ## OAuth client registration
 
-`POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
+`POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`_validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
 
 - `https` with a host exactly in `OAUTH_ALLOWED_REDIRECT_HOSTS` (comma-separated setting, default `claude.ai,claude.com`; any path), or
 - `http` with host `localhost` or `127.0.0.1` (any port, any path; loopback redirect per RFC 8252, always allowed).

@@ -51,18 +51,23 @@ class TestCreateRefreshTokenJwt:
         assert payload["token_type"] == "refresh"
 
 
-class TestValidateTokenFormat:
-    def test_valid_jwt_passes(self):
+class TestDecodeAndValidate:
+    def test_valid_jwt_returns_its_payload(self):
         token = jwt_codec.create_access_token_jwt({"sub": "user"})
-        jwt_codec.validate_token_format(token)
+        assert jwt_codec.decode_and_validate(token)["sub"] == "user"
 
     def test_empty_token_raises(self):
         with pytest.raises(JWTError):
-            jwt_codec.validate_token_format("")
+            jwt_codec.decode_and_validate("")
 
     def test_malformed_token_raises(self):
         with pytest.raises(JWTError):
-            jwt_codec.validate_token_format("not.valid")
+            jwt_codec.decode_and_validate("not.valid")
+
+    def test_token_without_subject_raises(self):
+        token = jwt_codec.create_access_token_jwt({"scope": "x"})
+        with pytest.raises(JWTError):
+            jwt_codec.decode_and_validate(token)
 
 
 class TestExtractTokenId:

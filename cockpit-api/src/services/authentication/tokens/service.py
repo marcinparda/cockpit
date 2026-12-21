@@ -28,9 +28,7 @@ async def _verify_token_in_database(db: AsyncSession, payload: dict[str, Any], j
 async def verify_token(token: str, db: AsyncSession) -> dict[str, Any]:
     """Verify and decode a JWT token."""
     try:
-        jwt_codec.validate_token_format(token)
-        payload = jwt_codec.decode_jwt_payload(token)
-        jwt_codec.validate_payload_claims(payload)
+        payload = jwt_codec.decode_and_validate(token)
 
         jti = payload.get("jti")
         if jti:
