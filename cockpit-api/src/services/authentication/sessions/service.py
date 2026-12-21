@@ -53,7 +53,7 @@ async def login_user(db: AsyncSession, email: str, password: str, response: Resp
 
 
 async def logout(
-    response, access_token_cookie: str | None, refresh_token_cookie: str | None, db: AsyncSession
+    response: Response, access_token_cookie: str | None, refresh_token_cookie: str | None, db: AsyncSession
 ) -> LogoutResponse:
     """Logout the user by invalidating their tokens and clearing cookies."""
     if access_token_cookie:

@@ -18,9 +18,8 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
+from src.services.habits import repository, streak_service
 from src.services.habits.models import Habit, HabitEntry, HabitStreakFreeze, HabitStreakFreezeHabit, UserHabitSettings
-from src.services.habits.repository import COMPLETED_ENTRY
-from src.services.habits.streak_service import current_period
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +56,7 @@ async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today:
     )
     if not habits:
         return None
-    periods = {h.id: current_period(h.schedules, today) for h in habits}
+    periods = {h.id: streak_service.current_period(h.schedules, today) for h in habits}
     # A Habit with no current Period (its Schedule starts after today) is not due.
     due = {hid: p for hid, p in periods.items() if p is not None}
     if not due:
@@ -70,7 +69,7 @@ async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today:
                     HabitEntry.habit_id.in_(due),
                     HabitEntry.logged_at >= min(p.start for p in due.values()),
                     HabitEntry.logged_at <= today,
-                    COMPLETED_ENTRY,
+                    repository.COMPLETED_ENTRY,
                 )
             )
         )
@@ -122,12 +121,11 @@ async def _send(db: AsyncSession, user_settings: UserHabitSettings, local_date: 
             user_settings.notifications_enabled = False
             await db.commit()
         else:
-            logger.error(
-                "Push failed for user %s: status=%s body=%s error=%s",
+            logger.exception(
+                "Push failed for user %s: status=%s body=%s",
                 user_id,
                 status,
                 body,
-                exc,
             )
         return
     except Exception:

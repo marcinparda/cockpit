@@ -51,13 +51,13 @@ FILES = {
 }
 
 
-# A git hook (pre-push runs `make check`) exports GIT_DIR and friends. Inherited, they point
-# `git init` and `git config` at the real repo: it turns bare and gets the test identity.
-ISOLATED_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+# Without GIT_* variables: a hook (pre-push) exports GIT_DIR, which would point these git calls
+# at the real repo, so `git init` re-initialises it as bare.
+ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", *args], cwd=repo, env=ISOLATED_ENV, check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=repo, env=ENV, check=True, capture_output=True)
 
 
 class E2eProjectsForApiTest(unittest.TestCase):
@@ -82,11 +82,7 @@ class E2eProjectsForApiTest(unittest.TestCase):
 
     def needed(self) -> list[str]:
         result = subprocess.run(
-            ["bash", str(SCRIPT), "HEAD"],
-            cwd=self.repo,
-            env=ISOLATED_ENV,
-            capture_output=True,
-            text=True,
+            ["bash", str(SCRIPT), "HEAD"], cwd=self.repo, env=ENV, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return sorted(result.stdout.split())

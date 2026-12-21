@@ -59,7 +59,7 @@ def upgrade() -> None:
 
     # Set default owner for all existing todo_projects
     # If default_owner_id is None this will set owner_id to NULL which is intended
-    conn.execute(text(f"UPDATE todo_projects SET owner_id = '{default_owner_id}'"))
+    conn.execute(text(f"UPDATE todo_projects SET owner_id = '{default_owner_id}'"))  # noqa: S608  # deployed migration, kept as written
 
     # Create "General" projects for all users
     result = conn.execute(text("SELECT id, email FROM users"))
@@ -77,7 +77,7 @@ def upgrade() -> None:
         user_id = user_row[0]
 
         # Check if user already has a project
-        result = conn.execute(text(f"SELECT id FROM todo_projects WHERE owner_id = '{user_id}' LIMIT 1"))
+        result = conn.execute(text(f"SELECT id FROM todo_projects WHERE owner_id = '{user_id}' LIMIT 1"))  # noqa: S608  # deployed migration, kept as written
         existing_project = None
         if result is not None:
             try:
@@ -89,7 +89,7 @@ def upgrade() -> None:
             # Create a "General" project for this user
             result = conn.execute(
                 text(
-                    f"INSERT INTO todo_projects (name, created_at, updated_at, owner_id, is_general) "
+                    f"INSERT INTO todo_projects (name, created_at, updated_at, owner_id, is_general) "  # noqa: S608  # deployed migration, kept as written
                     f"VALUES ('General', '{now}', '{now}', '{user_id}', TRUE) RETURNING id"
                 )
             )
@@ -110,7 +110,7 @@ def upgrade() -> None:
 
         if user_id_str not in general_projects:
             result = conn.execute(
-                text(f"SELECT id FROM todo_projects WHERE owner_id = '{user_id}' AND is_general = TRUE LIMIT 1")
+                text(f"SELECT id FROM todo_projects WHERE owner_id = '{user_id}' AND is_general = TRUE LIMIT 1")  # noqa: S608  # deployed migration, kept as written
             )
             general_project = None
             if result is not None:
@@ -137,7 +137,7 @@ def upgrade() -> None:
             # Create one if it doesn't exist
             result = conn.execute(
                 text(
-                    f"SELECT id FROM todo_projects WHERE owner_id = '{default_owner_id}' AND is_general = TRUE LIMIT 1"
+                    f"SELECT id FROM todo_projects WHERE owner_id = '{default_owner_id}' AND is_general = TRUE LIMIT 1"  # noqa: S608  # deployed migration, kept as written
                 )
             )
             general_project = None
@@ -153,7 +153,7 @@ def upgrade() -> None:
                 # Create a new General project for the default owner
                 result = conn.execute(
                     text(
-                        f"INSERT INTO todo_projects (name, created_at, updated_at, owner_id, is_general) "
+                        f"INSERT INTO todo_projects (name, created_at, updated_at, owner_id, is_general) "  # noqa: S608  # deployed migration, kept as written
                         f"VALUES ('General', '{now}', '{now}', '{default_owner_id}', TRUE) RETURNING id"
                     )
                 )
@@ -171,7 +171,7 @@ def upgrade() -> None:
         if default_general_project:
             for item_row in orphaned_items:
                 item_id = item_row[0]
-                conn.execute(text(f"UPDATE todo_items SET project_id = {default_general_project} WHERE id = {item_id}"))
+                conn.execute(text(f"UPDATE todo_items SET project_id = {default_general_project} WHERE id = {item_id}"))  # noqa: S608  # deployed migration, kept as written
 
     # Add the foreign key constraints
     with op.batch_alter_table("todo_projects", schema=None) as batch_op:

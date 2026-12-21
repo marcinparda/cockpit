@@ -20,7 +20,7 @@ async def list_notes(
     type: str | None = Query(default=None),
     tag: str | None = Query(default=None),
     _: User = Depends(require_permission(Features.BRAIN, Actions.READ)),
-):
+) -> list[NoteMeta]:
     return await service.list_notes(_notes_path(), path, type, tag)
 
 
@@ -28,7 +28,7 @@ async def list_notes(
 async def get_note(
     path: str,
     _: User = Depends(require_permission(Features.BRAIN, Actions.READ)),
-):
+) -> Note:
     try:
         return await service.get_note(_notes_path(), path)
     except FileNotFoundError:
@@ -40,7 +40,7 @@ async def create_note(
     content: NoteCreate,
     path: str = Query(..., description="Relative path for new note, e.g. folder/my-note.md"),
     _: User = Depends(require_permission(Features.BRAIN, Actions.CREATE)),
-):
+) -> Note:
     try:
         return await service.create_note(_notes_path(), path, content)
     except FileExistsError:
@@ -52,7 +52,7 @@ async def update_note(
     path: str,
     content: NoteUpdate,
     _: User = Depends(require_permission(Features.BRAIN, Actions.UPDATE)),
-):
+) -> Note:
     try:
         return await service.update_note(_notes_path(), path, content)
     except FileNotFoundError:
@@ -63,7 +63,7 @@ async def update_note(
 async def delete_note(
     path: str,
     _: User = Depends(require_permission(Features.BRAIN, Actions.DELETE)),
-):
+) -> None:
     try:
         await service.delete_note(_notes_path(), path)
     except FileNotFoundError:
@@ -76,13 +76,13 @@ async def search_notes(
     type: str | None = Query(default=None),
     tag: str | None = Query(default=None),
     _: User = Depends(require_permission(Features.BRAIN, Actions.READ)),
-):
+) -> list[NoteSearchResult]:
     return await service.search_notes(_notes_path(), q, type, tag)
 
 
 @router.get("/folders", response_model=FolderTree)
 async def list_folders(
     _: User = Depends(require_permission(Features.BRAIN, Actions.READ)),
-):
+) -> FolderTree:
     folders = await service.list_folders(_notes_path())
     return FolderTree(folders=folders)

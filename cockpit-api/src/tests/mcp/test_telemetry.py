@@ -225,7 +225,7 @@ async def test_oauth_client_comes_from_the_request_scope_over_http(sink, vault):
         ("iban PL61 1090 1014 0000 0712 1981 2874 failed", "1090 1014"),
         ("card 4111 1111 1111 1111 declined", "4111"),
         ("Authorization: Bearer abcdef1234567890xyz", "abcdef1234567890xyz"),
-        ("key sk-abcdef1234567890", "abcdef1234567890"),
+        ("key sk-test-value", "test-value"),
         ("jwt eyJhbGciOi.eyJzdWIiOiIx.c2lnbmF0dXJl", "eyJzdWIi"),
     ],
 )

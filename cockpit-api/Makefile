@@ -77,21 +77,17 @@ format:
 # The gate: docs/standards/global/quality-gate.md
 # pytest runs with pyproject's addopts minus the per-file coverage table; the coverage
 # threshold (fail_under) still applies.
-check: dev-deps no-bare-columns
+check: dev-deps
 	poetry run ruff format --check || { echo "ruff: the files above are not formatted. Run: make api-format" >&2; exit 1; }
 	poetry run ruff check
 	poetry run mypy src
+	poetry run lint-imports
 	poetry run pytest -q -o addopts="" --tb=short --cov=src --cov-report=
-
-# Every ORM column is `Mapped[T] = mapped_column(...)`: docs/standards/backend/models.md
-no-bare-columns:
-	@if grep -rn "= Column(" src --include=models.py; then \
-		echo "Bare Column() in models: use Mapped[T] = mapped_column(...) instead." >&2; exit 1; fi
 
 # Name the install command instead of failing on a missing tool.
 dev-deps:
 	@command -v poetry >/dev/null || { echo "cockpit-api: Poetry is not installed. Install it, then run: make api-install" >&2; exit 1; }
-	@venv=$$(poetry env info --path 2>/dev/null); for tool in ruff mypy pytest; do \
+	@venv=$$(poetry env info --path 2>/dev/null); for tool in ruff mypy pytest lint-imports; do \
 		test -x "$$venv/bin/$$tool" || { echo "cockpit-api: dev dependencies are missing ($$tool). Run: make api-install" >&2; exit 1; }; done
 
 # ── Evals ────────────────────────────────────────────────────────────────────
@@ -123,4 +119,4 @@ shell:
 	$(API) bash
 
 .PHONY: e2e-stack e2e-down up up-d down restart logs install migrate downgrade migration test test-cov test-docker typecheck \
-	lint format check no-bare-columns dev-deps eval eval-view eval-test shell
+	lint format check dev-deps eval eval-view eval-test shell

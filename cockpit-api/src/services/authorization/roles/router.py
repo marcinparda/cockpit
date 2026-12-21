@@ -17,7 +17,9 @@ router = APIRouter()
 
 
 @router.get("/me", response_model=list[UserRole])
-async def get_current_user_roles(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_current_user_roles(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[UserRole]:
     """Get current user's roles as a list of role names (strings)."""
     user_roles = await roles_service.get_user_roles_by_id(db, UUID(str(current_user.id)))
     print(f"User roles: {user_roles}")

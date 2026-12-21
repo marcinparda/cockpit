@@ -1,7 +1,7 @@
 import html
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -176,7 +176,7 @@ async def authorize_post(
     email: str = Form(...),
     password: str = Form(...),
     db: AsyncSession = Depends(get_db),
-):
+) -> Response:
     try:
         client = await oauth_service.validate_authorize_request(
             db=db,

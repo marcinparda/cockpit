@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -8,6 +10,9 @@ from src.services.vikunja import client
 from src.services.vikunja.schemas import CreateTaskRequest, UpdateTaskRequest
 
 router = APIRouter(tags=["vikunja"])
+
+# Vikunja's JSON is passed through unchanged and httpx's resp.json() is untyped, so there is no narrower type.
+VikunjaJson = Any
 
 
 async def _get_token() -> str:
@@ -22,7 +27,7 @@ async def _get_token() -> str:
 @router.get("/projects")
 async def list_projects(
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
-):
+) -> VikunjaJson:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -39,7 +44,7 @@ async def list_projects(
 async def list_tasks(
     project_id: int,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
-):
+) -> VikunjaJson:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -56,7 +61,7 @@ async def list_tasks(
 async def create_task(
     body: CreateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.CREATE)),
-):
+) -> VikunjaJson:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
@@ -74,7 +79,7 @@ async def update_task(
     task_id: int,
     body: UpdateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.UPDATE)),
-):
+) -> VikunjaJson:
     token = await _get_token()
     try:
         async with client.make_vikunja_client(token) as c:
