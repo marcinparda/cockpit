@@ -15,6 +15,9 @@ done
 [ "$pushes_commits" = true ] || exit 0
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
+# git exports GIT_DIR (and in some cases GIT_WORK_TREE, GIT_INDEX_FILE) to hooks. Passed on
+# to `make check`, the gate tests' throwaway repos would run git against this repo instead.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 echo "pre-push: running make check (docs/standards/global/quality-gate.md)"
 if ! make --no-print-directory check </dev/null; then
   echo "pre-push: make check failed, push aborted. Fix what it reports above, then push again." >&2
