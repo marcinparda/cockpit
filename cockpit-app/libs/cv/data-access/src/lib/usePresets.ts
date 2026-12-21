@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Preset, PresetRegistry, CV_SECTIONS } from '@cockpit-app/cv-util';
 import { fetchRegistry, saveRegistry, clonePresetSections } from './presetApi';
 import { generateUniqueSlug } from '@cockpit-app/cv-util';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
-const QUERY_KEY = ['cv-presets-registry'] as const;
 const DEFAULT_PRESET_ID = 'base';
 
 function getPresetIdFromUrl(): string {
@@ -49,7 +49,7 @@ export function usePresets(): UsePresetsResult {
   const queryClient = useQueryClient();
 
   const { data: registry = [], isLoading } = useQuery<PresetRegistry>({
-    queryKey: QUERY_KEY,
+    queryKey: queryKeys.cv.presetRegistry(),
     queryFn: fetchRegistry,
     staleTime: Infinity,
   });
@@ -101,7 +101,10 @@ export function usePresets(): UsePresetsResult {
     const updatedRegistry: PresetRegistry = [...freshRegistry, newPreset];
     await saveRegistry(updatedRegistry);
 
-    queryClient.setQueryData<PresetRegistry>(QUERY_KEY, updatedRegistry);
+    queryClient.setQueryData<PresetRegistry>(
+      queryKeys.cv.presetRegistry(),
+      updatedRegistry,
+    );
 
     return newPreset;
   }
@@ -116,7 +119,10 @@ export function usePresets(): UsePresetsResult {
     );
 
     saveRegistry(updatedRegistry).then(() => {
-      queryClient.setQueryData<PresetRegistry>(QUERY_KEY, updatedRegistry);
+      queryClient.setQueryData<PresetRegistry>(
+        queryKeys.cv.presetRegistry(),
+        updatedRegistry,
+      );
     });
   }
 

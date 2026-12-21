@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { setTileFavorite } from './api';
 import type { Tile } from './schemas';
-import { tilesQueryKey } from './useTiles';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 const mutationKey = ['dashboard', 'set-tile-favorite'] as const;
 
@@ -32,22 +32,26 @@ export function useSetTileFavorite() {
     mutationFn: ({ key, isFavorite }: { key: string; isFavorite: boolean }) =>
       setTileFavorite(key, isFavorite),
     onMutate: async ({ key, isFavorite }) => {
-      await queryClient.cancelQueries({ queryKey: tilesQueryKey });
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.dashboard.tiles(),
+      });
       queryClient.setQueryData<Tile[]>(
-        tilesQueryKey,
+        queryKeys.dashboard.tiles(),
         (tiles) => tiles && withFavorite(tiles, key, isFavorite),
       );
     },
     onError: (_error, { key, isFavorite }) => {
       queryClient.setQueryData<Tile[]>(
-        tilesQueryKey,
+        queryKeys.dashboard.tiles(),
         (tiles) => tiles && withFavorite(tiles, key, !isFavorite),
       );
     },
     // Refetch only after the last pending save: earlier ones would overwrite later optimistic state.
     onSettled: () =>
       queryClient.isMutating({ mutationKey }) === 1
-        ? queryClient.invalidateQueries({ queryKey: tilesQueryKey })
+        ? queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.tiles(),
+          })
         : undefined,
   });
 }

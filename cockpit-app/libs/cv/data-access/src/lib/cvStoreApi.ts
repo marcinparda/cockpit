@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseApi } from '@cockpit-app/common-shared-data-access';
 import { CVData } from '@cockpit-app/cv-util';
+import { CV_ENDPOINTS } from './endpoints';
 
 const storeEnvelopeSchema = z.object({
   meta: z.object({
@@ -36,16 +37,15 @@ const createEmptyCVData = (): CVData => ({
 });
 
 function getEndpoints(prefix: string) {
-  const BASE = `/api/v1/store/${prefix}/cv`;
   return {
-    header: `${BASE}/header`,
-    summary: `${BASE}/summary`,
-    skills: `${BASE}/skills`,
-    achievements: `${BASE}/achievements`,
-    experience: `${BASE}/experience`,
-    education: `${BASE}/education`,
-    personalProjects: `${BASE}/projects`,
-    courses: `${BASE}/courses`,
+    header: CV_ENDPOINTS.section(prefix, 'header'),
+    summary: CV_ENDPOINTS.section(prefix, 'summary'),
+    skills: CV_ENDPOINTS.section(prefix, 'skills'),
+    achievements: CV_ENDPOINTS.section(prefix, 'achievements'),
+    experience: CV_ENDPOINTS.section(prefix, 'experience'),
+    education: CV_ENDPOINTS.section(prefix, 'education'),
+    personalProjects: CV_ENDPOINTS.section(prefix, 'projects'),
+    courses: CV_ENDPOINTS.section(prefix, 'courses'),
   } as const;
 }
 

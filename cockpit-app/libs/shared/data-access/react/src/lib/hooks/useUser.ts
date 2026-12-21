@@ -17,7 +17,7 @@ export function useUser({
   const queryFn = () => getCurrentUser(withRedirect);
   return useQuery<UserInfoResponse>({
     queryFn,
-    queryKey: [queryKeys.user],
+    queryKey: queryKeys.user(),
     ...options,
   });
 }

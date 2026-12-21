@@ -4,6 +4,7 @@ import { environments } from '@cockpit-app/shared-utils';
 import { z } from 'zod';
 import { StreakFreeze, StreakFreezeSchema } from '../schemas';
 import { FREEZES_ENDPOINTS } from '../endpoints';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 const FreezeListSchema = z.array(StreakFreezeSchema);
 
@@ -21,7 +22,7 @@ export interface StreakFreezeInput {
  */
 export function useFreezes() {
   return useQuery<StreakFreeze[]>({
-    queryKey: ['habits', 'freezes'],
+    queryKey: queryKeys.habits.freezes(),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${FREEZES_ENDPOINTS.LIST}`,
@@ -37,8 +38,10 @@ export function useFreezes() {
 function useRefreshAfterFreezeChange() {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: ['habits'] });
-    void queryClient.invalidateQueries({ queryKey: ['habit'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all() });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.habits.habit.all(),
+    });
   };
 }
 

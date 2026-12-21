@@ -13,27 +13,28 @@ import {
   deleteStoreEntry,
 } from './api';
 import type { StoreWriteRequest } from './schemas';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 /** Query options shared by the hooks and by imperative fetches of the same data. */
 export const storeQueries = {
   prefixes: () =>
     queryOptions({
-      queryKey: ['store', 'prefixes'],
+      queryKey: queryKeys.store.prefixes(),
       queryFn: getStorePrefixes,
     }),
   categories: (prefix: string) =>
     queryOptions({
-      queryKey: ['store', 'categories', prefix],
+      queryKey: queryKeys.store.categories(prefix),
       queryFn: () => getStoreCategories(prefix),
     }),
   keys: (prefix: string, category: string) =>
     queryOptions({
-      queryKey: ['store', 'keys', prefix, category],
+      queryKey: queryKeys.store.keys(prefix, category),
       queryFn: () => getStoreKeys(prefix, category),
     }),
   entry: (prefix: string, category: string, key: string) =>
     queryOptions({
-      queryKey: ['store', 'entry', prefix, category, key],
+      queryKey: queryKeys.store.entry(prefix, category, key),
       queryFn: () => getStoreEntry(prefix, category, key),
     }),
 };
@@ -90,11 +91,11 @@ export function useCreateOrUpdateStoreEntry() {
     }) => createOrUpdateStoreEntry(prefix, category, key, body),
     onSuccess: (envelope, { prefix, category, key }) => {
       queryClient.setQueryData(
-        storeQueries.entry(prefix, category, key).queryKey,
+        queryKeys.store.entry(prefix, category, key),
         envelope,
       );
       queryClient.invalidateQueries({
-        queryKey: storeQueries.keys(prefix, category).queryKey,
+        queryKey: queryKeys.store.keys(prefix, category),
       });
     },
   });
@@ -114,10 +115,10 @@ export function useDeleteStoreEntry() {
     }) => deleteStoreEntry(prefix, category, key),
     onSuccess: (_result, { prefix, category, key }) => {
       queryClient.removeQueries({
-        queryKey: storeQueries.entry(prefix, category, key).queryKey,
+        queryKey: queryKeys.store.entry(prefix, category, key),
       });
       queryClient.invalidateQueries({
-        queryKey: storeQueries.keys(prefix, category).queryKey,
+        queryKey: queryKeys.store.keys(prefix, category),
       });
     },
   });

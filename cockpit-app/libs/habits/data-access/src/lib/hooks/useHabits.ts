@@ -4,12 +4,13 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitSchema, Habit } from '../schemas';
 import { HABITS_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 const HabitListSchema = HabitSchema.array();
 
 export function useHabits() {
   return useQuery<Habit[]>({
-    queryKey: ['habits'],
+    queryKey: queryKeys.habits.all(),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${HABITS_ENDPOINTS.LIST_ALL}`,
@@ -20,7 +21,7 @@ export function useHabits() {
 
 export function useHabit(id: string) {
   return useQuery<Habit>({
-    queryKey: ['habit', id],
+    queryKey: queryKeys.habits.habit.detail(id),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${HABITS_ENDPOINTS.DETAIL(id)}`,

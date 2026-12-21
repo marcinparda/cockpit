@@ -4,9 +4,9 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import { getTiles, setTileFavorite } from './api';
 import { sortTiles, useSetTileFavorite } from './useSetTileFavorite';
-import { tilesQueryKey } from './useTiles';
 import { createTileMock } from './mocks/tile';
 import type { Tile } from './schemas';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 vi.mock('./api', () => ({
   getTiles: vi.fn(),
@@ -56,13 +56,17 @@ describe('useSetTileFavorite', () => {
     );
     mockGetTiles.mockResolvedValue(catalog());
     const { client, wrapper } = setup();
-    client.setQueryData(tilesQueryKey, catalog());
+    client.setQueryData(queryKeys.dashboard.tiles(), catalog());
 
     const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
     act(() => result.current.mutate({ key: 'c', isFavorite: true }));
 
     await waitFor(() =>
-      expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['c', 'a', 'b']),
+      expect(keys(client.getQueryData(queryKeys.dashboard.tiles()))).toEqual([
+        'c',
+        'a',
+        'b',
+      ]),
     );
     expect(mockSetTileFavorite).toHaveBeenCalledWith('c', true);
     resolve();
@@ -72,13 +76,17 @@ describe('useSetTileFavorite', () => {
     mockSetTileFavorite.mockRejectedValue(new Error('boom'));
     mockGetTiles.mockReturnValue(new Promise(() => undefined));
     const { client, wrapper } = setup();
-    client.setQueryData(tilesQueryKey, catalog());
+    client.setQueryData(queryKeys.dashboard.tiles(), catalog());
 
     const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
     act(() => result.current.mutate({ key: 'c', isFavorite: true }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['a', 'b', 'c']);
+    expect(keys(client.getQueryData(queryKeys.dashboard.tiles()))).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   it('keeps a later toggle when an earlier overlapping one fails', async () => {
@@ -90,7 +98,7 @@ describe('useSetTileFavorite', () => {
       .mockResolvedValueOnce(undefined);
     mockGetTiles.mockReturnValue(new Promise(() => undefined));
     const { client, wrapper } = setup();
-    client.setQueryData(tilesQueryKey, catalog());
+    client.setQueryData(queryKeys.dashboard.tiles(), catalog());
 
     const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
     act(() => {
@@ -98,13 +106,21 @@ describe('useSetTileFavorite', () => {
       result.current.mutate({ key: 'c', isFavorite: true });
     });
     await waitFor(() =>
-      expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['b', 'c', 'a']),
+      expect(keys(client.getQueryData(queryKeys.dashboard.tiles()))).toEqual([
+        'b',
+        'c',
+        'a',
+      ]),
     );
     act(() => failFirst(new Error('boom')));
 
     await waitFor(() => expect(mockSetTileFavorite).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(keys(client.getQueryData(tilesQueryKey))).toEqual(['c', 'a', 'b']),
+      expect(keys(client.getQueryData(queryKeys.dashboard.tiles()))).toEqual([
+        'c',
+        'a',
+        'b',
+      ]),
     );
   });
 
@@ -115,7 +131,7 @@ describe('useSetTileFavorite', () => {
       .mockResolvedValueOnce(undefined);
     mockGetTiles.mockResolvedValue(catalog());
     const { client, wrapper } = setup();
-    client.setQueryData(tilesQueryKey, catalog());
+    client.setQueryData(queryKeys.dashboard.tiles(), catalog());
 
     const { result } = renderHook(() => useSetTileFavorite(), { wrapper });
     act(() => {

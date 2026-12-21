@@ -4,6 +4,7 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitEntrySchema } from '../schemas';
 import { ENTRIES_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 interface UpsertEntryPayload {
   habitId: string;
@@ -36,9 +37,9 @@ export function useEntryMutations() {
     onSuccess: (_data, variables) => {
       // ['habits'] covers the list and the week-range entries query;
       // ['habit', id] covers detail, per-habit entries and streak.
-      void queryClient.invalidateQueries({ queryKey: ['habits'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all() });
       void queryClient.invalidateQueries({
-        queryKey: ['habit', variables.habitId],
+        queryKey: queryKeys.habits.habit.detail(variables.habitId),
       });
     },
   });
@@ -53,9 +54,9 @@ export function useEntryMutations() {
     onSuccess: (_data, variables) => {
       // ['habits'] covers the list and the week-range entries query;
       // ['habit', id] covers detail, per-habit entries and streak.
-      void queryClient.invalidateQueries({ queryKey: ['habits'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all() });
       void queryClient.invalidateQueries({
-        queryKey: ['habit', variables.habitId],
+        queryKey: queryKeys.habits.habit.detail(variables.habitId),
       });
     },
   });

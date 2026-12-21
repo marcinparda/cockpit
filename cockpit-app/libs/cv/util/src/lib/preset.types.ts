@@ -1,4 +1,4 @@
-// Single source of truth for section key iteration — values match Redis key suffixes in cvStoreApi.ts
+// Single source of truth for section key iteration — values match the store key suffixes in CV_ENDPOINTS (cv-data-access endpoints.ts)
 export const CV_SECTIONS = [
   'header',
   'summary',

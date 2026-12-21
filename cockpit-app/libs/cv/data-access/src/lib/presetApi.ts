@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseApi } from '@cockpit-app/common-shared-data-access';
 import { PresetRegistry, SectionKey } from '@cockpit-app/cv-util';
+import { CV_ENDPOINTS } from './endpoints';
 
 const storeEnvelopeSchema = z.object({
   meta: z.object({
@@ -14,12 +15,10 @@ const storeEnvelopeSchema = z.object({
   data: z.unknown(),
 });
 
-const REGISTRY_ENDPOINT = '/api/v1/store/registry/cv/presets';
-
 export async function fetchRegistry(): Promise<PresetRegistry> {
   try {
     const envelope = await baseApi.getRequest(
-      REGISTRY_ENDPOINT,
+      CV_ENDPOINTS.presetRegistry(),
       storeEnvelopeSchema,
     );
     return envelope.data as PresetRegistry;
@@ -32,7 +31,7 @@ export async function fetchRegistry(): Promise<PresetRegistry> {
 }
 
 export async function saveRegistry(registry: PresetRegistry): Promise<void> {
-  await baseApi.putRequest(REGISTRY_ENDPOINT, storeEnvelopeSchema, {
+  await baseApi.putRequest(CV_ENDPOINTS.presetRegistry(), storeEnvelopeSchema, {
     type: 'cv_registry',
     tags: ['cv', 'presets'],
     data: registry,
@@ -43,7 +42,7 @@ export async function fetchPresetSection(
   presetId: string,
   section: SectionKey,
 ): Promise<unknown | null> {
-  const endpoint = `/api/v1/store/${presetId}/cv/${section}`;
+  const endpoint = CV_ENDPOINTS.section(presetId, section);
   try {
     const envelope = await baseApi.getRequest(endpoint, storeEnvelopeSchema);
     return envelope.data;
@@ -60,7 +59,7 @@ export async function savePresetSection(
   section: SectionKey,
   data: unknown,
 ): Promise<void> {
-  const endpoint = `/api/v1/store/${presetId}/cv/${section}`;
+  const endpoint = CV_ENDPOINTS.section(presetId, section);
   await baseApi.putRequest(endpoint, storeEnvelopeSchema, {
     type: 'cv_section',
     tags: ['cv', section],
