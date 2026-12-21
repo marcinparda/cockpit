@@ -52,7 +52,7 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
     schema: [],
     messages: {
       notFromRegistry:
-        'Build this query key with `queryKeys` from @cockpit-app/shared-react-data-access, e.g. `queryKeys.habits.list()`.',
+        'Build this query key with `queryKeys` from @cockpit-app/shared-react-data-access, e.g. `queryKeys.habits.habit.detail(id)`.',
     },
   },
   defaultOptions: [],
