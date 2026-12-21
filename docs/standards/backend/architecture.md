@@ -29,9 +29,9 @@ from src.services.authentication.sessions.service import login_user
 ```
 
 ### `require_permission` on All Business Endpoints
-Enforced by: audit
+Enforced by: test (src/tests/architecture/test_routes.py)
 
-All business endpoints use the `require_permission` dependency injected into the route handler. Source: `docs/backend/ARCHITECTURE.md`.
+All business endpoints use the `require_permission` dependency injected into the route handler; admin-only endpoints may use `require_admin_role` instead. Only auth, self-service (`.../me`, `passwords/change`) and protocol routes outside `/api/v1` are exempt: the list is in [`docs/backend/ARCHITECTURE.md`](../../backend/ARCHITECTURE.md#permission-protected-endpoints).
 
 ```python
 @router.get("/notes")
@@ -52,9 +52,9 @@ async def actual_list_accounts() -> Any: ...
 ```
 
 ### `Depends()` for DB Sessions and Auth
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py)
 
-Database sessions and authentication always injected via `Depends()`. Never manually instantiated in endpoint bodies.
+Database sessions and authentication always injected via `Depends()`. Never manually instantiated in endpoint bodies: the test fails when a router calls `get_db`, `async_session_maker`, `get_current_user`, `require_admin_role` or `require_permission` anywhere but inside `Depends(...)`.
 
 ```python
 async def list_users(
@@ -64,9 +64,9 @@ async def list_users(
 ```
 
 ### `async def` for All Service, Repository, and Router Functions
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py)
 
-All three layers are fully async. Private helpers with no I/O may be plain `def`.
+All three layers are fully async: every public top-level function in a `router`, `service` or `repository` module (or `*_service`/`*_repository`) is `async def`. Private helpers (`_name`) with no I/O may be plain `def`. Pure logic that other modules call lives in its own module next to the layers, e.g. `authentication/passwords/hashing.py`, `authentication/tokens/jwt_codec.py`, `habits/streaks.py`.
 
 ### New Feature Database Workflow
 Enforced by: review
