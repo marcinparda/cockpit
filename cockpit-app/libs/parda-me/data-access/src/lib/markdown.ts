@@ -90,6 +90,10 @@ export async function renderMarkdown(
     .use(rehypeMermaidThemes)
     .use(rehypeShiki, {
       theme: 'github-dark',
+      // Without `langs`, the first highlight loads every bundled grammar (seconds locally, past
+      // the test timeout on a busy CI runner). Load only the languages a post actually uses.
+      langs: [],
+      lazy: true,
       defaultLanguage: 'plaintext',
       fallbackLanguage: 'plaintext',
     })
