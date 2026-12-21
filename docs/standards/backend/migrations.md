@@ -3,7 +3,7 @@
 ### Reversible
 Enforced by: test (src/tests/architecture/test_migrations.py)
 
-Always implement rollback methods for safe migration reversals. `downgrade()` must do something: a migration that cannot be reversed raises `NotImplementedError` with the reason; a bare `pass` fails the architecture test.
+Always implement rollback methods for safe migration reversals. `downgrade()` must do something: a migration that cannot be reversed raises `NotImplementedError` with the reason; a bare `pass` fails the architecture test. Migrations deployed with an empty `downgrade()` before this rule are listed in `GRANDFATHERED` in the test and stay unchanged (Version Control below).
 
 ### Small and Focused
 Enforced by: review

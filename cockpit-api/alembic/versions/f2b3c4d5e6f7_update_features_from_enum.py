@@ -131,9 +131,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Not reversible: this migration syncs DB features with the code enum.
+    """Downgrade not supported: this migration syncs DB features with code enum.
 
-    Rolling back could remove or re-add rows that previous versions relied on, so it refuses
-    instead of making accidental destructive changes.
+    Rolling back could remove or re-add rows that previous versions relied on.
+    Keep downgrade empty to avoid accidental destructive changes.
     """
-    raise NotImplementedError("f2b3c4d5e6f7 syncs features with the Features enum and cannot be reversed")

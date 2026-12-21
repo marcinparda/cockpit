@@ -31,5 +31,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Only archived Habits were backfilled; the column itself is dropped by the previous migration's downgrade.
-    op.execute("UPDATE habits SET archived_at = NULL WHERE is_archived")
+    # The column is dropped by the previous migration's downgrade; nothing to undo here.
+    pass
