@@ -48,6 +48,9 @@ standards-check:
 def run(
     cmd: list[str], cwd: Path, env: dict[str, str] | None = None, stdin: str = ""
 ) -> subprocess.CompletedProcess[str]:
+    # Under the pre-push hook git exports GIT_DIR; inherited, it points git at the wrong repo.
+    if env is None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     return subprocess.run(cmd, cwd=cwd, env=env, input=stdin, capture_output=True, text=True)
 
 
