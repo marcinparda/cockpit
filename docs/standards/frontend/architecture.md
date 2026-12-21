@@ -24,7 +24,7 @@ Layer 4 — apps          (can import: anything)     → type:app
 ### Nx Library Tags Required
 Enforced by: lint (@nx/enforce-module-boundaries) | script (scripts/standards-checks/frontend-workspace)
 
-Every library must have both `type:*` (util/data-access/ui/feature) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
+Every library must have both `type:*` (util/data-access/ui/feature; `type:e2e` for journey-test apps, `type:tooling` for `tools/eslint-rules`) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
 
 Libs are also split by scope — **shared** libs (under `libs/shared/`) may be imported by any lib or app at the same or higher layer. **App-specific** libs (e.g. `libs/cockpit/ui/`) may only be imported by their own app.
 
@@ -78,13 +78,18 @@ Enforced by: review
 
 Run tasks via `nx`, not underlying tooling directly, and use the Nx MCP tools. See the "General Guidelines for working with Nx" section in [`cockpit-app/AGENTS.md`](../../../cockpit-app/AGENTS.md) (auto-maintained by Nx — canonical copy lives there, don't duplicate).
 
+### Custom ESLint Rules
+Enforced by: review
+
+Rules no published plugin covers live in the workspace ESLint plugin in `cockpit-app/tools/eslint-rules` (its own Nx project, `type:tooling`). Add one with `npx nx g @nx/eslint:workspace-rule --name=<rule>`, drop the generated `*.spec.ts` (the checks get no `RuleTester` suites: running them on the real code is their test) and switch it on as `'@nx/workspace-<rule>': 'error'` in the root `eslint.config.mjs`. `@nx/eslint-plugin` loads the TypeScript rules itself, and every project's inferred `lint` target lists `tools/eslint-rules/**/*` as an input, so a rule change marks every project affected and lints them all. Today's rules: `no-raw-fetch`, `no-inline-api-paths` and `query-keys-from-registry` ([components.md](components.md)).
+
 ### Cookie-Based Auth with `credentials: 'include'`
-Enforced by: lint (no-restricted-imports for bare `logout`)
+Enforced by: lint (no-restricted-imports for bare `logout`; @nx/workspace-no-raw-fetch)
 
 Cookie-based sessions with refresh token, all apps are React now (no Angular exceptions):
 
 1. **Login**: `POST /api/v1/authentication/sessions/login` → API sets HttpOnly cookies (session + refresh token)
-2. **Requests**: all fetch calls use `credentials: 'include'` — cookies sent automatically
+2. **Requests**: every API call goes through `fetcher`, which sets `credentials: 'include'`, so cookies are sent automatically
 3. **401**: `fetcher` catches 401 → `POST /api/v1/authentication/tokens/refresh` → retry original request. If refresh also fails and `withRedirect=true` → `logoutAndRedirect()`
 4. **Logout**: always call `logoutAndRedirect()` (`common-shared-data-access`): it ends the session, then redirects to `loginUrl?redirect_uri=<current>` even if the API call fails. Login then honours `redirect_uri` (allowed: `https://parda.me` or `*.parda.me`; `http://localhost:<port>` in development) and falls back to the Dashboard (`cockpitUrl`) when it is missing or rejected. Bare `logout()` only ends the session and leaves the user on a dead page.
 

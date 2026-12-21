@@ -65,9 +65,9 @@ Enforced by: lint (react/no-danger)
 Don't inject raw HTML. The two exceptions are constant or build-time HTML (parda.me's theme bootstrap script, rendered Markdown); each carries an `eslint-disable-next-line react/no-danger -- <reason>` comment.
 
 ### TanStack Query for All Server State
-Enforced by: review
+Enforced by: lint (@nx/workspace-query-keys-from-registry) | review
 
-All data fetching via `useQuery`/`useMutation` in thin custom hooks. Central `queryKeys` const object for all query keys. Source: confirmed in useUser.ts, usePresets.ts, usePermissions.ts.
+All data fetching via `useQuery`/`useMutation` in thin custom hooks (review). Every `queryKey` comes from the central `queryKeys` registry exported by `@cockpit-app/shared-react-data-access` (`libs/shared/data-access/react/src/lib/queryKeys.ts`), grouped by App: `queryKeys.habits.habit.detail(id)`. Its builders return arrays, and a shorter builder is the prefix of the longer ones (`queryKeys.habits.all()` covers every cross-habit key), so invalidate with the shorter builder. A new key goes into the registry first.
 
 ### Multi-Step Inputs Keep Their Own Picks
 Enforced by: review
@@ -75,9 +75,9 @@ Enforced by: review
 A control that saves each step to the server (e.g. `ClockTimePicker`: hour, then minute) keeps the steps picked so far in local state and builds the next value from them, not from its `value` prop. The prop only catches up after the save and refetch, so a fast second pick would otherwise use the stale value or be dropped.
 
 ### Zod Schema Validation on All API Responses
-Enforced by: review
+Enforced by: lint (@nx/workspace-no-raw-fetch)
 
-Every API call goes through `fetcher()` which requires a Zod schema. No raw fetch without schema. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.
+Every API call goes through `fetcher()` which requires a Zod schema. No raw `fetch`, `XMLHttpRequest` or HTTP client package outside it; the fetcher's own `fetch` carries the one `eslint-disable-next-line`. A call that must not log the user out passes `withRedirect: false` (e.g. the habits VAPID key) instead of bypassing the fetcher. ZodError caught and rethrown with `[ZOD ERROR]` prefix. Source: `fetcher.ts`, `baseApi.ts`.
 
 ```ts
 export const currentUserSchema = z.object({ ... }).transform(data => data as UserInfoResponse);
@@ -85,9 +85,9 @@ baseApi.getRequest(AUTHENTICATION_ENDPOINTS.user(), currentUserSchema);
 ```
 
 ### Endpoint Constants as SCREAMING_SNAKE_CASE Objects
-Enforced by: review
+Enforced by: lint (@nx/workspace-no-inline-api-paths)
 
-API endpoint paths in dedicated `endpoints.ts` as typed const objects with arrow function entries. Never hardcode paths inline.
+API endpoint paths in dedicated `endpoints.ts` as typed const objects with arrow function entries. Never hardcode paths inline: a string or template literal starting a path with `/api/` fails lint outside an `endpoints.ts`, and every top-level const in an `endpoints.ts` must be SCREAMING_SNAKE_CASE. `*.spec.*` files may spell out paths, so tests pin the real wire contract.
 
 ```ts
 export const AUTHENTICATION_ENDPOINTS = {
