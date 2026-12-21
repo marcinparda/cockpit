@@ -31,7 +31,7 @@ Enforced by: review
 Use names that indicate what the migration does.
 
 ### Version Control
-Enforced by: review
+Enforced by: script (migrations-unchanged)
 
 Commit migrations; never modify existing ones after deployment.
 

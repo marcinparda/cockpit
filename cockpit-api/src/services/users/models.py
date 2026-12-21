@@ -19,11 +19,13 @@ class User(BaseModel):
     )
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("user_roles.id"), nullable=False)
+    role_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("user_roles.id"), nullable=False, index=True
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     password_changed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_by: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, default=None
+        PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True, default=None
     )
 
     # Relationships

@@ -97,6 +97,7 @@ class Habit(BaseModel):
         PG_UUID(as_uuid=True),
         ForeignKey("habit_categories.id"),
         nullable=True,
+        index=True,
         default=None,
     )
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

@@ -38,8 +38,10 @@ class Permission(BaseModel):
     __tablename__ = "permissions"
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default="uuid_generate_v4()")
-    feature_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("features.id"), nullable=False)
-    action_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("actions.id"), nullable=False)
+    feature_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("features.id"), nullable=False, index=True
+    )
+    action_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("actions.id"), nullable=False, index=True)
 
     # Relationships
     feature: Mapped["Feature"] = relationship("Feature", back_populates="permissions")

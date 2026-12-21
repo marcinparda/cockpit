@@ -1,8 +1,9 @@
 import json
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from redis.asyncio import Redis
 
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.permissions import requires
@@ -20,10 +21,11 @@ def register_task_tools(mcp: FastMCP) -> None:
 
     from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
 
-    def _get_redis():
+    def _get_redis() -> Redis:
         from src.services.mcp import server
 
-        return server.redis_client
+        # redis_client is set in the app lifespan before any tool runs; its stub type is Redis | None
+        return cast(Redis, server.redis_client)
 
     @mcp.tool(annotations=READ)
     @requires(Features.VIKUNJA, Actions.READ)

@@ -18,7 +18,9 @@ class UserPermission(BaseModel):
         PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     user_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    permission_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("permissions.id"), nullable=False)
+    permission_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("permissions.id"), nullable=False, index=True
+    )
 
     # Relationships
     user = relationship("User", back_populates="permissions")

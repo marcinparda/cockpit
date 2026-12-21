@@ -9,13 +9,13 @@ router = APIRouter()
 
 
 @router.get("", response_model=HealthCheckResponse)
-async def health_check():
+async def health_check() -> HealthCheckResponse:
     """Basic health check endpoint."""
     return await service.HealthService.get_basic_health()
 
 
 @router.get("/cleanup", response_model=CleanupHealthResponse)
-async def cleanup_health_check():
+async def cleanup_health_check() -> CleanupHealthResponse:
     """
     Get the health status of the token cleanup system.
 

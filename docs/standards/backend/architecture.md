@@ -1,9 +1,9 @@
 ## Backend Architecture Standards
 
 ### Strict 3-Layer Service Structure
-Enforced by: audit
+Enforced by: lint (import-linter contracts in cockpit-api/pyproject.toml)
 
-Every service domain follows: `router.py` (HTTP/FastAPI decorators) → `service.py` (business logic, raises HTTPException) → `repository.py` (async SQLAlchemy queries). Routers call service only; services call repository only. No cross-layer skipping.
+Every service domain follows: `router.py` (HTTP/FastAPI decorators) → `service.py` (business logic, raises HTTPException) → `repository.py` (async SQLAlchemy queries). Routers call service only; services call repository only. No cross-layer skipping. `make check-api` runs import-linter; the contracts are in `[tool.importlinter]` in `cockpit-api/pyproject.toml` and cover every service package (and subpackage) that has a `router`, `service` or `repository` module.
 
 ```
 users/
