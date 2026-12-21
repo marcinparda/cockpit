@@ -48,7 +48,7 @@ class TestListUsersEndpoint:
             response = await client.get("/api/v1/users", params={"skip": 5, "limit": 10})
         assert response.status_code == 200
         assert [item["id"] for item in response.json()] == [str(mock_admin_user.id)]
-        assert get_all.await_args.kwargs == {"skip": 5, "limit": 10}
+        assert get_all.call_args.kwargs == {"skip": 5, "limit": 10}
 
     async def test_returns_403_for_non_admin(self, client):
         get_all = AsyncMock()
