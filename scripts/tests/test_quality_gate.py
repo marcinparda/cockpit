@@ -27,6 +27,7 @@ HOOKS = REPO / ".claude" / "hooks"
 PRE_PUSH_MAKEFILE = """\
 check:
 \t@echo "ran make check"
+\t@echo "git env: [$$GIT_DIR$$GIT_WORK_TREE$$GIT_INDEX_FILE]"
 \t@test ! -e FAIL
 """
 
@@ -230,6 +231,20 @@ class PrePushHookTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.output)
         self.assertIn("ran make check", result.output)
         self.assertTrue(self.remote_has("feature"))
+
+    def test_check_runs_without_the_hook_git_env_from_a_worktree(self):
+        # git exports GIT_DIR to hooks; passed on to `make check`, the gate tests' throwaway
+        # repos would act on the real repo (it once set core.bare=true there).
+        worktree = self.repo.path.parent / "worktree"
+        self.repo.git("worktree", "add", "-q", "-b", "wt", str(worktree))
+        (worktree / "docs").mkdir(exist_ok=True)
+        (worktree / "docs" / "wt.md").write_text("# Worktree\n")
+        run(["git", "add", "-A"], cwd=worktree, env=self.repo.env)
+        run(["git", "commit", "-qm", "wt"], cwd=worktree, env=self.repo.env)
+        result = run(["git", "push", "origin", "HEAD:refs/heads/wt"], cwd=worktree, env=self.repo.env)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("git env: []", output)
 
     def test_deleting_a_remote_branch_skips_the_checks(self):
         self.push("origin", "HEAD:refs/heads/feature")
