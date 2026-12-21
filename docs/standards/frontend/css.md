@@ -33,7 +33,7 @@ Enforced by: review
 With `@tailwindcss/typography` on Tailwind 4, `.prose :where(hr)`-style rules land in the utilities layer after single utilities of equal specificity, so `<hr className="m-0">` inside `.prose` keeps the prose margins (in Tailwind 3 prose sat in the earlier components layer and lost). Mark such a utility important (`m-0!`) with a one-line comment. Source: `libs/parda-me/ui` (`ArchivePage`, `AboutPage`).
 
 ### Theming Prose in CSS, Not a JS Config
-Enforced by: review
+Enforced by: script (scripts/standards-checks/frontend-workspace)
 
 Customize `@tailwindcss/typography` in the stylesheet, never through `@config` and a `tailwind.config` typography key. Put the overrides in `@utility prose { ... }`: Tailwind emits them right after the plugin's `prose` rules and before single utilities, so a `mt-1` on a prose element still wins. Set colours through the plugin's `--tw-prose-*` variables (the plugin's rules keep their place). Write other overrides with the plugin's selector shape, `& :where(p):not(:where([class~='not-prose'], [class~='not-prose'] *))`, for the same specificity. They now come after the plugin's relational rules (`h2 + *`, nested lists), so re-declare those for the elements you override. Source: `apps/parda-me/app/styles.css`.
 
@@ -48,11 +48,11 @@ Enforced by: review
 React apps use Vite 6 bundler. Source: `nx.json` generators.
 
 ### Plain CSS as Default Style Format
-Enforced by: lint (no-restricted-imports for CSS-in-JS libraries)
+Enforced by: lint (no-restricted-imports for CSS-in-JS libraries), script (scripts/standards-checks/frontend-workspace)
 
 React components use plain CSS (not SCSS or CSS-in-JS). Source: `nx.json` style: css.
 
 ### Tailwind v4 CSS-Native Config
-Enforced by: review
+Enforced by: script (scripts/standards-checks/frontend-workspace)
 
 React apps use Tailwind CSS v4 via `@tailwindcss/vite` plugin. No `tailwind.config.js` — config is CSS-native. Design tokens as CSS custom properties in `:root`/`.dark`. Source: `docs/standards/frontend/architecture.md`.

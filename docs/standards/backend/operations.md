@@ -21,7 +21,7 @@ Enforced by: review
 ### Backup Scripts Are Strict and shellcheck-Clean
 Enforced by: script (scripts/standards-checks/shell.sh)
 
-`backup.sh`, `restore.sh` and `tests/redis-backup-restore.sh` start with `set -euo pipefail` and pass shellcheck. Fix a finding, or disable one rule on one line with a comment saying why.
+`backup.sh`, `restore.sh` and `tests/redis-backup-restore.sh` start with `set -euo pipefail` and pass shellcheck. Fix a finding, or disable one rule on one line with a comment saying why. Under `pipefail`, a pipe into `head` fails when the writer is killed by SIGPIPE: stop the writer itself (`grep -m 1`) instead.
 
 ### Conventions for Backup Scripts
 Enforced by: review
