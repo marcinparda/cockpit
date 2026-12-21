@@ -75,11 +75,18 @@ def _validate_payload_claims(payload: dict[str, Any]) -> None:
 
 
 def decode_and_validate(token: str) -> dict[str, Any]:
-    """Check the token's shape, decode and verify it, and require a `sub` claim. Raises JWTError."""
-    _validate_token_format(token)
-    payload = _decode_jwt_payload(token)
-    _validate_payload_claims(payload)
-    return payload
+    """Check the token's shape, decode and verify it, and require a `sub` claim. Raises only JWTError."""
+    try:
+        _validate_token_format(token)
+        payload = _decode_jwt_payload(token)
+        _validate_payload_claims(payload)
+        return payload
+    except JWTError:
+        raise
+    except ValueError as e:
+        raise JWTError(f"Invalid token format: {e}") from e
+    except Exception as e:
+        raise JWTError(f"Token decoding failed: {e!s}") from e
 
 
 def extract_token_id(token: str) -> str | None:
@@ -92,15 +99,3 @@ def extract_token_id(token: str) -> str | None:
         return payload.get("jti")
     except JWTError:
         return None
-
-
-def parse_token_payload(token: str) -> dict[str, Any]:
-    """Parse token payload without database verification for lightweight operations."""
-    try:
-        return decode_and_validate(token)
-    except JWTError:
-        raise
-    except ValueError as e:
-        raise JWTError(f"Invalid token format: {e}")
-    except Exception as e:
-        raise JWTError(f"Token parsing failed: {e!s}") from e

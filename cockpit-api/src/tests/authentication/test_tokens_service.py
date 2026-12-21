@@ -64,6 +64,10 @@ class TestDecodeAndValidate:
         with pytest.raises(JWTError):
             jwt_codec.decode_and_validate("not.valid")
 
+    def test_undecodable_token_raises(self):
+        with pytest.raises(JWTError):
+            jwt_codec.decode_and_validate("bad.token.here")
+
     def test_token_without_subject_raises(self):
         token = jwt_codec.create_access_token_jwt({"scope": "x"})
         with pytest.raises(JWTError):
@@ -78,18 +82,6 @@ class TestExtractTokenId:
 
     def test_returns_none_for_invalid(self):
         assert jwt_codec.extract_token_id("invalid-token") is None
-
-
-class TestParseTokenPayload:
-    def test_parses_valid_token(self):
-        user_id = str(uuid.uuid4())
-        token = jwt_codec.create_access_token_jwt({"sub": user_id})
-        payload = jwt_codec.parse_token_payload(token)
-        assert payload["sub"] == user_id
-
-    def test_raises_for_invalid(self):
-        with pytest.raises(JWTError):
-            jwt_codec.parse_token_payload("bad.token.here")
 
 
 class TestIsAccessTokenValid:
