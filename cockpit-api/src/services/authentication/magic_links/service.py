@@ -6,7 +6,7 @@ import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import NoReturn
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException, Response, status
@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.mailer import Email, Mailer
 from src.core.config import settings
-from src.services.authentication.magic_links import repository
+from src.services.authentication.magic_links import redirects, repository
 from src.services.authentication.magic_links.decoys import Decoy, Decoys
 from src.services.authentication.magic_links.models import MagicLinkRequest
 from src.services.authentication.magic_links.schemas import (
@@ -31,7 +31,6 @@ logger = logging.getLogger(__name__)
 EXPIRY_MINUTES = 15
 MAX_EMAILS_PER_WINDOW = 3  # per address, per EXPIRY_MINUTES
 MAX_WRONG_CODES = 5
-PRODUCTION_DOMAIN = "parda.me"
 REQUESTED_DETAIL = "If that email has an account, a link is on its way"
 
 # `detail` values of the 410 / 400 answers, which the Login App maps to messages.
@@ -52,25 +51,6 @@ def _hash(secret: str) -> str:
 def _now() -> datetime:
     """Naive UTC, like the token tables' expiry columns."""
     return datetime.now(UTC).replace(tzinfo=None)
-
-
-def is_allowed_redirect_uri(raw: str | None) -> bool:
-    """The same allow-list as the Login App's `resolveRedirectTarget`.
-
-    Production: https on parda.me or a subdomain. Otherwise: http on localhost. No credentials in the URL.
-    """
-    if not raw:
-        return False
-    try:
-        url = urlsplit(raw)
-        hostname = url.hostname
-    except ValueError:
-        return False
-    if url.username or url.password or not hostname:
-        return False
-    if settings.is_production:
-        return url.scheme == "https" and (hostname == PRODUCTION_DOMAIN or hostname.endswith(f".{PRODUCTION_DOMAIN}"))
-    return url.scheme == "http" and hostname == "localhost"
 
 
 def _login_app_url() -> str:
@@ -139,7 +119,7 @@ async def request_link(
         user_id=user_id,
         token_hash=_hash(token),
         code_hash=_hash(code),
-        redirect_uri=redirect_uri if is_allowed_redirect_uri(redirect_uri) else None,
+        redirect_uri=redirect_uri if redirects.is_allowed_redirect_uri(redirect_uri) else None,
         expires_at=now + timedelta(minutes=EXPIRY_MINUTES),
     )
 

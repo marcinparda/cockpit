@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from redis.asyncio import Redis
 
 from src.services.authorization.permissions.dependencies import require_permission
@@ -83,7 +83,7 @@ async def patch_key(
     return await service.patch_key(client, prefix, category, key, body)
 
 
-@router.delete("/{prefix}/{category}/{key}", status_code=204)
+@router.delete("/{prefix}/{category}/{key}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_key(
     prefix: str,
     category: str,

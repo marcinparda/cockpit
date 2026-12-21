@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
+from src.services.authentication.passwords import hashing as password_hashing
 from src.services.users import service
 
 
@@ -109,7 +110,7 @@ class TestChangeUserPassword:
     async def test_raises_400_wrong_password(self, mock_db, mock_user):
         with (
             patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)),
-            patch("src.services.users.service.passwords_service.verify_password", return_value=False),
+            patch("src.services.users.service.password_hashing.verify_password", return_value=False),
         ):
             with pytest.raises(HTTPException) as exc:
                 await service.change_user_password(mock_db, mock_user.id, "wrong", "New@Pass1")
@@ -118,9 +119,9 @@ class TestChangeUserPassword:
     async def test_changes_password(self, mock_db, mock_user):
         with (
             patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)),
-            patch("src.services.users.service.passwords_service.verify_password", return_value=True),
-            patch("src.services.users.service.passwords_service.validate_password_strength", return_value=(True, [])),
-            patch("src.services.users.service.passwords_service.hash_password", return_value="new_hash"),
+            patch("src.services.users.service.password_hashing.verify_password", return_value=True),
+            patch("src.services.users.service.password_hashing.validate_password_strength", return_value=(True, [])),
+            patch("src.services.users.service.password_hashing.hash_password", return_value="new_hash"),
             patch("src.services.users.service.repository.update_user", AsyncMock(return_value=mock_user)),
         ):
             assert await service.change_user_password(mock_db, mock_user.id, "correct", "New@Pass1") is True
@@ -161,13 +162,13 @@ class TestAssignPermissionsToUser:
 
 class TestGenerateTemporaryPassword:
     def test_default_length(self):
-        assert len(service.generate_temporary_password()) == 12
+        assert len(password_hashing.generate_temporary_password()) == 12
 
     def test_custom_length(self):
-        assert len(service.generate_temporary_password(16)) == 16
+        assert len(password_hashing.generate_temporary_password(16)) == 16
 
     def test_unique(self):
-        assert service.generate_temporary_password() != service.generate_temporary_password()
+        assert password_hashing.generate_temporary_password() != password_hashing.generate_temporary_password()
 
 
 class TestUserModel:

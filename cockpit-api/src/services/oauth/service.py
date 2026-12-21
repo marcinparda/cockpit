@@ -50,7 +50,7 @@ def _is_allowed_redirect_uri(uri: str) -> bool:
     return False
 
 
-def validate_redirect_uris(redirect_uris: list[str]) -> None:
+def _validate_redirect_uris(redirect_uris: list[str]) -> None:
     for uri in redirect_uris:
         if not _is_allowed_redirect_uri(uri):
             raise HTTPException(
@@ -63,7 +63,7 @@ def validate_redirect_uris(redirect_uris: list[str]) -> None:
 
 
 async def register_client(db: AsyncSession, request: ClientRegistrationRequest) -> ClientRegistrationResponse:
-    validate_redirect_uris(request.redirect_uris)
+    _validate_redirect_uris(request.redirect_uris)
     client_id = str(uuid4())
     redirect_uris_json = json.dumps(request.redirect_uris)
     await repository.create_oauth_client(

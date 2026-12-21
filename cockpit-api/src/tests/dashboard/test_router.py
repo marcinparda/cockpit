@@ -12,6 +12,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from src.core.config import settings
+from src.services.authorization.permissions.enums import Actions, Features
 from src.tests.factories import make_permission, make_tile, make_user
 
 BRAIN_READ = uuid.uuid4()
@@ -25,6 +26,13 @@ class FakeCatalog:
         self.tiles = {t.key: t for t in tiles}
         self.favorites: set[tuple[uuid.UUID, str]] = set()
         self.permissions: dict[uuid.UUID, list[MagicMock]] = {}
+        self.grants: set[tuple[Features, Actions]] = {
+            (Features.DASHBOARD, Actions.READ),
+            (Features.DASHBOARD, Actions.UPDATE),
+        }
+
+    async def has_user_permission(self, _db, _user_id: uuid.UUID, feature: Features, action: Actions) -> bool:
+        return (feature, action) in self.grants
 
     async def list_tiles(self, _db) -> list[MagicMock]:
         return sorted(self.tiles.values(), key=lambda t: t.sort_order)
@@ -90,6 +98,10 @@ async def client(catalog: FakeCatalog, caller: MagicMock) -> AsyncGenerator[Asyn
         patch(
             "src.services.dashboard.service.user_permissions_service.get_user_permissions",
             catalog.get_user_permissions,
+        ),
+        patch(
+            "src.services.authorization.permissions.dependencies.permissions_service.has_user_permission",
+            catalog.has_user_permission,
         ),
     ):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -203,6 +215,32 @@ class TestLostAccess:
 
         catalog.permissions[caller.id] = [make_permission(id=BRAIN_READ)]
         assert await favorite_keys(client) == ["syncthing"]
+
+
+class TestDashboardPermission:
+    async def test_listing_tiles_needs_dashboard_read(self, client, catalog):
+        catalog.grants.discard((Features.DASHBOARD, Actions.READ))
+
+        response = await client.get("/api/v1/dashboard/tiles")
+
+        assert response.status_code == 403
+
+    async def test_adding_a_favorite_needs_dashboard_update(self, client, catalog, caller):
+        catalog.grants.discard((Features.DASHBOARD, Actions.UPDATE))
+
+        response = await client.put("/api/v1/dashboard/tiles/twodo/favorite")
+
+        assert response.status_code == 403
+        assert (caller.id, "twodo") not in catalog.favorites
+
+    async def test_removing_a_favorite_needs_dashboard_update(self, client, catalog, caller):
+        catalog.favorites.add((caller.id, "twodo"))
+        catalog.grants.discard((Features.DASHBOARD, Actions.UPDATE))
+
+        response = await client.delete("/api/v1/dashboard/tiles/twodo/favorite")
+
+        assert response.status_code == 403
+        assert (caller.id, "twodo") in catalog.favorites
 
 
 class TestUnauthenticated:

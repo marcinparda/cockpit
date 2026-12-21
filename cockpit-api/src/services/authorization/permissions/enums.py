@@ -21,3 +21,4 @@ class Features(str, Enum):
     ACTUAL = "actual"
     CV = "cv"
     STORE = "store"
+    DASHBOARD = "dashboard"

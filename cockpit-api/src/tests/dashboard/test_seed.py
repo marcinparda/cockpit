@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.services.dashboard import service
+from src.services.dashboard import tile_urls
 
 SEED_MIGRATION = Path(__file__).parents[3] / "alembic/versions/b8c9d0e1f2a3_seed_dashboard_tiles.py"
 
@@ -34,9 +34,9 @@ def test_seed_reproduces_former_catalog_order_and_access_rules():
 
 def test_every_seeded_tile_has_a_url_setting():
     for tile in load_seeded_tiles():
-        assert service.tile_url(tile["key"]).startswith("http")
+        assert tile_urls.tile_url(tile["key"]).startswith("http")
 
 
 def test_tile_without_a_url_setting_raises_a_clear_error():
     with pytest.raises(RuntimeError, match="no-such-tile"):
-        service.tile_url("no-such-tile")
+        tile_urls.tile_url("no-such-tile")

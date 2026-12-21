@@ -1,3 +1,8 @@
+"""Password hashing, verification, strength rules and temporary passwords. Pure functions, no I/O."""
+
+import secrets
+import string
+
 import bcrypt
 
 from src.core.config import settings
@@ -76,3 +81,17 @@ def validate_password_strength(password: str) -> tuple[bool, list[str]]:
         errors.append("Password must contain at least one special character")
 
     return len(errors) == 0, errors
+
+
+def generate_temporary_password(length: int = 12) -> str:
+    """
+    Generate a secure temporary password.
+
+    Args:
+        length: Password length (default: 12)
+
+    Returns:
+        Randomly generated password
+    """
+    alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
+    return "".join(secrets.choice(alphabet) for _ in range(length))

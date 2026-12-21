@@ -1,14 +1,12 @@
 """User service for user management operations."""
 
-import secrets
-import string
 from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.authentication.passwords import service as passwords_service
+from src.services.authentication.passwords import hashing as password_hashing
 from src.services.authorization.user_permissions.models import UserPermission
 from src.services.users import repository
 from src.services.users.models import User
@@ -38,18 +36,18 @@ async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
 
 async def _verify_current_password(user: User, current_password: str) -> None:
     """Verify user's current password."""
-    if not passwords_service.verify_password(current_password, str(user.password_hash)):
+    if not password_hashing.verify_password(current_password, str(user.password_hash)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
 
 
 async def _validate_and_hash_new_password(new_password: str) -> str:
     """Validate new password strength and return hash."""
-    is_valid, errors = passwords_service.validate_password_strength(new_password)
+    is_valid, errors = password_hashing.validate_password_strength(new_password)
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"Password validation failed: {', '.join(errors)}"
         )
-    return passwords_service.hash_password(new_password)
+    return password_hashing.hash_password(new_password)
 
 
 async def change_user_password(db: AsyncSession, user_id: UUID, current_password: str, new_password: str) -> bool:
@@ -77,20 +75,6 @@ async def change_user_password(db: AsyncSession, user_id: UUID, current_password
     await repository.update_user(db, user)
 
     return True
-
-
-def generate_temporary_password(length: int = 12) -> str:
-    """
-    Generate a secure temporary password.
-
-    Args:
-        length: Password length (default: 12)
-
-    Returns:
-        Randomly generated password
-    """
-    alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
-    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 async def get_all_users(db: AsyncSession, skip: int = 0, limit: int = 100) -> Sequence[User]:
@@ -125,15 +109,15 @@ async def _validate_role_exists(db: AsyncSession, role_id: UUID) -> None:
 async def _prepare_user_password(temporary_password: str | None = None) -> str:
     """Prepare and validate user password."""
     if not temporary_password:
-        temporary_password = generate_temporary_password()
+        temporary_password = password_hashing.generate_temporary_password()
 
-    is_valid, errors = passwords_service.validate_password_strength(temporary_password)
+    is_valid, errors = password_hashing.validate_password_strength(temporary_password)
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"Password validation failed: {', '.join(errors)}"
         )
 
-    return passwords_service.hash_password(temporary_password)
+    return password_hashing.hash_password(temporary_password)
 
 
 async def create_user(

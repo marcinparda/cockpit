@@ -10,6 +10,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
 from src.core.database import async_session_maker
+from src.services.authentication.tokens import jwt_codec
 from src.services.authentication.tokens import service as tokens_service
 
 
@@ -53,7 +54,7 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
         if not token:
             return await call_next(request)
 
-        token_id = tokens_service.extract_token_id(token)
+        token_id = jwt_codec.extract_token_id(token)
         if token_id:
             try:
                 async with async_session_maker() as db:
