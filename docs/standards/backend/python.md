@@ -58,7 +58,7 @@ Enforced by: review
 Dependencies managed with Poetry (`pyproject.toml` + `poetry.lock`). Source: `pyproject.toml`, `Dockerfile`.
 
 ### `pydantic-settings BaseSettings` for App Config
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_modules.py)
 
 Application config uses `pydantic_settings.BaseSettings` with `UPPER_SNAKE_CASE` field names. Module-level `settings` singleton exported for import throughout.
 

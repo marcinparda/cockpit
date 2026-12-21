@@ -14,7 +14,8 @@ shellcheck "${scripts[@]}" || status=1
 
 for script in "${scripts[@]}"; do
   # The first line that is neither blank nor a comment must be the strict-mode line.
-  first=$(grep -v -E '^[[:space:]]*(#|$)' "$script" | head -n 1)
+  # grep -m 1, not `| head -n 1`: under pipefail grep can die of SIGPIPE once head exits.
+  first=$(grep -m 1 -v -E '^[[:space:]]*(#|$)' "$script" || true)
   if [[ "$first" != 'set -euo pipefail' ]]; then
     echo "$script: must start with 'set -euo pipefail', found: ${first:-<empty>}" >&2
     status=1
