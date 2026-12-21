@@ -111,7 +111,7 @@ describe("Button", () => {
 ```
 
 ### Pytest Asyncio Auto Mode
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_test_style.py)
 
 Python tests use `asyncio_mode = auto` — no explicit `@pytest.mark.asyncio` markers needed. Source: `pyproject.toml [tool.pytest.ini_options]`.
 

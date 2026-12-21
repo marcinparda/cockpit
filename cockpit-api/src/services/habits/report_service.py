@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from typing import Protocol
 from uuid import UUID
 
+from src.services.habits import streak_service
 from src.services.habits.schemas import (
     HabitReportResponse,
     ReportHabitRow,
@@ -20,10 +21,9 @@ from src.services.habits.schemas import (
     ReportStreakLine,
     ReportSummary,
 )
-from src.services.habits.streak_service import HabitLike, Period, build_periods
 
 
-class ReportHabit(HabitLike, Protocol):
+class ReportHabit(streak_service.HabitLike, Protocol):
     id: UUID
     name: str
     icon: str
@@ -58,18 +58,18 @@ class _HabitPeriods:
     ``archived`` says the Habit was archived within the range, so no Period is in progress at ``end``.
     """
 
-    periods: list[Period]
+    periods: list[streak_service.Period]
     end: date
     archived: bool
 
-    def in_range(self, start: date) -> list[Period]:
+    def in_range(self, start: date) -> list[streak_service.Period]:
         """The Periods overlapping ``start``..``end``."""
         return [p for p in self.periods if p.end >= start and p.start <= self.end]
 
-    def in_progress(self, period: Period) -> bool:
+    def in_progress(self, period: streak_service.Period) -> bool:
         return not self.archived and period.start <= self.end <= period.end
 
-    def is_due(self, period: Period, completed: bool, frozen: bool) -> bool:
+    def is_due(self, period: streak_service.Period, completed: bool, frozen: bool) -> bool:
         """A Period is due unless it is frozen, or cut short and not in progress; completing it makes it due."""
         return completed or not (frozen or (period.cut and not self.in_progress(period)))
 
@@ -83,18 +83,18 @@ def _periods(habit: ReportHabit, end: date) -> _HabitPeriods:
     archive_cap = habit.archived_at - timedelta(days=1) if habit.archived_at else None
     archived = archive_cap is not None and archive_cap <= end
     if archive_cap is not None and archived:
-        periods = build_periods(habit.schedules, archive_cap)
+        periods = streak_service.build_periods(habit.schedules, archive_cap)
         if periods and periods[-1].end > archive_cap:
-            periods[-1] = Period(periods[-1].start, archive_cap, cut=True)
+            periods[-1] = streak_service.Period(periods[-1].start, archive_cap, cut=True)
     else:
         horizon = max([end, *(s.start_date for s in habit.schedules)])
-        periods = build_periods(habit.schedules, horizon)
+        periods = streak_service.build_periods(habit.schedules, horizon)
     return _HabitPeriods(periods, end, archived)
 
 
 def _due_in_range(
     habit_periods: _HabitPeriods, logged: set[date], freezes: set[date], start: date
-) -> list[tuple[Period, bool]]:
+) -> list[tuple[streak_service.Period, bool]]:
     """The due Periods overlapping the range, each with whether it was completed."""
     due = []
     for p in habit_periods.in_range(start):

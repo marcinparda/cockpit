@@ -9,6 +9,7 @@ Run: make gate-test
 """
 
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -50,8 +51,13 @@ FILES = {
 }
 
 
+# Without GIT_* variables: a hook (pre-push) exports GIT_DIR, which would point these git calls
+# at the real repo, so `git init` re-initialises it as bare.
+ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
 def git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=repo, env=ENV, check=True, capture_output=True)
 
 
 class E2eProjectsForApiTest(unittest.TestCase):
@@ -76,7 +82,7 @@ class E2eProjectsForApiTest(unittest.TestCase):
 
     def needed(self) -> list[str]:
         result = subprocess.run(
-            ["bash", str(SCRIPT), "HEAD"], cwd=self.repo, capture_output=True, text=True
+            ["bash", str(SCRIPT), "HEAD"], cwd=self.repo, env=ENV, capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return sorted(result.stdout.split())

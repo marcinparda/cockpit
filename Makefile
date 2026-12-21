@@ -15,7 +15,7 @@ run:
 check: require-base
 	@scripts/check.sh "$(BASE)"
 
-# Bare Column() guard, ruff format check and lint, mypy, import-linter, pytest (with coverage).
+# ruff format check and lint, mypy, import-linter, pytest (with coverage).
 check-api:
 	@$(MAKE) --no-print-directory -C $(API_DIR) check
 
