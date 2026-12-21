@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_db
-from src.services.authentication.dependencies import get_current_user
 from src.services.authorization.permissions.dependencies import require_admin_role
 from src.services.authorization.permissions.schemas import Permission
 from src.services.authorization.user_permissions import service as user_permissions_service
@@ -32,7 +31,7 @@ router = APIRouter()
 async def list_users(
     skip: int = Query(0, ge=0, description="Number of users to skip"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of users to return"),
-    _current_user: UserModel = Depends(get_current_user),
+    _admin_user: UserModel = Depends(require_admin_role),
     db: AsyncSession = Depends(get_db),
 ) -> list[SimpleUserResponse]:
     """List all users with their roles."""

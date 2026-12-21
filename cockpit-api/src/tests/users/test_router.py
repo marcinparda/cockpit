@@ -37,3 +37,27 @@ class TestAssignPermissionsEndpoint:
         assert response.status_code == 403
         assert response.json() == {"detail": "Admin role required"}
         save.assert_not_awaited()
+
+
+class TestListUsersEndpoint:
+    async def test_returns_200_with_user_list_for_admin(self, client, test_app, mock_admin_user):
+        test_app.dependency_overrides[get_current_user] = lambda: mock_admin_user
+        listed = [mock_admin_user]
+        get_all = AsyncMock(return_value=listed)
+        with patch("src.services.users.service.get_all_users", get_all):
+            response = await client.get("/api/v1/users", params={"skip": 5, "limit": 10})
+        assert response.status_code == 200
+        assert [item["id"] for item in response.json()] == [str(mock_admin_user.id)]
+        assert get_all.await_args.kwargs == {"skip": 5, "limit": 10}
+
+    async def test_returns_403_for_non_admin(self, client):
+        get_all = AsyncMock()
+        with patch("src.services.users.service.get_all_users", get_all):
+            response = await client.get("/api/v1/users")
+        assert response.status_code == 403
+        get_all.assert_not_awaited()
+
+    async def test_returns_401_without_auth(self, client, test_app):
+        del test_app.dependency_overrides[get_current_user]
+        response = await client.get("/api/v1/users")
+        assert response.status_code == 401
