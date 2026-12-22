@@ -122,6 +122,15 @@ async def _prepare_user_password(temporary_password: str | None = None) -> str:
     return password_hashing.hash_password(temporary_password)
 
 
+async def _dashboard_permission_ids(db: AsyncSession) -> Sequence[UUID]:
+    """IDs of the permissions a User needs to see their Dashboard and choose favorites."""
+    actions = [Actions.READ, Actions.UPDATE]
+    permission_ids = await repository.get_permission_ids(db, Features.DASHBOARD, actions)
+    if len(permission_ids) != len(actions):
+        raise RuntimeError("The dashboard read and update permissions are not seeded; run the migrations")
+    return permission_ids
+
+
 async def create_user(
     db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: str | None = None
 ) -> User:
@@ -139,11 +148,7 @@ async def create_user(
         password_changed=False,
     )
 
-    dashboard_permission_ids = await repository.get_permission_ids(
-        db, Features.DASHBOARD, [Actions.READ, Actions.UPDATE]
-    )
-
-    return await repository.save_user(db, new_user, dashboard_permission_ids)
+    return await repository.save_user(db, new_user, await _dashboard_permission_ids(db))
 
 
 async def _validate_email_update(db: AsyncSession, user: User, new_email: str) -> None:

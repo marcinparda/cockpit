@@ -59,7 +59,10 @@ class TestCreateUser:
         with (
             patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
             patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
-            patch("src.services.users.service.repository.get_permission_ids", AsyncMock(return_value=[])),
+            patch(
+                "src.services.users.service.repository.get_permission_ids",
+                AsyncMock(return_value=[uuid.uuid4(), uuid.uuid4()]),
+            ),
             patch("src.services.users.service.repository.save_user", AsyncMock(return_value=mock_user)),
         ):
             assert (
@@ -81,6 +84,18 @@ class TestCreateUser:
         get_permission_ids.assert_awaited_once_with(mock_db, Features.DASHBOARD, [Actions.READ, Actions.UPDATE])
         assert save_user.await_args is not None
         assert save_user.await_args.args[2] == granted
+
+    async def test_saves_no_user_when_dashboard_permissions_are_not_seeded(self, mock_db, mock_role):
+        save_user = AsyncMock()
+        with (
+            patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
+            patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
+            patch("src.services.users.service.repository.get_permission_ids", AsyncMock(return_value=[uuid.uuid4()])),
+            patch("src.services.users.service.repository.save_user", save_user),
+            pytest.raises(RuntimeError, match="not seeded"),
+        ):
+            await service.create_user(mock_db, "new@e.com", mock_role.id, uuid.uuid4(), "Secure@Pass1")
+        save_user.assert_not_awaited()
 
 
 class TestUpdateUser:
