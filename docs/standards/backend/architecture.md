@@ -66,7 +66,7 @@ async def list_users(
 ### `async def` for All Service, Repository, and Router Functions
 Enforced by: test (src/tests/architecture/test_routes.py), review (private helpers have no I/O)
 
-All three layers are fully async: every public top-level function in a `router`, `service` or `repository` module (or `*_service`/`*_repository`) is `async def`. Private helpers (`_name`) with no I/O may be plain `def`. Pure logic that other modules call lives in its own module next to the layers, e.g. `authentication/passwords/hashing.py`, `authentication/tokens/jwt_codec.py`, `habits/streaks.py`.
+All three layers are fully async: every public top-level function in a `router`, `service` or `repository` module (or `*_service`/`*_repository`) is `async def`. Private helpers (`_name`) with no I/O may be plain `def`. Pure logic that other modules call lives in its own module next to the layers, e.g. `authentication/passwords/hashing.py`, `authentication/passwords/rules.py`, `authentication/tokens/jwt_codec.py`, `habits/streaks.py`.
 
 ### New Feature Database Workflow
 Enforced by: review

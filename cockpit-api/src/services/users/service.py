@@ -7,6 +7,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.authentication.passwords import hashing as password_hashing
+from src.services.authentication.passwords import rules as password_rules
+from src.services.authorization.permissions.enums import Actions, Features
 from src.services.authorization.user_permissions.models import UserPermission
 from src.services.users import repository
 from src.services.users.models import User
@@ -42,7 +44,7 @@ async def _verify_current_password(user: User, current_password: str) -> None:
 
 async def _validate_and_hash_new_password(new_password: str) -> str:
     """Validate new password strength and return hash."""
-    is_valid, errors = password_hashing.validate_password_strength(new_password)
+    is_valid, errors = password_rules.validate_password_strength(new_password)
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"Password validation failed: {', '.join(errors)}"
@@ -109,9 +111,9 @@ async def _validate_role_exists(db: AsyncSession, role_id: UUID) -> None:
 async def _prepare_user_password(temporary_password: str | None = None) -> str:
     """Prepare and validate user password."""
     if not temporary_password:
-        temporary_password = password_hashing.generate_temporary_password()
+        temporary_password = password_rules.generate_temporary_password()
 
-    is_valid, errors = password_hashing.validate_password_strength(temporary_password)
+    is_valid, errors = password_rules.validate_password_strength(temporary_password)
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=f"Password validation failed: {', '.join(errors)}"
@@ -123,7 +125,7 @@ async def _prepare_user_password(temporary_password: str | None = None) -> str:
 async def create_user(
     db: AsyncSession, email: str, role_id: UUID, created_by_id: UUID, temporary_password: str | None = None
 ) -> User:
-    """Create a new user (admin only)."""
+    """Create a new user (admin only), with the permissions their own Dashboard needs."""
     await _validate_email_not_exists(db, email)
     await _validate_role_exists(db, role_id)
     password_hash = await _prepare_user_password(temporary_password)
@@ -137,7 +139,11 @@ async def create_user(
         password_changed=False,
     )
 
-    return await repository.save_user(db, new_user)
+    dashboard_permission_ids = await repository.get_permission_ids(
+        db, Features.DASHBOARD, [Actions.READ, Actions.UPDATE]
+    )
+
+    return await repository.save_user(db, new_user, dashboard_permission_ids)
 
 
 async def _validate_email_update(db: AsyncSession, user: User, new_email: str) -> None:

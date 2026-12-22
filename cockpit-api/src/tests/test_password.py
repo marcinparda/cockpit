@@ -1,11 +1,7 @@
 """Tests for password hashing and validation utilities."""
 
-from src.services.authentication.passwords.hashing import (
-    generate_temporary_password,
-    hash_password,
-    validate_password_strength,
-    verify_password,
-)
+from src.services.authentication.passwords.hashing import hash_password, verify_password
+from src.services.authentication.passwords.rules import generate_temporary_password, validate_password_strength
 
 
 class TestPasswordUtils:

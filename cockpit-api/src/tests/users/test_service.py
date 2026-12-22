@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
+from src.services.authorization.permissions.enums import Actions, Features
 from src.services.users import service
 
 
@@ -58,11 +59,28 @@ class TestCreateUser:
         with (
             patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
             patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
+            patch("src.services.users.service.repository.get_permission_ids", AsyncMock(return_value=[])),
             patch("src.services.users.service.repository.save_user", AsyncMock(return_value=mock_user)),
         ):
             assert (
                 await service.create_user(mock_db, "new@e.com", mock_role.id, uuid.uuid4(), "Secure@Pass1") is mock_user
             )
+
+    async def test_grants_dashboard_read_and_update(self, mock_db, mock_user, mock_role):
+        granted = [uuid.uuid4(), uuid.uuid4()]
+        get_permission_ids = AsyncMock(return_value=granted)
+        save_user = AsyncMock(return_value=mock_user)
+        with (
+            patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
+            patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
+            patch("src.services.users.service.repository.get_permission_ids", get_permission_ids),
+            patch("src.services.users.service.repository.save_user", save_user),
+        ):
+            await service.create_user(mock_db, "new@e.com", mock_role.id, uuid.uuid4(), "Secure@Pass1")
+
+        get_permission_ids.assert_awaited_once_with(mock_db, Features.DASHBOARD, [Actions.READ, Actions.UPDATE])
+        assert save_user.await_args is not None
+        assert save_user.await_args.args[2] == granted
 
 
 class TestUpdateUser:
@@ -119,7 +137,7 @@ class TestChangeUserPassword:
         with (
             patch("src.services.users.service.repository.get_user_by_id", AsyncMock(return_value=mock_user)),
             patch("src.services.users.service.password_hashing.verify_password", return_value=True),
-            patch("src.services.users.service.password_hashing.validate_password_strength", return_value=(True, [])),
+            patch("src.services.users.service.password_rules.validate_password_strength", return_value=(True, [])),
             patch("src.services.users.service.password_hashing.hash_password", return_value="new_hash"),
             patch("src.services.users.service.repository.update_user", AsyncMock(return_value=mock_user)),
         ):

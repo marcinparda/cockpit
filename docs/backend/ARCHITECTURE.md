@@ -87,7 +87,7 @@ The `dashboard` service owns the Dashboard's Tile catalog and each User's Favori
 | `PUT /api/v1/dashboard/tiles/{key}/favorite` | 204; idempotent |
 | `DELETE /api/v1/dashboard/tiles/{key}/favorite` | 204; idempotent |
 
-Listing needs `dashboard` + `read`; PUT and DELETE need `dashboard` + `update` (403 otherwise). Migration `0a1044a7269d` granted both to every existing User (Admins all four actions); a new User needs them granted like any other Feature. PUT and DELETE return 404 for an unknown Tile and for one not visible to the caller; all three return 401 without a session.
+Listing needs `dashboard` + `read`; PUT and DELETE need `dashboard` + `update` (403 otherwise). Migration `0a1044a7269d` granted both to every existing User (Admins all four actions), and creating a User (`POST /api/v1/users`) grants them too; an admin can revoke them like any other permission. PUT and DELETE return 404 for an unknown Tile and for one not visible to the caller; all three return 401 without a session.
 
 ## Permission-Protected Endpoints
 
