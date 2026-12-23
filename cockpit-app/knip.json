@@ -19,9 +19,7 @@
     "tools/**/*.ts",
     "*.mts"
   ],
-  "ignore": [
-    "libs/shared/types/api-types/src/lib/openapi-types.ts"
-  ],
+  "ignore": ["libs/shared/types/api-types/src/lib/openapi-types.ts"],
   "ignoreDependencies": [
     "@react-router/node",
     "isbot",
@@ -30,7 +28,5 @@
     "tw-animate-css",
     "@tailwindcss/typography"
   ],
-  "ignoreUnresolved": [
-    "^\\./\\+types/"
-  ]
+  "ignoreUnresolved": ["^\\./\\+types/"]
 }

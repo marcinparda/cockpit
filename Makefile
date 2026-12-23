@@ -22,8 +22,8 @@ check-api:
 # Prettier on the files changed since BASE, then lint, typecheck and test (with coverage) for the
 # Nx projects affected since BASE, then knip on the whole workspace (unused files, exports and
 # dependencies; --tsConfig gives it the path aliases). NX_OUTPUT_STYLE prints failing tasks in full:
-# Nx's default for an AI agent prints only a log file path. Tests run 4 projects at a time: each vitest run spawns a
-# worker per core, and more parallel projects than cores starves jsdom tests past their timeout.
+# Nx's default for an AI agent prints only a log file path. Tests run 4 projects at a time: each
+# vitest run spawns a worker per core, and more parallel projects than cores starves jsdom tests past their timeout.
 NX_OUTPUT_STYLE = --outputStyle=static-failures-only
 check-app: require-base require-app-deps
 	cd $(APP_DIR) && npx nx format:check --base=$(BASE) \
