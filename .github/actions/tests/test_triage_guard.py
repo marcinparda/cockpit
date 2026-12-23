@@ -15,8 +15,9 @@ SCRIPT = Path(__file__).resolve().parents[1] / "triage-guard" / "guard.py"
 
 FAKE_GH = """#!/usr/bin/env bash
 case "$3" in
-  5) echo "Weekly follow-up triage 2026-12-21" ;;
-  *) echo "Architecture drift" ;;
+  5) echo '{"title":"Weekly follow-up triage 2026-12-21","author":{"login":"app/github-actions"}}' ;;
+  7) echo '{"title":"Weekly follow-up triage 2026-12-21","author":{"login":"someone-else"}}' ;;
+  *) echo '{"title":"Architecture drift","author":{"login":"app/github-actions"}}' ;;
 esac
 """
 
@@ -63,6 +64,11 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue edit 6 --body-file f"), 2)
         self.assertEqual(self.bash("gh issue close 6 && gh issue close 5"), 2)
         self.assertEqual(self.bash("gh issue edit --body-file f"), 2)
+
+    def test_weekly_title_by_another_author_is_not_a_weekly_issue(self) -> None:
+        self.assertEqual(self.bash("gh issue edit 7 --body-file f"), 2)
+        self.assertEqual(self.bash("gh issue close 7"), 2)
+        self.assertEqual(self.bash("gh issue close 5"), 0)
 
     def test_indirection_is_blocked(self) -> None:
         self.assertEqual(self.bash("gh issue close $(echo 6)"), 2)
