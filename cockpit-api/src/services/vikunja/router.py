@@ -1,7 +1,7 @@
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.services.authorization.permissions.dependencies import require_permission
 from src.services.authorization.permissions.enums import Actions, Features
@@ -19,9 +19,11 @@ async def _get_token() -> str:
     try:
         return await client.get_vikunja_token()
     except httpx.HTTPStatusError as e:
-        raise HTTPException(status_code=502, detail=f"Vikunja auth failed: {e.response.status_code}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
+        )
     except httpx.RequestError:
-        raise HTTPException(status_code=502, detail="Vikunja unreachable")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")
 
 
 @router.get("/projects")
@@ -37,7 +39,7 @@ async def list_projects(
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
-        raise HTTPException(status_code=502, detail="Vikunja unreachable")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")
 
 
 @router.get("/projects/{project_id}/tasks")
@@ -54,10 +56,10 @@ async def list_tasks(
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
-        raise HTTPException(status_code=502, detail="Vikunja unreachable")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")
 
 
-@router.post("/tasks", status_code=201)
+@router.post("/tasks", status_code=status.HTTP_201_CREATED)
 async def create_task(
     body: CreateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.CREATE)),
@@ -71,7 +73,7 @@ async def create_task(
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
-        raise HTTPException(status_code=502, detail="Vikunja unreachable")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")
 
 
 @router.patch("/tasks/{task_id}")
@@ -89,4 +91,4 @@ async def update_task(
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
-        raise HTTPException(status_code=502, detail="Vikunja unreachable")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")

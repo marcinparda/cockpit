@@ -29,7 +29,7 @@ class TestAuthenticateUser:
                 "src.services.authentication.sessions.service.users_service.get_user_by_email",
                 AsyncMock(return_value=mock_user),
             ),
-            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=False),
+            patch("src.services.authentication.sessions.service.password_hashing.verify_password", return_value=False),
         ):
             assert await service.authenticate_user(mock_db, mock_user.email, "wrong") is None
 
@@ -39,7 +39,7 @@ class TestAuthenticateUser:
                 "src.services.authentication.sessions.service.users_service.get_user_by_email",
                 AsyncMock(return_value=mock_user),
             ),
-            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True),
+            patch("src.services.authentication.sessions.service.password_hashing.verify_password", return_value=True),
         ):
             assert await service.authenticate_user(mock_db, mock_user.email, "correct") is mock_user
 

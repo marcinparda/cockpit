@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from src.services.authentication.passwords.service import hash_password, verify_password
+from src.services.authentication.passwords.hashing import hash_password, verify_password
 from src.tests.factories import make_user
 
 
@@ -41,7 +41,7 @@ class TestLoginEndpoint:
                 "src.services.authentication.sessions.service.users_service.get_user_by_email",
                 AsyncMock(return_value=mock_user),
             ),
-            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True),
+            patch("src.services.authentication.sessions.service.password_hashing.verify_password", return_value=True),
             patch(
                 "src.services.authentication.tokens.service.repository.create_access_token_record",
                 AsyncMock(return_value=MagicMock()),
@@ -74,7 +74,7 @@ class TestLoginEndpoint:
                 "src.services.authentication.sessions.service.users_service.get_user_by_email",
                 AsyncMock(return_value=mock_user),
             ),
-            patch("src.services.authentication.sessions.service.passwords_service.verify_password", return_value=True),
+            patch("src.services.authentication.sessions.service.password_hashing.verify_password", return_value=True),
             patch(
                 "src.services.authentication.tokens.service.repository.create_access_token_record",
                 AsyncMock(return_value=MagicMock()),

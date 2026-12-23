@@ -4,7 +4,7 @@ and when past entries are added, changed or removed."""
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from src.services.habits.streak_service import calculate_streak
+from src.services.habits.streaks import calculate_streak
 
 TODAY = date(2026, 5, 21)  # Thursday
 

@@ -6,9 +6,9 @@ Enforced by: review
 Use resource-based URLs with appropriate HTTP methods (GET, POST, PUT, PATCH, DELETE).
 
 ### Consistent Naming
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py), review (hyphen or underscore)
 
-Use lowercase, hyphenated or underscored names consistently across endpoints.
+Use lowercase, hyphenated or underscored names consistently across endpoints. The test checks lowercase.
 
 ### Versioning
 Enforced by: review
@@ -21,9 +21,9 @@ Enforced by: review
 Use plural nouns for resources (`/users`, `/products`).
 
 ### Limited Nesting
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py)
 
-Keep URL nesting to 2-3 levels maximum for readability.
+Keep URL nesting to 3 resource levels at most. A level is a resource; a static segment after a path parameter starts a new one: `/users/{user_id}/permissions/{permission_id}` has 2, `/authentication/sessions/magic-link/redeem` has 1.
 
 ### Query Parameters
 Enforced by: review
@@ -43,12 +43,12 @@ Include rate limit information in response headers.
 ## Project API Patterns
 
 ### `/api/v1/` URL Prefix on All Endpoints
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py)
 
-All REST endpoints prefixed `/api/v1/`. Registered centrally in `main.py` via `include_router()`. Observed: `/api/v1/users`, `/api/v1/authentication`, `/api/v1/brain`, `/api/v1/authorization`.
+All REST endpoints prefixed `/api/v1/`. Registered centrally in `main.py` via `include_router()`. Observed: `/api/v1/users`, `/api/v1/authentication`, `/api/v1/brain`, `/api/v1/authorization`. Only routes whose path a protocol or the deployment fixes stay outside: `/`, `/health*`, `/oauth/*`, `/.well-known/*`.
 
 ### `fastapi.status` Constants for HTTP Status Codes
-Enforced by: review
+Enforced by: test (src/tests/architecture/test_routes.py)
 
 Use `status.HTTP_201_CREATED`, `status.HTTP_204_NO_CONTENT` etc. instead of raw integers.
 

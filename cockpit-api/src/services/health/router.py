@@ -1,6 +1,6 @@
 """Health check and monitoring endpoints."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 
 from . import service
 from .schemas import CleanupHealthResponse, HealthCheckResponse
@@ -28,4 +28,6 @@ async def cleanup_health_check() -> CleanupHealthResponse:
     try:
         return await service.HealthService.get_cleanup_health()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get cleanup health status: {e!s}") from e
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to get cleanup health status: {e!s}"
+        ) from e

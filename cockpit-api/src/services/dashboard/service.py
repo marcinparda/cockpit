@@ -5,20 +5,11 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.config import settings
 from src.services.authorization.user_permissions import service as user_permissions_service
-from src.services.dashboard import repository
+from src.services.dashboard import repository, tile_urls
 from src.services.dashboard.models import Tile
 from src.services.dashboard.schemas import TileResponse
 from src.services.users.models import User
-
-
-def tile_url(key: str) -> str:
-    """The Tile's URL from the `TILE_URLS` setting."""
-    try:
-        return settings.TILE_URLS[key]
-    except KeyError:
-        raise RuntimeError(f"Tile '{key}' has no URL in the TILE_URLS setting") from None
 
 
 def _is_visible(tile: Tile, role_id: UUID, permission_ids: set[UUID]) -> bool:
@@ -44,7 +35,7 @@ async def list_tiles(db: AsyncSession, user: User) -> list[TileResponse]:
             name=t.name,
             description=t.description,
             icon=t.icon,
-            url=tile_url(t.key),
+            url=tile_urls.tile_url(t.key),
             sort_order=t.sort_order,
             is_favorite=t.key in favorite_keys,
         )

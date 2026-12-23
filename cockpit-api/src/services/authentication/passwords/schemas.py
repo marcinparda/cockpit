@@ -13,9 +13,9 @@ class PasswordChangeRequest(BaseModel):
     @classmethod
     def validate_new_password(cls, v: str) -> str:
         """Validate new password strength."""
-        from src.services.authentication.passwords import service as passwords_service
+        from src.services.authentication.passwords import rules as password_rules
 
-        is_valid, errors = passwords_service.validate_password_strength(v)
+        is_valid, errors = password_rules.validate_password_strength(v)
         if not is_valid:
             raise ValueError(f"Password validation failed: {', '.join(errors)}")
         return v

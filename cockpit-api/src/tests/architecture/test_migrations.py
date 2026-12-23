@@ -1,6 +1,7 @@
 """Every migration is reversible: `downgrade()` does more than `pass`."""
 
 import ast
+import importlib
 
 from src.tests.architecture.sources import VERSIONS, parse
 
@@ -26,3 +27,20 @@ def test_every_migration_implements_downgrade() -> None:
             violations.append(path.name)
 
     assert violations == []
+
+
+def _app_imports(tree: ast.Module) -> list[ast.ImportFrom]:
+    return [n for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and (n.module or "").startswith("src.")]
+
+
+def test_every_app_import_in_a_migration_resolves() -> None:
+    """Deployed migrations import app code and are never changed: moving that code must leave the import
+    working (a failing import can drop into a silent fallback, as a1b2c3d4e5f6's plaintext hash does)."""
+    broken = []
+    for path in sorted(VERSIONS.glob("*.py")):
+        for node in _app_imports(parse(path)):
+            assert node.module is not None
+            module = importlib.import_module(node.module)
+            broken += [f"{path.name}: {node.module}.{a.name}" for a in node.names if not hasattr(module, a.name)]
+
+    assert broken == []
