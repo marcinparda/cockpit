@@ -58,12 +58,17 @@ function utilityOf(token: string): string {
   return base.replace(/^[!-]+/, '').replace(/!$/, '');
 }
 
+/** Values of the text and border utilities that set no colour. */
+const NOT_A_COLOR =
+  /^(?:xs|sm|base|lg|\d?xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|\d+|solid|dashed|dotted|double|hidden|none|collapse|separate|spacing.*)$/;
+
 /** True when `utility` sets a colour with the same property (`border-x` counts as `border`). */
 function isColorOf(utility: string, property: string): boolean {
   const base = property.replace(/^border-[xytrblse]$/, 'border');
-  return new RegExp(
-    `^${base}-(?:white|black|${PALETTE}-\\d{2,3})(?:/\\d+)?$`,
-  ).test(utility.replace(/^(border)-[xytrblse]-/, '$1-'));
+  const prefix = `${base}-`;
+  if (!utility.startsWith(prefix)) return false;
+  const value = utility.slice(prefix.length).replace(/^[xytrblse]-/, '');
+  return !NOT_A_COLOR.test(value);
 }
 
 function variantsOf(token: string): string[] {
