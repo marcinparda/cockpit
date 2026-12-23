@@ -1,0 +1,92 @@
+"""Request context middleware: a request ID for every request, one request log line and logged unhandled errors."""
+
+import json
+import logging
+import time
+
+from opentelemetry.sdk.trace import TracerProvider
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+REQUEST_ID_HEADER = "X-Request-ID"
+
+logger = logging.getLogger(__name__)
+
+# A private provider with no exporter: it makes real trace IDs without exporting or touching global OpenTelemetry state.
+_tracer = TracerProvider().get_tracer(__name__)
+
+_GENERIC_ERROR = json.dumps({"detail": "Internal Server Error"}).encode()
+
+
+class RequestContextMiddleware:
+    """Runs each HTTP request inside a span, whose trace ID is the request ID.
+
+    Every log line written while the request runs carries that ID (see `core.logging`), concurrent requests keep their
+    own, and the response returns it in `X-Request-ID`. The request line holds only an allowlist of fields: method,
+    route template, status and duration, never the path, query, headers or bodies. An unhandled error is logged once
+    with its stack trace and answered with a generic 500.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Serve an HTTP request in a span; pass every other scope (lifespan, websocket) through."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        started = time.perf_counter()
+        status = 500
+        response_started = False
+        with _tracer.start_as_current_span("request") as span:
+            request_id = format(span.get_span_context().trace_id, "032x")
+
+            async def send_with_id(message: Message) -> None:
+                nonlocal status, response_started
+                if message["type"] == "http.response.start":
+                    response_started = True
+                    status = message["status"]
+                    message = {**message, "headers": [*message.get("headers", []), _id_header(request_id)]}
+                await send(message)
+
+            try:
+                await self.app(scope, receive, send_with_id)
+            except Exception:
+                logger.exception("Unhandled error")
+                if response_started:
+                    raise
+                await _send_generic_error(send_with_id)
+            finally:
+                logger.info(
+                    "request",
+                    extra={
+                        "method": scope["method"],
+                        "route": _route_template(scope),
+                        "status": status,
+                        "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                    },
+                )
+
+
+def _id_header(request_id: str) -> tuple[bytes, bytes]:
+    return REQUEST_ID_HEADER.lower().encode(), request_id.encode()
+
+
+def _route_template(scope: Scope) -> str:
+    """The matched route's path template, like `/api/v1/users/{user_id}`; never the raw path, which holds IDs."""
+    route = scope.get("route")
+    path = getattr(route, "path", None)
+    if isinstance(path, str):
+        return path
+    return scope.get("root_path") or "unmatched"
+
+
+async def _send_generic_error(send: Send) -> None:
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 500,
+            "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(_GENERIC_ERROR)).encode())],
+        }
+    )
+    await send({"type": "http.response.body", "body": _GENERIC_ERROR})
