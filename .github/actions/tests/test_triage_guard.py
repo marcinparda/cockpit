@@ -21,6 +21,9 @@ esac
 """
 
 
+MARK = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
+
+
 class GuardTest(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -70,7 +73,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
 
     def test_separators_inside_quotes_are_text(self) -> None:
-        mark = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
+        mark = MARK
         for text in ("a; b", "x | y", "a || b", "a && b", "a\nb", "a & b"):
             self.assertEqual(self.bash(f"{mark}'{text}'"), 0, text)
             self.assertEqual(self.bash(f'{mark}"{text}"'), 0, text)
@@ -78,12 +81,29 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash(f'{mark}"say \\"a; b\\""'), 0)
 
     def test_forbidden_after_marking_is_blocked(self) -> None:
-        mark = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
+        mark = MARK
         for sep in (";", "|", "||", "&&", "&", "\n"):
             self.assertEqual(self.bash(f"{mark}'a; b' {sep} gh issue close 6"), 2, sep)
             self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 6"), 2, sep)
             self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 5"), 0, sep)
-        self.assertEqual(self.bash(f'echo "$(gh issue close 6)"'), 2)
+
+    def test_shell_constructs_cannot_hide_a_forbidden_command(self) -> None:
+        for command in (
+            'echo "$(gh issue close 6)"',
+            "echo \"it's $(gh issue close 6) it's\"",
+            "echo \"it's `gh issue close 6` it's\"",
+            "gh issue \\\nclose 6",
+            "echo $'\\'' ; gh issue close 6 ; echo '",
+            "(gh issue close 6)",
+            "{ gh issue close 6; }",
+            "FOO=1 gh issue close 6",
+            "if true; then gh issue close 6; fi",
+        ):
+            self.assertEqual(self.bash(command), 2, command)
+        self.assertEqual(self.bash("gh issue close \\\n5"), 0)
+        self.assertEqual(self.bash("(gh issue close 5)"), 0)
+        self.assertEqual(self.bash("gh issue create --title t --body \"$(cat f)\""), 0)
+        self.assertEqual(self.bash("gh issue view 6 2>&1"), 0)
 
     def test_unbalanced_quotes_block(self) -> None:
         self.assertEqual(self.bash("echo 'abc"), 2)
