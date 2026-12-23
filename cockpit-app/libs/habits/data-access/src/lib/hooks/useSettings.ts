@@ -3,6 +3,7 @@ import { fetcher } from '@cockpit-app/common-shared-data-access';
 import { environments } from '@cockpit-app/shared-utils';
 import { UserHabitSettingsSchema, UserHabitSettings } from '../schemas';
 import { SETTINGS_ENDPOINTS } from '../endpoints';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 interface UpdateSettingsPayload {
   notifications_enabled?: boolean;
@@ -13,7 +14,7 @@ interface UpdateSettingsPayload {
 
 export function useSettings() {
   return useQuery<UserHabitSettings>({
-    queryKey: ['settings'],
+    queryKey: queryKeys.habits.settings(),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${SETTINGS_ENDPOINTS.GET}`,
@@ -37,7 +38,9 @@ export function useUpdateSettings() {
         },
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['settings'] });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.habits.settings(),
+      });
     },
   });
 }

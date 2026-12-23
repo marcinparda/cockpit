@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { HABITS_API_ENDPOINTS } from './endpoints';
 
 /** The API the Habits App calls in dev (`environments.apiUrl`). */
-export const API_URL = 'http://localhost:8000/api/v1/habits';
+export const API_URL = `http://localhost:8000${HABITS_API_ENDPOINTS.habits()}`;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

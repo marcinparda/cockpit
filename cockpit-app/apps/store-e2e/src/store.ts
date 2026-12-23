@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { STORE_API_ENDPOINTS } from './endpoints';
 
 /** The API the Store App calls in dev (`environments.apiUrl`). */
 const API_URL = 'http://localhost:8000';
@@ -19,7 +20,7 @@ export function uniqueEntryKey(journey: string): StoreEntryKey {
 }
 
 function entryUrl({ prefix, category, key }: StoreEntryKey): string {
-  return `${API_URL}/api/v1/store/${prefix}/${category}/${key}`;
+  return `${API_URL}${STORE_API_ENDPOINTS.entry(prefix, category, key)}`;
 }
 
 /** Writes an entry through the API with the logged-in page's Session cookies. */

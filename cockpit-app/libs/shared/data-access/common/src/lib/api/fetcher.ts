@@ -39,6 +39,7 @@ export async function fetcher<ResponseData>({
   if (withCredentials) {
     options.credentials = 'include';
   }
+  // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the shared fetcher is where every API call ends up.
   const response = await fetch(url, options);
 
   if (response.status === 401) {

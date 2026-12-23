@@ -168,6 +168,23 @@ export default [
       ],
     },
   },
+  // API-call standards (docs/standards/frontend/components.md), checked by the
+  // workspace rules in tools/eslint-rules.
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    rules: {
+      '@nx/workspace-no-raw-fetch': 'error',
+      '@nx/workspace-query-keys-from-registry': 'error',
+    },
+  },
+  {
+    // Tests spell out the real wire paths, so they pin the API contract.
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    ignores: ['**/*.spec.ts', '**/*.spec.tsx'],
+    rules: {
+      '@nx/workspace-no-inline-api-paths': 'error',
+    },
+  },
   // Test files use .spec, never .test (docs/standards/testing/test-writing.md).
   {
     files: ['**/*.ts', '**/*.tsx'],

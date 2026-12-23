@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
+import { AUTH_API_ROUTES } from './endpoints';
 
-const SESSIONS = '**/api/v1/authentication/sessions';
+const SESSIONS = AUTH_API_ROUTES.sessions();
 
 /** Where a signed-in journey lands: an allowed `redirect_uri` (dev: http on localhost), served by a stub. */
 export const REDIRECT_URI = 'http://localhost:4399/after-login';
@@ -47,7 +48,7 @@ export async function mockApi(
   await page.route(`${SESSIONS}/me`, (route) =>
     fulfillJson(route, 401, { detail: 'Not authenticated' }),
   );
-  await page.route('**/api/v1/authentication/tokens/refresh', (route) =>
+  await page.route(AUTH_API_ROUTES.refresh(), (route) =>
     fulfillJson(route, 400, { detail: 'Refresh token required in cookie' }),
   );
 

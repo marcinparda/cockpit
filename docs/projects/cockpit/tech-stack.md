@@ -82,7 +82,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 ## Development Tools
 
 ### Linting & Formatting
-- **ESLint 9** (flat config) — Frontend linting with Nx module boundary enforcement
+- **ESLint 9** (flat config) — Frontend linting with Nx module boundary enforcement, plus the workspace rules in `cockpit-app/tools/eslint-rules` (API calls, endpoint paths, query keys)
 - **Prettier 3.6** — Code formatting with Tailwind CSS plugin (2-space indent, single quotes)
 - **MyPy** — Python static type checking (see Type Checking below)
 

@@ -4,6 +4,7 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitSchema, Habit } from '../schemas';
 import { HABITS_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 interface CreateHabitPayload {
   name: string;
@@ -28,7 +29,7 @@ export function useHabitMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['habits'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.habits.crossHabit() });
 
   const createHabit = useMutation({
     mutationFn: (payload: CreateHabitPayload) =>

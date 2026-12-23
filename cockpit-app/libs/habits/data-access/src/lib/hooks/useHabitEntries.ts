@@ -4,11 +4,10 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitEntrySchema, HabitEntry } from '../schemas';
 import { ENTRIES_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
-
-interface DateRange {
-  startDate: string;
-  endDate: string;
-}
+import {
+  queryKeys,
+  type DateRange,
+} from '@cockpit-app/shared-react-data-access';
 
 const HabitEntryListSchema = z.array(HabitEntrySchema);
 
@@ -19,7 +18,7 @@ export function useHabitEntries(habitId: string, dateRange: DateRange) {
   });
 
   return useQuery<HabitEntry[]>({
-    queryKey: ['habit', habitId, 'entries', dateRange],
+    queryKey: queryKeys.habits.habit.entries(habitId, dateRange),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${ENTRIES_ENDPOINTS.BY_HABIT(habitId)}?${params.toString()}`,

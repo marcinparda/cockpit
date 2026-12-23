@@ -4,12 +4,13 @@ import { environments } from '@cockpit-app/shared-utils';
 import { HabitCategorySchema, HabitCategory } from '../schemas';
 import { CATEGORIES_ENDPOINTS } from '../endpoints';
 import { z } from 'zod';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 const HabitCategoryListSchema = HabitCategorySchema.array();
 
 export function useCategories() {
   return useQuery<HabitCategory[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.habits.categories(),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${CATEGORIES_ENDPOINTS.LIST}`,
@@ -33,7 +34,7 @@ export function useCategoryMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['categories'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.habits.categories() });
 
   const createCategory = useMutation({
     mutationFn: (payload: CreateCategoryPayload) =>

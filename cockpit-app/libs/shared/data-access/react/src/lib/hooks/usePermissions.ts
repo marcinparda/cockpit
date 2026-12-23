@@ -9,7 +9,7 @@ import type { Permission } from '@cockpit-app/api-types';
 export function usePermissions() {
   return useQuery<Permission[]>({
     queryFn: getCurrentUserPermissions,
-    queryKey: [queryKeys.userPermissions],
+    queryKey: queryKeys.userPermissions(),
   });
 }
 
@@ -28,7 +28,7 @@ export function useIsAdmin() {
     isError,
   } = useQuery({
     queryFn: getCurrentUserRoles,
-    queryKey: [queryKeys.userRoles],
+    queryKey: queryKeys.userRoles(),
   });
   const isAdmin = roles.some((r) => r.name === 'Admin');
   return { isAdmin, isLoading, isError };

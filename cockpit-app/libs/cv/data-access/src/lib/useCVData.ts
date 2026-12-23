@@ -14,6 +14,7 @@ import {
 } from './defaultCVData';
 import { getCVData, putCVData } from './cvStoreApi';
 import { fetchPresetSection, savePresetSection } from './presetApi';
+import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 const defaultCVData: CVData = {
   header: headerData,
@@ -71,7 +72,7 @@ export function useCVData(presetId = 'base') {
   // ── Query ──────────────────────────────────────────────────────────────────
 
   const { data: storedData, isLoading } = useQuery({
-    queryKey: ['cv-store-data', presetId],
+    queryKey: queryKeys.cv.storeData.preset(presetId),
     queryFn: () => (isBase ? getCVData('base') : fetchPresetCVData(presetId)),
     staleTime: Infinity,
   });
@@ -96,7 +97,7 @@ export function useCVData(presetId = 'base') {
     mutationFn: (data: CVData) => putCVData(data, 'base'),
     onSuccess: () => {
       // Invalidate all preset caches so they re-fetch with updated base fallbacks.
-      queryClient.invalidateQueries({ queryKey: ['cv-store-data'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cv.storeData.all() });
     },
   });
 
@@ -120,7 +121,7 @@ export function useCVData(presetId = 'base') {
       setDirtySet(new Set<SectionKey>());
       // The cached copy predates the save. Write the saved CV into it rather than refetch:
       // switching back while a refetch is in flight would load the stale copy.
-      queryClient.setQueryData(['cv-store-data', presetId], data);
+      queryClient.setQueryData(queryKeys.cv.storeData.preset(presetId), data);
     },
   });
 
