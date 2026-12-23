@@ -31,6 +31,7 @@ export function Switch({
       <span
         aria-hidden="true"
         className={cn(
+          // eslint-disable-next-line @nx/workspace-class-name-bans -- the thumb is white on both themes
           'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
           checked ? 'translate-x-6' : 'translate-x-1',
         )}

@@ -15,7 +15,7 @@ export default function TilesPage() {
     ? 'Loading your apps…'
     : 'All Cockpit apps you have access to.';
   const header = (
-    <div className="mb-8 space-y-2">
+    <div className="mb-8 flex flex-col gap-2">
       <h1 className="text-3xl font-bold tracking-tight">Apps</h1>
       <p role="status" className="text-muted-foreground">
         {subtitle}
@@ -44,7 +44,7 @@ export default function TilesPage() {
     return (
       <>
         {header}
-        <div role="alert" className="space-y-4">
+        <div role="alert" className="flex flex-col gap-4">
           <p className="text-muted-foreground">Could not load your apps.</p>
           <Button variant="outline" onClick={() => refetch()}>
             Retry

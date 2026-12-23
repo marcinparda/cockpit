@@ -108,7 +108,7 @@ export function SettingsPage() {
   const notificationsEnabled = settings?.notifications_enabled ?? false;
 
   return (
-    <div className="container mx-auto space-y-6 px-4 py-6">
+    <div className="container mx-auto flex flex-col gap-6 px-4 py-6">
       <PageHeader title="Settings" />
 
       <section aria-labelledby="notifications-heading">
@@ -167,7 +167,7 @@ export function SettingsPage() {
         <SectionHeading id="reminder-heading" className="mb-4">
           Daily reminder
         </SectionHeading>
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="flex flex-col gap-3 rounded-lg border p-4">
           <p className="text-muted-foreground text-sm">
             One reminder a day, sent only if some habits are still not logged.
           </p>

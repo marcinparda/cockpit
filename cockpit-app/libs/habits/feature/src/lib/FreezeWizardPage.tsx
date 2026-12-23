@@ -30,13 +30,12 @@ function dateError(start: string, end: string): string | null {
   return null;
 }
 
-function WizardForm({
-  freeze,
-  habits,
-}: {
+interface WizardFormProps {
   freeze: StreakFreeze | null;
   habits: Habit[];
-}) {
+}
+
+function WizardForm({ freeze, habits }: WizardFormProps) {
   const navigate = useNavigate();
   const today = toDateKey(new Date());
   const [step, setStep] = useState<Step>('dates');

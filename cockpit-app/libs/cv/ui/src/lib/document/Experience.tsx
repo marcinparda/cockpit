@@ -20,7 +20,7 @@ export function Experience({ experience }: ExperienceProps) {
           </div>
           <div className="mb-2 text-sm font-semibold">{item.company}</div>
           {item.details && <TypographySmall>{item.details}</TypographySmall>}
-          <ul className="ml-4 list-disc space-y-1 text-xs max-sm:text-sm">
+          <ul className="ml-4 flex list-disc flex-col gap-1 text-xs max-sm:text-sm">
             {item.description.map((desc, i) => (
               <li key={i}>{desc}</li>
             ))}

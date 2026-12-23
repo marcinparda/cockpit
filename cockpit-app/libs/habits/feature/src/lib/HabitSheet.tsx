@@ -102,7 +102,7 @@ export function HabitSheet({ habit, date, entry, onClose }: HabitSheetProps) {
               />
             </div>
             {habit.target_value != null && numericValue !== '' && (
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <div className="text-muted-foreground flex justify-between text-sm">
                   <span>{numericValue}</span>
                   <span>

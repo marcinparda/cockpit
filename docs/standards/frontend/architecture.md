@@ -58,12 +58,12 @@ Apps only wire providers, routing, and top-level composition. Business logic liv
 All `@cockpit-app/*` path aliases are declared in `tsconfig.base.json` (see [typescript.md](typescript.md)).
 
 ### Code Splitting Keeps Every App Chunk Under 500 kB
-Enforced by: script (scripts/standards-checks/frontend-workspace)
+Enforced by: script (scripts/standards-checks/frontend-workspace), lint (@nx/workspace-lazy-route-pages, @nx/workspace-lazy-heavy-libraries)
 
 No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSizeWarningLimit` is never raised for an app (only for the Storybook build, in `viteFinal`).
 
-- **Route pages are lazy.** Export them from the feature lib's barrel as `lazy(() => import('./Page'))` (`habits-feature`'s `lazyPages.ts`), and render the routes inside a `Suspense` with `LoadingFallback` (`@cockpit-app/shared-react-ui`).
-- **Heavy components are lazy.** A component that pulls in a big library only some screens use (recharts, Monaco, print/markdown) gets a `Lazy<Name>` wrapper next to it in the ui lib: `lazy` + `Suspense` + `LoadingFallback`. Consumers import the wrapper, never the heavy component.
+- **Route pages are lazy.** A module named `<Name>Page` is never a static import or re-export (`@nx/workspace-lazy-route-pages`; parda.me is exempt, React Router splits its route files itself). Export them from the feature lib's barrel as `lazy(() => import('./Page'))` (`habits-feature`'s `lazyPages.ts`), and render the routes inside a `Suspense` with `LoadingFallback` (`@cockpit-app/shared-react-ui`).
+- **Heavy components are lazy.** A component that pulls in a big library only some screens use (recharts, Monaco, print/markdown) gets a `Lazy<Name>` wrapper next to it in the ui lib: `lazy` + `Suspense` + `LoadingFallback`. Consumers import the wrapper, never the heavy component. `@nx/workspace-lazy-heavy-libraries` flags a static import of recharts, Monaco, `react-to-print`, `react-markdown` or `html2pdf.js` in a file with no `Lazy<Name>` sibling, and a static import of a component that has one from anywhere but the wrapper.
 - **Use relative dynamic imports inside the lib.** A dynamic `import('@cockpit-app/<x>-feature')` of a lib's alias is forbidden when anything else imports that lib statically (`@nx/enforce-module-boundaries`), and it pulls the whole barrel into one chunk anyway.
 - **Vendor split.** Each app's `vite.config.mts` sets `build.rollupOptions.output.manualChunks` to `manualChunks` from `cockpit-app/vite.manual-chunks.mts`, so React, Radix, zod and TanStack Query load as separate chunks. Add a package there only when a build still warns.
 - **Tests** of a lazy component await it (`findBy*`), they don't `getBy*` it.
@@ -81,7 +81,7 @@ Run tasks via `nx`, not underlying tooling directly, and use the Nx MCP tools. S
 ### Custom ESLint Rules
 Enforced by: review
 
-Rules no published plugin covers live in the workspace ESLint plugin in `cockpit-app/tools/eslint-rules` (its own Nx project, `type:tooling`). Add one with `npx nx g @nx/eslint:workspace-rule --name=<rule>`, drop the generated `*.spec.ts` (the checks get no `RuleTester` suites: running them on the real code is their test) and switch it on as `'@nx/workspace-<rule>': 'error'` in the root `eslint.config.mjs`. `@nx/eslint-plugin` loads the TypeScript rules itself, and every project's inferred `lint` target lists `tools/eslint-rules/**/*` as an input, so a rule change marks every project affected and lints them all. Today's rules: `no-raw-fetch`, `no-inline-api-paths` and `query-keys-from-registry` ([components.md](components.md)).
+Rules no published plugin covers live in the workspace ESLint plugin in `cockpit-app/tools/eslint-rules` (its own Nx project, `type:tooling`). Add one with `npx nx g @nx/eslint:workspace-rule --name=<rule>`, drop the generated `*.spec.ts` (the checks get no `RuleTester` suites: running them on the real code is their test) and switch it on as `'@nx/workspace-<rule>': 'error'` in the root `eslint.config.mjs`. `@nx/eslint-plugin` loads the TypeScript rules itself, and every project's inferred `lint` target lists `tools/eslint-rules/**/*` as an input, so a rule change marks every project affected and lints them all. Today's rules: `no-raw-fetch`, `no-inline-api-paths` and `query-keys-from-registry` ([components.md](components.md)); `lazy-route-pages` and `lazy-heavy-libraries` (Code Splitting, above); `props-type-name` and `class-name-bans` ([components.md](components.md)).
 
 ### Cookie-Based Auth with `credentials: 'include'`
 Enforced by: lint (no-restricted-imports for bare `logout`; @nx/workspace-no-raw-fetch)

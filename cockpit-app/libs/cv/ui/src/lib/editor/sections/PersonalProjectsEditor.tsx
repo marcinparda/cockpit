@@ -53,7 +53,7 @@ export function PersonalProjectsEditor({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <SortableList
         idPrefix="project"
         items={cvData.personalProjects}
@@ -70,7 +70,7 @@ export function PersonalProjectsEditor({
           );
           return (
             <SortableItem id={id} className="items-start p-4">
-              <div className="flex-1 space-y-3">
+              <div className="flex flex-1 flex-col gap-3">
                 {field('name', 'Name')}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {field('liveUrl', 'Live URL')}

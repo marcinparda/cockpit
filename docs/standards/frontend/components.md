@@ -48,7 +48,7 @@ Document usage, props, and examples to help team adoption.
 ## Project React Component Patterns
 
 ### Named Function Declarations
-Enforced by: lint (react/function-component-definition)
+Enforced by: lint (react/function-component-definition, @nx/workspace-props-type-name) | review (destructured props)
 
 Export React components as named function declarations (not arrow functions, not class components). Props typed with `<ComponentName>Props` interface, destructured in signature.
 
@@ -57,7 +57,7 @@ interface TileProps { name: string; url: string; }
 export function Tile({ name, url }: TileProps) { ... }
 ```
 
-The lint rule applies to every component; unnamed wrappers (`forwardRef`, inline render callbacks) may be arrow functions, and named test doubles in `*.spec.tsx` files may be arrow functions too.
+`@nx/workspace-props-type-name` flags a component whose props are an inline type, or a type of this file or a relative import not named `<ComponentName>Props` (library types such as `ComponentProps<'button'>` and `*.spec.tsx` test doubles are left alone). The lint rule applies to every component; unnamed wrappers (`forwardRef`, inline render callbacks) may be arrow functions, and named test doubles in `*.spec.tsx` files may be arrow functions too.
 
 ### No `dangerouslySetInnerHTML`
 Enforced by: lint (react/no-danger)
@@ -108,11 +108,11 @@ Enforced by: review
 Source page-level blocks from [shadcnui-blocks](https://www.shadcnui-blocks.com/blocks): inspect the preview HTML (Playwright or devtools), then adapt using primitives from the shared lib — never hand-roll a block that already exists there.
 
 ### Stack With Gap, Not Space
-Enforced by: review
+Enforced by: lint (@nx/workspace-class-name-bans)
 
 Space a column of form fields and buttons with `flex flex-col gap-*`, not `space-y-*`. `space-y` works by margins on every child but the last, and `Button` has `transition-all`, so when a child appears later (a button shown after a fetch, an error) the button above it animates its margin from 0 and looks glued to the new one; a gap is fixed.
 
 ### Dark Mode
-Enforced by: review
+Enforced by: lint (@nx/workspace-class-name-bans) | review
 
-System preference detected in `index.html` via `prefers-color-scheme`, applied as a `.dark` class on root. All components use CSS variables that swap under `.dark` — never hardcode light-only colors in component styles. A surface that must stay light in dark mode (e.g. the CV document, a paper page) is pinned by re-declaring the light tokens on its subtree in a scoped class (`cv-light`), not by hardcoding colors on each child, so shared components inside it (`Badge`) come out light too. Exception: parda-me uses Tailwind palette colours with `dark:` utilities and a `data-theme` attribute instead of swapped tokens (see `css.md`, "parda.me Dark Mode"), so it keeps its own copy of the theme toggle in `SiteLayout`: Shared UI's `ThemeToggle` sets `.dark`, reads storage in its first render (a hydration mismatch on prerendered pages) and saves on mount (the system setting stops deciding). Keep the copy looking like the shared one (ghost icon button, moon in light, sun in dark, `aria-label="Toggle dark mode"`).
+System preference detected in `index.html` via `prefers-color-scheme`, applied as a `.dark` class on root. All components use CSS variables that swap under `.dark` — never hardcode light-only colors in component styles (`@nx/workspace-class-name-bans` flags an opaque `white` or `50`-`300` shade on a surface or border, and `black` or a `700`-`950` shade on text, with no `dark:` variant of the same utility; parda.me is exempt, and a colour that is meant to stay fixed carries an `eslint-disable-next-line` with its reason). A surface that must stay light in dark mode (e.g. the CV document, a paper page) is pinned by re-declaring the light tokens on its subtree in a scoped class (`cv-light`), not by hardcoding colors on each child, so shared components inside it (`Badge`) come out light too. Exception: parda-me uses Tailwind palette colours with `dark:` utilities and a `data-theme` attribute instead of swapped tokens (see `css.md`, "parda.me Dark Mode"), so it keeps its own copy of the theme toggle in `SiteLayout`: Shared UI's `ThemeToggle` sets `.dark`, reads storage in its first render (a hydration mismatch on prerendered pages) and saves on mount (the system setting stops deciding). Keep the copy looking like the shared one (ghost icon button, moon in light, sun in dark, `aria-label="Toggle dark mode"`).

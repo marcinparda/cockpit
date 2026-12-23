@@ -27,13 +27,15 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+interface NavItemLinkProps {
+  item: AppShellNavItem;
+  className: string;
+}
+
 function NavItemLink({
   item: { to, label, icon },
   className,
-}: {
-  item: AppShellNavItem;
-  className: string;
-}) {
+}: NavItemLinkProps) {
   return (
     <NavLink
       to={to}

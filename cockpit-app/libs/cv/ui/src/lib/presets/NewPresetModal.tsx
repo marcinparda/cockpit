@@ -75,8 +75,8 @@ export function NewPresetModal({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-1.5">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="preset-label">
               Name <span className="text-destructive">*</span>
             </Label>
@@ -106,7 +106,7 @@ export function NewPresetModal({
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="preset-description">
               Description{' '}
               <span className="text-muted-foreground font-normal">
