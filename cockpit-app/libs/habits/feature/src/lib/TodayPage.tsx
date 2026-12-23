@@ -11,6 +11,7 @@ import {
   useHabits,
 } from '@cockpit-app/habits-data-access';
 import { HabitSheet } from './HabitSheet';
+import { WithToday } from './WithToday';
 import { entryStatus } from './entryStatus';
 import { groupByCategory } from './groupByCategory';
 import { formatDay, freezeOn } from './freezes';
@@ -22,7 +23,6 @@ import {
   parseDateKey,
   SectionHeading,
   StreakBadge,
-  toDateKey,
   truncateName,
   weekOf,
   type DayCompletion,
@@ -41,8 +41,15 @@ function rowValue(habit: Habit, entry: EntryLike | undefined): LogRowValue {
 }
 
 export function TodayPage() {
+  return <WithToday>{(today) => <TodayContent today={today} />}</WithToday>;
+}
+
+interface TodayContentProps {
+  today: string;
+}
+
+function TodayContent({ today }: TodayContentProps) {
   const navigate = useNavigate();
-  const today = toDateKey(new Date());
   const [selected, setSelected] = useState(today);
   const week = useMemo(() => weekOf(selected), [selected]);
 

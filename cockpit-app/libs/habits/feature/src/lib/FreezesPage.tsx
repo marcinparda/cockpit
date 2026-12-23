@@ -6,12 +6,7 @@ import {
   type Habit,
   type StreakFreeze,
 } from '@cockpit-app/habits-data-access';
-import {
-  addDays,
-  PageHeader,
-  SectionHeading,
-  toDateKey,
-} from '@cockpit-app/habits-ui';
+import { addDays, PageHeader, SectionHeading } from '@cockpit-app/habits-ui';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import {
   dayCount,
@@ -20,6 +15,7 @@ import {
   sortFreezes,
   type FreezeStatus,
 } from './freezes';
+import { WithToday } from './WithToday';
 
 /** The timeline shows three weeks back and five weeks ahead of today. */
 const DAYS_BACK = 21;
@@ -109,8 +105,15 @@ function Timeline({ habits, freezes, today }: TimelineProps) {
 }
 
 export function FreezesPage() {
+  return <WithToday>{(today) => <FreezesContent today={today} />}</WithToday>;
+}
+
+interface FreezesContentProps {
+  today: string;
+}
+
+function FreezesContent({ today }: FreezesContentProps) {
   const navigate = useNavigate();
-  const today = toDateKey(new Date());
   const { data: freezes = [], isLoading } = useFreezes();
   const { data: habits = [] } = useHabits();
   const habitName = (id: string) =>

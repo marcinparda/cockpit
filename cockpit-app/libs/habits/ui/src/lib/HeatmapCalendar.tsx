@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { toDateKey } from './utils/date';
+import { parseDateKey, toDateKey } from './utils/date';
 import { Button } from '@cockpit-app/shared-react-ui';
 
 export type HeatmapState = 'done' | 'notDone' | 'unlogged' | 'frozen';
@@ -7,6 +7,8 @@ export type HeatmapState = 'done' | 'notDone' | 'unlogged' | 'frozen';
 interface HeatmapCalendarProps {
   /** Per-date state, keyed `YYYY-MM-DD` (local). Missing date = unlogged. */
   entries: Record<string, HeatmapState>;
+  /** Today as `YYYY-MM-DD`; the grid ends with its week and later days stay empty. */
+  today: string;
   color: string;
   weeks?: number;
   onCellClick?: (date: string, state: HeatmapState) => void;
@@ -22,9 +24,9 @@ const STATE_LABEL: Record<HeatmapState, string> = {
 /** Ice blue: a day frozen by a Streak freeze. */
 export const FROZEN_COLOR = '#7dd3fc';
 
-function buildCells(weeks: number): Date[] {
+function buildCells(weeks: number, todayKey: string): Date[] {
   const cells: Date[] = [];
-  const today = new Date();
+  const today = parseDateKey(todayKey);
   // Align to end of current week (Saturday)
   const endOfGrid = new Date(today);
   endOfGrid.setDate(today.getDate() - today.getDay() + 6);
@@ -42,11 +44,14 @@ function buildCells(weeks: number): Date[] {
 }
 
 /** First and last day (local `YYYY-MM-DD`) covered by the heatmap grid. */
-export function heatmapRange(weeks = 12): {
+export function heatmapRange(
+  weeks: number,
+  today: string,
+): {
   startDate: string;
   endDate: string;
 } {
-  const cells = buildCells(weeks);
+  const cells = buildCells(weeks, today);
   return {
     startDate: toDateKey(cells[0]),
     endDate: toDateKey(cells[cells.length - 1]),
@@ -82,12 +87,12 @@ const GAP_PX = 3;
 
 export function HeatmapCalendar({
   entries,
+  today: todayKey,
   color,
   weeks = 12,
   onCellClick,
 }: HeatmapCalendarProps) {
-  const cells = buildCells(weeks);
-  const todayKey = toDateKey(new Date());
+  const cells = buildCells(weeks, todayKey);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Long ranges overflow: keep the most recent weeks (right edge) in view
