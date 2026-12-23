@@ -188,6 +188,11 @@ jobs:
         if: steps.claim.outcome == 'success'
         run: make hooks-install
 
+      # The pre-push hook runs `make check`, which needs these tools.
+      - name: Install the standards-check tools
+        if: steps.claim.outcome == 'success'
+        uses: ./.github/actions/setup-standards-tools
+
       # PR evidence converts clips with ffmpeg and attaches them with `gh pr comment --attach`, which
       # needs a recent gh (docs/adr/0008-pr-media-via-user-attachments.md). The image has no ffmpeg
       # but ships a new enough gh, so gh is only checked.
