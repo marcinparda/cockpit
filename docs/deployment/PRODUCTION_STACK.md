@@ -18,7 +18,10 @@ Deployed via SSH through Cloudflare Tunnel. No docker-compose in prod — raw `d
 | `storybook`          | 4207 | 32m    | `ghcr.io/marcinparda/cockpit-storybook:latest` |
 | `vikunja`            | 3456 | 64m    | `vikunja/vikunja:latest`                       |
 | `vikunja-db`         | —    | 256m   | MariaDB 10 (internal, `vikunja_default` net)   |
+| `grafana`            | 3000 | 256m   | `grafana/grafana:11.4.0` (localhost only)      |
+| `loki`               | —    | 256m   | `grafana/loki:3.3.2` (internal)                |
+| `alloy`              | —    | 256m   | `grafana/alloy:v1.5.1` (internal)              |
 
 Memory is a hard `--memory` limit set in the deploy scripts, about 2× usage measured in Nov 2026 (frontends share `FRONTEND_MEMORY` in `deploy-apps.sh`, also used by the rollback run). Limits only apply when memory cgroups are on: `cgroup_enable=memory cgroup_memory=1` in `/boot/firmware/cmdline.txt`. Without them Docker warns `No memory limit support` and runs the container uncapped. Check: `docker inspect --format '{{.Name}} {{.HostConfig.Memory}}' $(docker ps -q)`. If a container nears its cap or its `RestartCount` climbs, raise its limit and redeploy.
 
-Data volumes: `~/vikunja/db` (MariaDB), `~/vikunja/files` (attachments).
+Data volumes: `~/vikunja/db` (MariaDB), `~/vikunja/files` (attachments); Docker volumes `observability_grafana_data`, `observability_loki_data` (14 days of logs) and `observability_alloy_data`. Grafana, Loki and Alloy: [observability](OBSERVABILITY.md).

@@ -1,0 +1,77 @@
+name: Deploy Observability
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-observability:
+    # The deploy secrets live in the master-only `production` environment (docs/deployment/GITHUB_SECRETS.md).
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up cloudflared and SSH to the Pi
+        uses: ./.github/actions/setup-pi-ssh
+        with:
+          host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
+          user: ${{ secrets.RASPBERRY_PI_USERNAME }}
+          ssh-key: ${{ secrets.RASPBERRY_PI_SSH_KEY }}
+
+      - name: Copy deployment script and configuration to Pi
+        run: |
+          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "mkdir -p ~/deployment-scripts ~/observability"
+          scp deployment-scripts/deploy-observability.sh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/deployment-scripts/
+          scp -r observability/loki observability/alloy observability/grafana ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/observability/
+          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod +x ~/deployment-scripts/deploy-observability.sh"
+        shell: bash
+
+      - name: Write deploy env file on Pi
+        run: |
+          cat > /tmp/deploy.env << 'EOF'
+          export GRAFANA_ADMIN_PASSWORD='${{ secrets.GRAFANA_ADMIN_PASSWORD }}'
+          EOF
+          chmod 600 /tmp/deploy.env
+          scp /tmp/deploy.env ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:/tmp/deploy.env
+          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod 600 /tmp/deploy.env"
+          rm /tmp/deploy.env
+        shell: bash
+
+      - name: Launch deploy on Pi
+        run: |
+          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "
+          rm -f /tmp/deploy.log /tmp/deploy.exit
+          nohup bash -c 'source /tmp/deploy.env && ~/deployment-scripts/deploy-observability.sh > /tmp/deploy.log 2>&1; echo \$? > /tmp/deploy.exit; rm -f /tmp/deploy.env' > /dev/null 2>&1 &
+          disown
+          sleep 2
+          echo 'Deploy launched'
+          "
+        shell: bash
+
+      - name: Wait for deployment
+        timeout-minutes: 30
+        run: |
+          HOST="${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}"
+          for i in $(seq 1 180); do
+            result=$(ssh -o ConnectTimeout=10 "$HOST" \
+              "[ -f /tmp/deploy.exit ] && echo done:\$(cat /tmp/deploy.exit) || echo running" 2>/dev/null || echo unreachable)
+            echo "[$i/180] $result"
+            case "$result" in
+              done:0) echo "Deploy succeeded"; exit 0 ;;
+              done:*)
+                echo "Deploy failed — last 50 lines of log:"
+                ssh "$HOST" "tail -50 /tmp/deploy.log" 2>/dev/null || true
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Timed out after 30 minutes"
+          exit 1
+        shell: bash
+
+      - name: Generate deployment summary
+        run: |
+          echo "## Observability Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** Successfully deployed Grafana, Loki and Alloy to Raspberry Pi" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployed at:** \`$(date -u)\`" >> $GITHUB_STEP_SUMMARY

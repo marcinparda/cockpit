@@ -8,7 +8,7 @@ from standards_lib import ROOT, finish, rel, tracked
 failures: list[str] = []
 
 # Pinned minor tag: `python:3.12-slim`, `nginx:1.30-alpine`; never `:latest` or a bare major.
-PINNED = re.compile(r"^[\w./-]+:\d+\.\d+(\.\d+)?(-[\w.]+)?$")
+PINNED = re.compile(r"^[\w./-]+:v?\d+\.\d+(\.\d+)?(-[\w.]+)?$")
 # Dev-only pgadmin is exempt; `deploy-extras.sh` services are not scanned.
 UNPINNED_EXEMPT = ("dpage/pgadmin4",)
 
@@ -61,6 +61,14 @@ for compose in tracked("cockpit-api/docker-compose*.yml"):
 deploy_api = ROOT / "deployment-scripts/deploy-api.sh"
 for image in re.findall(r'^\w*_IMAGE="([^"]+)"', deploy_api.read_text(), re.MULTILINE):
     check_pinned(image, rel(deploy_api))
+
+# Observability stack: pinned images in the compose file and the deploy script.
+check_compose = ROOT / "observability/docker-compose.yml"
+for image in re.findall(r"^\s*image:\s*(\S+)", check_compose.read_text(), re.MULTILINE):
+    check_pinned(image, rel(check_compose))
+deploy_observability = ROOT / "deployment-scripts/deploy-observability.sh"
+for image in re.findall(r'^\w*_IMAGE="([^"]+)"', deploy_observability.read_text(), re.MULTILINE):
+    check_pinned(image, rel(deploy_observability))
 
 # `linux/arm64`: every image build in a workflow targets it.
 for workflow in tracked(".github/workflows/*.yml"):

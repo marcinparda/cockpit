@@ -5,6 +5,7 @@ Two independent pipelines triggered by path:
 - `cockpit-api/**` → "Deploy API" workflow → builds `ghcr.io/marcinparda/cockpit:latest` → SSH deploys to Pi
 - `cockpit-app/**` → "Deploy App" workflow → builds per-app images → SSH deploys to Pi
 - Manual → "Deploy Extras" workflow → deploys actual, actual-http-api, Vikunja
+- Manual → "Deploy Observability" workflow → deploys Grafana, Loki and Alloy ([observability](OBSERVABILITY.md))
 - Scheduled (Sunday 3 AM UTC) → "Weekly Backup" workflow → SSH to Pi, runs `backup.sh` → dumps all DBs + data to `~/backups/`
 - Scheduled (daily 6 AM UTC) → "Scheduled Type Check" workflow → calls reusable "Validate Types" workflow, which hashes the local `@cockpit-app/api-types` OpenAPI spec against the remote one; on drift, runs `npm run update:types`, force-pushes the regenerated types to `chore/update-api-types` and opens (or reuses) a PR. The push and the PR use the bot's `CI_BOT_PAT` ([secrets](GITHUB_SECRETS.md)). Manually triggerable with a force-update option.
 - `ready-for-agent` label, issue closed, every 3 hours (sweep), or manual → "Pickup Run" workflow → implements the oldest pickable issue with Claude Code and opens the PR as the bot; chains itself while issues stay pickable, also past a failure the issue caused ([pickup run](../agents/pickup-run.md)). Deploys nothing.
@@ -17,6 +18,8 @@ PR checks: `api-checks.yml` and `app-checks.yml` run on every PR to `master`, wi
 - `app-checks.yml`: `cockpit-app/**` → `make check-app` (Prettier, lint, typecheck, test with coverage), then an `nx affected` build; `cockpit-app/**` or `cockpit-api/**` → the **Journey tests** job (below). When called via `workflow_call` both always run.
 
 - `standards-checks.yml`: every PR, with no `changes` job → `make standards-check` (the gate's own tests, then every script in `scripts/standards-checks/`), after installing gitleaks and editorconfig-checker (shellcheck ships with the runner image). It is not a `result` job and not yet in the `master` ruleset's required checks; it still fails the PR's checks when a standards check fails.
+
+- `observability-checks.yml`: only when `observability/**`, its smoke test script or the workflow change → `make observability-smoke-test` ([observability](OBSERVABILITY.md#smoke-test)). It has no `result` job and is not required.
 
 The check workflows call the same make targets as the local pre-push hook ([quality gate](../standards/global/quality-gate.md)). App Checks passes `BASE`, picked by the local action `.github/actions/pick-affected-base`: on a PR, the merge-base with `master`; via `workflow_call`, the last successful "Deploy App" commit (a deploy's merge-base with `master` is the commit itself). No deploy calls App Checks that way: "Deploy App" and "Deploy All Apps" run their own `nx` lint, build and test steps, without the Prettier check; "Deploy API" calls `api-checks.yml`.
 
@@ -35,7 +38,7 @@ Each workflow ends in a `result` job (`API Checks result`, `App Checks result`) 
 
 Any workflow that calls `api-checks.yml` or `app-checks.yml` must grant `contents: read` and `pull-requests: read` on the calling job. GitHub checks every nested job's permissions against the caller's when the run starts, even for jobs an `if:` would skip. `changes` requests `pull-requests: read`, and the repo's default token is read-only (`pull-requests: none`). Without the grant, the caller ends in `startup_failure` before any job runs.
 
-Every job that reads a deploy or production secret declares `environment: production`: the Pi job of "Deploy API to Production", "Deploy Extras" and "Weekly Backup", and the job inside the reusable `app-deploy-to-production.yml` that "Deploy App" and "Deploy All Apps" call. The environment allows only `master`, so a run of these on another branch, by push or `workflow_dispatch`, is refused before its first step. "Deploy API to Production" runs on `workflow_run`, whose ref is `master`, and the Weekly Backup's schedule runs on `master` too. The PR checks read none of these secrets ([secrets](GITHUB_SECRETS.md)).
+Every job that reads a deploy or production secret declares `environment: production`: the Pi job of "Deploy API to Production", "Deploy Extras", "Deploy Observability" and "Weekly Backup", and the job inside the reusable `app-deploy-to-production.yml` that "Deploy App" and "Deploy All Apps" call. The environment allows only `master`, so a run of these on another branch, by push or `workflow_dispatch`, is refused before its first step. "Deploy API to Production" runs on `workflow_run`, whose ref is `master`, and the Weekly Backup's schedule runs on `master` too. The PR checks read none of these secrets ([secrets](GITHUB_SECRETS.md)).
 
 Action versions follow [`standards/global/containers.md`](../standards/global/containers.md#same-major-on-node-24-for-github-actions).
 

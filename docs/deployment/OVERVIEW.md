@@ -84,11 +84,15 @@ Developer pushes to master
 - actual-http-api (Actual Budget HTTP wrapper)
 - Vikunja (task management)
 
+### Pipeline 4: Observability (manual only)
+
+**`deploy-observability.yml`** — `workflow_dispatch` only, deploys Grafana, Loki and Alloy with `deploy-observability.sh`. Details and manual steps: [`OBSERVABILITY.md`](OBSERVABILITY.md).
+
 ---
 
 ## How the Production Deploy Works
 
-Every "deploy to production" workflow (API, App, Extras) follows the same pattern:
+Every "deploy to production" workflow (API, App, Extras, Observability) follows the same pattern:
 
 ### 1. SSH via Cloudflare Tunnel
 
@@ -310,6 +314,7 @@ Frontend apps (no network — standalone):
 | `deployment-scripts/deploy-api.sh` | Run on Pi: full API stack |
 | `deployment-scripts/deploy-apps.sh` | Run on Pi: all frontend apps |
 | `deployment-scripts/deploy-extras.sh` | Run on Pi: extras orchestrator |
+| `deployment-scripts/deploy-observability.sh` | Run on Pi: Grafana, Loki, Alloy |
 | `deployment-scripts/deploy-actual-server.sh` | Run on Pi: Actual Budget server |
 | `deployment-scripts/deploy-actual.sh` | Run on Pi: Actual HTTP API |
 | `deployment-scripts/deploy-vikunja.sh` | Run on Pi: Vikunja + MariaDB |

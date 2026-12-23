@@ -176,6 +176,19 @@ e2e-down:
 scripts-test:
 	deployment-scripts/tests/redis-backup-restore.sh
 
+# ── Observability: Grafana, Loki and Alloy (docs/deployment/OBSERVABILITY.md) ─
+# GRAFANA_ADMIN_PASSWORD has no default: `GRAFANA_ADMIN_PASSWORD=<password> make observability-up`.
+# Grafana: http://localhost:3000. Needs Docker. `observability-down` stops it and keeps the data.
+observability-up:
+	docker compose -f observability/docker-compose.yml up -d
+
+observability-down:
+	docker compose -f observability/docker-compose.yml down
+
+# Starts a throwaway stack, writes a log line and reads it back through Grafana; removes everything.
+observability-smoke-test:
+	scripts/observability-smoke-test.sh
+
 # ── Local GitHub Actions (.github/actions/) and workflow guards ────────────────
 # Needs OpenSSH (ssh, ssh-keygen) and bash; no network.
 actions-test:
@@ -204,4 +217,5 @@ test:
 	app-install app-run app-lint app-typecheck app-format app-test \
 	app-update-types app-validate-types app-coverage-ui \
 	e2e-stack e2e-down app-e2e app-e2e-affected \
+	observability-up observability-down observability-smoke-test \
 	scripts-test actions-test install hooks-install test
