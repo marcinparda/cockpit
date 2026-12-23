@@ -112,7 +112,7 @@ async def oauth_protected_resource_metadata() -> ProtectedResourceMetadata:
     )
 
 
-@router.post("/oauth/clients", response_model=ClientRegistrationResponse, status_code=201)
+@router.post("/oauth/clients", response_model=ClientRegistrationResponse, status_code=status.HTTP_201_CREATED)
 async def register_client(
     request: ClientRegistrationRequest,
     db: AsyncSession = Depends(get_db),
@@ -226,7 +226,7 @@ async def authorize_post(
     if state:
         callback += f"&state={quote(state, safe='')}"
 
-    return RedirectResponse(url=callback, status_code=302)
+    return RedirectResponse(url=callback, status_code=status.HTTP_302_FOUND)
 
 
 @router.post("/oauth/token", response_model=TokenResponse)

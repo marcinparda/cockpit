@@ -35,6 +35,11 @@ Enforced by: script (migrations-unchanged)
 
 Commit migrations; never modify existing ones after deployment.
 
+### App Imports in Migrations Keep Resolving
+Enforced by: test (src/tests/architecture/test_migrations.py)
+
+Some deployed migrations import app code (`from src.… import …`). Since they are never changed, moving or renaming that code must leave the old import working: keep a re-export at the old path, with a docstring naming the migration that needs it. Example: `src/services/authentication/passwords/service.py` re-exports `hash_password` for `a1b2c3d4e5f6`. Re-exports like this are the only sync public names a layer module may hold. A failing import is not always loud: `a1b2c3d4e5f6` falls back to storing passwords as given.
+
 ### Generated Revision IDs
 Enforced by: review
 

@@ -14,7 +14,7 @@ from fastapi import BackgroundTasks, HTTPException, Response
 from httpx import ASGITransport, AsyncClient
 
 from src.common.mailer import FakeMailer, get_mailer
-from src.services.authentication.magic_links import service
+from src.services.authentication.magic_links import redirects, service
 from src.services.authentication.magic_links.decoys import Decoys
 from src.services.authentication.magic_links.repository import CodeAttempt
 from src.services.authentication.sessions import service as sessions_service
@@ -372,8 +372,8 @@ class TestRedirectAllowList:
         ],
     )
     def test_matches_the_login_apps_allow_list(self, environment, uri, allowed):
-        with patch.object(service, "settings", MagicMock(is_production=environment == "production")):
-            assert service.is_allowed_redirect_uri(uri) is allowed
+        with patch.object(redirects, "settings", MagicMock(is_production=environment == "production")):
+            assert redirects.is_allowed_redirect_uri(uri) is allowed
 
 
 class TestPreviewLink:

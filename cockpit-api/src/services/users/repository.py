@@ -7,7 +7,8 @@ from sqlalchemy import and_, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.services.authorization.permissions.models import Permission
+from src.services.authorization.permissions.enums import Actions, Features
+from src.services.authorization.permissions.models import Action, Feature, Permission
 from src.services.authorization.roles.models import UserRole
 from src.services.authorization.user_permissions.models import UserPermission
 from src.services.users.models import User
@@ -33,9 +34,11 @@ async def get_all_users(db: AsyncSession, skip: int = 0, limit: int = 100) -> Se
     return result.scalars().all()
 
 
-async def save_user(db: AsyncSession, user: User) -> User:
-    """Save user to database."""
+async def save_user(db: AsyncSession, user: User, permission_ids: Sequence[UUID]) -> User:
+    """Save a new user and their permissions to database, in one transaction."""
     db.add(user)
+    await db.flush()
+    db.add_all(UserPermission(user_id=user.id, permission_id=permission_id) for permission_id in permission_ids)
     await db.commit()
     await db.refresh(user)
     return user
@@ -63,6 +66,17 @@ async def get_role_by_id(db: AsyncSession, role_id: UUID) -> UserRole | None:
 async def get_permissions_by_ids(db: AsyncSession, permission_ids: list[UUID]) -> Sequence[Permission]:
     """Get permissions by IDs."""
     result = await db.execute(select(Permission).where(Permission.id.in_(permission_ids)))
+    return result.scalars().all()
+
+
+async def get_permission_ids(db: AsyncSession, feature: Features, actions: Sequence[Actions]) -> Sequence[UUID]:
+    """Get the IDs of a feature's permissions for the given actions."""
+    result = await db.execute(
+        select(Permission.id)
+        .join(Permission.feature)
+        .join(Permission.action)
+        .where(Feature.name == feature.value, Action.name.in_([action.value for action in actions]))
+    )
     return result.scalars().all()
 
 

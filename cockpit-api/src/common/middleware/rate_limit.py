@@ -15,9 +15,9 @@ LOGIN_PATHS = ("/api/v1/auth/login", "/oauth/authorize")
 
 # Import at module level to make it patchable in tests
 try:
-    from src.services.authentication.tokens import service as _tokens_service
+    from src.services.authentication.tokens import jwt_codec as _jwt_codec
 
-    parse_token_payload = _tokens_service.parse_token_payload
+    parse_token_payload = _jwt_codec.decode_and_validate
 except ImportError:
     # Handle the case where jwt module is not available during testing
     def parse_token_payload(token: str) -> dict[str, Any]:

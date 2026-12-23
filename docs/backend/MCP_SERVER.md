@@ -41,7 +41,7 @@ Every MCP tool call writes one structured log line to the API container's stdout
 
 ## OAuth client registration
 
-`POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
+`POST /oauth/clients` (dynamic client registration, RFC 7591) stays open, because claude.ai and Claude Code register without a secret. Instead, every `redirect_uris` entry must pass the **redirect URI allowlist** (`_validate_redirect_uris` in `src/services/oauth/service.py`), otherwise the whole request is rejected with HTTP 400 and `{"error": "invalid_redirect_uri", "error_description": ...}`:
 
 - `https` with a host exactly in `OAUTH_ALLOWED_REDIRECT_HOSTS` (comma-separated setting, default `claude.ai,claude.com`; any path), or
 - `http` with host `localhost` or `127.0.0.1` (any port, any path; loopback redirect per RFC 8252, always allowed).
@@ -52,7 +52,7 @@ Why: without it an attacker could register a client pointing at their own site a
 
 ## OAuth token storage and rotation
 
-Authorization codes, access tokens and refresh tokens are random 32-48 byte values, so they are stored as plain **SHA-256 hex** (no salt, no slow hash): columns `code_hash`, `token_hash`, `refresh_token_hash`. The raw value exists only in the response to the client. `oauth/repository.py` hashes every incoming value (`hash_secret`) before each lookup, so callers, including `MCPOAuthMiddleware`, pass raw values and never see a hash. Migration `c9d0e1f2a3b4` hashed existing rows in place, so tokens issued earlier keep working; its downgrade deletes all tokens and codes, because hashes cannot be reversed.
+Authorization codes, access tokens and refresh tokens are random 32-48 byte values, so they are stored as plain **SHA-256 hex** (no salt, no slow hash): columns `code_hash`, `token_hash`, `refresh_token_hash`. The raw value exists only in the response to the client. `oauth/repository.py` hashes every incoming value (`_hash_secret`) before each lookup, so callers, including `MCPOAuthMiddleware`, pass raw values and never see a hash. Migration `c9d0e1f2a3b4` hashed existing rows in place, so tokens issued earlier keep working; its downgrade deletes all tokens and codes, because hashes cannot be reversed.
 
 - **Single use.** Marking a code used (`consume_authorization_code`) and rotating out a refresh token (`revoke_refresh_token`) are each one conditional `UPDATE ... WHERE is_used = false` / `refresh_token_is_revoked = false`. Only the request that changed the row continues; with two concurrent requests exactly one succeeds.
 - **Grant id.** Every access token row carries a `grant_id`: the id of the authorization code it came from, inherited by every refresh of that chain. Rows that predate the migration are each their own grant.

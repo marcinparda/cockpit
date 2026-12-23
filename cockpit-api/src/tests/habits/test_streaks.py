@@ -1,4 +1,4 @@
-"""Unit tests for streak_service.py — pure function streak calculation."""
+"""Unit tests for streaks.py — pure function streak calculation."""
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -22,7 +22,7 @@ class HabitStub:
 class TestSoftStreakMode:
     def test_soft_one_missed_day_does_not_break_streak(self):
         """Soft mode: a single missed day should not break the streak (grace period)."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="soft")
         today = date(2026, 5, 21)
@@ -33,7 +33,7 @@ class TestSoftStreakMode:
 
     def test_soft_two_consecutive_missed_days_break_streak(self):
         """Soft mode: two consecutive missed days should break the streak."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="soft")
         today = date(2026, 5, 21)
@@ -46,7 +46,7 @@ class TestSoftStreakMode:
 class TestHardStreakMode:
     def test_hard_one_missed_day_breaks_streak(self):
         """Hard mode: a single missed day should immediately break the streak."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="hard")
         today = date(2026, 5, 21)
@@ -59,7 +59,7 @@ class TestHardStreakMode:
 class TestNoneStreakMode:
     def test_none_mode_always_returns_zero_current_streak(self):
         """None mode should always return current_streak=0 regardless of completions."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="none")
         today = date(2026, 5, 21)
@@ -73,7 +73,7 @@ class TestNoneStreakMode:
 class TestFreezeDates:
     def test_frozen_day_does_not_break_soft_streak(self):
         """A frozen day counts as neither completion nor miss; grace state is preserved."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="soft")
         today = date(2026, 5, 21)
@@ -85,7 +85,7 @@ class TestFreezeDates:
 
     def test_weekly_period_frozen_only_when_every_day_frozen(self):
         """A freeze covers a Period only when all its days are frozen, not an ISO week."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         # Periods: 05-07..05-13, 05-14..05-20, 05-21..05-27 (Thursday-anchored)
         habit = HabitStub(streak_mode="soft", schedules=[Sched(date(2026, 4, 30), 7)])
@@ -100,7 +100,7 @@ class TestFreezeDates:
 class TestBestStreak:
     def test_best_streak_returns_max_of_running_and_stored(self):
         """best_streak is max(running current streak, habit.best_streak)."""
-        from src.services.habits.streak_service import calculate_streak
+        from src.services.habits.streaks import calculate_streak
 
         habit = HabitStub(streak_mode="hard", best_streak=10)
         today = date(2026, 5, 21)
@@ -111,7 +111,7 @@ class TestBestStreak:
 
 
 def _count(habit, logged, today, freezes=()):
-    from src.services.habits.streak_service import calculate_streak
+    from src.services.habits.streaks import calculate_streak
 
     return calculate_streak(habit, logged, list(freezes), today=today).current_streak
 
@@ -205,13 +205,13 @@ class TestEveryNDays:
 
 class TestPeriodHelpers:
     def test_current_period_of_latest_schedule(self):
-        from src.services.habits.streak_service import Period, current_period
+        from src.services.habits.streaks import Period, current_period
 
         schedules = [Sched(date(2026, 5, 1), 7), Sched(date(2026, 5, 12), 3)]
         assert current_period(schedules, date(2026, 5, 15)) == Period(date(2026, 5, 15), date(2026, 5, 17))
 
     def test_current_period_none_without_schedule(self):
-        from src.services.habits.streak_service import current_period
+        from src.services.habits.streaks import current_period
 
         assert current_period([], date(2026, 5, 15)) is None
 

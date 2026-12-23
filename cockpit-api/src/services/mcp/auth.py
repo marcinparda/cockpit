@@ -2,6 +2,7 @@ import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
+from starlette import status
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -77,12 +78,14 @@ class MCPOAuthMiddleware:
 
     async def _send_503(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Reply 503: the token could not be checked (e.g. database down); a client must not treat it as a bad token."""
-        response = JSONResponse({"detail": "Service Unavailable"}, status_code=503)
+        response = JSONResponse({"detail": "Service Unavailable"}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
         await response(scope, receive, send)
 
     async def _send_403(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Reply 403: the token is valid but its user may not use MCP."""
-        response = JSONResponse({"detail": "Forbidden: missing mcp.read permission"}, status_code=403)
+        response = JSONResponse(
+            {"detail": "Forbidden: missing mcp.read permission"}, status_code=status.HTTP_403_FORBIDDEN
+        )
         await response(scope, receive, send)
 
     async def _send_401(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -91,7 +94,7 @@ class MCPOAuthMiddleware:
         resource_metadata_url = f"{base}/.well-known/oauth-protected-resource"
         response = JSONResponse(
             {"detail": "Unauthorized"},
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             headers={"WWW-Authenticate": f'Bearer resource_metadata="{resource_metadata_url}"'},
         )
         await response(scope, receive, send)

@@ -1,10 +1,10 @@
-"""Unit tests for report_service.py — the Habit report's counting rules, as pure functions."""
+"""Unit tests for report.py — the Habit report's counting rules, as pure functions."""
 
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
 
-from src.services.habits.report_service import build_report
+from src.services.habits.report import build_report
 
 
 @dataclass

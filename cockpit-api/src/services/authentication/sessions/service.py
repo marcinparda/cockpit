@@ -6,7 +6,7 @@ from fastapi import HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.common.login_throttle import login_throttle
-from src.services.authentication.passwords import service as passwords_service
+from src.services.authentication.passwords import hashing as password_hashing
 from src.services.authentication.sessions.cookie_utils import clear_auth_cookies, set_auth_cookies
 from src.services.authentication.sessions.schemas import LoginResponse, LogoutResponse
 from src.services.authentication.tokens import service as tokens_service
@@ -87,7 +87,7 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> User
     if bool(user.is_active) is False:
         return None
 
-    if not passwords_service.verify_password(password, str(user.password_hash)):
+    if not password_hashing.verify_password(password, str(user.password_hash)):
         return None
 
     return user

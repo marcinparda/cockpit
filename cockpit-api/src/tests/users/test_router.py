@@ -1,10 +1,11 @@
 """Endpoint tests for the users router."""
 
 import uuid
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 from src.services.authentication.dependencies import get_current_user
-from src.tests.factories import make_permission
+from src.tests.factories import make_permission, make_user
 
 
 def permissions_url(user_id: uuid.UUID) -> str:
@@ -37,6 +38,32 @@ class TestAssignPermissionsEndpoint:
         assert response.status_code == 403
         assert response.json() == {"detail": "Admin role required"}
         save.assert_not_awaited()
+
+
+class TestCreateUserEndpoint:
+    async def test_returns_201_and_grants_the_dashboard_for_admin(self, client, test_app, mock_admin_user, mock_role):
+        test_app.dependency_overrides[get_current_user] = lambda: mock_admin_user
+        now = datetime.now(UTC)
+        created = make_user(
+            email="new@example.com", role=mock_role, created_by=mock_admin_user.id, created_at=now, updated_at=now
+        )
+        granted = [uuid.uuid4(), uuid.uuid4()]
+        save = AsyncMock(return_value=created)
+        with (
+            patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
+            patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
+            patch("src.services.users.service.repository.get_permission_ids", AsyncMock(return_value=granted)),
+            patch("src.services.users.service.repository.save_user", save),
+        ):
+            response = await client.post(
+                "/api/v1/users",
+                json={"email": "new@example.com", "password": "Secure@Pass1", "role_id": str(mock_role.id)},
+            )
+        assert response.status_code == 201
+        body = response.json()
+        assert (body["id"], body["email"], body["role_id"]) == (str(created.id), "new@example.com", str(mock_role.id))
+        assert save.await_args is not None
+        assert save.await_args.args[2] == granted
 
 
 class TestListUsersEndpoint:

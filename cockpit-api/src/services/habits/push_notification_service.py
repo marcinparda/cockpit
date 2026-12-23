@@ -18,7 +18,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
-from src.services.habits import repository, streak_service
+from src.services.habits import repository, streaks
 from src.services.habits.models import Habit, HabitEntry, HabitStreakFreeze, HabitStreakFreezeHabit, UserHabitSettings
 
 logger = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ async def _has_incomplete_current_period(db: AsyncSession, user_id: UUID, today:
     )
     if not habits:
         return None
-    periods = {h.id: streak_service.current_period(h.schedules, today) for h in habits}
+    periods = {h.id: streaks.current_period(h.schedules, today) for h in habits}
     # A Habit with no current Period (its Schedule starts after today) is not due.
     due = {hid: p for hid, p in periods.items() if p is not None}
     if not due:
