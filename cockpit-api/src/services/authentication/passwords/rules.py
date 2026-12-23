@@ -45,13 +45,24 @@ def validate_password_strength(password: str) -> tuple[bool, list[str]]:
 
 def generate_temporary_password(length: int = 12) -> str:
     """
-    Generate a secure temporary password.
+    Generate a secure temporary password that always passes the password rules.
+
+    Draws one character from each required class, fills the rest from all
+    classes, then shuffles. Only the `secrets` module supplies randomness.
 
     Args:
-        length: Password length (default: 12)
+        length: Password length (default: 12, minimum 8)
 
     Returns:
         Randomly generated password
     """
-    alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
-    return "".join(secrets.choice(alphabet) for _ in range(length))
+    if length < 8:
+        raise ValueError("Password length must be at least 8")
+
+    special = "!@#$%^&*"
+    classes = [string.ascii_uppercase, string.ascii_lowercase, string.digits, special]
+    alphabet = "".join(classes)
+    chars = [secrets.choice(c) for c in classes]
+    chars += [secrets.choice(alphabet) for _ in range(length - len(chars))]
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)

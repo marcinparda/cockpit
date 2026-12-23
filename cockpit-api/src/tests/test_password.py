@@ -112,3 +112,15 @@ class TestGenerateTemporaryPassword:
 
     def test_unique(self):
         assert generate_temporary_password() != generate_temporary_password()
+
+    def test_always_passes_password_rules(self):
+        for _ in range(5000):
+            is_valid, errors = validate_password_strength(generate_temporary_password())
+            assert is_valid, errors
+
+    def test_guaranteed_characters_not_at_fixed_positions(self):
+        first_chars = {generate_temporary_password()[0] for _ in range(500)}
+        assert any(c.isupper() for c in first_chars)
+        assert any(c.islower() for c in first_chars)
+        assert any(c.isdigit() for c in first_chars)
+        assert any(not c.isalnum() for c in first_chars)
