@@ -9,6 +9,7 @@ Two independent pipelines triggered by path:
 - Scheduled (daily 6 AM UTC) → "Scheduled Type Check" workflow → calls reusable "Validate Types" workflow, which hashes the local `@cockpit-app/api-types` OpenAPI spec against the remote one; on drift, runs `npm run update:types`, force-pushes the regenerated types to `chore/update-api-types` and opens (or reuses) a PR. The push and the PR use the bot's `CI_BOT_PAT` ([secrets](GITHUB_SECRETS.md)). Manually triggerable with a force-update option.
 - `ready-for-agent` label, issue closed, every 3 hours (sweep), or manual → "Pickup Run" workflow → implements the oldest pickable issue with Claude Code and opens the PR as the bot; chains itself while issues stay pickable, also past a failure the issue caused ([pickup run](../agents/pickup-run.md)). Deploys nothing.
 - Scheduled (Mondays 05:17 UTC) or manual → "Architecture Audit" workflow → opens or updates the rolling "Architecture drift" issue. Deploys nothing ([architecture audit](../agents/architecture-audit.md)).
+- Scheduled (Mondays 05:43 UTC) or manual → "Weekly Follow-up Triage" workflow → marks settled follow-ups of merged PRs and opens a `needs-triage` issue for the rest. Deploys nothing ([weekly follow-up triage](../agents/weekly-followup-triage.md)).
 
 PR checks: `api-checks.yml` and `app-checks.yml` run on every PR to `master`, with no workflow-level `paths:` filter. In each, a `changes` job ([dorny/paths-filter](https://github.com/dorny/paths-filter)) picks which jobs do work:
 
