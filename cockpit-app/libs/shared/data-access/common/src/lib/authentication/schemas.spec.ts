@@ -3,7 +3,6 @@ import {
   simpleRefreshResponseSchema,
   loginResponseSchema,
   logoutResponseSchema,
-  passwordChangeResponseSchema,
 } from './schemas';
 
 // Mock data for each schema
@@ -18,7 +17,6 @@ const userInfo = {
 const simpleRefresh = { detail: 'Refreshed' };
 const login = { detail: 'Logged in' };
 const logout = { detail: 'Logged out' };
-const passwordChange = { detail: 'Password changed' };
 
 describe('schemas', () => {
   it('validates currentUserSchema', () => {
@@ -37,12 +35,6 @@ describe('schemas', () => {
 
   it('validates logoutResponseSchema', () => {
     expect(logoutResponseSchema.parse(logout)).toEqual(logout);
-  });
-
-  it('validates passwordChangeResponseSchema', () => {
-    expect(passwordChangeResponseSchema.parse(passwordChange)).toEqual(
-      passwordChange,
-    );
   });
 
   it('throws on invalid schema', () => {

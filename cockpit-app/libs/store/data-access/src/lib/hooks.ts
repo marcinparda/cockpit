@@ -16,7 +16,7 @@ import type { StoreWriteRequest } from './schemas';
 import { queryKeys } from '@cockpit-app/shared-react-data-access';
 
 /** Query options shared by the hooks and by imperative fetches of the same data. */
-export const storeQueries = {
+const storeQueries = {
   prefixes: () =>
     queryOptions({
       queryKey: queryKeys.store.prefixes(),

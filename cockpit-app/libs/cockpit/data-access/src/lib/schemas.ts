@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { TileResponse } from '@cockpit-app/api-types';
 
-export const tileSchema = z
+const tileSchema = z
   .object({
     key: z.string(),
     name: z.string(),

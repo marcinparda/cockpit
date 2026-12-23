@@ -93,4 +93,3 @@ const SelectItem = React.forwardRef<
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
 export { Select, SelectTrigger, SelectContent, SelectItem, SelectValue };
-export type { SelectTriggerProps, SelectItemProps };

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const storeMetaSchema = z.object({
+const storeMetaSchema = z.object({
   key: z.string(),
   type: z.string(),
   version: z.number(),
@@ -14,7 +14,7 @@ export const storeEnvelopeSchema = z.object({
   data: z.unknown(),
 });
 
-export const storeWriteRequestSchema = z.object({
+const storeWriteRequestSchema = z.object({
   type: z.string(),
   tags: z.array(z.string()).optional(),
   data: z.unknown(),

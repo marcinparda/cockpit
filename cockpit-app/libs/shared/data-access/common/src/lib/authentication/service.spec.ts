@@ -4,10 +4,8 @@ import { getCurrentUser } from './api';
 
 vi.mock('./api', () => ({
   getCurrentUser: vi.fn(),
-  changePassword: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
-  refreshAccessToken: vi.fn(),
   getMagicLinkAvailability: vi.fn(),
   previewMagicLink: vi.fn(),
   redeemMagicLink: vi.fn(),

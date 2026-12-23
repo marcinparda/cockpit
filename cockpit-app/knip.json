@@ -7,8 +7,6 @@
     "apps/*/setupTests.ts",
     "apps/habits/public/sw.js",
     "libs/**/{vite.config.mts,eslint.config.mjs,setupTests.ts}",
-    "libs/*/*/src/index.ts",
-    "libs/shared/*/*/src/index.ts",
     "libs/shared/ui/react/.storybook/*.{ts,tsx}",
     "tools/eslint-rules/index.ts",
     "vite.manual-chunks.mts"
