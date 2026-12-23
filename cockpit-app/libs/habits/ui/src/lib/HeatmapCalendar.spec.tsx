@@ -16,14 +16,28 @@ const FUTURE_DAYS_THIS_WEEK = 6 - new Date().getDay();
 describe('HeatmapCalendar', () => {
   it('renders correct number of cells for a 12-week range', () => {
     const entries = {};
-    render(<HeatmapCalendar entries={entries} color="#22c55e" weeks={12} />);
+    render(
+      <HeatmapCalendar
+        entries={entries}
+        today={toDateKey(new Date())}
+        color="#22c55e"
+        weeks={12}
+      />,
+    );
 
     // 12 weeks × 7 days = 84 cells
     expect(gridCells()).toHaveLength(84 - FUTURE_DAYS_THIS_WEEK);
   });
 
   it('renders each cell as a shared Button', () => {
-    render(<HeatmapCalendar entries={{}} color="#22c55e" weeks={1} />);
+    render(
+      <HeatmapCalendar
+        entries={{}}
+        today={toDateKey(new Date())}
+        color="#22c55e"
+        weeks={1}
+      />,
+    );
     for (const cell of gridCells()) {
       expect(cell).toHaveAttribute('data-slot', 'button');
     }
@@ -37,6 +51,7 @@ describe('HeatmapCalendar states', () => {
   it('labels done / not done / unlogged distinctly', () => {
     render(
       <HeatmapCalendar
+        today={today}
         entries={{ [today]: 'done', [yesterday]: 'notDone' }}
         color="#22c55e"
       />,
@@ -56,6 +71,7 @@ describe('HeatmapCalendar states', () => {
     const onCellClick = vi.fn();
     render(
       <HeatmapCalendar
+        today={today}
         entries={{}}
         color="#22c55e"
         onCellClick={onCellClick}
@@ -83,6 +99,7 @@ describe('HeatmapCalendar frozen days', () => {
     const key = toDateKey(new Date());
     render(
       <HeatmapCalendar
+        today={key}
         entries={{ [key]: 'frozen' }}
         color="#22c55e"
         weeks={2}
@@ -100,7 +117,7 @@ describe('HeatmapCalendar frozen days', () => {
 
 describe('heatmapRange', () => {
   it("spans whole weeks ending on this week's Saturday", () => {
-    const { startDate, endDate } = heatmapRange(2);
+    const { startDate, endDate } = heatmapRange(2, toDateKey(new Date()));
     const today = new Date();
     const saturday = toDateKey(
       new Date(
@@ -111,5 +128,25 @@ describe('heatmapRange', () => {
     );
     expect(endDate).toBe(saturday);
     expect(startDate).toBe(addDays(saturday, -13));
+  });
+});
+
+describe('HeatmapCalendar today', () => {
+  it('ends the grid with the week of the given today, not the device clock', () => {
+    // 2026-12-17 is a Thursday: its week ends Saturday 2026-12-19.
+    expect(heatmapRange(1, '2026-12-17')).toEqual({
+      startDate: '2026-12-13',
+      endDate: '2026-12-19',
+    });
+    render(
+      <HeatmapCalendar
+        entries={{}}
+        today="2026-12-17"
+        color="#22c55e"
+        weeks={1}
+      />,
+    );
+    expect(screen.getByLabelText('2026-12-17: unlogged')).toBeInTheDocument();
+    expect(screen.queryByLabelText('2026-12-18: unlogged')).toBeNull();
   });
 });

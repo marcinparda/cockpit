@@ -7,6 +7,11 @@ import { ReportPage } from './ReportPage';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useSettings: () => ({
+    data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    isLoading: false,
+  }),
+  useUpdateSettings: () => ({ mutate: vi.fn() }),
   useHabitReport: vi.fn(),
 }));
 

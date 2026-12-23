@@ -14,6 +14,11 @@ import { addDays, toDateKey } from '@cockpit-app/habits-ui';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useSettings: () => ({
+    data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    isLoading: false,
+  }),
+  useUpdateSettings: () => ({ mutate: vi.fn() }),
   useHabits: vi.fn(),
   useEntriesByRange: vi.fn(),
   useEntryMutations: vi.fn(),

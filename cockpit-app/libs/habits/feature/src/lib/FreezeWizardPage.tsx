@@ -11,9 +11,10 @@ import {
   type Habit,
   type StreakFreeze,
 } from '@cockpit-app/habits-data-access';
-import { addDays, HabitCheckboxRow, toDateKey } from '@cockpit-app/habits-ui';
+import { addDays, HabitCheckboxRow } from '@cockpit-app/habits-ui';
 import { Button, Input, Textarea } from '@cockpit-app/shared-react-ui';
 import { dayCount, formatFreezeRange } from './freezes';
+import { WithToday } from './WithToday';
 
 type Step = 'dates' | 'habits' | 'reason' | 'warning';
 
@@ -33,11 +34,11 @@ function dateError(start: string, end: string): string | null {
 interface WizardFormProps {
   freeze: StreakFreeze | null;
   habits: Habit[];
+  today: string;
 }
 
-function WizardForm({ freeze, habits }: WizardFormProps) {
+function WizardForm({ freeze, habits, today }: WizardFormProps) {
   const navigate = useNavigate();
-  const today = toDateKey(new Date());
   const [step, setStep] = useState<Step>('dates');
   const [start, setStart] = useState(freeze?.start_date ?? today);
   const [end, setEnd] = useState(freeze?.end_date ?? today);
@@ -361,5 +362,15 @@ export function FreezeWizardPage() {
     );
   }
 
-  return <WizardForm freeze={freeze ?? null} habits={habits ?? []} />;
+  return (
+    <WithToday>
+      {(today) => (
+        <WizardForm
+          freeze={freeze ?? null}
+          habits={habits ?? []}
+          today={today}
+        />
+      )}
+    </WithToday>
+  );
 }

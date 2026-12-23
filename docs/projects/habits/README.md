@@ -11,6 +11,10 @@ React 19 habit tracker. Part of the `cockpit-app` Nx monorepo (`apps/habits/`).
 
 Same pattern as `cockpit` (Vite + TanStack Query + shadcn/ui + Tailwind CSS v4), plus a service worker for push. See [`../cockpit/architecture.md`](../cockpit/architecture.md) for the full monorepo layout and [`docs/standards/frontend/architecture.md`](../../standards/frontend/architecture.md) for cross-app conventions.
 
+## "Today" in the app
+
+Every Habits screen works out "today" in the Settings timezone, the day the API uses, never from the device clock: `useToday` (`habits-feature`) returns it as a date key (`undefined` while Settings load) and `WithToday` holds a page back until it is known. Today, Freezes, the freeze wizard, Report and Habit detail get it through `WithToday`; Settings reads `useToday` directly and the heatmap (`HeatmapCalendar`, `heatmapRange`) takes `today` as a prop. When Settings hold no timezone, `useToday` saves the device's once (`PATCH` with `timezone` only); a saved timezone is never overwritten. If Settings can't be loaded, screens fall back to the device's timezone.
+
 ## Today page
 
 Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared-react-ui`, presentational: icon, title, 3-state `done | notDone | unset`, ✗/✓ + row-click callbacks). Habit rules live in `TodayPage` (`habits-feature`):
@@ -62,7 +66,7 @@ The **Report** tab (`/report`, `BarChart` icon; `/stats` redirects to it) replac
 
 ## Daily reminder
 
-One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h clock dial time picker, hour then minute in 5-minute marks (clearable) and an IANA timezone. The timezone defaults to the browser's the first time a time is saved. Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
+One push per user per day, configured on the Settings page next to the Push toggle (`SettingsPage` in `habits-feature`): a 24h clock dial time picker, hour then minute in 5-minute marks (clearable) and an IANA timezone. The timezone defaults to the browser's: saved on first load of any Habits screen when none is set (see "Today" in the app). Both persist via `PATCH /api/v1/habits/settings` (`reminder_time`, `timezone`; `null` clears) on `user_habit_settings`; there are no per-Habit reminder fields.
 
 - **Scheduler**: `core/scheduler.py` runs `push_notification_service.send_due_push_notifications` every minute. It iterates users with a reminder time and sends when notifications are enabled, a push subscription is stored, local time is within 5 minutes after the reminder time (tolerates a late tick) and `last_reminder_sent_on` is not today's local date (that column enforces once per local day).
 - **Skip rules**: no push when every non-archived Habit's current Period is already completed, or no Habit exists. Each skip is logged with its reason (INFO for habits-based skips, DEBUG for the rest); sends are logged at INFO.

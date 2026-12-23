@@ -12,6 +12,11 @@ import { FreezesPage } from './FreezesPage';
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useSettings: () => ({
+    data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    isLoading: false,
+  }),
+  useUpdateSettings: () => ({ mutate: vi.fn() }),
   useFreezes: vi.fn(),
   useHabits: vi.fn(),
 }));

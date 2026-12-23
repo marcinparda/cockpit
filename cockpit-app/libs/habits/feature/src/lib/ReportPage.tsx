@@ -11,10 +11,10 @@ import {
   ProgressBar,
   SectionHeading,
   Spinner,
-  toDateKey,
 } from '@cockpit-app/habits-ui';
 import { Button } from '@cockpit-app/shared-react-ui';
 import { parseReportPeriod } from './reportPeriod';
+import { WithToday } from './WithToday';
 import {
   formatChange,
   formatDay,
@@ -126,8 +126,15 @@ function Summary({ report }: SummaryProps) {
 }
 
 export function ReportPage() {
+  return <WithToday>{(today) => <ReportContent today={today} />}</WithToday>;
+}
+
+interface ReportContentProps {
+  today: string;
+}
+
+function ReportContent({ today }: ReportContentProps) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const today = toDateKey(new Date());
   const { from, to } = parseReportPeriod(searchParams, today);
   const { data: report, isLoading, isError } = useHabitReport(from, to);
 
