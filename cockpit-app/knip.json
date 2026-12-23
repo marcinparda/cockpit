@@ -1,0 +1,80 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "apps/*/src/main.tsx",
+    "apps/*/app/routes.ts",
+    "apps/*/*.config.{ts,mts,mjs}",
+    "apps/*/setupTests.ts",
+    "apps/habits/public/sw.js",
+    "libs/**/{vite.config.mts,eslint.config.mjs,setupTests.ts}",
+    "libs/*/*/src/index.ts",
+    "libs/shared/*/*/src/index.ts",
+    "libs/shared/ui/react/.storybook/*.{ts,tsx}",
+    "tools/eslint-rules/index.ts",
+    "vite.manual-chunks.mts"
+  ],
+  "project": [
+    "apps/**/*.{ts,tsx,js,mts,mjs}",
+    "libs/**/*.{ts,tsx,js,mts,mjs}",
+    "tools/**/*.ts",
+    "*.mts"
+  ],
+  "paths": {
+    "@cockpit-app/api-types": ["libs/shared/types/api-types/src/index.ts"],
+    "@cockpit-app/cockpit-data-access": [
+      "libs/cockpit/data-access/src/index.ts"
+    ],
+    "@cockpit-app/cockpit-data-access/testing": [
+      "libs/cockpit/data-access/src/testing.ts"
+    ],
+    "@cockpit-app/cockpit-ui": ["libs/cockpit/ui/src/index.ts"],
+    "@cockpit-app/common-shared-data-access": [
+      "libs/shared/data-access/common/src/index.ts"
+    ],
+    "@cockpit-app/cv-data-access": ["libs/cv/data-access/src/index.ts"],
+    "@cockpit-app/cv-feature": ["libs/cv/feature/src/index.ts"],
+    "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
+    "@cockpit-app/parda-me-data-access": [
+      "libs/parda-me/data-access/src/index.ts"
+    ],
+    "@cockpit-app/parda-me-data-access/testing": [
+      "libs/parda-me/data-access/src/testing.ts"
+    ],
+    "@cockpit-app/parda-me-ui": ["libs/parda-me/ui/src/index.ts"],
+    "@cockpit-app/cv-util": ["libs/cv/util/src/index.ts"],
+    "@cockpit-app/cv-util/testing": ["libs/cv/util/src/testing.ts"],
+    "@cockpit-app/habits-data-access": ["libs/habits/data-access/src/index.ts"],
+    "@cockpit-app/habits-data-access/testing": [
+      "libs/habits/data-access/src/testing.ts"
+    ],
+    "@cockpit-app/habits-feature": ["libs/habits/feature/src/index.ts"],
+    "@cockpit-app/habits-ui": ["libs/habits/ui/src/index.ts"],
+    "@cockpit-app/shared-react-data-access": [
+      "libs/shared/data-access/react/src/index.ts"
+    ],
+    "@cockpit-app/shared-react-data-access/testing": [
+      "libs/shared/data-access/react/src/testing.ts"
+    ],
+    "@cockpit-app/shared-react-feature": [
+      "libs/shared/feature/react/src/index.ts"
+    ],
+    "@cockpit-app/shared-react-ui": ["libs/shared/ui/react/src/index.ts"],
+    "@cockpit-app/shared-utils": ["libs/shared/utils/src/index.ts"],
+    "@cockpit-app/store-data-access": ["libs/store/data-access/src/index.ts"],
+    "@cockpit-app/store-data-access/testing": [
+      "libs/store/data-access/src/testing.ts"
+    ],
+    "@cockpit-app/store-feature": ["libs/store/feature/src/index.ts"],
+    "@cockpit-app/store-ui": ["libs/store/ui/src/index.ts"]
+  },
+  "ignore": ["libs/shared/types/api-types/src/lib/openapi-types.ts"],
+  "ignoreDependencies": [
+    "@react-router/node",
+    "isbot",
+    "eslint-plugin-react-hooks",
+    "tailwindcss",
+    "tw-animate-css",
+    "@tailwindcss/typography"
+  ],
+  "ignoreUnresolved": ["^\\./\\+types/"]
+}

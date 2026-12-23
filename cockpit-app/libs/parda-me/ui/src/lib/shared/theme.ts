@@ -1,6 +1,6 @@
 type Theme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'theme';
+const THEME_STORAGE_KEY = 'theme';
 
 /** The theme on screen: the visitor's pick on `<html data-theme>`, else the system setting. */
 function activeTheme(): Theme {

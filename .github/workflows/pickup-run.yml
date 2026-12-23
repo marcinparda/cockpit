@@ -184,6 +184,14 @@ jobs:
         working-directory: cockpit-app
         run: npm ci
 
+      # parda-me's Mermaid rendering test needs Chromium, and the pre-push `make check` runs it
+      # whenever the issue touches parda-me. The issue's changes do not exist yet, so install it
+      # unconditionally instead of through setup-mermaid-chromium (docs/agents/pickup-run.md).
+      - name: Install Chromium for parda-me's Mermaid rendering
+        if: steps.claim.outcome == 'success'
+        working-directory: cockpit-app
+        run: npx playwright install --with-deps chromium
+
       - name: Install the git hooks
         if: steps.claim.outcome == 'success'
         run: make hooks-install

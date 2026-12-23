@@ -20,7 +20,7 @@ check-api:
 	@$(MAKE) --no-print-directory -C $(API_DIR) check
 
 # Prettier on the files changed since BASE, then lint, typecheck and test (with coverage) for the
-# Nx projects affected since BASE. NX_OUTPUT_STYLE prints failing tasks in full: Nx's default for an AI
+# Nx projects affected since BASE, then knip (unused files, exports and dependencies, whole workspace). NX_OUTPUT_STYLE prints failing tasks in full: Nx's default for an AI
 # agent prints only a log file path. Tests run 4 projects at a time: each vitest run spawns a
 # worker per core, and more parallel projects than cores starves jsdom tests past their timeout.
 NX_OUTPUT_STYLE = --outputStyle=static-failures-only
@@ -29,6 +29,7 @@ check-app: require-base require-app-deps
 		|| { echo "Prettier: the files above are not formatted. Run: make app-format" >&2; exit 1; }
 	cd $(APP_DIR) && npx nx affected -t lint typecheck --base=$(BASE) --parallel=8 $(NX_OUTPUT_STYLE)
 	cd $(APP_DIR) && npx nx affected -t test --base=$(BASE) --parallel=4 $(NX_OUTPUT_STYLE) -- --coverage
+	cd $(APP_DIR) && npx knip
 
 require-base:
 	@test -n "$(BASE)" || { echo "No BASE: origin/master is missing. Run 'git fetch origin master', or pass BASE=<ref>." >&2; exit 2; }
