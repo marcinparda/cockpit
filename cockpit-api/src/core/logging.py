@@ -42,7 +42,7 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             line["exception"] = mask(self.formatException(record.exc_info))
         if record.stack_info:
-            line["stack"] = self.formatStack(record.stack_info)
+            line["stack"] = mask(self.formatStack(record.stack_info))
         return json.dumps(line, ensure_ascii=False, default=str)
 
 
@@ -61,6 +61,4 @@ def configure_logging(level: int = logging.INFO) -> None:
         server_logger.handlers.clear()
         server_logger.propagate = True
     access = logging.getLogger("uvicorn.access")
-    access.handlers.clear()
-    access.propagate = False
     access.disabled = True

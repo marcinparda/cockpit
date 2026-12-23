@@ -7,6 +7,8 @@ import time
 from opentelemetry.sdk.trace import TracerProvider
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from src.core.logging import current_request_id
+
 REQUEST_ID_HEADER = "X-Request-ID"
 
 logger = logging.getLogger(__name__)
@@ -38,8 +40,8 @@ class RequestContextMiddleware:
         started = time.perf_counter()
         status = 500
         response_started = False
-        with _tracer.start_as_current_span("request") as span:
-            request_id = format(span.get_span_context().trace_id, "032x")
+        with _tracer.start_as_current_span("request"):
+            request_id = current_request_id() or ""
 
             async def send_with_id(message: Message) -> None:
                 nonlocal status, response_started
@@ -69,6 +71,7 @@ class RequestContextMiddleware:
 
 
 def _id_header(request_id: str) -> tuple[bytes, bytes]:
+    """The request ID as a raw ASGI header (lowercase name, bytes)."""
     return REQUEST_ID_HEADER.lower().encode(), request_id.encode()
 
 
@@ -82,6 +85,7 @@ def _route_template(scope: Scope) -> str:
 
 
 async def _send_generic_error(send: Send) -> None:
+    """Start and finish a 500 response with the generic body."""
     await send(
         {
             "type": "http.response.start",

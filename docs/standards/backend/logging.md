@@ -10,7 +10,7 @@ Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py)
 
 `RequestContextMiddleware` runs each HTTP request in a span of a private, exporter-less `TracerProvider`, so the ID exists even when nothing is exported. Every line logged during the request carries it as `request_id`, concurrent requests never share one, and the response returns it in `X-Request-ID` (exposed to browsers through CORS, which is the outermost middleware so even a 401 or 500 carries it). Don't pass the ID around by hand.
 
-The MCP tool-call line keeps its own server-made `trace_id`, which is the Langfuse trace ID ([ADR 0009](../../adr/0009-mcp-tool-calls-traced-to-langfuse.md)); the request ID of the HTTP request that carried it is the line's `request_id`.
+The MCP tool-call line keeps its own server-made `trace_id`, which is the Langfuse trace ID ([ADR 0009](../../adr/0009-mcp-tool-calls-traced-to-langfuse.md)). The line also carries `request_id` when the tool runs inside the HTTP request's context.
 
 ### Unhandled Errors
 Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py)
@@ -21,3 +21,8 @@ Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py)
 Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py), review
 
 The request line holds method, route template (never the raw path), status and duration. Never log bodies, query values, SQL parameters, authorization headers, cookies, tokens, passwords or email addresses, in the request line or in new log calls.
+
+### Container Startup Lines Are JSON Too
+Enforced by: review
+
+`entrypoint.sh` writes its own lines as JSON, and pipes Alembic's output through `scripts/json_lines.py`, so nothing the container prints to stdout is plain text. A new `echo` there breaks the rule.

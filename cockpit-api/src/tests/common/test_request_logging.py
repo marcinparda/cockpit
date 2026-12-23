@@ -66,7 +66,10 @@ def probe_app():
 
     @router.post("/probe/boom")
     async def boom() -> None:
-        raise RuntimeError("database exploded for jane@example.com [parameters: ('hunter2-password',)]")
+        raise RuntimeError(
+            "database exploded for jane@example.com with Bearer tok-secret-value-123 "
+            "[parameters: ('hunter2-password',)]"
+        )
 
     before = list(app.router.routes)
     app.include_router(router)
@@ -158,25 +161,41 @@ async def test_nothing_personal_sent_in_a_request_reaches_the_logs(probe_client,
         )
 
     output = log_lines.getvalue()
+    assert "Traceback" in output  # the stack trace of the failing request is logged, and still holds no secret
     for secret in SECRET_VALUES:
         assert secret not in output
 
 
-def test_configure_logging_writes_json_for_the_web_servers_own_lines(capsys):
-    root = logging.getLogger()
-    saved = (root.handlers[:], root.level)
+@pytest.fixture
+def restore_logging():
+    """Put the root and uvicorn loggers back as they were after a test reconfigured them."""
+    names = ["", "uvicorn", "uvicorn.error", "uvicorn.access"]
+    saved = [
+        (
+            n,
+            logging.getLogger(n).handlers[:],
+            logging.getLogger(n).level,
+            logging.getLogger(n).propagate,
+            logging.getLogger(n).disabled,
+        )
+        for n in names
+    ]
+    yield
+    for name, handlers, level, propagate, disabled in saved:
+        target = logging.getLogger(name)
+        target.handlers[:], target.level, target.propagate, target.disabled = handlers, level, propagate, disabled
+
+
+def test_configure_logging_writes_json_for_the_web_servers_own_lines(capsys, restore_logging):
+    uvicorn_logger = logging.getLogger("uvicorn.error")
+    uvicorn_logger.handlers = [logging.StreamHandler()]
+    configure_logging()
+    uvicorn_logger.info("Started server process [1]")
+    logging.getLogger("uvicorn.access").info('127.0.0.1 - "GET /x?token=abc HTTP/1.1" 200')
     try:
-        uvicorn_logger = logging.getLogger("uvicorn.error")
-        uvicorn_logger.handlers = [logging.StreamHandler()]
-        configure_logging()
-        uvicorn_logger.info("Started server process [1]")
-        logging.getLogger("uvicorn.access").info('127.0.0.1 - "GET /x?token=abc HTTP/1.1" 200')
-        try:
-            raise ValueError("multi\nline")
-        except ValueError:
-            logging.getLogger("x").exception("failed")
-    finally:
-        root.handlers[:], root.level = saved[0], saved[1]
+        raise ValueError("multi\nline")
+    except ValueError:
+        logging.getLogger("x").exception("failed")
 
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert [line["message"] for line in lines] == ["Started server process [1]", "failed"]
