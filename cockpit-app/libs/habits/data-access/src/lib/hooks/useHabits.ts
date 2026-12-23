@@ -10,7 +10,7 @@ const HabitListSchema = HabitSchema.array();
 
 export function useHabits() {
   return useQuery<Habit[]>({
-    queryKey: queryKeys.habits.all(),
+    queryKey: queryKeys.habits.crossHabit(),
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${HABITS_ENDPOINTS.LIST_ALL}`,

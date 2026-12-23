@@ -29,7 +29,7 @@ export function useHabitMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.habits.all() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.habits.crossHabit() });
 
   const createHabit = useMutation({
     mutationFn: (payload: CreateHabitPayload) =>

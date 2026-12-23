@@ -38,7 +38,9 @@ export function useFreezes() {
 function useRefreshAfterFreezeChange() {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all() });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.habits.crossHabit(),
+    });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.habits.habit.all(),
     });

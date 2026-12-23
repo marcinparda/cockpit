@@ -15,13 +15,15 @@ describe('queryKeys', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("prefixes every cross-habit key with habits.all(), so invalidating ['habits'] refreshes them", () => {
-    const all = queryKeys.habits.all();
-    expect(startsWith(queryKeys.habits.entriesByRange('a', 'b'), all)).toBe(
+  it("prefixes every cross-habit key with habits.crossHabit(), so invalidating ['habits'] refreshes them", () => {
+    const crossHabit = queryKeys.habits.crossHabit();
+    expect(
+      startsWith(queryKeys.habits.entriesByRange('a', 'b'), crossHabit),
+    ).toBe(true);
+    expect(startsWith(queryKeys.habits.freezes(), crossHabit)).toBe(true);
+    expect(startsWith(queryKeys.habits.report('a', 'b'), crossHabit)).toBe(
       true,
     );
-    expect(startsWith(queryKeys.habits.freezes(), all)).toBe(true);
-    expect(startsWith(queryKeys.habits.report('a', 'b'), all)).toBe(true);
   });
 
   it("prefixes every one-habit key with that habit's detail key", () => {
@@ -62,15 +64,17 @@ describe('queryKeys', () => {
       queryKeys.userRoles(),
       queryKeys.dashboard.tiles(),
       queryKeys.cv.presetRegistry(),
+      queryKeys.cv.storeData.all(),
       queryKeys.cv.storeData.preset('base'),
       queryKeys.store.prefixes(),
       queryKeys.store.categories('p'),
       queryKeys.store.keys('p', 'c'),
       queryKeys.store.entry('p', 'c', 'k'),
-      queryKeys.habits.all(),
+      queryKeys.habits.crossHabit(),
       queryKeys.habits.entriesByRange('a', 'b'),
       queryKeys.habits.freezes(),
       queryKeys.habits.report('a', 'b'),
+      queryKeys.habits.habit.all(),
       queryKeys.habits.habit.detail('h1'),
       queryKeys.habits.habit.entries('h1', range),
       queryKeys.habits.habit.streak('h1'),

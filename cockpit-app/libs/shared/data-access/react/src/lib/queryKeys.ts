@@ -9,7 +9,7 @@ export interface DateRange {
  * enforced by the `@nx/workspace-query-keys-from-registry` lint rule.
  *
  * Keys are arrays and TanStack matches invalidations by prefix, so a shorter
- * builder (`habits.all()`) is the prefix its longer keys share: invalidating it
+ * builder (`habits.crossHabit()`) is the prefix its longer keys share: invalidating it
  * refreshes them all.
  */
 export const queryKeys = {
@@ -39,8 +39,12 @@ export const queryKeys = {
   },
 
   habits: {
-    /** Prefix of every cross-habit key: Entry and Habit mutations invalidate it. */
-    all: () => ['habits'] as const,
+    /**
+     * The Habit list, and the prefix of every cross-habit key: Entry, Habit and
+     * Freeze mutations invalidate it. Doesn't cover `habit`, `categories`,
+     * `presets` or `settings`.
+     */
+    crossHabit: () => ['habits'] as const,
     entriesByRange: (startDate: string, endDate: string) =>
       ['habits', 'entries', startDate, endDate] as const,
     freezes: () => ['habits', 'freezes'] as const,
