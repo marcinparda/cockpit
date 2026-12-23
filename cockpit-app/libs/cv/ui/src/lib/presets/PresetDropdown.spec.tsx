@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { PresetDropdown } from './PresetDropdown';
 import type { Preset } from '@cockpit-app/cv-util';
@@ -72,6 +73,36 @@ describe('PresetDropdown', () => {
     );
     expect(onArchive).toHaveBeenCalledWith('senior-fe');
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  describe.each(['{Enter}', ' '])('keyboard key %j', (key) => {
+    it('selects a preset option', async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      render(<PresetDropdown {...defaultProps} onSelect={onSelect} />);
+      await user.click(screen.getByRole('button', { name: /base/i }));
+      screen.getByRole('option', { name: /senior frontend/i }).focus();
+      await user.keyboard(key);
+      expect(onSelect).toHaveBeenCalledWith('senior-fe');
+    });
+
+    it('archives with the Archive button and does not select', async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      const onArchive = vi.fn();
+      render(
+        <PresetDropdown
+          {...defaultProps}
+          onSelect={onSelect}
+          onArchive={onArchive}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: /base/i }));
+      screen.getByRole('button', { name: 'Archive Senior Frontend' }).focus();
+      await user.keyboard(key);
+      expect(onArchive).toHaveBeenCalledWith('senior-fe');
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 
   it('closes dropdown when clicking outside', () => {

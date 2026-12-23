@@ -195,6 +195,45 @@ describe('fetcher', () => {
     expect(mockLogout).not.toHaveBeenCalled();
   });
 
+  it('should reject on 401 without refreshing when withRefresh is false', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(makeResponse(401, undefined, false)),
+    );
+
+    await expect(
+      fetcher({
+        url: '/api/test',
+        responseDataSchema: z.object({}),
+        withRefresh: false,
+      }),
+    ).rejects.toThrow('HTTP 401');
+    expect(mockRefreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('should settle when the refresh call itself gets a 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(makeResponse(401, undefined, false)),
+    );
+    mockRefreshAccessToken.mockImplementation(() =>
+      fetcher({
+        url: '/refresh',
+        responseDataSchema: z.object({}),
+        withRefresh: false,
+      }),
+    );
+
+    await expect(
+      fetcher({
+        url: '/api/test',
+        responseDataSchema: z.object({}),
+        withRedirect: false,
+      }),
+    ).rejects.toThrow('HTTP 401');
+    expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1);
+  });
+
   it('should start a new refresh after the previous one settled', async () => {
     const schema = z.object({ id: z.number() });
     const fetchMock = vi

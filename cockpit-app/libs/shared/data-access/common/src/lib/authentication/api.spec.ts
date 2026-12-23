@@ -81,6 +81,7 @@ describe('authentication api', () => {
         '/api/v1/authentication/tokens/refresh',
         expect.anything(),
         {},
+        false,
       );
     });
   });
