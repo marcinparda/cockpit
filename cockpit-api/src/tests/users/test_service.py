@@ -69,6 +69,20 @@ class TestCreateUser:
                 await service.create_user(mock_db, "new@e.com", mock_role.id, uuid.uuid4(), "Secure@Pass1") is mock_user
             )
 
+    async def test_creates_user_without_a_password(self, mock_db, mock_user, mock_role):
+        save_user = AsyncMock(return_value=mock_user)
+        with (
+            patch("src.services.users.service.repository.get_user_by_email", AsyncMock(return_value=None)),
+            patch("src.services.users.service.repository.get_role_by_id", AsyncMock(return_value=mock_role)),
+            patch(
+                "src.services.users.service.repository.get_permission_ids",
+                AsyncMock(return_value=[uuid.uuid4(), uuid.uuid4()]),
+            ),
+            patch("src.services.users.service.repository.save_user", save_user),
+        ):
+            for _ in range(200):
+                assert await service.create_user(mock_db, "new@e.com", mock_role.id, uuid.uuid4()) is mock_user
+
     async def test_grants_dashboard_read_and_update(self, mock_db, mock_user, mock_role):
         granted = [uuid.uuid4(), uuid.uuid4()]
         get_permission_ids = AsyncMock(return_value=granted)

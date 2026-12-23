@@ -1,5 +1,7 @@
 """Tests for password hashing and validation utilities."""
 
+import pytest
+
 from src.services.authentication.passwords.hashing import hash_password, verify_password
 from src.services.authentication.passwords.rules import generate_temporary_password, validate_password_strength
 
@@ -112,3 +114,23 @@ class TestGenerateTemporaryPassword:
 
     def test_unique(self):
         assert generate_temporary_password() != generate_temporary_password()
+
+    def test_always_passes_password_rules(self):
+        for _ in range(1000):
+            is_valid, errors = validate_password_strength(generate_temporary_password())
+            assert is_valid, errors
+
+    def test_first_character_varies_across_classes(self):
+        first_chars = {generate_temporary_password()[0] for _ in range(300)}
+        assert any(c.isupper() for c in first_chars)
+        assert any(c.islower() for c in first_chars)
+        assert any(c.isdigit() for c in first_chars)
+        assert any(not c.isalnum() for c in first_chars)
+
+    def test_minimum_length_passes_rules(self):
+        is_valid, _ = validate_password_strength(generate_temporary_password(8))
+        assert is_valid
+
+    def test_rejects_length_below_minimum(self):
+        with pytest.raises(ValueError):
+            generate_temporary_password(7)
