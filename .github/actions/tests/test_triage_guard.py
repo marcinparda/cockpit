@@ -63,7 +63,11 @@ class GuardTest(unittest.TestCase):
 
     def test_indirection_is_blocked(self) -> None:
         self.assertEqual(self.bash("gh issue close $(echo 6)"), 2)
+        self.assertEqual(self.bash("gh issue close 5 $(echo 6)"), 2)
         self.assertEqual(self.bash("bash -c 'gh issue close 6'"), 2)
+        self.assertEqual(self.bash("gh issue create --title 'fix bash `eval`' --body-file $RUNNER_TEMP/f"), 0)
+        self.assertEqual(self.bash("gh issue list --search eval"), 0)
+        self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
 
     def test_bad_input_blocks(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT)], input="nope", capture_output=True, text=True)

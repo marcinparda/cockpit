@@ -18,6 +18,7 @@ import subprocess
 import sys
 
 TITLE_PREFIX = "Weekly follow-up triage"
+WRAPPERS = {"bash", "sh", "xargs", "eval", "env", "command", "exec", "sudo"}
 GUARDED = {"edit", "close", "reopen", "comment", "delete", "lock", "unlock", "transfer", "pin", "unpin"}
 
 
@@ -37,17 +38,18 @@ def check_write(tool_input: dict) -> str | None:
 
 
 def check_bash(command: str) -> str | None:
-    # Indirection the guard cannot read: substitutions, `bash -c`, `xargs`.
-    if "gh issue" in command and re.search(r"\$\(|`|\b(?:bash|sh|xargs|eval)\b", command):
-        return "gh issue commands must be plain: no substitution, bash -c, xargs or eval"
     # Every `gh issue <verb> ...` in the command, however it is chained.
     for segment in re.split(r"&&|\|\||;|\||\n", command):
         try:
             words = shlex.split(segment)
         except ValueError:
             return "the command could not be parsed"
+        if words and words[0] in WRAPPERS and "gh issue" in segment:
+            return f"gh issue commands must be plain: not wrapped in {words[0]}"
         if words[:2] != ["gh", "issue"] or len(words) < 3 or words[2] not in GUARDED:
             continue
+        if "$(" in segment or "`" in segment:
+            return "gh issue commands on an issue must be plain: no command substitution"
         numbers = [w for w in words[3:] if re.fullmatch(r"#?\d+", w)]
         if not numbers or not all(weekly_title(n.lstrip("#")) for n in numbers):
             return f"gh issue {words[2]} is allowed only on the weekly issues ('{TITLE_PREFIX} ...')"
