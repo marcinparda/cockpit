@@ -76,7 +76,7 @@ docker run -d \
   -v observability_grafana_data:/var/lib/grafana \
   "${GRAFANA_IMAGE}"
 
-# A bad config makes a container exit or crash-loop right after `docker run -d` succeeds.
+# A bad config makes a container exit or crash-loop right after the containers start.
 echo -e "${YELLOW}Checking the containers keep running...${NC}"
 sleep 15
 for container in loki alloy grafana; do
