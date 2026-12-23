@@ -26,7 +26,7 @@ In Grafana, **Explore**, data source Loki. Examples:
 
 ## Deploy
 
-**Deploy Observability** (`deploy-observability.yml`, `workflow_dispatch` only, `production` environment) copies `deployment-scripts/deploy-observability.sh` and the `observability/` config to the Pi and runs the script there, apart from the API and the Apps. The script exits 1 with `GRAFANA_ADMIN_PASSWORD is not set` before touching Docker when the secret is missing or empty; there is no default password. Grafana runs with anonymous access and sign-up off.
+**Deploy Observability** (`deploy-observability.yml`, `workflow_dispatch` only, `production` environment) copies `deployment-scripts/deploy-observability.sh` and the `observability/` config to the Pi and runs the script there, apart from the API and the Apps. The script exits 1 with `GRAFANA_ADMIN_PASSWORD is not set` before touching Docker when the secret is missing or empty; there is no default password. Grafana runs with anonymous access and sign-up off. After 15 seconds it checks that Loki, Alloy and Grafana still run, and fails the deploy with their last log lines otherwise. Grafana reads the admin password only when its volume is first created: to rotate it later, change the secret and run `docker exec grafana grafana cli admin reset-admin-password <password>` on the Pi.
 
 ## Run it locally
 

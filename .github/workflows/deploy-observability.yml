@@ -28,10 +28,11 @@ jobs:
         shell: bash
 
       - name: Write deploy env file on Pi
+        env:
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
         run: |
-          cat > /tmp/deploy.env << 'EOF'
-          export GRAFANA_ADMIN_PASSWORD='${{ secrets.GRAFANA_ADMIN_PASSWORD }}'
-          EOF
+          # %q quotes the value for the Pi's shell, whatever characters the password holds.
+          printf 'export GRAFANA_ADMIN_PASSWORD=%q\n' "$GRAFANA_ADMIN_PASSWORD" > /tmp/deploy.env
           chmod 600 /tmp/deploy.env
           scp /tmp/deploy.env ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:/tmp/deploy.env
           ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod 600 /tmp/deploy.env"

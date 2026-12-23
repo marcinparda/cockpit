@@ -21,9 +21,9 @@ if [[ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]]; then
 fi
 
 echo -e "${YELLOW}Pulling images...${NC}"
-docker pull "${LOKI_IMAGE}"
-docker pull "${ALLOY_IMAGE}"
-docker pull "${GRAFANA_IMAGE}"
+docker pull --platform linux/arm64 "${LOKI_IMAGE}"
+docker pull --platform linux/arm64 "${ALLOY_IMAGE}"
+docker pull --platform linux/arm64 "${GRAFANA_IMAGE}"
 
 docker network create "${NETWORK}" 2>/dev/null || true
 for volume in observability_loki_data observability_alloy_data observability_grafana_data; do
@@ -37,6 +37,7 @@ docker rm -f grafana alloy loki 2>/dev/null || true
 echo -e "${YELLOW}Starting Loki...${NC}"
 docker run -d \
   --name loki \
+  --platform linux/arm64 \
   --memory 256m \
   --network "${NETWORK}" \
   --restart always \
@@ -48,6 +49,7 @@ docker run -d \
 echo -e "${YELLOW}Starting Alloy...${NC}"
 docker run -d \
   --name alloy \
+  --platform linux/arm64 \
   --memory 256m \
   --network "${NETWORK}" \
   --restart always \
@@ -61,6 +63,7 @@ docker run -d \
 echo -e "${YELLOW}Starting Grafana...${NC}"
 docker run -d \
   --name grafana \
+  --platform linux/arm64 \
   --memory 256m \
   --network "${NETWORK}" \
   --restart always \
@@ -72,5 +75,16 @@ docker run -d \
   -v "${CONFIG_DIR}/grafana/provisioning:/etc/grafana/provisioning:ro" \
   -v observability_grafana_data:/var/lib/grafana \
   "${GRAFANA_IMAGE}"
+
+# A bad config makes a container exit or crash-loop right after `docker run -d` succeeds.
+echo -e "${YELLOW}Checking the containers keep running...${NC}"
+sleep 15
+for container in loki alloy grafana; do
+    if [[ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "${container}")" != "true 0" ]]; then
+        echo -e "${RED}Error: ${container} is not running; last log lines:${NC}" >&2
+        docker logs --tail 20 "${container}" >&2 || true
+        exit 1
+    fi
+done
 
 echo -e "${GREEN}Grafana, Loki and Alloy deployed; Grafana listens on 127.0.0.1:3000${NC}"

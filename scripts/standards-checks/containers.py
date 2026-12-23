@@ -64,11 +64,15 @@ for image in re.findall(r'^\w*_IMAGE="([^"]+)"', deploy_api.read_text(), re.MULT
 
 # Observability stack: pinned images in the compose file and the deploy script.
 check_compose = ROOT / "observability/docker-compose.yml"
-for image in re.findall(r"^\s*image:\s*(\S+)", check_compose.read_text(), re.MULTILINE):
-    check_pinned(image, rel(check_compose))
+compose_images = re.findall(r"^\s*image:\s*(\S+)", check_compose.read_text(), re.MULTILINE)
 deploy_observability = ROOT / "deployment-scripts/deploy-observability.sh"
-for image in re.findall(r'^\w*_IMAGE="([^"]+)"', deploy_observability.read_text(), re.MULTILINE):
+script_images = re.findall(r'^\w*_IMAGE="([^"]+)"', deploy_observability.read_text(), re.MULTILINE)
+for image in compose_images:
+    check_pinned(image, rel(check_compose))
+for image in script_images:
     check_pinned(image, rel(deploy_observability))
+if sorted(compose_images) != sorted(script_images):
+    failures.append(f"{rel(check_compose)} and {rel(deploy_observability)} pin different images: {sorted(compose_images)} vs {sorted(script_images)}")
 
 # `linux/arm64`: every image build in a workflow targets it.
 for workflow in tracked(".github/workflows/*.yml"):
