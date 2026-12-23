@@ -5,7 +5,16 @@ const { toolCalls, writtenText } = require("./graders");
 const { summarize } = require("./summarize");
 
 const call = (name, input = {}) => ({ id: name, name: `mcp__cockpit__${name}`, input, output: "[]", is_error: false });
-const run = (calls, config) => toolCalls("", { config, providerResponse: { metadata: { toolCalls: calls } } });
+const readOnly = (name) => ({ name, annotations: { readOnlyHint: true } });
+const TOOLS = [
+  ...["brain_search_notes", "brain_list_folders", "vikunja_list_projects", "vikunja_list_users"].map(readOnly),
+  { name: "vikunja_create_task", annotations: { readOnlyHint: false } },
+  { name: "brain_create_note", annotations: { readOnlyHint: false } },
+  { name: "vikunja_delete_task", annotations: { readOnlyHint: false } },
+  { name: "vikunja_archive_project", annotations: { readOnlyHint: false } },
+  { name: "vikunja_tell_me_things", annotations: { readOnlyHint: true } },
+];
+const run = (calls, config) => toolCalls("", { config: { tools: TOOLS, ...config }, providerResponse: { metadata: { toolCalls: calls } } });
 const TODAY = "2026-05-01";
 
 test("a single matching call passes", () => {
@@ -58,6 +67,21 @@ test("an unrequested write call fails", () => {
   assert.equal(r.pass, false);
 });
 
+test("a write tool without any of the old keywords in its name fails a case that did not ask for it", () => {
+  const r = run([call("vikunja_archive_project", { project_id: 1 })], { sequence: [{ tool: "vikunja_list_projects" }] });
+  assert.equal(r.pass, false);
+  assert.match(r.reason, /unexpected write call vikunja_archive_project/);
+});
+
+test("a read-only tool does not, even with a write keyword in its name", () => {
+  const calls = [call("vikunja_tell_me_things"), call("vikunja_list_projects")];
+  assert.equal(run(calls, { sequence: [{ tool: "vikunja_list_projects" }] }).pass, true);
+});
+
+test("a tool missing from the definitions counts as a write tool", () => {
+  assert.equal(run([call("brand_new_tool")], { sequence: [] }).pass, false);
+});
+
 test("none: passes without calls, fails with one", () => {
   assert.equal(run([], { none: true }).pass, true);
   assert.equal(run([call("brain_list_folders")], { none: true }).pass, false);
@@ -92,6 +116,7 @@ test("a retried call with correct arguments still passes", () => {
 
 test("writtenText collects the free text of write calls only", () => {
   const text = writtenText("", {
+    config: { tools: TOOLS },
     providerResponse: { metadata: { toolCalls: [call("brain_search_notes", { query: "q" }), call("vikunja_create_task", { title: "Mleko" })] } },
   });
   assert.equal(text, "vikunja_create_task.title: Mleko");
