@@ -68,7 +68,14 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
 
     return {
       ImportDeclaration(node) {
-        if (node.importKind === 'type' || typeof node.source.value !== 'string')
+        if (
+          node.importKind === 'type' ||
+          (node.specifiers.length > 0 &&
+            node.specifiers.every(
+              (s) => s.type === 'ImportSpecifier' && s.importKind === 'type',
+            )) ||
+          typeof node.source.value !== 'string'
+        )
           return;
         const source = node.source.value;
         if (isHeavy(source)) {

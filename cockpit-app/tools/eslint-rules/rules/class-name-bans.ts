@@ -31,31 +31,39 @@ function isHelperName(callee: TSESTree.Node): boolean {
   return callee.type === 'Identifier' && CLASS_HELPERS.has(callee.name);
 }
 
-/** True when the string sits in a `className`/`class` attribute or a class helper call. */
-function isClassList(node: TSESTree.Node): boolean {
+/** The `className`/`class` attribute or class helper call a string sits in, if any. */
+function classListRoot(node: TSESTree.Node): TSESTree.Node | null {
   for (let n: TSESTree.Node | undefined = node.parent; n; n = n.parent) {
     if (n.type === 'JSXAttribute') {
-      return (
-        n.name.type === 'JSXIdentifier' &&
+      return n.name.type === 'JSXIdentifier' &&
         (n.name.name === 'className' || n.name.name === 'class')
-      );
+        ? n
+        : null;
     }
-    if (n.type === 'CallExpression' && isHelperName(n.callee)) return true;
+    if (n.type === 'CallExpression' && isHelperName(n.callee)) return n;
     if (
       n.type === 'FunctionDeclaration' ||
       n.type === 'ArrowFunctionExpression' ||
       n.type === 'FunctionExpression'
     ) {
-      return false;
+      return null;
     }
   }
-  return false;
+  return null;
 }
 
 /** The utility of a class token, without variants (`md:hover:-mt-2` gives `mt-2`). */
 function utilityOf(token: string): string {
   const base = token.split(':').pop() ?? token;
   return base.replace(/^[!-]+/, '').replace(/!$/, '');
+}
+
+/** True when `utility` sets a colour with the same property (`border-x` counts as `border`). */
+function isColorOf(utility: string, property: string): boolean {
+  const base = property.replace(/^border-[xytrblse]$/, 'border');
+  return new RegExp(
+    `^${base}-(?:white|black|${PALETTE}-\\d{2,3})(?:/\\d+)?$`,
+  ).test(utility.replace(/^(border)-[xytrblse]-/, '$1-'));
 }
 
 function variantsOf(token: string): string[] {
@@ -89,12 +97,16 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
   create(context) {
     const checkColors = !isPardaMe(context.filename);
 
-    const check = (node: TSESTree.Node, text: string) => {
+    const check = (node: TSESTree.Node, root: TSESTree.Node, text: string) => {
       const tokens = text.split(/\s+/).filter(Boolean);
-      const darkAny = tokens.filter((t) => variantsOf(t).includes('dark'));
+      // The dark twin may sit in another string of the same class list.
+      const darkAny = context.sourceCode
+        .getText(root)
+        .split(/[\s'"`]+/)
+        .filter((t) => variantsOf(t).includes('dark'));
       for (const token of tokens) {
         const utility = utilityOf(token);
-        if (utility.startsWith('space-y-') || utility === 'space-y-reverse') {
+        if (utility.startsWith('space-y-')) {
           context.report({ node, messageId: 'spaceY', data: { token } });
         } else if (utility === 'break-all') {
           context.report({ node, messageId: 'breakAll', data: { token } });
@@ -103,7 +115,7 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
             DARK_TEXT.exec(utility))?.[1];
           if (
             property &&
-            !darkAny.some((t) => utilityOf(t).startsWith(`${property}-`))
+            !darkAny.some((t) => isColorOf(utilityOf(t), property))
           ) {
             context.report({ node, messageId: 'lightOnly', data: { token } });
           }
@@ -113,12 +125,12 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
 
     return {
       Literal(node) {
-        if (typeof node.value === 'string' && isClassList(node)) {
-          check(node, node.value);
-        }
+        const root = typeof node.value === 'string' && classListRoot(node);
+        if (root) check(node, root, String(node.value));
       },
       TemplateElement(node) {
-        if (isClassList(node)) check(node, node.value.cooked ?? node.value.raw);
+        const root = classListRoot(node);
+        if (root) check(node, root, node.value.cooked ?? node.value.raw);
       },
     };
   },

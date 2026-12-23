@@ -48,7 +48,7 @@ Document usage, props, and examples to help team adoption.
 ## Project React Component Patterns
 
 ### Named Function Declarations
-Enforced by: lint (react/function-component-definition, @nx/workspace-props-type-name)
+Enforced by: lint (react/function-component-definition, @nx/workspace-props-type-name) | review (destructured props)
 
 Export React components as named function declarations (not arrow functions, not class components). Props typed with `<ComponentName>Props` interface, destructured in signature.
 

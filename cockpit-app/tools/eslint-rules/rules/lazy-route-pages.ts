@@ -64,7 +64,15 @@ export const rule = ESLintUtils.RuleCreator(() => __filename)({
 
     return {
       ImportDeclaration(node) {
-        check(node, node.source, node.importKind === 'type');
+        check(
+          node,
+          node.source,
+          node.importKind === 'type' ||
+            (node.specifiers.length > 0 &&
+              node.specifiers.every(
+                (s) => s.type === 'ImportSpecifier' && s.importKind === 'type',
+              )),
+        );
       },
       ExportNamedDeclaration(node) {
         check(node, node.source, node.exportKind === 'type');
