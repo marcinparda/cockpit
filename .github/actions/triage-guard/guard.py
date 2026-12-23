@@ -37,9 +37,45 @@ def check_write(tool_input: dict) -> str | None:
     return None
 
 
+def split_commands(command: str) -> list[str] | None:
+    """Split on the separators the shell sees: `;`, `&`, `|` (so also `&&`, `||`) and line breaks,
+    outside quotes and not escaped. None when a quote is left open."""
+    segments, current, quote, escaped = [], [], "", False
+    for char in command:
+        current.append(char)
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if char == quote:
+                quote = ""
+        elif char in "'\"":
+            quote = char
+        elif char in ";&|\n":
+            current.pop()
+            segments.append("".join(current))
+            current = []
+    if quote:
+        return None
+    segments.append("".join(current))
+    return segments
+
+
+def substitutes_gh_issue(command: str) -> bool:
+    # Command substitution is live outside single quotes, also inside double quotes.
+    live = re.sub(r"'[^']*'", "''", command)
+    return bool(re.search(r"(\$\(|`)[^`]*\bgh\s+issue\b", live))
+
+
 def check_bash(command: str) -> str | None:
     # Every `gh issue <verb> ...` in the command, however it is chained.
-    for segment in re.split(r"&&|\|\||;|\||\n", command):
+    segments = split_commands(command)
+    if segments is None:
+        return "the command could not be parsed"
+    if substitutes_gh_issue(command):
+        return "gh issue commands must be plain: no command substitution"
+    for segment in segments:
         try:
             words = shlex.split(segment)
         except ValueError:

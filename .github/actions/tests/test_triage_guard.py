@@ -69,6 +69,26 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue list --search eval"), 0)
         self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
 
+    def test_separators_inside_quotes_are_text(self) -> None:
+        mark = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
+        for text in ("a; b", "x | y", "a || b", "a && b", "a\nb", "a & b"):
+            self.assertEqual(self.bash(f"{mark}'{text}'"), 0, text)
+            self.assertEqual(self.bash(f'{mark}"{text}"'), 0, text)
+        self.assertEqual(self.bash(f"{mark}'it\\'s; fine'"), 2)  # open quote after the escaped one
+        self.assertEqual(self.bash(f'{mark}"say \\"a; b\\""'), 0)
+
+    def test_forbidden_after_marking_is_blocked(self) -> None:
+        mark = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
+        for sep in (";", "|", "||", "&&", "&", "\n"):
+            self.assertEqual(self.bash(f"{mark}'a; b' {sep} gh issue close 6"), 2, sep)
+            self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 6"), 2, sep)
+            self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 5"), 0, sep)
+        self.assertEqual(self.bash(f'echo "$(gh issue close 6)"'), 2)
+
+    def test_unbalanced_quotes_block(self) -> None:
+        self.assertEqual(self.bash("echo 'abc"), 2)
+        self.assertEqual(self.bash('echo "abc'), 2)
+
     def test_bad_input_blocks(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT)], input="nope", capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
