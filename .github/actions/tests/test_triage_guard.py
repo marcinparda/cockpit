@@ -61,6 +61,14 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue close 6 && gh issue close 5"), 2)
         self.assertEqual(self.bash("gh issue edit --body-file f"), 2)
 
+    def test_indirection_is_blocked(self) -> None:
+        self.assertEqual(self.bash("gh issue close $(echo 6)"), 2)
+        self.assertEqual(self.bash("bash -c 'gh issue close 6'"), 2)
+
+    def test_bad_input_blocks(self) -> None:
+        result = subprocess.run([sys.executable, str(SCRIPT)], input="nope", capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+
     def test_create_and_reads_are_allowed(self) -> None:
         self.assertEqual(self.bash("gh issue create --title t --body-file f"), 0)
         self.assertEqual(self.bash("gh issue view 6"), 0)

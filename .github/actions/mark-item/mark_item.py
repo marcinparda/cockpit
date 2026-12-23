@@ -38,7 +38,10 @@ def gh_api(*args: str, stdin: str | None = None) -> dict:
     result = subprocess.run(["gh", "api", *args], input=stdin, capture_output=True, text=True)
     if result.returncode != 0:
         raise Refused(f"gh api failed: {result.stderr.strip()}")
-    return json.loads(result.stdout) if result.stdout.strip() else {}
+    try:
+        return json.loads(result.stdout) if result.stdout.strip() else {}
+    except ValueError as error:
+        raise Refused(f"gh api returned invalid JSON: {error}") from error
 
 
 def apply_mark(body: str, text: str, mark: str) -> str | None:
@@ -74,7 +77,7 @@ def main(argv: list[str]) -> int:
     )
     try:
         item = gh_api(path)
-        if (item.get("user") or {}).get("login") != bot:
+        if not isinstance(item, dict) or (item.get("user") or {}).get("login") != bot:
             raise Refused(f"the text's author is not {bot}")
         new = apply_mark(item.get("body") or "", args.text, MARKS[args.kind].format(issue=args.issue))
         if new is None:

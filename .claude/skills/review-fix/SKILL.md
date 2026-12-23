@@ -123,6 +123,6 @@ Cells:
 - **Where**: the file(s) and symbol, in backticks.
 - A `|` inside a cell is written `\|`.
 
-Issues are created by the user, from the Follow-up rows. The weekly follow-up triage run (`docs/agents/weekly-followup-triage.md`) tracks rows left open after the merge and asks about them; this skill does not change.
+Issues are created by the user, from the Follow-up rows. The weekly follow-up triage run (`docs/agents/weekly-followup-triage.md`) tracks rows left open after the merge and asks about them.
 
 Done when every ledger entry appears as exactly one row, every Needs-a-decision row has its question, and every unchecked High sits in Unchecked high.

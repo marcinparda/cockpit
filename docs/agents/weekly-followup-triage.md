@@ -37,7 +37,13 @@ Titled `Weekly follow-up triage <date>`, labelled `needs-triage`, unassigned. Up
 
 Every item links to the exact description or comment it came from. With no questions and nothing picked up elsewhere the issue is closed straight away; with no unmarked items none is created. An item asked about in an earlier weekly issue is not asked again, and a rerun reuses the issue with the same title.
 
-The body tells whoever works on it to follow the answers below. The maintainer (`marcinparda`) answers each question; only their answers count as decisions.
+The body tells whoever works on it to follow the answers below, in this wording:
+
+> Answer each question in a comment: **fix**, **won't fix**, **own issue**, or (for a needs-a-decision item) one of its options. Fix: fix it as part of this issue; the next weekly run marks the item done once the fix is merged. Won't fix, or an option that leaves it as it is: build nothing, and mark the original item (marking script, kind `wont-fix` or `left-as-is`, this issue's number) right away. Own issue: create a separate issue, link it next to the item here, and leave the mark to the next weekly run after it is completed (won't fix if it is closed as `wontfix`). Closing this issue as `wontfix` settles its unanswered questions as won't fix. Marks are written only with `python3 .github/actions/mark-item/mark_item.py`.
+
+A rerun reuses the weekly issue created since the window start, even on another day, and reopens it when it now holds questions.
+
+The maintainer (`marcinparda`) answers each question; only their answers count as decisions.
 
 | Answer | What happens | Mark added |
 |---|---|---|

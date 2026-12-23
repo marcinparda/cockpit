@@ -3,7 +3,7 @@
 
 Blocks (exit 2) what the run must not do, whatever the prompt says:
 - Write or Edit outside the runner's temp folder (RUNNER_TEMP);
-- `gh issue edit|close|reopen|comment|delete|lock|transfer` on an issue that is not a weekly issue
+- `gh issue edit|close|reopen|comment|delete|lock|unlock|transfer|pin|unpin` on an issue that is not a weekly issue
   (title starting "Weekly follow-up triage"); `gh issue create` is always allowed.
 Docs: docs/agents/weekly-followup-triage.md
 
@@ -37,6 +37,9 @@ def check_write(tool_input: dict) -> str | None:
 
 
 def check_bash(command: str) -> str | None:
+    # Indirection the guard cannot read: substitutions, `bash -c`, `xargs`.
+    if "gh issue" in command and re.search(r"\$\(|`|\b(?:bash|sh|xargs|eval)\b", command):
+        return "gh issue commands must be plain: no substitution, bash -c, xargs or eval"
     # Every `gh issue <verb> ...` in the command, however it is chained.
     for segment in re.split(r"&&|\|\||;|\||\n", command):
         try:
@@ -52,7 +55,11 @@ def check_bash(command: str) -> str | None:
 
 
 def main() -> int:
-    event = json.load(sys.stdin)
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        print("triage-guard: blocked: the hook input is not JSON", file=sys.stderr)
+        return 2
     tool, tool_input = event.get("tool_name"), event.get("tool_input") or {}
     reason = None
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
@@ -66,4 +73,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as error:  # any crash blocks the call: exit 1 would let it through
+        print(f"triage-guard: blocked: {error}", file=sys.stderr)
+        sys.exit(2)
