@@ -23,7 +23,7 @@ export function SummaryEditor({ cvData, setCVData }: SummaryEditorProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {cvData.summary.map((paragraph, index) => (
         <TextField
           key={index}

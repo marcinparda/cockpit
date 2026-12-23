@@ -75,7 +75,7 @@ export function LogRow({
             <Snowflake
               data-testid="frozen-icon"
               aria-label="Frozen"
-              className="absolute -right-1 -bottom-1 size-4 rounded-full bg-sky-50 p-0.5 text-sky-600"
+              className="absolute -right-1 -bottom-1 size-4 rounded-full bg-sky-50 p-0.5 text-sky-600 dark:bg-sky-950 dark:text-sky-400"
             />
           )}
         </span>

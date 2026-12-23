@@ -47,9 +47,12 @@ export function EducationEditor({ cvData, setCVData }: EducationEditorProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {cvData.education.map((edu, index) => (
-        <div key={index} className={`${ITEM_CARD_CLASS} space-y-3 p-4`}>
+        <div
+          key={index}
+          className={`${ITEM_CARD_CLASS} flex flex-col gap-3 p-4`}
+        >
           <div className="flex items-start justify-between">
             <h3 className="text-sm font-medium">Education {index + 1}</h3>
             <RemoveButton

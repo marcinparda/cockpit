@@ -7,7 +7,7 @@ export function TileSkeleton() {
       <CardContent className="py-6">
         <div className="flex gap-5">
           <Skeleton className="h-10 w-10 shrink-0" />
-          <div className="flex-1 space-y-2 pt-2 pr-8">
+          <div className="flex flex-1 flex-col gap-2 pt-2 pr-8">
             <Skeleton className="h-5 w-2/3" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-4/5" />

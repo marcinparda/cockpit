@@ -28,7 +28,12 @@ import {
   reportMarkdown,
 } from './reportMarkdown';
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+interface CopyButtonProps {
+  text: string;
+  label: string;
+}
+
+function CopyButton({ text, label }: CopyButtonProps) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -56,7 +61,11 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 const RING_RADIUS = 52;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-function CompletionRing({ summary }: { summary: HabitReport['summary'] }) {
+interface CompletionRingProps {
+  summary: HabitReport['summary'];
+}
+
+function CompletionRing({ summary }: CompletionRingProps) {
   const filled = (summary.rate ?? 0) * RING_LENGTH;
   return (
     <div className="relative h-32 w-32 shrink-0">
@@ -90,12 +99,16 @@ function CompletionRing({ summary }: { summary: HabitReport['summary'] }) {
   );
 }
 
-function Summary({ report }: { report: HabitReport }) {
+interface SummaryProps {
+  report: HabitReport;
+}
+
+function Summary({ report }: SummaryProps) {
   const { summary } = report;
   return (
     <section aria-label="Summary" className="flex items-center gap-6">
       <CompletionRing summary={summary} />
-      <div className="space-y-1">
+      <div className="flex flex-col gap-1">
         <p data-testid="completion-count" className="text-lg font-semibold">
           {summary.done}/{summary.due} done
         </p>
@@ -123,7 +136,7 @@ export function ReportPage() {
   }
 
   return (
-    <div className="container mx-auto space-y-8 px-4 py-6">
+    <div className="container mx-auto flex flex-col gap-8 px-4 py-6">
       <PageHeader
         title="Report"
         description={formatRange(from, to)}
@@ -185,7 +198,7 @@ export function ReportPage() {
                 No Habits in this period.
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="flex flex-col gap-2">
                 {report.habits.map((h) => {
                   const Icon = HABIT_ICONS[h.icon] ?? Star;
                   return (
@@ -193,7 +206,7 @@ export function ReportPage() {
                       <Link
                         to={`/habits/${h.habit_id}`}
                         data-testid="report-row"
-                        className="block space-y-2 rounded-lg border p-3"
+                        className="block flex flex-col gap-2 rounded-lg border p-3"
                       >
                         <div className="flex items-center gap-3">
                           <Icon size={20} aria-hidden="true" />
@@ -228,7 +241,7 @@ export function ReportPage() {
               <SectionHeading id="numbers-heading" className="mb-3">
                 Numbers
               </SectionHeading>
-              <ul className="space-y-2">
+              <ul className="flex flex-col gap-2">
                 {report.numbers.map((n) => (
                   <li
                     key={n.habit_id}
@@ -250,11 +263,11 @@ export function ReportPage() {
               <SectionHeading id="journal-heading" className="mb-3">
                 Journal
               </SectionHeading>
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
                 {report.journal.map((b) => (
                   <div
                     key={b.habit_id}
-                    className="space-y-2 rounded-lg border p-3"
+                    className="flex flex-col gap-2 rounded-lg border p-3"
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="font-medium">{b.name}</h3>
@@ -270,7 +283,7 @@ export function ReportPage() {
                         No entries in this period.
                       </p>
                     ) : (
-                      <ul className="space-y-1 text-sm">
+                      <ul className="flex flex-col gap-1 text-sm">
                         {b.entries.map((e) => (
                           <li key={e.date}>
                             {formatDay(e.date)}: {e.text}

@@ -1,1 +1,1 @@
-export * from './lib/StoreBrowserPage';
+export * from './lib/lazyPages';

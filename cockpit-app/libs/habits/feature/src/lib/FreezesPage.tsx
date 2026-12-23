@@ -31,7 +31,11 @@ const BADGE_CLASS: Record<FreezeStatus, string> = {
   past: 'bg-muted text-muted-foreground',
 };
 
-function StatusBadge({ status }: { status: FreezeStatus }) {
+interface StatusBadgeProps {
+  status: FreezeStatus;
+}
+
+function StatusBadge({ status }: StatusBadgeProps) {
   return (
     <Badge className={`rounded-full capitalize ${BADGE_CLASS[status]}`}>
       {status}
@@ -39,15 +43,13 @@ function StatusBadge({ status }: { status: FreezeStatus }) {
   );
 }
 
-function Timeline({
-  habits,
-  freezes,
-  today,
-}: {
+interface TimelineProps {
   habits: Habit[];
   freezes: StreakFreeze[];
   today: string;
-}) {
+}
+
+function Timeline({ habits, freezes, today }: TimelineProps) {
   const navigate = useNavigate();
   const from = addDays(today, -DAYS_BACK);
   const to = addDays(today, DAYS_AHEAD);
@@ -87,7 +89,7 @@ function Timeline({
                     onClick={() => void navigate(`/settings/freezes/${f.id}`)}
                     className={`absolute top-1 bottom-1 overflow-hidden rounded ${
                       freezeStatus(f, today) === 'past'
-                        ? 'bg-sky-200'
+                        ? 'bg-sky-200 dark:bg-sky-900'
                         : 'bg-sky-400'
                     }`}
                     style={{ left: `${left}%`, width: `${width}%` }}
@@ -125,7 +127,7 @@ export function FreezesPage() {
   const sorted = sortFreezes(freezes, today);
 
   return (
-    <div className="container mx-auto max-w-3xl space-y-4 px-4 py-6">
+    <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
       <Link
         to="/settings"
         className="text-muted-foreground inline-flex items-center gap-1 text-sm"

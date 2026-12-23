@@ -55,7 +55,7 @@ export function PersonalProjects({ projects }: PersonalProjectsProps) {
             <span className="text-sm">Code - </span>
             {renderCodeLinks(project.code)}
           </div>
-          <ul className="ml-4 list-disc space-y-1 text-xs max-sm:text-sm">
+          <ul className="ml-4 flex list-disc flex-col gap-1 text-xs max-sm:text-sm">
             {project.description.map((desc, i) => (
               <li key={i}>{desc}</li>
             ))}

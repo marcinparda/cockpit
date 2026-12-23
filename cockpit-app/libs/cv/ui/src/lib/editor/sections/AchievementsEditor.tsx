@@ -37,14 +37,14 @@ export function AchievementsEditor({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <SortableList
         idPrefix="achievement"
         items={cvData.achievements}
         onReorder={(achievements) => setCVData({ ...cvData, achievements })}
         renderItem={(achievement, index, id) => (
           <SortableItem id={id} className="items-start p-4">
-            <div className="flex-1 space-y-3">
+            <div className="flex flex-1 flex-col gap-3">
               <TextField
                 label="Title"
                 value={achievement.title}

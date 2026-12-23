@@ -38,12 +38,12 @@ describe('App', () => {
     expect(screen.queryByTestId('tiles-page')).not.toBeInTheDocument();
   });
 
-  it('renders the Tiles page inside the shared shell', () => {
+  it('renders the Tiles page inside the shared shell', async () => {
     mockUser({ email: 'test@example.com' });
     render(<App />);
     expect(screen.getByRole('link', { name: /cockpit/i })).toBeInTheDocument();
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByTestId('tiles-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('tiles-page')).toBeInTheDocument();
   });
 
   it('shows the user exactly once, with one Logout', () => {

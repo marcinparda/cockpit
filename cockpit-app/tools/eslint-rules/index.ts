@@ -1,4 +1,20 @@
 import {
+  RULE_NAME as classNameBansName,
+  rule as classNameBans,
+} from './rules/class-name-bans';
+import {
+  RULE_NAME as lazyHeavyLibrariesName,
+  rule as lazyHeavyLibraries,
+} from './rules/lazy-heavy-libraries';
+import {
+  RULE_NAME as lazyRoutePagesName,
+  rule as lazyRoutePages,
+} from './rules/lazy-route-pages';
+import {
+  RULE_NAME as propsTypeNameName,
+  rule as propsTypeName,
+} from './rules/props-type-name';
+import {
   RULE_NAME as noInlineApiPathsName,
   rule as noInlineApiPaths,
 } from './rules/no-inline-api-paths';
@@ -21,5 +37,9 @@ module.exports = {
     [noRawFetchName]: noRawFetch,
     [noInlineApiPathsName]: noInlineApiPaths,
     [queryKeysFromRegistryName]: queryKeysFromRegistry,
+    [lazyRoutePagesName]: lazyRoutePages,
+    [lazyHeavyLibrariesName]: lazyHeavyLibraries,
+    [propsTypeNameName]: propsTypeName,
+    [classNameBansName]: classNameBans,
   },
 };

@@ -32,7 +32,7 @@ export function TextField({
 }: TextFieldProps) {
   const id = useId();
   return (
-    <div className="space-y-1.5">
+    <div className="flex flex-col gap-1.5">
       <div className="flex min-h-8 items-center justify-between">
         <Label htmlFor={id}>{label}</Label>
         {labelAction}
@@ -71,7 +71,7 @@ export function PointsField({ points, onChange }: PointsFieldProps) {
   }
 
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">Description Points</legend>
       {points.map((point, index) => (
         <div key={index} className="flex gap-2">

@@ -50,7 +50,7 @@ export function ExperienceEditor({ cvData, setCVData }: ExperienceEditorProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <SortableList
         idPrefix="experience"
         items={cvData.experience}
@@ -65,7 +65,7 @@ export function ExperienceEditor({ cvData, setCVData }: ExperienceEditorProps) {
           );
           return (
             <SortableItem id={id} className="items-start p-4">
-              <div className="flex-1 space-y-3">
+              <div className="flex flex-1 flex-col gap-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {field('title', 'Title')}
                   {field('company', 'Company')}

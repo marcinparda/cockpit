@@ -40,7 +40,7 @@ export function HeaderEditor({ cvData, setCVData }: HeaderEditorProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {FIELDS.map(({ field, label, type }) => (
         <TextField
           key={field}

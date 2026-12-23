@@ -177,6 +177,17 @@ export default [
       '@nx/workspace-query-keys-from-registry': 'error',
     },
   },
+  // Code-splitting, props naming and class-name standards
+  // (docs/standards/frontend), checked by the workspace rules too.
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    rules: {
+      '@nx/workspace-lazy-route-pages': 'error',
+      '@nx/workspace-lazy-heavy-libraries': 'error',
+      '@nx/workspace-props-type-name': 'error',
+      '@nx/workspace-class-name-bans': 'error',
+    },
+  },
   {
     // Tests spell out the real wire paths, so they pin the API contract.
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],

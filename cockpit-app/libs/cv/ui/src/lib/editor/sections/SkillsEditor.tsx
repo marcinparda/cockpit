@@ -29,7 +29,7 @@ export function SkillsEditor({ cvData, setCVData }: SkillsEditorProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <SortableList
         idPrefix="skill"
         items={cvData.skills}

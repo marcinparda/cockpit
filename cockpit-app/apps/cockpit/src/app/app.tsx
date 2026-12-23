@@ -1,6 +1,8 @@
-import { AppShell } from '@cockpit-app/shared-react-ui';
+import { lazy, Suspense } from 'react';
+import { AppShell, LoadingFallback } from '@cockpit-app/shared-react-ui';
 import { RequireUser, UserMenu } from '@cockpit-app/shared-react-feature';
-import TilesPage from './tiles/TilesPage';
+
+const TilesPage = lazy(() => import('./tiles/TilesPage'));
 
 export default function App() {
   return (
@@ -8,7 +10,9 @@ export default function App() {
       {(user) => (
         <AppShell appName="Dashboard" userArea={<UserMenu user={user} />}>
           <main className="container mx-auto max-w-6xl px-4 py-8 md:py-16">
-            <TilesPage />
+            <Suspense fallback={<LoadingFallback />}>
+              <TilesPage />
+            </Suspense>
           </main>
         </AppShell>
       )}
