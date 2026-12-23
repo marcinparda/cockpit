@@ -36,5 +36,3 @@ export function App() {
   if (!shouldRenderLogin) return null;
   return <LoginPage />;
 }
-
-export default App;

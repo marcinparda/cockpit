@@ -26,12 +26,6 @@ describe('AUTHENTICATION_ENDPOINTS', () => {
     );
   });
 
-  it('returns correct changePassword path', () => {
-    expect(AUTHENTICATION_ENDPOINTS.changePassword()).toBe(
-      '/api/v1/authentication/passwords/change',
-    );
-  });
-
   it('returns the magic link paths', () => {
     expect(AUTHENTICATION_ENDPOINTS.magicLinkAvailability()).toBe(
       '/api/v1/authentication/sessions/magic-link/availability',

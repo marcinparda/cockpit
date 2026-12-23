@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "apps/*/src/main.tsx",
+    "apps/*/app/routes.ts",
+    "apps/*/*.config.{ts,mts,mjs}",
+    "apps/*/setupTests.ts",
+    "apps/habits/public/sw.js",
+    "libs/**/{vite.config.mts,eslint.config.mjs,setupTests.ts}",
+    "libs/shared/ui/react/.storybook/*.{ts,tsx}",
+    "tools/eslint-rules/index.ts",
+    "vite.manual-chunks.mts"
+  ],
+  "project": [
+    "apps/**/*.{ts,tsx,js,mts,mjs}",
+    "libs/**/*.{ts,tsx,js,mts,mjs}",
+    "tools/**/*.ts",
+    "*.mts"
+  ],
+  "ignore": ["libs/shared/types/api-types/src/lib/openapi-types.ts"],
+  "ignoreDependencies": [
+    "@react-router/node",
+    "isbot",
+    "eslint-plugin-react-hooks",
+    "tailwindcss",
+    "tw-animate-css",
+    "@tailwindcss/typography"
+  ],
+  "ignoreUnresolved": ["^\\./\\+types/"]
+}

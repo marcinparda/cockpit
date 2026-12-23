@@ -56,7 +56,7 @@ function ThemeToggle() {
   );
 }
 
-export interface SiteLayoutProps {
+interface SiteLayoutProps {
   /** The current path: the nav highlights the section it starts with. */
   pathname: string;
   children: ReactNode;

@@ -6,7 +6,7 @@ import {
 import { queryKeys } from '../queryKeys';
 import type { Permission } from '@cockpit-app/api-types';
 
-export function usePermissions() {
+function usePermissions() {
   return useQuery<Permission[]>({
     queryFn: getCurrentUserPermissions,
     queryKey: queryKeys.userPermissions(),

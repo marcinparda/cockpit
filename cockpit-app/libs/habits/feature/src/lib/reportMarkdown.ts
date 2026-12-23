@@ -83,7 +83,7 @@ export function formatStreak(
 }
 
 /** A number without trailing zeros: `28`, `2.5`. */
-export function formatNumber(value: number): string {
+function formatNumber(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 

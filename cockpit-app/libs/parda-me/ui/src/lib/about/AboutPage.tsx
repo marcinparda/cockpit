@@ -111,7 +111,7 @@ function AboutRecentPostSection({ posts }: AboutRecentPostSectionProps) {
   );
 }
 
-export interface AboutPageProps {
+interface AboutPageProps {
   /** The newest posts, newest first. */
   recentPosts: EntrySummary[];
 }
