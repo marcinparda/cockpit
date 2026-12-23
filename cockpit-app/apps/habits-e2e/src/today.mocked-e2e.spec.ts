@@ -55,10 +55,10 @@ test.describe('Open Habits with a different device timezone', () => {
     );
 
     await page.goto('/report');
-    // The query retries a failing read (about 7 s) before the page falls back to the device day.
+    // The query retries a failing read once (about 1 s) before the page falls back to the device day.
     await expect(page.getByLabel('To', { exact: true })).toHaveValue(
       todayKey(),
-      { timeout: 20_000 },
+      { timeout: 10_000 },
     );
   });
 });
