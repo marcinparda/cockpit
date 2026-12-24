@@ -10,14 +10,33 @@
 //   none:     true            the Agent must make no tool call at all
 //   today:    "YYYY-MM-DD"    pins "today" for dateOffsetDays (tests only)
 //
+//   tools:    [{name, annotations}]  the tool definitions (tests only; the Eval reads .build/tools.json, the export
+//                             the stub server serves)
+//
 // Whatever the config, a write tool that is not in the sequence fails the case: the Agent must not cause side
-// effects the request did not ask for.
+// effects the request did not ask for. A tool is a write tool unless its definition says `readOnlyHint: true`;
+// a tool missing from the definitions counts as a write tool.
 //
 // `args` maps an argument name to a matcher: a literal (deep equality) or one of
 //   {oneOf: [..]}  {regex: "..", flags?}  {contains: ".."}  {dateOffsetDays: n}  {absent: true}  {present: true}
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 const PREFIX = "mcp__cockpit__";
-const WRITE_TOOL = /(create|update|delete|patch|append|batch|assign|remove|save)/;
+const TOOLS_FILE = process.env.EVAL_TOOLS_FILE ?? path.join(__dirname, ".build", "tools.json");
+
+const readOnlyNames = (tools) => new Set(tools.filter((tool) => tool.annotations?.readOnlyHint === true).map((tool) => tool.name));
+
+let exportedReadOnlyTools = null;
+
+// The names of the tools whose definition says `readOnlyHint: true`. TOOLS_FILE is read once: it does not change
+// during an Eval run.
+function readOnlyTools(context) {
+  if (context?.config?.tools) return readOnlyNames(context.config.tools);
+  exportedReadOnlyTools ??= readOnlyNames(JSON.parse(fs.readFileSync(TOOLS_FILE, "utf8")));
+  return exportedReadOnlyTools;
+}
 
 function cockpitCalls(context) {
   const calls = context?.providerResponse?.metadata?.toolCalls ?? context?.metadata?.toolCalls ?? [];
@@ -96,7 +115,8 @@ function toolCalls(_output, context) {
 
   const stepTools = (step) => [].concat(step.tool);
   const expectedNames = sequence.flatMap(stepTools);
-  const unexpectedWrite = names.find((name) => WRITE_TOOL.test(name) && !expectedNames.includes(name));
+  const readOnly = readOnlyTools(context);
+  const unexpectedWrite = names.find((name) => !readOnly.has(name) && !expectedNames.includes(name));
   if (unexpectedWrite) return fail(`unexpected write call ${unexpectedWrite}; ${seen}`);
 
   if (config.strict && (names.length !== sequence.length || sequence.some((step, i) => !stepTools(step).includes(names[i]))))
@@ -120,8 +140,9 @@ function toolCalls(_output, context) {
 // reads what was sent to Cockpit instead of the Agent's closing chatter.
 function writtenText(_output, context) {
   const parts = [];
+  const readOnly = readOnlyTools(context);
   for (const call of cockpitCalls(context)) {
-    if (!WRITE_TOOL.test(call.name)) continue;
+    if (readOnly.has(call.name)) continue;
     for (const key of ["title", "description", "body", "text", "notes", "payee_name"]) {
       if (typeof call.input[key] === "string") parts.push(`${call.name}.${key}: ${call.input[key]}`);
     }

@@ -7,7 +7,7 @@
 - **No direct pushes.** Every change to `master` lands through a pull request. Force pushes and branch deletion are blocked.
 - **marcinparda approves.** A PR needs 1 approving review from a code owner. [`.github/CODEOWNERS`](../../.github/CODEOWNERS) makes `marcinparda` the owner of every file, so only marcinparda's approval counts. Opening a PR auto-requests that review.
 - **New commits reset approval.** A push after the approval dismisses it, so the approved code is always the merged code. `require_last_push_approval` stays `false`: agent pushes go over SSH as marcinparda, and that rule would stop marcinparda from approving them.
-- **Checks are green.** `API Checks result` and `App Checks result` must pass. These are the gate jobs described in [CI/CD](../deployment/CICD.md).
+- **Checks are green.** `API Checks result`, `App Checks result` and `Standards checks` must pass. The first two are the gate jobs described in [CI/CD](../deployment/CICD.md); `Standards checks` is the job of `standards-checks.yml`, which runs on every PR.
 - **Bypass is PR-only and admin-only.** The repository admin role (`marcinparda`) may merge a PR without meeting the rules ("bypass rules" on the merge button). The ruleset still rejects the admin's direct pushes.
 
 ## Who opens PRs
@@ -63,7 +63,7 @@ Done once, by marcinparda, from a terminal logged in as marcinparda. Steps 1–5
 
 - Rules active: `gh api repos/marcinparda/cockpit/rules/branches/master --jq '.[].type'` lists `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`.
 - Direct push rejected: `git commit --allow-empty -m "test: ruleset" && git push origin HEAD:master` fails with `GH013: Repository rule violations`. Undo the local commit with `git reset --hard HEAD~1`.
-- Agent flow: a PR an agent opens shows the bot as author, your review as requested, and both `... Checks result` checks. Merge is blocked until you approve.
+- Agent flow: a PR an agent opens shows the bot as author, your review as requested, and the `... Checks result` and `Standards checks` checks. Merge is blocked until you approve.
 - Type-drift flow: `gh workflow run app-scheduled-type-check.yml -f force-update=true`. The PR on `chore/update-api-types` shows the bot as author, and `API Checks result` and `App Checks result` report on it. Each later daily push dismisses your approval and re-runs them.
 
 ## Known gaps

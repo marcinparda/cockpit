@@ -116,6 +116,8 @@ export function PresetDropdown({
                   tabIndex={0}
                   onClick={() => handleSelect(option.id)}
                   onKeyDown={(event) => {
+                    // Keys on the Archive button bubble here: they belong to the button.
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       handleSelect(option.id);
