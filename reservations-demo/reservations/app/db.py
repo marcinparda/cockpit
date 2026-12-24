@@ -30,5 +30,5 @@ class Seat(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("events.id"), index=True)
     label: Mapped[str] = mapped_column(String(8))
-    # free, held or reserved. Holding and reserving come with later tickets; the seed has all three.
+    # free, held or reserved
     status: Mapped[str] = mapped_column(String(16), default="free")

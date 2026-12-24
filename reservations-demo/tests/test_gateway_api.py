@@ -59,3 +59,7 @@ def test_requests_without_a_valid_login_are_rejected(client: httpx.Client, user:
     ):
         assert client.get("/api/v1/events", headers=headers).status_code == 401
         assert client.get(f"/api/v1/events/{uuid.uuid4()}/seats", headers=headers).status_code == 401
+
+
+def test_a_blank_user_name_is_rejected(client: httpx.Client) -> None:
+    assert client.post("/api/v1/users", json={"name": "   "}).status_code == 422

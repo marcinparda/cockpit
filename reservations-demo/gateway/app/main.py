@@ -1,3 +1,4 @@
+import logging
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -7,7 +8,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         yield
     await engine.dispose()
 
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Reservations demo gateway", lifespan=lifespan)
 app.add_middleware(
@@ -43,10 +46,12 @@ Db = Annotated[AsyncSession, Depends(db_session)]
 
 
 class UserCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=80, pattern=r"\S")
 
 
 class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     name: str
     created_at: datetime
@@ -82,16 +87,16 @@ async def health(db: Db) -> dict[str, str]:
 
 @app.post("/api/v1/users", status_code=status.HTTP_201_CREATED)
 async def create_user(body: UserCreate, db: Db) -> UserOut:
-    user = User(name=body.name.strip() or "Anonymous")
+    user = User(name=body.name.strip())
     db.add(user)
     await db.commit()
-    return UserOut(id=user.id, name=user.name, created_at=user.created_at)
+    return UserOut.model_validate(user)
 
 
 @app.get("/api/v1/users")
 async def list_users(db: Db) -> list[UserOut]:
     rows = await db.scalars(select(User).order_by(User.created_at))
-    return [UserOut(id=u.id, name=u.name, created_at=u.created_at) for u in rows]
+    return [UserOut.model_validate(u) for u in rows]
 
 
 @app.post("/api/v1/sessions", status_code=status.HTTP_201_CREATED)
@@ -100,16 +105,16 @@ async def log_in(body: SessionCreate, db: Db) -> SessionOut:
     if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     token, expires_at = tokens.issue(user.id, config.SESSION_SECRET, config.SESSION_TTL_SECONDS)
-    return SessionOut(
-        token=token, expires_at=expires_at, user=UserOut(id=user.id, name=user.name, created_at=user.created_at)
-    )
+    return SessionOut(token=token, expires_at=expires_at, user=UserOut.model_validate(user))
 
 
 async def _forward(request: Request, path: str) -> Response:
+    """GET `path` from Reservations and pass its status and body through; 502 when it can't be reached."""
     client: httpx.AsyncClient = request.app.state.reservations
     try:
         upstream = await client.get(path)
     except httpx.HTTPError as error:
+        logger.exception("Reservations request failed: %s", path)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Reservations is unavailable") from error
     return Response(upstream.content, upstream.status_code, media_type=upstream.headers.get("content-type"))
 

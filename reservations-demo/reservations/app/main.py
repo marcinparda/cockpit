@@ -2,7 +2,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import BaseModel
@@ -45,7 +45,7 @@ class EventOut(BaseModel):
 class SeatOut(BaseModel):
     id: uuid.UUID
     label: str
-    status: str
+    status: Literal["free", "held", "reserved"]
 
 
 @app.get("/health")
@@ -71,4 +71,4 @@ async def list_seats(event_id: uuid.UUID, db: Db) -> list[SeatOut]:
     if await db.get(Event, event_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     rows = await db.scalars(select(Seat).where(Seat.event_id == event_id).order_by(Seat.label))
-    return [SeatOut(id=s.id, label=s.label, status=s.status) for s in rows]
+    return [SeatOut.model_validate(s, from_attributes=True) for s in rows]

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type DemoEvent, listEvents, listSeats, LoginRejectedError, type Seat } from "./api";
 
 interface Props {
@@ -21,10 +21,15 @@ export function Events({ token, onLoginRejected }: Props) {
     listEvents(token).then(setEvents, fail);
   }, [token]);
 
+  const latestRequest = useRef(0);
+
   const open = (event: DemoEvent) => {
+    const request = ++latestRequest.current;
     setSelected(event);
     setSeats([]);
-    listSeats(token, event.id).then(setSeats, fail);
+    listSeats(token, event.id).then((loaded) => {
+      if (request === latestRequest.current) setSeats(loaded);
+    }, fail);
   };
 
   return (
