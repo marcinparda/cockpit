@@ -145,3 +145,67 @@ def test_an_unknown_payment_method_is_rejected(client: httpx.Client, auth: dict[
     response = client.post(f"/api/v1/reservations/{hold['id']}/payment", json={"payment_method": "gold"}, headers=auth)
 
     assert response.status_code == 422
+
+
+DECLINE = {"payment_method": "declined_card"}
+
+
+def _reservation(client: httpx.Client, auth: dict[str, str], reservation_id: str) -> dict[str, object]:
+    return next(r for r in client.get("/api/v1/reservations", headers=auth).json() if r["id"] == reservation_id)
+
+
+def _seat_status(client: httpx.Client, auth: dict[str, str], hold: dict[str, str]) -> str:
+    seats = client.get(f"/api/v1/events/{hold['event_id']}/seats", headers=auth).json()
+    return {s["id"]: s["status"] for s in seats}[hold["seat_id"]]
+
+
+def _wait_failed(client: httpx.Client, auth: dict[str, str], reservation_id: str) -> None:
+    stack.wait_until(lambda: _status(client, auth, reservation_id) == "failed", "the reservation to fail")
+
+
+def test_a_declined_payment_fails_the_reservation_with_the_reason_and_frees_the_seat(
+    client: httpx.Client, auth: dict[str, str]
+) -> None:
+    hold = _hold(client, auth)
+
+    paid = client.post(f"/api/v1/reservations/{hold['id']}/payment", json=DECLINE, headers=auth)
+
+    assert paid.status_code == 202
+    _wait_failed(client, auth, hold["id"])
+    assert _reservation(client, auth, hold["id"])["failure_reason"] == "The card was declined"
+    assert _seat_status(client, auth, hold) == "free"
+    assert [p["status"] for p in client.get("/api/v1/payments", headers=auth).json()] == ["declined"]
+
+
+def test_after_a_declined_payment_another_user_can_hold_the_seat(client: httpx.Client, auth: dict[str, str]) -> None:
+    hold = _hold(client, auth)
+    client.post(f"/api/v1/reservations/{hold['id']}/payment", json=DECLINE, headers=auth)
+    _wait_failed(client, auth, hold["id"])
+    other = _log_in_as_new_user(client)
+
+    taken = client.post("/api/v1/reservations", json={"seat_id": hold["seat_id"]}, headers=other)
+
+    assert taken.status_code == 201
+
+
+def test_delivering_the_declined_payment_message_twice_changes_nothing_even_when_another_user_holds_the_seat(
+    client: httpx.Client, auth: dict[str, str]
+) -> None:
+    hold = _hold(client, auth)
+    client.post(f"/api/v1/reservations/{hold['id']}/payment", json=DECLINE, headers=auth)
+    _wait_failed(client, auth, hold["id"])
+    other = _log_in_as_new_user(client)
+    assert client.post("/api/v1/reservations", json={"seat_id": hold["seat_id"]}, headers=other).status_code == 201
+    failure_id, failure = stack.outbox_message("payments-db", "payment.failed", hold["id"])
+
+    stack.deliver_again(failure_id, "payment.failed", failure)
+    # A redelivery that lost its id (a republished copy) is stopped by the reservation's state instead.
+    stack.deliver_again(str(uuid.uuid4()), "payment.failed", failure.replace(failure_id, str(uuid.uuid4())))
+
+    stack.wait_until(stack.queues_are_drained, "the broker to hand out the repeated messages")
+    assert _seat_status(client, auth, hold) == "held"
+    assert _status(client, auth, hold["id"]) == "failed"
+    assert (
+        stack.sql("reservations-db", f"SELECT count(*) FROM processed_messages WHERE message_id = '{failure_id}'")
+        == "1"
+    )

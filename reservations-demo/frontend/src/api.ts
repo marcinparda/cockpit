@@ -29,7 +29,8 @@ export interface Reservation {
   id: string;
   event_name: string;
   seat_label: string;
-  status: "held" | "payment_pending" | "confirmed";
+  status: "held" | "payment_pending" | "confirmed" | "failed";
+  failure_reason: string | null;
   hold_expires_at: string;
   seconds_left: number;
 }
@@ -81,11 +82,17 @@ export const holdSeat = (token: string, seatId: string) =>
 
 export const listReservations = (token: string) => request<Reservation[]>("/api/v1/reservations", {}, token);
 
-export const payForReservation = async (token: string, reservationId: string): Promise<Reservation> => {
+export type PaymentMethod = "accepted_card" | "declined_card";
+
+export const payForReservation = async (
+  token: string,
+  reservationId: string,
+  paymentMethod: PaymentMethod = "accepted_card",
+): Promise<Reservation> => {
   const response = await fetch(`${GATEWAY_URL}/api/v1/reservations/${reservationId}/payment`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ payment_method: "accepted_card" }),
+    body: JSON.stringify({ payment_method: paymentMethod }),
   });
   if (response.status === 401) throw new LoginRejectedError("Login rejected");
   if (response.status === 404 || response.status === 409) {

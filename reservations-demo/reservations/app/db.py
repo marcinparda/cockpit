@@ -43,8 +43,12 @@ class Reservation(Base):
     seat_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seats.id"), index=True)
     # The gateway's user id. Reservations stores it and never looks the user up.
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
-    # held, payment_pending or confirmed
-    status: Mapped[Literal["held", "payment_pending", "confirmed"]] = mapped_column(String(16), default="held")
+    # held, payment_pending, confirmed or failed
+    status: Mapped[Literal["held", "payment_pending", "confirmed", "failed"]] = mapped_column(
+        String(16), default="held"
+    )
+    # Why the payment failed; set only on a failed reservation.
+    failure_reason: Mapped[str | None] = mapped_column(String(200), default=None)
     hold_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
