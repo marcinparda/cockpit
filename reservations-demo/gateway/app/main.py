@@ -68,7 +68,7 @@ class HoldCreate(BaseModel):
 
 
 class PaymentCreate(BaseModel):
-    payment_method: Literal["accepted_card"]
+    payment_method: Literal["accepted_card", "declined_card"]
 
 
 class SessionCreate(BaseModel):
