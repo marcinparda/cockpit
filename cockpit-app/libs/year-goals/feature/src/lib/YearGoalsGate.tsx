@@ -17,7 +17,7 @@ export function YearGoalsGate({ children }: YearGoalsGateProps) {
   if (isLoading) return <LoadingFallback />;
   if (!hasPermission) {
     return (
-      <main className="mx-auto max-w-md p-6">
+      <main className="container mx-auto max-w-md px-4 py-6">
         <EmptyState
           title="No access"
           description="You have no access to Year Goals. Ask the owner of Cockpit to give it to you."
