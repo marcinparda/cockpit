@@ -81,6 +81,18 @@ describe('MeepleGate', () => {
     expect(logoutAndRedirect).not.toHaveBeenCalled();
   });
 
+  it('forgets the User once the session is gone', () => {
+    mockUser({ data: { email: 'a@b.c' } });
+    renderGate().unmount();
+    mockUser({ error: expired });
+    renderGate().unmount();
+    mockUser({ error: offline });
+
+    renderGate();
+
+    expect(screen.getByText(/offline/i)).toBeInTheDocument();
+  });
+
   it('does not interrupt a helper in use when the session expires', () => {
     mockUser({ data: { email: 'a@b.c' }, error: expired });
 

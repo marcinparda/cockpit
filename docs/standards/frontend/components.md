@@ -100,7 +100,7 @@ export const AUTHENTICATION_ENDPOINTS = {
 ### Primitives
 Enforced by: audit
 
-Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-style, Radix UI + Tailwind + CVA) — see `libs/shared/ui/react/README.md` for the add-component process. A primitive goes there once two Apps need it (the promotion rule in [architecture.md](architecture.md)); until then it lives in that App's UI lib (e.g. `Switch`, `Spinner`, `Sheet` in `habits-ui`; `TabBar` and `Textarea` moved to Shared UI when CV adopted them). Never copy a primitive between Apps: promote it.
+Shared component primitives live in `@cockpit-app/shared-react-ui` (shadcn/ui-style, Radix UI + Tailwind + CVA) — see `libs/shared/ui/react/README.md` for the add-component process. A primitive goes there once two Apps need it (the promotion rule in [architecture.md](architecture.md)); until then it lives in that App's UI lib (e.g. `Spinner`, `Sheet` in `habits-ui`; `TabBar` and `Textarea` moved to Shared UI when CV adopted them, `Switch` when Meeple did). Never copy a primitive between Apps: promote it.
 
 ### Page-Level Blocks
 Enforced by: review

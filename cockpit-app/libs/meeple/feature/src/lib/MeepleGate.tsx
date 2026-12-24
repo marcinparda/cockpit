@@ -14,8 +14,22 @@ const REMEMBERED_EMAIL_KEY = 'meeple.user-email';
 /** Screens outside a helper: the only places where the login may interrupt. */
 const SCREENS_OUTSIDE_HELPERS = ['/', '/settings'];
 
+/** Storage can be unavailable (private mode): the gate then just has nothing to remember. */
 function rememberedEmail(): string | null {
-  return localStorage.getItem(REMEMBERED_EMAIL_KEY);
+  try {
+    return localStorage.getItem(REMEMBERED_EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function remember(email: string | null): void {
+  try {
+    if (email) localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+    else localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+  } catch {
+    // Nothing to remember it in.
+  }
 }
 
 /** `fetcher` throws `HTTP 401: ...` once a refresh failed too: the session is gone. */
@@ -41,11 +55,14 @@ export function MeepleGate({ children }: MeepleGateProps) {
   const mustLogIn = sessionGone && (outsideHelper || !email);
 
   useEffect(() => {
-    if (data) localStorage.setItem(REMEMBERED_EMAIL_KEY, data.email);
+    if (data) remember(data.email);
   }, [data]);
 
   useEffect(() => {
-    if (mustLogIn) void logoutAndRedirect();
+    if (!mustLogIn) return;
+    // Forget the User: after a logout or an expired session the next offline visit must not look signed in.
+    remember(null);
+    void logoutAndRedirect();
   }, [mustLogIn]);
 
   useEffect(() => {
