@@ -20,7 +20,12 @@ from app.db import Base, User, engine, session_maker
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    async with httpx.AsyncClient(base_url=config.RESERVATIONS_URL, timeout=10) as client:
+    async with httpx.AsyncClient(
+        base_url=config.RESERVATIONS_URL,
+        timeout=10,
+        # No kept-alive connections: each request resolves the service name again and can reach another instance.
+        limits=httpx.Limits(max_keepalive_connections=0),
+    ) as client:
         application.state.reservations = client
         yield
     await engine.dispose()

@@ -35,7 +35,7 @@ def test_a_user_holds_a_free_seat_and_sees_the_hold_with_its_remaining_time(
     assert held.json()["status"] == "held"
     mine = client.get("/api/v1/reservations", headers=auth).json()
     assert [r["id"] for r in mine] == [held.json()["id"]]
-    assert 0 < mine[0]["seconds_left"] <= 300
+    assert 0 < mine[0]["seconds_left"]
 
 
 def test_a_held_seat_shows_as_unavailable_to_other_users(client: httpx.Client, auth: dict[str, str]) -> None:

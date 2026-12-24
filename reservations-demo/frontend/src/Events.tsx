@@ -51,6 +51,7 @@ export function Events({ token, onLoginRejected }: Props) {
     }, fail);
 
   const hold = async (event: DemoEvent, seat: Seat) => {
+    const request = ++latestRequest.current;
     setNotice(null);
     try {
       const reservation = await holdSeat(token, seat.id);
@@ -60,7 +61,7 @@ export function Events({ token, onLoginRejected }: Props) {
       if (reason instanceof SeatTakenError) setNotice(`Seat ${seat.label} was just taken. Choose another seat.`);
       else fail(reason);
     }
-    await loadSeats(event, latestRequest.current);
+    await loadSeats(event, request);
     listEvents(token).then(setEvents, fail);
   };
 

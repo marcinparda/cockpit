@@ -13,19 +13,22 @@ from app import config
 from app.db import Base, Event, Reservation, Seat, engine, session_maker
 from app.seed import seed
 
+# Any constant all instances agree on: the Postgres advisory lock that serialises table creation and seeding.
+STARTUP_LOCK_ID = 4260
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Several instances start at once: one at a time creates the tables and seeds.
     async with engine.connect() as lock:
-        await lock.execute(text("SELECT pg_advisory_lock(426)"))
+        await lock.execute(text("SELECT pg_advisory_lock(:id)"), {"id": STARTUP_LOCK_ID})
         try:
             async with engine.begin() as connection:
                 await connection.run_sync(Base.metadata.create_all)
             async with session_maker() as session:
                 await seed(session)
         finally:
-            await lock.execute(text("SELECT pg_advisory_unlock(426)"))
+            await lock.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": STARTUP_LOCK_ID})
     yield
     await engine.dispose()
 
@@ -129,10 +132,12 @@ async def hold_seat(body: HoldCreate, db: Db) -> ReservationOut:
     )
     db.add(reservation)
     await db.commit()
-    seat = await db.get(Seat, body.seat_id)
-    event = await db.get(Event, seat.event_id) if seat else None
-    assert seat is not None and event is not None
-    return _reservation_out(reservation, seat, event)
+    row = (
+        await db.execute(
+            select(Seat, Event).join(Event, Event.id == Seat.event_id).where(Seat.id == reservation.seat_id)
+        )
+    ).one()
+    return _reservation_out(reservation, row.Seat, row.Event)
 
 
 @app.get("/api/v1/reservations")
