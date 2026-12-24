@@ -10,7 +10,7 @@ import {
   playerTotalMs,
   summarize,
 } from './timer/game';
-import { ring } from './timer/ring';
+import { ring, unlockSound } from './timer/ring';
 import { useTurnTimer } from './timer/useTurnTimer';
 import { useWakeLock } from './timer/useWakeLock';
 import { useSettings } from './useSettings';
@@ -23,7 +23,15 @@ export function TurnTimerPage() {
   const { state, now } = timer;
   useWakeLock(!!state && !state.finished);
 
-  if (!state) return <TimerSetupView onStart={timer.start} />;
+  if (!state)
+    return (
+      <TimerSetupView
+        onStart={(setup) => {
+          unlockSound();
+          timer.start(setup);
+        }}
+      />
+    );
 
   if (state.finished) {
     return <TimerSummaryView rows={summarize(state)} onNewGame={timer.reset} />;
@@ -40,7 +48,10 @@ export function TurnTimerPage() {
       limitMs={state.limitMs}
       turnMs={currentTurnMs(state, now)}
       canUndo={canUndo(state)}
-      onTap={timer.endTurn}
+      onTap={() => {
+        unlockSound();
+        timer.endTurn();
+      }}
       onPause={timer.pause}
       onResume={timer.resume}
       onUndo={timer.undo}

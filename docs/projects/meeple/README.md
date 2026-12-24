@@ -9,7 +9,7 @@ React 19 App with helpers for board game nights, made for one phone on the table
 
 ## Home screen and helpers
 
-`HomePage` shows a grid of cards: one per entry of `helpers` (`libs/meeple/feature/src/lib/helpers.ts`), then Settings. Adding a helper means adding one entry there and its route in `apps/meeple/src/app/router.tsx`; a helper that isn't built isn't listed. The grid is not made of Tiles (those belong to the Dashboard).
+`HomePage` shows a grid of cards: one per entry of `helpers` (`libs/meeple/feature/src/lib/helpers.tsx`), then Settings. Adding a helper means adding one entry there and its route in `apps/meeple/src/app/router.tsx`; a helper that isn't built isn't listed. The grid is not made of Tiles (those belong to the Dashboard).
 
 ## Turn timer
 

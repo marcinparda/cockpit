@@ -5,6 +5,7 @@ import {
   COLORS,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  defaultName,
   defaultPlayers,
   type TimerPlayer,
   type TimerSetup,
@@ -58,7 +59,7 @@ export function TimerSetupView({ onStart }: TimerSetupViewProps) {
     onStart({
       players: players.map((p, i) => ({
         ...p,
-        name: p.name.trim() || `Player ${i + 1}`,
+        name: p.name.trim() || defaultName(i),
       })),
       starting,
       limitMs: seconds > 0 ? Math.round(seconds * 1000) : null,

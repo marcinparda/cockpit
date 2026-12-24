@@ -24,9 +24,13 @@ export const COLORS = [
   '#65a30d',
 ];
 
+export function defaultName(index: number): string {
+  return `Player ${index + 1}`;
+}
+
 export function defaultPlayers(count: number): TimerPlayer[] {
   return Array.from({ length: count }, (_, i) => ({
-    name: `Player ${i + 1}`,
+    name: defaultName(i),
     color: COLORS[i % COLORS.length],
   }));
 }

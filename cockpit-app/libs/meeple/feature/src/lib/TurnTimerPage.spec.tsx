@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TurnTimerPage } from './TurnTimerPage';
 import { ring } from './timer/ring';
 
-vi.mock('./timer/ring', () => ({ ring: vi.fn() }));
+vi.mock('./timer/ring', () => ({ ring: vi.fn(), unlockSound: vi.fn() }));
 
 function advance(ms: number) {
   act(() => {
@@ -317,5 +317,15 @@ describe('TurnTimerPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'New game' }));
       expect(screen.getByRole('button', { name: 'Start' })).toBeVisible();
     });
+  });
+});
+
+describe('TurnTimerPage with a stored game of an unknown shape', () => {
+  it('starts from setup instead of crashing', () => {
+    localStorage.setItem('meeple.timer', JSON.stringify({ players: [{}] }));
+
+    render(<TurnTimerPage />);
+
+    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible();
   });
 });

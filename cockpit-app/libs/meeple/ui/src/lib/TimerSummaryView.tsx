@@ -1,7 +1,7 @@
 import { Button } from '@cockpit-app/shared-react-ui';
 import { formatTime, type TimerPlayer } from './timerShared';
 
-interface TimerSummaryRow extends TimerPlayer {
+export interface TimerSummaryRow extends TimerPlayer {
   totalMs: number;
   averageMs: number;
 }

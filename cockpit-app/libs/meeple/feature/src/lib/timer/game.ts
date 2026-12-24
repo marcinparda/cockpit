@@ -1,4 +1,8 @@
-import type { TimerPlayer, TimerSetup } from '@cockpit-app/meeple-ui';
+import type {
+  TimerPlayer,
+  TimerSetup,
+  TimerSummaryRow,
+} from '@cockpit-app/meeple-ui';
 
 /**
  * The Turn timer's game, as plain data. Every time is derived from timestamps
@@ -173,14 +177,7 @@ export function finish(game: TimerGame, now: number): TimerGame {
   };
 }
 
-export interface PlayerSummary {
-  name: string;
-  color: string;
-  totalMs: number;
-  averageMs: number;
-}
-
-export function summarize(game: TimerGame): PlayerSummary[] {
+export function summarize(game: TimerGame): TimerSummaryRow[] {
   return game.players.map((p, i) => ({
     name: p.name,
     color: p.color,

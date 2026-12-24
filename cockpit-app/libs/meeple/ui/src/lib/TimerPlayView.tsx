@@ -43,6 +43,8 @@ export function TimerPlayView({
   onEnd,
 }: TimerPlayViewProps) {
   const rows = Math.ceil(cards.length / 2);
+  // With many players the cards are short: smaller borders and clocks keep them on one screen.
+  const dense = cards.length > 4;
   const overLimit = limitMs !== null && turnMs >= limitMs;
 
   return (
@@ -66,9 +68,12 @@ export function TimerPlayView({
               key={i}
               aria-current={isActive ? 'true' : undefined}
               className={cn(
-                'bg-card flex min-h-0 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 text-center',
+                'bg-card flex min-h-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 p-2 text-center',
                 isActive
-                  ? 'border-foreground border-8 shadow-lg'
+                  ? cn(
+                      'border-foreground shadow-lg',
+                      dense ? 'border-4' : 'border-8',
+                    )
                   : 'opacity-70',
                 isActive && overLimit && 'bg-destructive/20',
               )}
@@ -85,7 +90,11 @@ export function TimerPlayView({
               <span
                 className={cn(
                   'font-mono tabular-nums',
-                  isActive ? 'text-4xl font-bold' : 'text-2xl',
+                  isActive
+                    ? cn('font-bold', dense ? 'text-2xl' : 'text-4xl')
+                    : dense
+                      ? 'text-lg'
+                      : 'text-2xl',
                 )}
               >
                 {formatTime(card.totalMs)}
