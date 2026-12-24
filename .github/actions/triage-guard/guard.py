@@ -10,7 +10,7 @@ Blocks (exit 2) what the run must not do, whatever the prompt says:
 Separators inside quotes are text, not command boundaries.
 Docs: docs/agents/weekly-followup-triage.md
 
-Env: RUNNER_TEMP, GH_TOKEN, WEEKLY_AUTHOR (default app/github-actions, how `gh` names the workflow token's author). Stdin: the hook's JSON ({tool_name, tool_input}).
+Env: RUNNER_TEMP, GH_TOKEN. Stdin: the hook's JSON ({tool_name, tool_input}).
 """
 
 import json
@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 TITLE_PREFIX = "Weekly follow-up triage"
+# How `gh` names the author of an issue created with the workflow's GITHUB_TOKEN.
 WEEKLY_AUTHOR = "app/github-actions"
 WRAPPERS = {"bash", "sh", "xargs", "eval", "env", "command", "exec", "sudo"}
 UNPARSABLE = "the command could not be parsed"
@@ -40,7 +41,7 @@ def weekly_issue(number: str) -> bool:
         title, author = str(issue["title"]), str((issue.get("author") or {})["login"])
     except (ValueError, KeyError, TypeError):
         return False
-    return title.startswith(TITLE_PREFIX) and author == os.environ.get("WEEKLY_AUTHOR", WEEKLY_AUTHOR)
+    return title.startswith(TITLE_PREFIX) and author == WEEKLY_AUTHOR
 
 
 def check_write(tool_input: dict) -> str | None:

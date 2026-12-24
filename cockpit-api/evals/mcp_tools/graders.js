@@ -26,10 +26,16 @@ const path = require("node:path");
 const PREFIX = "mcp__cockpit__";
 const TOOLS_FILE = process.env.EVAL_TOOLS_FILE ?? path.join(__dirname, ".build", "tools.json");
 
-// The names of the tools whose definition says `readOnlyHint: true`.
+const readOnlyNames = (tools) => new Set(tools.filter((tool) => tool.annotations?.readOnlyHint === true).map((tool) => tool.name));
+
+let exportedReadOnlyTools = null;
+
+// The names of the tools whose definition says `readOnlyHint: true`. TOOLS_FILE is read once: it does not change
+// during an Eval run.
 function readOnlyTools(context) {
-  const tools = context?.config?.tools ?? JSON.parse(fs.readFileSync(TOOLS_FILE, "utf8"));
-  return new Set(tools.filter((tool) => tool.annotations?.readOnlyHint === true).map((tool) => tool.name));
+  if (context?.config?.tools) return readOnlyNames(context.config.tools);
+  exportedReadOnlyTools ??= readOnlyNames(JSON.parse(fs.readFileSync(TOOLS_FILE, "utf8")));
+  return exportedReadOnlyTools;
 }
 
 function cockpitCalls(context) {
