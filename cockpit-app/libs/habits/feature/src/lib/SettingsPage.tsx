@@ -10,10 +10,9 @@ import {
 import {
   PageHeader,
   SectionHeading,
-  Switch,
   ClockTimePicker,
 } from '@cockpit-app/habits-ui';
-import { Button } from '@cockpit-app/shared-react-ui';
+import { Button, Switch } from '@cockpit-app/shared-react-ui';
 import { freezeCounts } from './freezes';
 import { useToday } from './useToday';
 

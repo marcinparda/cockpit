@@ -204,6 +204,29 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Check if meeple build output exists
+        id: meeple_exists
+        run: |
+          if [ -d "dist/apps/meeple" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image for meeple
+        if: steps.meeple_exists.outputs.exists == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./cockpit-app
+          file: ./cockpit-app/apps/meeple/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}-meeple:latest
+            ghcr.io/${{ github.repository }}-meeple:${{ github.sha }}
+          platforms: linux/arm64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Check if parda-me build output exists
         id: parda_me_exists
         run: |

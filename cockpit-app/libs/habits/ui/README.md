@@ -17,7 +17,7 @@ Presentational Habits components plus the icon/colour sets (`HABIT_ICONS`, `HABI
 | `SegmentedControl`                                                     | Pressed-button option group                                                                                                      |
 | `Sheet` (+ `SheetContent`, `SheetHeader`, `SheetFooter`, `SheetTitle`) | Radix bottom sheet with a corner Close button; an `aria-label` on `SheetContent` names the dialog instead of the title           |
 | `ClockTimePicker`                                                      | 24h clock dial in a popover: hour (inner ring 00–11, outer 12–23), then minute (5-minute marks); `value`/`onChange` as `"HH:MM"` |
-| `Checkbox`, `Switch`                                                   | Labelled toggles                                                                                                                 |
+| `Checkbox`                                                             | Labelled toggles                                                                                                                 |
 | `ProgressBar`                                                          | `role="progressbar"` bar                                                                                                         |
 | `Spinner`                                                              | `role="status"` loading spinner                                                                                                  |
 

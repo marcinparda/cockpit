@@ -1,0 +1,9 @@
+{
+  "name": "meeple-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/meeple/ui/src",
+  "projectType": "library",
+  "tags": ["scope:meeple", "type:ui"],
+  "// targets": "to see all targets run: nx show project meeple-ui --web",
+  "targets": {}
+}
