@@ -1,0 +1,10 @@
+{
+  "message_id": "9d3e5b7a-1c2f-4e6a-8b4d-7a9c0e1f2b02",
+  "type": "payment.succeeded",
+  "version": 1,
+  "occurred_at": "2030-01-01T12:00:05+00:00",
+  "data": {
+    "payment_id": "4a7b9c1d-2e3f-4a5b-9c6d-1e2f3a4b5c03",
+    "reservation_id": "0b8a7c2e-5f0e-4f8e-8d51-6d1d3f9b2a10"
+  }
+}

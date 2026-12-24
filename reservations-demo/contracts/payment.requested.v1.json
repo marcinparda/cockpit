@@ -1,0 +1,13 @@
+{
+  "message_id": "6f1c1f0e-3a55-4d8f-9a53-0d2f2d2b7a01",
+  "type": "payment.requested",
+  "version": 1,
+  "occurred_at": "2030-01-01T12:00:00+00:00",
+  "data": {
+    "reservation_id": "0b8a7c2e-5f0e-4f8e-8d51-6d1d3f9b2a10",
+    "user_id": "2c6d4f1a-9e0b-4a7c-b3d2-8f5e1a7c9d33",
+    "amount_cents": 2500,
+    "currency": "PLN",
+    "payment_method": "accepted_card"
+  }
+}
