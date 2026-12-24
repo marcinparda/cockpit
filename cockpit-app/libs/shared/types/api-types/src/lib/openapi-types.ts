@@ -2375,6 +2375,21 @@ export interface components {
             assigned_permissions: number;
         };
         /**
+         * UserRole
+         * @description Complete user role schema.
+         */
+        UserRole: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
          * UserUpdate
          * @description Schema for updating a user.
          */
@@ -2425,7 +2440,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            role: components["schemas"]["src__services__authorization__roles__models__UserRole"];
+            role: components["schemas"]["UserRole"];
         };
         /** ValidationError */
         ValidationError: {
@@ -2440,38 +2455,6 @@ export interface components {
         VapidPublicKeyResponse: {
             /** Public Key */
             public_key: string;
-        };
-        /** UserRole */
-        src__services__authorization__roles__models__UserRole: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at?: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at?: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-        };
-        /**
-         * UserRole
-         * @description Complete user role schema.
-         */
-        src__services__authorization__roles__schemas__UserRole: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
         };
     };
     responses: never;
@@ -3122,7 +3105,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["src__services__authorization__roles__schemas__UserRole"][];
+                    "application/json": components["schemas"]["UserRole"][];
                 };
             };
             /** @description Validation Error */
@@ -3153,7 +3136,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["src__services__authorization__roles__schemas__UserRole"][];
+                    "application/json": components["schemas"]["UserRole"][];
                 };
             };
             /** @description Validation Error */
@@ -4981,7 +4964,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
