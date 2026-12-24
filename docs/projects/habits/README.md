@@ -31,7 +31,7 @@ Row list grouped by category, built on the shared `LogRow` (`@cockpit-app/shared
 
 `HeatmapCalendar` (`habits-ui`) is a grid of buttons (weeks set by the period) (`role="gridcell"`), shown for every Habit type. Per-date state is `done | notDone | unlogged | frozen` (done = filled, not done = solid red, unlogged = faint grey, frozen = ice blue and not clickable) with a legend under the grid; days after today (rest of the current week) are not rendered. `HabitDetailPage` (`habits-feature`) owns the rules:
 
-- **Period**: 6M/1Y = 26/52 weeks (default 1Y). The period sets cells shown, fetched range (`heatmapRange(weeks)`), chart and entry list. Cells are a fixed 20px for every period; the grid is right-aligned and wider periods scroll horizontally, pinned to the latest week.
+- **Period**: 6M/1Y = 26/52 weeks (default 1Y). The period sets cells shown, fetched range (`heatmapRange(weeks)`), chart and entry list. Cells are a fixed 20px for every period; the grid is right-aligned and wider periods scroll horizontally, pinned to the latest week. A numeric Habit's chart (`ValueLineChart`) is a line with a point per entry in the Habit's colour; its Y axis fits the values and always includes the target (a dashed line), and a thinner, lighter line without points is the average of the last 7 entries.
 - **Boolean click**: cycles unlogged → done (`boolean_value:true`) → not done (`false`) → unlogged (delete Entry).
 - **Numeric/text click**: opens `HabitSheet` for that date.
 - Mutations invalidate `['habits']` and `['habit', id]`, refreshing heatmap, streak and Today page.

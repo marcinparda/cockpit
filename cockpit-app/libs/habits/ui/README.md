@@ -6,7 +6,7 @@ Presentational Habits components plus the icon/colour sets (`HABIT_ICONS`, `HABI
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `DayStrip`                                                             | Week strip with per-day completion state                                                                                         |
 | `HeatmapCalendar` (+ `heatmapRange`)                                   | Completion heatmap for a habit                                                                                                   |
-| `LineBarChart`                                                         | Value-over-time chart                                                                                                            |
+| `ValueLineChart`                                                       | Value-over-time line chart with a fitted Y axis, target line and 7-entry average                                                 |
 | `IconPicker`                                                           | Habit icon grid                                                                                                                  |
 | `ColorSwatchPicker`                                                    | Row of colour swatches, `size` sm/md/lg                                                                                          |
 | `SortableHabitRow`, `SortableCategoryGroup`                            | Drag-to-reorder habit list, generic over `SortableHabit`                                                                         |

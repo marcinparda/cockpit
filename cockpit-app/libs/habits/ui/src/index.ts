@@ -7,7 +7,7 @@ export * from './lib/ConfettiAnimation';
 export * from './lib/DayStrip';
 export * from './lib/HeatmapCalendar';
 export * from './lib/IconPicker';
-export * from './lib/LazyLineBarChart';
+export * from './lib/LazyValueLineChart';
 export * from './lib/SortableCategoryGroup';
 export * from './lib/SortableHabitRow';
 export * from './lib/StreakBadge';
