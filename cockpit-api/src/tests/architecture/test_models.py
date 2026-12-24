@@ -4,9 +4,10 @@ import importlib
 import pkgutil
 
 import pytest
-from sqlalchemy import PrimaryKeyConstraint, Table, UniqueConstraint
+from sqlalchemy import DefaultClause, PrimaryKeyConstraint, Table, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapper
+from sqlalchemy.sql.elements import TextClause
 
 import src.services
 from src.common.models import BaseModel, TimestampMixin
@@ -48,6 +49,17 @@ def test_primary_key_is_a_single_uuid(mapper: Mapper):
     pk = list(_table(mapper).primary_key.columns)
     assert [c.name for c in pk] == ["id"], f"{mapper.class_.__name__}: primary key must be one `id` column"
     assert isinstance(pk[0].type, PG_UUID), f"{mapper.class_.__name__}: `id` must be a UUID"
+
+
+@pytest.mark.parametrize("mapper", MAPPERS, ids=_ids(MAPPERS))
+def test_id_default_is_uuid_generate_v4(mapper: Mapper):
+    default = _table(mapper).columns["id"].server_default
+    assert isinstance(default, DefaultClause) and isinstance(default.arg, TextClause), (
+        f"{mapper.class_.__name__}: `id` server default must be text('uuid_generate_v4()')"
+    )
+    assert str(default.arg) == "uuid_generate_v4()", (
+        f"{mapper.class_.__name__}: `id` server default is {str(default.arg)!r}, not 'uuid_generate_v4()'"
+    )
 
 
 @pytest.mark.parametrize("mapper", MAPPERS, ids=_ids(MAPPERS))
