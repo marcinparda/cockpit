@@ -12,7 +12,7 @@ class OAuthClient(BaseModel):
     __tablename__ = "oauth_clients"
 
     id: Mapped[UUIDType] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"), init=False
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     client_id: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True, init=False)
     client_name: Mapped[str] = mapped_column(String(255), nullable=False, init=False)
@@ -27,7 +27,7 @@ class OAuthAuthorizationCode(BaseModel):
     __tablename__ = "oauth_authorization_codes"
 
     id: Mapped[UUIDType] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"), init=False
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     code_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True, init=False)
     client_id: Mapped[str] = mapped_column(
@@ -48,7 +48,7 @@ class OAuthAccessToken(BaseModel):
     __tablename__ = "oauth_access_tokens"
 
     id: Mapped[UUIDType] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"), init=False
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     token_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True, init=False)
     client_id: Mapped[str] = mapped_column(

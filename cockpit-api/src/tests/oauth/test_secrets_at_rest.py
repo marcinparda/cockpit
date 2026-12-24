@@ -34,8 +34,8 @@ async def session_maker(tmp_path):
 
     @event.listens_for(engine.sync_engine, "connect")
     def _register_uuid_default(dbapi_connection, _):
-        # SQLite has no gen_random_uuid(), the server default of every table id.
-        dbapi_connection.create_function("gen_random_uuid", 0, lambda: uuid.uuid4().hex)
+        # SQLite has no uuid_generate_v4(), the server default of every table id.
+        dbapi_connection.create_function("uuid_generate_v4", 0, lambda: uuid.uuid4().hex)
 
     async with engine.begin() as conn:
         # Only the tables this flow touches: other modules register Postgres-only (JSONB) tables too.

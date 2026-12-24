@@ -16,7 +16,7 @@ class MagicLinkRequest(BaseModel):
     __tablename__ = "magic_link_requests"
 
     id: Mapped[UUIDType] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"), init=False
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     user_id: Mapped[UUIDType] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True, init=False
