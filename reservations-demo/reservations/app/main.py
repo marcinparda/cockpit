@@ -1,24 +1,31 @@
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import Base, Event, Seat, engine, session_maker
+from app import config
+from app.db import Base, Event, Reservation, Seat, engine, session_maker
 from app.seed import seed
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-    async with session_maker() as session:
-        await seed(session)
+    # Several instances start at once: one at a time creates the tables and seeds.
+    async with engine.connect() as lock:
+        await lock.execute(text("SELECT pg_advisory_lock(426)"))
+        try:
+            async with engine.begin() as connection:
+                await connection.run_sync(Base.metadata.create_all)
+            async with session_maker() as session:
+                await seed(session)
+        finally:
+            await lock.execute(text("SELECT pg_advisory_unlock(426)"))
     yield
     await engine.dispose()
 
@@ -72,3 +79,69 @@ async def list_seats(event_id: uuid.UUID, db: Db) -> list[SeatOut]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     rows = await db.scalars(select(Seat).where(Seat.event_id == event_id).order_by(Seat.label))
     return [SeatOut.model_validate(s, from_attributes=True) for s in rows]
+
+
+class HoldCreate(BaseModel):
+    seat_id: uuid.UUID
+    user_id: uuid.UUID
+
+
+class ReservationOut(BaseModel):
+    id: uuid.UUID
+    event_id: uuid.UUID
+    event_name: str
+    seat_id: uuid.UUID
+    seat_label: str
+    status: Literal["held"]
+    hold_expires_at: datetime
+    seconds_left: int
+
+
+def _reservation_out(reservation: Reservation, seat: Seat, event: Event) -> ReservationOut:
+    left = (reservation.hold_expires_at - datetime.now(UTC)).total_seconds()
+    return ReservationOut(
+        id=reservation.id,
+        event_id=event.id,
+        event_name=event.name,
+        seat_id=seat.id,
+        seat_label=seat.label,
+        status="held",
+        hold_expires_at=reservation.hold_expires_at,
+        seconds_left=max(0, int(left)),
+    )
+
+
+@app.post("/api/v1/reservations", status_code=status.HTTP_201_CREATED)
+async def hold_seat(body: HoldCreate, db: Db) -> ReservationOut:
+    """Hold a free seat. The conditional UPDATE locks the seat row in Postgres, so of many simultaneous
+    requests (on any instance) exactly one flips free to held; the rest match no row and get 409."""
+    taken = await db.scalar(
+        update(Seat).where(Seat.id == body.seat_id, Seat.status == "free").values(status="held").returning(Seat.id)
+    )
+    if taken is None:
+        if await db.get(Seat, body.seat_id) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Seat not found")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Seat is already taken")
+    reservation = Reservation(
+        seat_id=body.seat_id,
+        user_id=body.user_id,
+        hold_expires_at=datetime.now(UTC) + timedelta(seconds=config.HOLD_SECONDS),
+    )
+    db.add(reservation)
+    await db.commit()
+    seat = await db.get(Seat, body.seat_id)
+    event = await db.get(Event, seat.event_id) if seat else None
+    assert seat is not None and event is not None
+    return _reservation_out(reservation, seat, event)
+
+
+@app.get("/api/v1/reservations")
+async def list_reservations(user_id: uuid.UUID, db: Db) -> list[ReservationOut]:
+    rows = await db.execute(
+        select(Reservation, Seat, Event)
+        .join(Seat, Seat.id == Reservation.seat_id)
+        .join(Event, Event.id == Seat.event_id)
+        .where(Reservation.user_id == user_id)
+        .order_by(Reservation.hold_expires_at)
+    )
+    return [_reservation_out(r, s, e) for r, s, e in rows]
