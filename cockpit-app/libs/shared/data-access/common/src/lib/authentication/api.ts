@@ -50,6 +50,7 @@ export async function refreshAccessToken() {
     AUTHENTICATION_ENDPOINTS.refresh(),
     simpleRefreshResponseSchema,
     {},
+    false,
   );
 }
 

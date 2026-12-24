@@ -36,7 +36,8 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "API Checks result", "integration_id": 15368 },
-          { "context": "App Checks result", "integration_id": 15368 }
+          { "context": "App Checks result", "integration_id": 15368 },
+          { "context": "Standards checks", "integration_id": 15368 }
         ]
       }
     }

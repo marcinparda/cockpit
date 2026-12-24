@@ -25,11 +25,13 @@ async function getRequest<ResponseData>(
  * @param endpoint API endpoint (relative to apiUrl)
  * @param responseDataSchema Zod schema for response validation
  * @param body Request body
+ * @param withRefresh Whether a 401 starts a token refresh and a retry (false for the refresh call itself)
  */
 async function postRequest<ResponseData, RequestBody>(
   endpoint: string,
   responseDataSchema: z.ZodType<ResponseData>,
   body: RequestBody,
+  withRefresh = true,
 ) {
   return fetcher({
     url: `${environments.apiUrl}${endpoint}`,
@@ -39,6 +41,7 @@ async function postRequest<ResponseData, RequestBody>(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     },
+    withRefresh,
   });
 }
 

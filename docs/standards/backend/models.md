@@ -56,10 +56,10 @@ email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, ind
 id = Column(PG_UUID(as_uuid=True), primary_key=True)
 ```
 
-### UUID Primary Keys with uuid_generate_v4()
-Enforced by: test (src/tests/architecture/test_models.py)
+### Single UUID Primary Key
+Enforced by: test (src/tests/architecture/test_models.py), for the single UUID `id` column. The `uuid_generate_v4()` default is a convention, not checked by the test.
 
-All models use UUID primary keys. Source: `docs/backend/ARCHITECTURE.md`.
+Every model has a single UUID primary key `id`. Its server default is `uuid_generate_v4()`. Source: `docs/backend/ARCHITECTURE.md`.
 
 ### TimestampMixin for All Models
 Enforced by: test (src/tests/architecture/test_models.py)

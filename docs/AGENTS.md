@@ -9,7 +9,7 @@ All project documentation lives here, one tree, no per-module doc folders.
 Every folder below has its own `AGENTS.md` pointer index — read that first when entering the folder.
 
 - [`standards/`](standards/AGENTS.md) — coding conventions, "how to write code here" (global, frontend, backend, testing).
-- [`projects/`](projects/AGENTS.md) — facts about each app/service (purpose, ports, stack): `cockpit`, `cv`, `habits`, `login`, `meeple`, `parda-me`, `store`, `actual`, `langfuse`, `vikunja`.
+- [`projects/`](projects/AGENTS.md) — facts about each app/service (purpose, ports, stack): `cockpit`, `cv`, `habits`, `login`, `meeple`, `parda-me`, `store`, `reservations-demo`, `actual`, `langfuse`, `vikunja`.
 - [`backend/`](backend/AGENTS.md) — `cockpit-api`-specific reference: architecture, MCP server, upstream API specs, dev commands.
 - [`deployment/`](deployment/AGENTS.md) — CI/CD, production stack, GitHub secrets — repo-wide deployment mechanics.
 - [`agents/`](agents/AGENTS.md) — config for the engineering skills: issue tracker (GitHub), triage labels, domain-doc layout, `master` branch protection and the agent bot account, the pickup run that implements `ready-for-agent` issues in CI.

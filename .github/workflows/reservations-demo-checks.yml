@@ -1,0 +1,35 @@
+name: Reservations Demo Checks
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    # Only when the demo changes: it is not deployed and no other project depends on it, so this
+    # check is not required on master.
+    paths:
+      - 'reservations-demo/**'
+      - '.github/workflows/reservations-demo-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Reservations demo checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Lint, typecheck, boot the stack, API and journey tests (make check-reservations-demo)
+        run: make check-reservations-demo

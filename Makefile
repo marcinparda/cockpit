@@ -32,6 +32,11 @@ check-app: require-base require-app-deps
 	cd $(APP_DIR) && npx nx affected -t test --base=$(BASE) --parallel=4 $(NX_OUTPUT_STYLE) -- --coverage
 	cd $(APP_DIR) && npx knip --tsConfig tsconfig.base.json
 
+# The reservations demo (docs/projects/reservations-demo/README.md): lint, typecheck, boots its stack
+# and runs the gateway API tests and the journey tests against it. Needs Docker, Python and Node.
+check-reservations-demo:
+	@reservations-demo/check.sh
+
 require-base:
 	@test -n "$(BASE)" || { echo "No BASE: origin/master is missing. Run 'git fetch origin master', or pass BASE=<ref>." >&2; exit 2; }
 
@@ -137,6 +142,18 @@ app-validate-types:
 app-coverage-ui:
 	cd $(APP_DIR) && npm run test:coverage-ui
 
+# ── Reservations demo (reservations-demo/) ────────────────────────────────────
+# Starts the gateway, Reservations, their two Postgres containers and the frontend, and waits for
+# their health checks. Frontend: http://localhost:4400, gateway: http://localhost:8400.
+demo-up:
+	cd reservations-demo && docker compose up --build --wait --detach
+
+demo-down:
+	cd reservations-demo && docker compose down --volumes --remove-orphans
+
+demo-logs:
+	cd reservations-demo && docker compose logs --follow
+
 # ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
 # Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
 # seed the admin user) and the Store seed script. WIPES the local dev stack's Postgres and Redis data. Creates cockpit-api/.env from the template when missing.
@@ -199,7 +216,7 @@ test:
 	$(MAKE) app-test
 
 .PHONY: run \
-	check check-api check-app require-base require-app-deps gate-test standards-check \
+	check check-api check-app check-reservations-demo demo-up demo-down demo-logs require-base require-app-deps gate-test standards-check \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
 	api-test api-test-cov api-typecheck api-lint api-format api-shell eval eval-view \

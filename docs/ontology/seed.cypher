@@ -142,6 +142,12 @@ MERGE (:Feature {id: 'feature:users', name: 'users', description: 'User manageme
 MERGE (:Feature {id: 'feature:redis_store', name: 'redis_store', description: 'Redis key-value store'});
 MERGE (:Feature {id: 'feature:brain', name: 'brain', description: 'Brain notes'});
 MERGE (:Feature {id: 'feature:vikunja', name: 'vikunja', description: 'Vikunja task management'});
+MERGE (:Feature {id: 'feature:habits', name: 'habits', description: 'Habit tracking'});
+MERGE (:Feature {id: 'feature:mcp', name: 'mcp', description: 'MCP server access'});
+MERGE (:Feature {id: 'feature:actual', name: 'actual', description: 'Actual Budget'});
+MERGE (:Feature {id: 'feature:cv', name: 'cv', description: 'CV management'});
+MERGE (:Feature {id: 'feature:store', name: 'store', description: 'Shopping store'});
+MERGE (:Feature {id: 'feature:dashboard', name: 'dashboard', description: 'Dashboard tiles'});
 
 // --- Actions ---
 MERGE (:Action {id: 'action:create', name: 'create'});

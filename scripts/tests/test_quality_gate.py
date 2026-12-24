@@ -40,6 +40,9 @@ check-api:
 check-app:
 \t@echo "ran check-app BASE=$(BASE)"
 \t@test ! -e FAIL_APP
+check-reservations-demo:
+\t@echo "ran check-reservations-demo BASE=$(BASE)"
+\t@test ! -e FAIL_DEMO
 standards-check:
 \t@echo "standards checks ran"
 \t@test ! -e FAIL_STANDARDS
@@ -82,6 +85,7 @@ class TempRepo:
         self.write("Makefile", makefile)
         self.write("cockpit-api/main.py", "x = 1\n")
         self.write("cockpit-app/main.ts", "export const x = 1;\n")
+        self.write("reservations-demo/main.py", "x = 1\n")
         self.write("docs/notes.md", "# Notes\n")
         self.commit("base")
         self.base = self.git("rev-parse", "HEAD").stdout.strip()
@@ -126,7 +130,7 @@ class MakeCheckProjectSelectionTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertRan(result)
         skipped = [line for line in result.stdout.splitlines() if "skipping" in line]
-        self.assertEqual(len(skipped), 2, result.stdout)
+        self.assertEqual(len(skipped), 3, result.stdout)
 
     def test_committed_api_change_runs_only_the_api_checks(self):
         self.repo.write("cockpit-api/main.py", "x = 2\n")
@@ -161,6 +165,18 @@ class MakeCheckProjectSelectionTest(unittest.TestCase):
         self.repo.commit()
         result = self.check(base=older)
         self.assertIn(f"ran check-app BASE={older}", result.stdout)
+
+    def test_a_demo_change_runs_only_the_demo_checks(self):
+        self.repo.write("reservations-demo/main.py", "x = 2\n")
+        self.repo.commit()
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertRan(result, "check-reservations-demo")
+
+    def test_a_failing_demo_check_fails_the_run(self):
+        self.repo.write("reservations-demo/main.py", "x = 2\n")
+        (self.repo.path / "FAIL_DEMO").touch()
+        self.assertNotEqual(self.check().returncode, 0)
 
     def test_base_after_the_change_does_not_see_it(self):
         self.repo.write("cockpit-api/main.py", "x = 2\n")

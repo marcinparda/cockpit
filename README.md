@@ -6,6 +6,7 @@ Personal agent platform — self-hosted on Raspberry Pi (arm64).
 | ------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------- |
 | [`cockpit-api/`](cockpit-api/) | Python · FastAPI · PostgreSQL · Redis           | REST API + MCP server. Integrates Vikunja, Actual Budget, brain notes. |
 | [`cockpit-app/`](cockpit-app/) | Nx · React 19 · Tailwind · shadcn/ui | Multi-app frontend monorepo (login, cockpit, cv, store, habits, meeple, parda-me). Storybook for UI docs. |
+| [`reservations-demo/`](reservations-demo/) | FastAPI · React · Postgres · Docker Compose | Local microservice showcase (ticket reservations). One command: `make demo-up`. Not deployed. |
 
 ## Architecture at a Glance
 
