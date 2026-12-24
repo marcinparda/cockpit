@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `make check`: run a project's checks (make check-api / check-app) only when that project
+# `make check`: run a project's checks (make check-api / check-app / check-reservations-demo) only when that project
 # changed since <base>. Changed means committed since <base>, uncommitted, or untracked and
 # not ignored. Every changed project runs, and any failure fails the whole run. The repo-level
 # standards checks (make standards-check) run whatever changed.
@@ -23,8 +23,9 @@ changed() {
 }
 
 status=0
-for project in cockpit-api cockpit-app; do
-  target="check-${project#cockpit-}"
+for entry in cockpit-api:check-api cockpit-app:check-app reservations-demo:check-reservations-demo; do
+  project=${entry%%:*}
+  target=${entry##*:}
   if changed "$project"; then
     make --no-print-directory "$target" BASE="$base" || status=1
   else
