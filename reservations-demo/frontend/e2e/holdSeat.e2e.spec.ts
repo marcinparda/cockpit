@@ -85,16 +85,59 @@ test.describe("Hold a seat", () => {
     await expect(seats.getByText(`${second}: held`)).toBeVisible();
   });
 
-  test("a hold that answers after another event was opened leaves no message there", async ({ page }) => {
+  test("a hold that answers after another event was opened changes nothing there", async ({ page }) => {
     await logInAs(page, uniqueName("lena"));
     const releaseFirstHold = await delayFirstHold(page);
     await page.getByRole("button", { name: "Indie Night" }).click();
     await page.getByRole("button", { name: /^Hold seat / }).first().click();
     await page.getByRole("button", { name: "Midsummer Symphony" }).click();
-    await expect(page.getByRole("region", { name: "Seats for Midsummer Symphony" })).toBeVisible();
+    const seats = page.getByRole("region", { name: "Seats for Midsummer Symphony" });
+    await expect(seats.getByRole("listitem").first()).toBeVisible();
+    // Seat labels are the same for every event, so a wrong reload shows in the requests, not in the page.
+    const seatReloads: string[] = [];
+    page.on("request", (sent) => {
+      if (sent.url().endsWith("/seats")) seatReloads.push(sent.url());
+    });
+    // The page refreshes the events last, after any seat reload.
+    const eventsRefreshed = page.waitForResponse("**/api/v1/events");
     releaseFirstHold();
+    await eventsRefreshed;
 
     await expect(page.getByRole("region", { name: "Your reservations" }).getByText(/Indie Night, seat/)).toBeVisible();
     await expect(page.getByRole("status")).toHaveCount(0);
+    expect(seatReloads).toEqual([]);
+  });
+
+  test("an older refresh that answers last does not bring back the old number of free seats", async ({ page }) => {
+    await logInAs(page, uniqueName("mira"));
+    const event = page.getByRole("listitem").filter({ hasText: /^Indie Night .* free seats$/ });
+    const freeSeats = async () => Number((await event.innerText()).match(/(\d+) free seats/)![1]);
+    const before = await freeSeats();
+    await page.getByRole("button", { name: "Indie Night" }).click();
+    const seats = page.getByRole("region", { name: "Seats for Indie Night" });
+    let releaseRefresh = () => {};
+    const released = new Promise<void>((resolve) => (releaseRefresh = resolve));
+    const firstRefreshRead = new Promise<void>((firstRead) => {
+      let isFirst = true;
+      page.route("**/api/v1/events", async (route) => {
+        if (!isFirst) return route.continue();
+        isFirst = false;
+        const response = await route.fetch();
+        firstRead();
+        await released;
+        await route.fulfill({ response });
+      });
+    });
+
+    await seats.getByRole("button", { name: /^Hold seat / }).first().click();
+    await firstRefreshRead;
+    await seats.getByRole("button", { name: /^Hold seat / }).first().click();
+    await expect.poll(freeSeats).toBe(before - 2);
+    const olderAnswered = page.waitForResponse("**/api/v1/events");
+    releaseRefresh();
+    await (await olderAnswered).finished();
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    expect(await freeSeats()).toBe(before - 2);
   });
 });

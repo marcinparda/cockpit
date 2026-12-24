@@ -30,8 +30,17 @@ export function Events({ token, onLoginRejected }: Props) {
     else setError("Something went wrong. Try again.");
   };
 
+  const latestEventsRequest = useRef(0);
+
+  const loadEvents = () => {
+    const request = ++latestEventsRequest.current;
+    return listEvents(token).then((loaded) => {
+      if (request === latestEventsRequest.current) setEvents(loaded);
+    }, fail);
+  };
+
   useEffect(() => {
-    listEvents(token).then(setEvents, fail);
+    loadEvents();
     listReservations(token).then(setReservations, fail);
   }, [token]);
 
@@ -66,7 +75,7 @@ export function Events({ token, onLoginRejected }: Props) {
       else if (isStillOpen()) setNotice(`Seat ${seat.label} was just taken. Choose another seat.`);
     }
     if (isStillOpen()) await loadSeats(event);
-    listEvents(token).then(setEvents, fail);
+    loadEvents();
   };
 
   return (
