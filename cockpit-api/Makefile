@@ -34,7 +34,7 @@ e2e-stack: e2e-down
 
 # Stops the stack and resets its data volumes.
 e2e-down:
-	@test -f .env || { sed -e 's/^REDIS_PASSWORD=.*/REDIS_PASSWORD=e2e-redis-password/' -e 's/^CORS_ORIGINS=.*/CORS_ORIGINS=http:\/\/localhost:4202,http:\/\/localhost:4203,http:\/\/localhost:4204,http:\/\/localhost:4205,http:\/\/localhost:4208,http:\/\/localhost:4209/' .env.template > .env; echo "Created .env from .env.template"; }
+	@test -f .env || { sed -e 's/^REDIS_PASSWORD=.*/REDIS_PASSWORD=e2e-redis-password/' -e 's/^CORS_ORIGINS=.*/CORS_ORIGINS=http:\/\/localhost:4202,http:\/\/localhost:4203,http:\/\/localhost:4204,http:\/\/localhost:4205,http:\/\/localhost:4208,http:\/\/localhost:4209,http:\/\/localhost:4210' .env.template > .env; echo "Created .env from .env.template"; }
 	$(DC_E2E) down --volumes --remove-orphans
 
 # ── Dependencies ─────────────────────────────────────────────────────────────

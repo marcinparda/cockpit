@@ -1,0 +1,12 @@
+{
+  "name": "year-goals",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/year-goals/src",
+  "projectType": "application",
+  "tags": ["scope:year-goals", "type:app"],
+  "metadata": {
+    "apiPaths": []
+  },
+  "// targets": "to see all targets run: nx show project year-goals --web",
+  "targets": {}
+}

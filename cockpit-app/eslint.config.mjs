@@ -76,6 +76,10 @@ export default [
               onlyDependOnLibsWithTags: ['scope:shared', 'scope:meeple'],
             },
             {
+              sourceTag: 'scope:year-goals',
+              onlyDependOnLibsWithTags: ['scope:shared', 'scope:year-goals'],
+            },
+            {
               sourceTag: 'scope:parda-me',
               onlyDependOnLibsWithTags: ['scope:shared', 'scope:parda-me'],
             },

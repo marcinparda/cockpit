@@ -7,6 +7,7 @@ import {
   Dices,
   DollarSign,
   LayoutGrid,
+  Target,
   User,
 } from 'lucide-react';
 
@@ -18,6 +19,7 @@ const TILE_ICONS = {
   database: Database,
   'dollar-sign': DollarSign,
   dices: Dices,
+  target: Target,
   user: User,
 } as const;
 

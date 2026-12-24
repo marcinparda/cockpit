@@ -129,6 +129,18 @@ class TestVisibility:
 
         assert await tile_keys(client) == ["syncthing", "twodo", "habits"]
 
+    async def test_year_goals_tile_is_visible_only_to_users_holding_its_permission(self, client, catalog, caller):
+        year_goals_read = uuid.uuid4()
+        catalog.tiles["year-goals"] = make_tile(
+            key="year-goals", name="Year Goals", sort_order=4, permission_id=year_goals_read
+        )
+
+        assert "year-goals" not in await tile_keys(client)
+
+        catalog.permissions[caller.id] = [make_permission(id=year_goals_read)]
+
+        assert "year-goals" in await tile_keys(client)
+
     async def test_role_tile_is_visible_only_to_users_holding_the_role(self, client, caller):
         caller.role_id = ADMIN_ROLE
 
