@@ -23,7 +23,7 @@ describe('environments', () => {
   it('production URLs are https and have no localhost', () => {
     for (const [key, value] of Object.entries(productionEnvironments)) {
       if (key === 'mode') continue;
-      expect(value).toMatch(/^https:\/\/[a-z]+\.parda\.me/);
+      expect(value).toMatch(/^https:\/\/[a-z-]+\.parda\.me/);
     }
   });
 });

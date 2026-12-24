@@ -6,16 +6,16 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 
 ## Apps
 
-| App      | Stack                                                                                                                |
-| -------- | -------------------------------------------------------------------------------------------------------------------- |
-| cockpit  | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                       |
-| login    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                       |
-| habits   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me)                          |
-| store    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)                             |
-| cv       | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                       |
-| meeple   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4, installable and offline (port 4209, meeple.parda.me) |
+| App        | Stack                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| cockpit    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                                      |
+| login      | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                                      |
+| habits     | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (port 4208, habits.parda.me)                                         |
+| store      | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)                                            |
+| cv         | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                                      |
+| meeple     | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4, installable and offline (port 4209, meeple.parda.me)                |
 | year-goals | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4, behind the `year_goals` Permission (port 4210, year-goals.parda.me) |
-| parda-me | React Router 7 framework mode (`ssr: false` + prerender) + Tailwind CSS v4 (port 4200, parda.me)                     |
+| parda-me   | React Router 7 framework mode (`ssr: false` + prerender) + Tailwind CSS v4 (port 4200, parda.me)                                    |
 
 ### Deployment
 
