@@ -6,15 +6,11 @@ const dashboardUrl = 'http://localhost:4203';
 const ci = !!process.env['CI'];
 
 /**
- * Two tiers, told apart by file suffix (docs/standards/testing/test-writing.md#test-tiers).
- * Both need the API's docker stack (`make e2e-stack`): `mocked-e2e` fakes only the one response
- * the stack can't produce. Select one with `--project=e2e` or `--project=mocked-e2e`.
+ * Only the `e2e` tier (docs/standards/testing/test-writing.md#test-tiers); it needs the API's
+ * docker stack (`make e2e-stack`).
  * CI settings: docs/standards/testing/test-writing.md#running-journey-tests.
  *
- * One worker: every test signs in as the same seeded admin, and Today's x/y count and the
- * reminder setting are per user, so parallel tests would change each other's numbers.
- * The browser runs in UTC, the zone the API's "today" uses, so a log made for "today" is today
- * for both.
+ * Both tests sign in as the same seeded admin, so they run on one worker.
  */
 export default defineConfig({
   testDir: './src',
@@ -32,11 +28,6 @@ export default defineConfig({
     {
       name: 'e2e',
       testMatch: '**/*.e2e.spec.ts',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'mocked-e2e',
-      testMatch: '**/*.mocked-e2e.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
   ],
