@@ -48,4 +48,4 @@ Create migrations with `make api-migration m="..."` so Alembic picks a random re
 ### Two Heads on Master
 Enforced by: test (src/tests/migrations/test_revision_graph.py)
 
-Two PRs that each add a migration on the same parent both pass their own checks, and master gets two heads when the second one merges. Before merging a PR with a migration, update its branch from master when another migration landed since its checks ran. When master already has two heads, join them with `alembic merge -m "..." <head> <head>`; never edit the `down_revision` of a migration on master.
+Two PRs that each add a migration on the same parent both pass their own checks, and master gets two heads when the second one merges. Before merging a PR with a migration, update its branch from master when another migration landed since its checks ran. When master already has two heads, join them with `alembic merge -m "..." <head> <head>`; never edit the `down_revision` of a migration on master. To downgrade past a merge, name the target revision (`alembic downgrade <revision>`): `-1`, which `make api-downgrade` uses, is ambiguous there and fails.
