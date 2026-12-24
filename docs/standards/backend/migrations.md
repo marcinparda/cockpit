@@ -3,7 +3,7 @@
 ### Reversible
 Enforced by: test (src/tests/architecture/test_migrations.py)
 
-Always implement rollback methods for safe migration reversals. `downgrade()` must do something: a migration that cannot be reversed raises `NotImplementedError` with the reason; a bare `pass` fails the architecture test. Migrations deployed with an empty `downgrade()` before this rule are listed in `GRANDFATHERED` in the test and stay unchanged (Version Control below).
+Always implement rollback methods for safe migration reversals. `downgrade()` must do something: a migration that cannot be reversed raises `NotImplementedError` with the reason; a bare `pass` fails the architecture test. The one exception is a revision that only merges heads (several parents and an empty `upgrade()`): it has nothing to reverse. Migrations deployed with an empty `downgrade()` before this rule are listed in `GRANDFATHERED` in the test and stay unchanged (Version Control below).
 
 ### Small and Focused
 Enforced by: review
@@ -44,3 +44,8 @@ Some deployed migrations import app code (`from src.… import …`). Since they
 Enforced by: review
 
 Create migrations with `make api-migration m="..."` so Alembic picks a random revision ID; never hand-pick one (sequential-looking IDs like `a7b8c9d0e1f2` collide with existing ones). Each new migration's `down_revision` is the current head (`alembic heads`). `src/tests/migrations/test_revision_graph.py` fails on a duplicate ID or a second head, which would otherwise only surface when a stack boots (`alembic upgrade head`).
+
+### Two Heads on Master
+Enforced by: test (src/tests/migrations/test_revision_graph.py)
+
+Two PRs that each add a migration on the same parent both pass their own checks, and master gets two heads when the second one merges. Before merging a PR with a migration, update its branch from master when another migration landed since its checks ran. When master already has two heads, join them with `alembic merge -m "..." <head> <head>`; never edit the `down_revision` of a migration on master. To downgrade past a merge, name the target revision (`alembic downgrade <revision>`): `-1`, which `make api-downgrade` uses, is ambiguous there and fails.

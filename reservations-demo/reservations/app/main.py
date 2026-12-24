@@ -34,6 +34,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await messaging.start_consumer(
         broker, consumers.PAYMENT_EVENTS_QUEUE, consumers.PAYMENT_EVENTS_KEY, consumers.handle_payment_event
     )
+    await messaging.start_consumer(
+        broker, consumers.PAYMENT_FAILURES_QUEUE, consumers.PAYMENT_FAILURES_KEY, consumers.handle_payment_failure
+    )
     relay = asyncio.create_task(messaging.relay_outbox(broker, session_maker))
     yield
     relay.cancel()
@@ -103,7 +106,8 @@ class ReservationOut(BaseModel):
     event_name: str
     seat_id: uuid.UUID
     seat_label: str
-    status: Literal["held", "payment_pending", "confirmed"]
+    status: Literal["held", "payment_pending", "confirmed", "failed"]
+    failure_reason: str | None
     hold_expires_at: datetime
     seconds_left: int
 
@@ -117,6 +121,7 @@ def _reservation_out(reservation: Reservation, seat: Seat, event: Event) -> Rese
         seat_id=seat.id,
         seat_label=seat.label,
         status=reservation.status,
+        failure_reason=reservation.failure_reason,
         hold_expires_at=reservation.hold_expires_at,
         seconds_left=max(0, int(left)),
     )
@@ -162,7 +167,7 @@ async def list_reservations(user_id: uuid.UUID, db: Db) -> list[ReservationOut]:
 
 class PaymentCreate(BaseModel):
     user_id: uuid.UUID
-    payment_method: Literal["accepted_card"]
+    payment_method: Literal["accepted_card", "declined_card"]
 
 
 @app.post("/api/v1/reservations/{reservation_id}/payment", status_code=status.HTTP_202_ACCEPTED)

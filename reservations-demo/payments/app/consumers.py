@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app import provider
 from app.db import Payment, session_maker
-from app.events import PaymentRequestedV1, PaymentSucceededV1, payment_succeeded
+from app.events import PaymentFailedV1, PaymentRequestedV1, PaymentSucceededV1, payment_failed, payment_succeeded
 from app.messaging import Envelope, UnknownContract, first_time
 
 PAYMENT_REQUESTS_QUEUE = "payments.payment-requests"
@@ -23,16 +23,13 @@ def parse(envelope: Envelope) -> PaymentRequestedV1:
 
 
 async def handle_payment_request(envelope: Envelope) -> None:
-    """Charge once and announce it. Delivered twice, it charges once: the message is recorded in the same transaction
-    as the payment and its event, and a reservation can have only one payment row."""
+    """Charge once and announce the result (succeeded or failed). Delivered twice, it charges once: the message is
+    recorded in the same transaction as the payment and its event, and a reservation can have only one payment row."""
     request = parse(envelope)
     async with session_maker() as session:
         if not await first_time(session, envelope.message_id):
             return
-        if not provider.charge(request.payment_method, request.amount_cents):
-            # Declined payments are out of scope for now; the request is recorded as handled and nothing is charged.
-            await session.commit()
-            return
+        accepted = provider.charge(request.payment_method, request.amount_cents)
         payment_id = await session.scalar(
             insert(Payment)
             .values(
@@ -42,13 +39,24 @@ async def handle_payment_request(envelope: Envelope) -> None:
                 amount_cents=request.amount_cents,
                 currency=request.currency,
                 method=request.payment_method,
-                status="succeeded",
+                status="succeeded" if accepted else "declined",
             )
             .on_conflict_do_nothing(index_elements=[Payment.reservation_id])
             .returning(Payment.id)
         )
         if payment_id is not None:
-            session.add(
-                payment_succeeded(PaymentSucceededV1(payment_id=payment_id, reservation_id=request.reservation_id))
-            )
+            if accepted:
+                session.add(
+                    payment_succeeded(PaymentSucceededV1(payment_id=payment_id, reservation_id=request.reservation_id))
+                )
+            else:
+                session.add(
+                    payment_failed(
+                        PaymentFailedV1(
+                            payment_id=payment_id,
+                            reservation_id=request.reservation_id,
+                            reason=provider.DECLINED_REASON,
+                        )
+                    )
+                )
         await session.commit()
