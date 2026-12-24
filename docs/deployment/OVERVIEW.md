@@ -66,7 +66,7 @@ Developer pushes to master
 
 **Job 1 — `build-test-and-push`:**
 1. Finds the last successful run SHA → uses Nx `affected` to only build/test/lint/typecheck changed apps
-2. Builds changed apps, pushes per-app images: `ghcr.io/marcinparda/cockpit-{login,cockpit,cv,store,habits,parda-me,storybook}:latest`
+2. Builds changed apps, pushes per-app images: `ghcr.io/marcinparda/cockpit-{login,cockpit,cv,store,habits,meeple,parda-me,storybook}:latest`
 3. Only pushes Docker image if `dist/apps/{name}/` was produced by the build
 
 **Job 2 — `deploy-to-raspberry`:**
@@ -184,11 +184,11 @@ Deploys the full API stack. Steps:
 
 ### `deploy-apps.sh`
 
-Deploys frontend apps. Steps (for each app in its `apps` map: `login`, `cockpit`, `cv`, `store`, `storybook`, `habits`, `parda-me`):
+Deploys frontend apps. Steps (for each app in its `apps` map: `login`, `cockpit`, `cv`, `store`, `storybook`, `habits`, `meeple`, `parda-me`):
 1. Tags current `:latest` as `:previous` (rollback target)
 2. Pulls `ghcr.io/marcinparda/cockpit-{app}:latest`
 3. Stops and removes existing container
-4. Runs new container on its port (4200–4208, [production stack](PRODUCTION_STACK.md)), serving on port 80 inside
+4. Runs new container on its port (4200–4209, [production stack](PRODUCTION_STACK.md)), serving on port 80 inside
 5. Health checks `http://localhost:{port}/` up to 30 times (3s intervals)
 6. **Auto-rollback:** if health check fails, restarts from `:previous` image
 7. Prunes old images after all apps deploy
@@ -275,6 +275,7 @@ Frontend apps (no network — standalone):
 ├── store     (port 4205)
 ├── storybook (port 4207)
 ├── habits    (port 4208)
+├── meeple    (port 4209)
 └── parda-me  (port 4200)
 ```
 

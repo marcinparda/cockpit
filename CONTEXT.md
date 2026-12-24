@@ -23,7 +23,7 @@ A Tile the User has starred. Favorite tiles appear first on the Dashboard, and e
 _Avoid_: pinned tile, starred app
 
 **App**:
-One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits, parda.me).
+One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits, Meeple, parda.me).
 _Avoid_: frontend, project, site
 
 **API**:
@@ -131,6 +131,16 @@ _Avoid_: custom relation, ad hoc relation
 **Relation vocabulary**:
 The set of Relations allowed in the Vault, kept in the "Edges" section of the Vault's `README.md`, which is its single source of truth. A Relation not listed there is added there first.
 _Avoid_: edge list, schema
+
+### Meeple
+
+**Meeple**:
+The App with helpers for board game nights, made for one phone lying on the table or passed around. Open to every logged-in User without a Permission; installable on the home screen and usable offline after the first visit. Named after the small wooden pawn.
+_Avoid_: board game app, game night app
+
+**Helper**:
+One tool inside Meeple (Turn timer, Dice, Spy, Narrator), shown as a card on Meeple's home screen next to Settings. Not a Tile: Tiles belong to the Dashboard. A Helper that isn't built isn't listed.
+_Avoid_: mini-app, widget, tile (for a Meeple card)
 
 ### Habits
 

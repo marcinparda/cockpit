@@ -1,0 +1,9 @@
+{
+  "name": "meeple-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/meeple/feature/src",
+  "projectType": "library",
+  "tags": ["scope:meeple", "type:feature"],
+  "// targets": "to see all targets run: nx show project meeple-feature --web",
+  "targets": {}
+}

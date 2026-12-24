@@ -105,6 +105,7 @@ class Settings(BaseSettings):
         "cv": "http://localhost:4204",
         "redis-store": "http://localhost:4205",
         "habits": "http://localhost:4208",
+        "meeple": "http://localhost:4209",
         "storybook": "https://storybook.parda.me",
     }
 

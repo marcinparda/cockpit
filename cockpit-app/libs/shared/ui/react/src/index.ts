@@ -18,3 +18,4 @@ export * from './lib/AppShell/AppShell';
 export * from './lib/Textarea/Textarea';
 export * from './lib/TabBar/TabBar';
 export * from './lib/LoadingFallback/LoadingFallback';
+export * from './lib/Switch/Switch';

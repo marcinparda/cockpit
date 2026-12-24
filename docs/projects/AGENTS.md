@@ -6,6 +6,7 @@ Facts about each app/service: purpose, ports, stack. This is a pointer index onl
 - [`cv/`](cv/README.md) — in-monorepo app
 - [`habits/`](habits/README.md) — in-monorepo app
 - [`login/`](login/README.md) — in-monorepo app
+- [`meeple/`](meeple/README.md) — in-monorepo app: helpers for board game nights, works offline
 - [`parda-me/`](parda-me/README.md) — in-monorepo app: the public site `parda.me` (prerendered), plus its [cutover runbook](parda-me/cutover.md)
 - [`store/`](store/README.md) — in-monorepo app
 - [`reservations-demo/`](reservations-demo/README.md) — separate local showcase project (`reservations-demo/` at the repo root): gateway, Reservations, frontend; not deployed

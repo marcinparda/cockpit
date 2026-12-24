@@ -28,6 +28,7 @@ declare -A apps=(
   [store]="4205"
   [storybook]="4207"
   [habits]="4208"
+  [meeple]="4209"
   [parda-me]="4200"
 )
 
