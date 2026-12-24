@@ -14,6 +14,7 @@ CockpitApp is a multi-application Nx monorepo of web apps with a shared, type-sa
 | store    | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4 (same pattern as cockpit)                             |
 | cv       | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4                                                       |
 | meeple   | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4, installable and offline (port 4209, meeple.parda.me) |
+| year-goals | React 19 + Vite + TanStack Query + shadcn/ui + Tailwind CSS v4, behind the `year_goals` Permission (port 4210, year-goals.parda.me) |
 | parda-me | React Router 7 framework mode (`ssr: false` + prerender) + Tailwind CSS v4 (port 4200, parda.me)                     |
 
 ### Deployment
@@ -22,7 +23,7 @@ See `.github/` dir.
 
 ## Journey Tests
 
-`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix): `store-e2e`, `cockpit-e2e` (the Dashboard), `habits-e2e` (one worker: its tests share the admin's data), `cv-e2e` (one worker: presets share one registry entry), `meeple-e2e` (served from the build: it needs the service worker), `login-e2e` (mocked API) and `parda-me-e2e` (no API). Run any of them with `make app-e2e APP=<app>` (boots a fresh API stack first unless the App needs none; `UI=1`, `HEADED=1`, `PROJECT=<tier>`); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
+`apps/<app>-e2e` holds an App's Playwright journey tests (E2E and Mocked E2E, split by file suffix): `store-e2e`, `cockpit-e2e` (the Dashboard), `habits-e2e` (one worker: its tests share the admin's data), `cv-e2e` (one worker: presets share one registry entry), `meeple-e2e` (served from the build: it needs the service worker), `year-goals-e2e`, `login-e2e` (mocked API) and `parda-me-e2e` (no API). Run any of them with `make app-e2e APP=<app>` (boots a fresh API stack first unless the App needs none; `UI=1`, `HEADED=1`, `PROJECT=<tier>`); App Checks runs the affected ones on every PR. How and why: [Running Journey Tests](../docs/standards/testing/test-writing.md#running-journey-tests).
 
 ## Test Coverage Thresholds
 

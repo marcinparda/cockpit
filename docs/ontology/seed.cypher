@@ -143,6 +143,7 @@ MERGE (:Feature {id: 'feature:redis_store', name: 'redis_store', description: 'R
 MERGE (:Feature {id: 'feature:brain', name: 'brain', description: 'Brain notes'});
 MERGE (:Feature {id: 'feature:vikunja', name: 'vikunja', description: 'Vikunja task management'});
 MERGE (:Feature {id: 'feature:habits', name: 'habits', description: 'Habit tracking'});
+MERGE (:Feature {id: 'feature:year_goals', name: 'year_goals', description: 'Year Goals App access'});
 MERGE (:Feature {id: 'feature:mcp', name: 'mcp', description: 'MCP server access'});
 MERGE (:Feature {id: 'feature:actual', name: 'actual', description: 'Actual Budget'});
 MERGE (:Feature {id: 'feature:cv', name: 'cv', description: 'CV management'});
@@ -243,6 +244,7 @@ MERGE (:FrontendApp {id: 'app:cv', name: 'cv', framework: 'React 19', path: 'coc
 MERGE (:FrontendApp {id: 'app:store', name: 'store', framework: 'React 19', path: 'cockpit-app/apps/store', purpose: 'Redis key-value store browser — inspect and manage stored data (including CV presets)', requiresAuth: true, port: 4203});
 MERGE (:FrontendApp {id: 'app:habits', name: 'habits', framework: 'React 19', path: 'cockpit-app/apps/habits', purpose: 'Habit tracker — daily check-ins, streaks, the Habit report and push reminders', requiresAuth: true, port: 4208});
 MERGE (:FrontendApp {id: 'app:meeple', name: 'meeple', framework: 'React 19', path: 'cockpit-app/apps/meeple', purpose: 'Helpers for board game nights on one phone — installable, works offline, open to every logged-in User', requiresAuth: true, port: 4209});
+MERGE (:FrontendApp {id: 'app:year-goals', name: 'year-goals', framework: 'React 19', path: 'cockpit-app/apps/year-goals', purpose: 'Goals of the year and their months — empty pages until goals exist, behind the year_goals Permission', requiresAuth: true, port: 4210});
 
 // --- Pages ---
 MERGE (:Page {id: 'page:login', name: 'LoginPage', path: '/', app: 'login', framework: 'React'});
@@ -270,6 +272,7 @@ MERGE (:Container {id: 'container:cv', name: 'cockpit-cv', image: 'ghcr.io/marci
 MERGE (:Container {id: 'container:store', name: 'cockpit-store', image: 'ghcr.io/marcinparda/cockpit-store:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 MERGE (:Container {id: 'container:habits', name: 'cockpit-habits', image: 'ghcr.io/marcinparda/cockpit-habits:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 MERGE (:Container {id: 'container:meeple', name: 'cockpit-meeple', image: 'ghcr.io/marcinparda/cockpit-meeple:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
+MERGE (:Container {id: 'container:year-goals', name: 'cockpit-year-goals', image: 'ghcr.io/marcinparda/cockpit-year-goals:latest', architecture: 'linux/arm64', port: 80, baseImage: 'nginx:1.30-alpine'});
 
 // --- CI Pipelines ---
 MERGE (:CIPipeline {id: 'ci:api_deploy', name: 'Deploy API', file: 'api-deploy.yml', trigger: 'push to master with cockpit-api/** changes', type: 'build+push'});
@@ -295,6 +298,7 @@ MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:cv'}) MERGE (m)-
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:store'}) MERGE (m)-[:CONTAINS]->(a);
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:habits'}) MERGE (m)-[:CONTAINS]->(a);
 MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:meeple'}) MERGE (m)-[:CONTAINS]->(a);
+MATCH (m:Monorepo {id:'monorepo:app'}), (a:FrontendApp {id:'app:year-goals'}) MERGE (m)-[:CONTAINS]->(a);
 
 // Backend API → Modules
 MATCH (a:BackendAPI {id:'api:main'}), (m:ServiceModule {id:'module:authentication'}) MERGE (a)-[:INCLUDES]->(m);
@@ -415,6 +419,7 @@ MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:cv'}) MERGE 
 MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:store'}) MERGE (a1)-[:LINKS_TO]->(a2);
 MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:habits'}) MERGE (a1)-[:LINKS_TO]->(a2);
 MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:meeple'}) MERGE (a1)-[:LINKS_TO]->(a2);
+MATCH (a1:FrontendApp {id:'app:cockpit'}), (a2:FrontendApp {id:'app:year-goals'}) MERGE (a1)-[:LINKS_TO]->(a2);
 
 // Deployment
 MATCH (a:FrontendApp {id:'app:login'}), (c:Container {id:'container:login'}) MERGE (a)-[:DEPLOYED_AS]->(c);
@@ -423,9 +428,10 @@ MATCH (a:FrontendApp {id:'app:cv'}), (c:Container {id:'container:cv'}) MERGE (a)
 MATCH (a:FrontendApp {id:'app:store'}), (c:Container {id:'container:store'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:FrontendApp {id:'app:habits'}), (c:Container {id:'container:habits'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:FrontendApp {id:'app:meeple'}), (c:Container {id:'container:meeple'}) MERGE (a)-[:DEPLOYED_AS]->(c);
+MATCH (a:FrontendApp {id:'app:year-goals'}), (c:Container {id:'container:year-goals'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (a:BackendAPI {id:'api:main'}), (c:Container {id:'container:api'}) MERGE (a)-[:DEPLOYED_AS]->(c);
 MATCH (c:Container {id:'container:api'}), (ci:CIPipeline {id:'ci:api_deploy'}) MERGE (c)-[:BUILT_BY]->(ci);
-MATCH (c:Container), (ci:CIPipeline {id:'ci:app_deploy'}) WHERE c.id IN ['container:login','container:cockpit','container:cv','container:store','container:habits','container:meeple'] MERGE (c)-[:BUILT_BY]->(ci);
+MATCH (c:Container), (ci:CIPipeline {id:'ci:app_deploy'}) WHERE c.id IN ['container:login','container:cockpit','container:cv','container:store','container:habits','container:meeple','container:year-goals'] MERGE (c)-[:BUILT_BY]->(ci);
 MATCH (ci:CIPipeline {id:'ci:api_deploy'}), (r:Registry {id:'registry:ghcr'}) MERGE (ci)-[:PUSHES_TO]->(r);
 MATCH (ci:CIPipeline {id:'ci:app_deploy'}), (r:Registry {id:'registry:ghcr'}) MERGE (ci)-[:PUSHES_TO]->(r);
 MATCH (ci1:CIPipeline {id:'ci:api_deploy'}), (ci2:CIPipeline {id:'ci:api_deploy_prod'}) MERGE (ci1)-[:TRIGGERS]->(ci2);
