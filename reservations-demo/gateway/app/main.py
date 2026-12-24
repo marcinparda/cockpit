@@ -24,7 +24,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         base_url=config.RESERVATIONS_URL,
         timeout=10,
         # No kept-alive connections: each request resolves the service name again and can reach another instance.
-        limits=httpx.Limits(max_keepalive_connections=0),
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=0),
     ) as client:
         application.state.reservations = client
         yield

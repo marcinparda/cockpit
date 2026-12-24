@@ -36,32 +36,36 @@ export function Events({ token, onLoginRejected }: Props) {
   }, [token]);
 
   const latestRequest = useRef(0);
+  const openEventId = useRef<string | null>(null);
 
   const open = (event: DemoEvent) => {
-    const request = ++latestRequest.current;
+    openEventId.current = event.id;
     setSelected(event);
     setSeats([]);
     setNotice(null);
-    loadSeats(event, request);
+    loadSeats(event);
   };
 
-  const loadSeats = (event: DemoEvent, request: number) =>
-    listSeats(token, event.id).then((loaded) => {
+  const loadSeats = (event: DemoEvent) => {
+    const request = ++latestRequest.current;
+    return listSeats(token, event.id).then((loaded) => {
       if (request === latestRequest.current) setSeats(loaded);
     }, fail);
+  };
 
   const hold = async (event: DemoEvent, seat: Seat) => {
-    const request = ++latestRequest.current;
+    // The user can open another event while the hold is in flight: its notice and seats belong to this event only.
+    const isStillOpen = () => openEventId.current === event.id;
     setNotice(null);
     try {
       const reservation = await holdSeat(token, seat.id);
       setReservations((current) => [...current, reservation]);
-      setNotice(`Seat ${seat.label} is yours for now. Pay before the hold runs out.`);
+      if (isStillOpen()) setNotice(`Seat ${seat.label} is yours for now. Pay before the hold runs out.`);
     } catch (reason) {
-      if (reason instanceof SeatTakenError) setNotice(`Seat ${seat.label} was just taken. Choose another seat.`);
-      else fail(reason);
+      if (!(reason instanceof SeatTakenError)) fail(reason);
+      else if (isStillOpen()) setNotice(`Seat ${seat.label} was just taken. Choose another seat.`);
     }
-    await loadSeats(event, request);
+    if (isStillOpen()) await loadSeats(event);
     listEvents(token).then(setEvents, fail);
   };
 

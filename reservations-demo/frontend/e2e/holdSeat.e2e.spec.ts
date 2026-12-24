@@ -49,4 +49,52 @@ test.describe("Hold a seat", () => {
     await expect(seats.getByText(`${label}: held`)).toBeVisible();
     await expect(seats.getByRole("button", { name: `Hold seat ${label}` })).toHaveCount(0);
   });
+
+  /** Holds back the first hold request until the returned function is called; later ones pass through. */
+  async function delayFirstHold(page: import("@playwright/test").Page) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let isFirst = true;
+    await page.route("**/api/v1/reservations", async (route) => {
+      if (route.request().method() === "POST" && isFirst) {
+        isFirst = false;
+        await released;
+      }
+      await route.continue();
+    });
+    return release;
+  }
+
+  test("two holds in a row both show as held when the first one answers last", async ({ page }) => {
+    await logInAs(page, uniqueName("kaja"));
+    const releaseFirstHold = await delayFirstHold(page);
+    await page.getByRole("button", { name: "Indie Night" }).click();
+    const seats = page.getByRole("region", { name: "Seats for Indie Night" });
+    const free = seats.getByRole("button", { name: /^Hold seat / });
+    await expect(free.nth(1)).toBeVisible();
+    const [first, second] = await free.evaluateAll((buttons) =>
+      buttons.slice(0, 2).map((button) => button.getAttribute("aria-label")!.replace("Hold seat ", "")),
+    );
+
+    await seats.getByRole("button", { name: `Hold seat ${first}` }).click();
+    await seats.getByRole("button", { name: `Hold seat ${second}` }).click();
+    await expect(seats.getByText(`${second}: held`)).toBeVisible();
+    releaseFirstHold();
+
+    await expect(seats.getByText(`${first}: held`)).toBeVisible();
+    await expect(seats.getByText(`${second}: held`)).toBeVisible();
+  });
+
+  test("a hold that answers after another event was opened leaves no message there", async ({ page }) => {
+    await logInAs(page, uniqueName("lena"));
+    const releaseFirstHold = await delayFirstHold(page);
+    await page.getByRole("button", { name: "Indie Night" }).click();
+    await page.getByRole("button", { name: /^Hold seat / }).first().click();
+    await page.getByRole("button", { name: "Midsummer Symphony" }).click();
+    await expect(page.getByRole("region", { name: "Seats for Midsummer Symphony" })).toBeVisible();
+    releaseFirstHold();
+
+    await expect(page.getByRole("region", { name: "Your reservations" }).getByText(/Indie Night, seat/)).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
 });
