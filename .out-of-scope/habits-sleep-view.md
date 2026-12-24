@@ -6,7 +6,7 @@ The Habits App doesn't give sleep its own configuration or a sleep-summary view.
 
 Sleep data and sleep summaries already come from Garmin Connect, which records them from the watch and shows them on its own sleep screens. A sleep view in the Habits App would copy those screens, and it would need either hand-entered data or a Garmin integration to fill it. That's a lot of work for something an existing tool already does.
 
-This rejection is only about sleep. Tracking body measurements is a separate idea (#122) and isn't covered here.
+This rejection is only about sleep. Body measurements are covered in [body-measurements-tracker.md](body-measurements-tracker.md).
 
 ## Prior requests
 

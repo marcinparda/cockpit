@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,7 +15,7 @@ class Action(BaseModel):
 
     __tablename__ = "actions"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default="uuid_generate_v4()")
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"))
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
     permissions: Mapped[list["Permission"]] = relationship("Permission", back_populates="action")
@@ -26,7 +26,7 @@ class Feature(BaseModel):
 
     __tablename__ = "features"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default="uuid_generate_v4()")
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"))
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
     permissions: Mapped[list["Permission"]] = relationship("Permission", back_populates="feature")
@@ -37,7 +37,7 @@ class Permission(BaseModel):
 
     __tablename__ = "permissions"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default="uuid_generate_v4()")
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"))
     feature_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("features.id"), nullable=False, index=True
     )

@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import config
+from app import config, consumers, events, messaging
 from app.db import Base, Event, Reservation, Seat, engine, session_maker
 from app.seed import seed
 
@@ -29,7 +30,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
                 await seed(session)
         finally:
             await lock.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": STARTUP_LOCK_ID})
+    broker = await messaging.connect(config.BROKER_URL)
+    await messaging.start_consumer(
+        broker, consumers.PAYMENT_EVENTS_QUEUE, consumers.PAYMENT_EVENTS_KEY, consumers.handle_payment_event
+    )
+    await messaging.start_consumer(
+        broker, consumers.PAYMENT_FAILURES_QUEUE, consumers.PAYMENT_FAILURES_KEY, consumers.handle_payment_failure
+    )
+    relay = asyncio.create_task(messaging.relay_outbox(broker, session_maker))
     yield
+    relay.cancel()
+    await broker.close()
     await engine.dispose()
 
 
@@ -95,7 +106,8 @@ class ReservationOut(BaseModel):
     event_name: str
     seat_id: uuid.UUID
     seat_label: str
-    status: Literal["held"]
+    status: Literal["held", "payment_pending", "confirmed", "failed"]
+    failure_reason: str | None
     hold_expires_at: datetime
     seconds_left: int
 
@@ -108,7 +120,8 @@ def _reservation_out(reservation: Reservation, seat: Seat, event: Event) -> Rese
         event_name=event.name,
         seat_id=seat.id,
         seat_label=seat.label,
-        status="held",
+        status=reservation.status,
+        failure_reason=reservation.failure_reason,
         hold_expires_at=reservation.hold_expires_at,
         seconds_left=max(0, int(left)),
     )
@@ -150,3 +163,45 @@ async def list_reservations(user_id: uuid.UUID, db: Db) -> list[ReservationOut]:
         .order_by(Reservation.hold_expires_at)
     )
     return [_reservation_out(r, s, e) for r, s, e in rows]
+
+
+class PaymentCreate(BaseModel):
+    user_id: uuid.UUID
+    payment_method: Literal["accepted_card", "declined_card"]
+
+
+@app.post("/api/v1/reservations/{reservation_id}/payment", status_code=status.HTTP_202_ACCEPTED)
+async def pay_for_reservation(reservation_id: uuid.UUID, body: PaymentCreate, db: Db) -> ReservationOut:
+    """Ask Payments to charge for a hold. The state change and the `payment.requested` event are stored in one
+    transaction; the relay publishes the event, and the reservation is confirmed when Payments answers. Asking again
+    for a reservation already waiting for its payment, or confirmed, changes nothing and charges nothing more."""
+    row = (
+        await db.execute(
+            select(Reservation, Seat, Event)
+            .join(Seat, Seat.id == Reservation.seat_id)
+            .join(Event, Event.id == Seat.event_id)
+            .where(Reservation.id == reservation_id, Reservation.user_id == body.user_id)
+            .with_for_update(of=Reservation)
+        )
+    ).one_or_none()
+    # Another user's hold looks the same as one that doesn't exist.
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reservation not found")
+    reservation = row.Reservation
+    if reservation.status == "held":
+        if reservation.hold_expires_at <= datetime.now(UTC):
+            raise HTTPException(status.HTTP_409_CONFLICT, "The hold has expired")
+        reservation.status = "payment_pending"
+        db.add(
+            events.payment_requested(
+                events.PaymentRequestedV1(
+                    reservation_id=reservation.id,
+                    user_id=reservation.user_id,
+                    amount_cents=config.SEAT_PRICE_CENTS,
+                    currency=config.CURRENCY,
+                    payment_method=body.payment_method,
+                )
+            )
+        )
+        await db.commit()
+    return _reservation_out(reservation, row.Seat, row.Event)

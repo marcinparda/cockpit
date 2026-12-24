@@ -200,6 +200,36 @@ _Avoid_: range, month (for a Report period)
 A built-in template that is copied into a User's own Habits. Not a live link.
 _Avoid_: default habit, template habit
 
+### Year Goals
+
+**Year goal**:
+Something a User wants to reach within one calendar year, of one Goal type. Unlike a Habit it has no Schedule or Streak: progress is recorded per month, never per day.
+_Avoid_: habit, target (for the whole goal), resolution
+
+**Goal type**:
+How a Year goal is measured: _yearly counter_ (month amounts add up to a target for the year), _monthly goal_ (a target that starts from zero every month), _average_ (one value per month kept at least or at most at a target) or _step list_ (named steps to tick off; a one-off goal is a list with one step).
+_Avoid_: value type (that is a Habit's), goal kind
+
+**Month record**:
+What a User noted for one Year goal in one month: an amount or an average, with an optional note. It can be changed at any time, also for past months.
+_Avoid_: entry (that is a Habit's), log
+
+**Starting amount**:
+The part of a yearly counter that belongs to no month, such as progress made before the User began recording. It counts towards the total but isn't in the month history.
+_Avoid_: offset, initial value
+
+**Pace**:
+How a yearly counter's total compares with an even spread of its target over the months from the goal's start month to December.
+_Avoid_: trend, forecast
+
+**Dropped goal**:
+A Year goal the User has given up on, with an optional reason. It keeps its history.
+_Avoid_: deleted goal, failed goal, archived goal
+
+**Goal category**:
+A User-defined grouping of Year goals (e.g. Sport), separate from Habit categories.
+_Avoid_: tag, folder
+
 ### AI and integrations
 
 **Agent**:
@@ -283,6 +313,14 @@ _Avoid_: demo account, test user
 **Demo login**:
 The signed, expiring token the demo's gateway issues when you log in as an artificial user. Unrelated to a Cockpit Session.
 _Avoid_: session (that is Cockpit's), JWT
+
+**Outbox**:
+The table in which a demo service stores an event in the same transaction as the state change it describes; a relay publishes the stored events to RabbitMQ afterwards.
+_Avoid_: event queue, message log
+
+**Event contract**:
+One version of a message that Reservations and Payments exchange, with a golden example in `reservations-demo/contracts/` that the publisher and the consumer both test against.
+_Avoid_: schema, API
 
 ## Relationships
 

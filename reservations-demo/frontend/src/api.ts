@@ -29,13 +29,17 @@ export interface Reservation {
   id: string;
   event_name: string;
   seat_label: string;
-  status: "held";
+  status: "held" | "payment_pending" | "confirmed" | "failed";
+  failure_reason: string | null;
   hold_expires_at: string;
   seconds_left: number;
 }
 
 /** The seat was taken by someone else first. */
 export class SeatTakenError extends Error {}
+
+/** The reservation can't be paid, with the reason the gateway gave. */
+export class PaymentRefusedError extends Error {}
 
 /** The gateway rejected the demo login: missing, tampered or expired. */
 export class LoginRejectedError extends Error {}
@@ -77,3 +81,24 @@ export const holdSeat = (token: string, seatId: string) =>
   );
 
 export const listReservations = (token: string) => request<Reservation[]>("/api/v1/reservations", {}, token);
+
+export type PaymentMethod = "accepted_card" | "declined_card";
+
+export const payForReservation = async (
+  token: string,
+  reservationId: string,
+  paymentMethod: PaymentMethod,
+): Promise<Reservation> => {
+  const response = await fetch(`${GATEWAY_URL}/api/v1/reservations/${reservationId}/payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ payment_method: paymentMethod }),
+  });
+  if (response.status === 401) throw new LoginRejectedError("Login rejected");
+  if (response.status === 404 || response.status === 409) {
+    const { detail } = (await response.json()) as { detail: string };
+    throw new PaymentRefusedError(detail);
+  }
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+  return (await response.json()) as Reservation;
+};

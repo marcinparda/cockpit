@@ -6,6 +6,9 @@ import {
   listReservations,
   listSeats,
   LoginRejectedError,
+  PaymentRefusedError,
+  type PaymentMethod,
+  payForReservation,
   type Reservation,
   type Seat,
   SeatTakenError,
@@ -15,6 +18,17 @@ import { Countdown } from "./Countdown";
 interface Props {
   token: string;
   onLoginRejected: () => void;
+}
+
+function describe(reservation: Reservation) {
+  if (reservation.status === "confirmed") return "confirmed";
+  if (reservation.status === "payment_pending") return "paying…";
+  if (reservation.status === "failed") return `payment failed (${reservation.failure_reason}), the seat is free again`;
+  return (
+    <>
+      held, <Countdown expiresAt={reservation.hold_expires_at} /> left
+    </>
+  );
 }
 
 export function Events({ token, onLoginRejected }: Props) {
@@ -52,14 +66,41 @@ export function Events({ token, onLoginRejected }: Props) {
     setSelected(event);
     setSeats([]);
     setNotice(null);
-    loadSeats(event);
+    loadSeats(event.id);
   };
 
-  const loadSeats = (event: DemoEvent) => {
+  const loadSeats = (eventId: string) => {
     const request = ++latestRequest.current;
-    return listSeats(token, event.id).then((loaded) => {
+    return listSeats(token, eventId).then((loaded) => {
       if (request === latestRequest.current) setSeats(loaded);
     }, fail);
+  };
+
+  const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
+
+  const refreshReservations = () => listReservations(token).then(setReservations, fail);
+
+  // A paid reservation is confirmed a moment later, when Payments has answered: poll until nothing is waiting.
+  const isWaitingForPayment = reservations.some((reservation) => reservation.status === "payment_pending");
+  useEffect(() => {
+    if (!isWaitingForPayment) return;
+    const timer = setInterval(async () => {
+      await refreshReservations();
+      loadEvents();
+      if (openEventId.current) loadSeats(openEventId.current);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isWaitingForPayment, token]);
+
+  const pay = async (reservation: Reservation, method: PaymentMethod) => {
+    setPaymentNotice(null);
+    try {
+      const updated = await payForReservation(token, reservation.id, method);
+      setReservations((current) => current.map((r) => (r.id === updated.id ? updated : r)));
+    } catch (reason) {
+      if (reason instanceof PaymentRefusedError) setPaymentNotice(`Seat ${reservation.seat_label} can't be paid: ${reason.message}.`);
+      else fail(reason);
+    }
   };
 
   const hold = async (event: DemoEvent, seat: Seat) => {
@@ -74,7 +115,7 @@ export function Events({ token, onLoginRejected }: Props) {
       if (!(reason instanceof SeatTakenError)) fail(reason);
       else if (isStillOpen()) setNotice(`Seat ${seat.label} was just taken. Choose another seat.`);
     }
-    if (isStillOpen()) await loadSeats(event);
+    if (isStillOpen()) await loadSeats(event.id);
     loadEvents();
   };
 
@@ -90,12 +131,27 @@ export function Events({ token, onLoginRejected }: Props) {
           <ul>
             {reservations.map((reservation) => (
               <li key={reservation.id}>
-                {reservation.event_name}, seat {reservation.seat_label}: held,{" "}
-                <Countdown expiresAt={reservation.hold_expires_at} /> left
+                {reservation.event_name}, seat {reservation.seat_label}: {describe(reservation)}
+                {reservation.status === "held" && (
+                  <>
+                    {" "}
+                    <button type="button" onClick={() => pay(reservation, "accepted_card")} aria-label={`Pay for seat ${reservation.seat_label}`}>
+                      Pay
+                    </button>{" "}
+                    <button
+                      type="button"
+                      onClick={() => pay(reservation, "declined_card")}
+                      aria-label={`Use a declined card for seat ${reservation.seat_label}`}
+                    >
+                      Pay with a declined card
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
+        {paymentNotice && <p role="status">{paymentNotice}</p>}
       </section>
       <ul>
         {events.map((event) => (
