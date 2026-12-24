@@ -1,14 +1,11 @@
-"""Add the Year Goals feature and its Dashboard Tile, and merge the two migration heads
+"""Add the Year Goals feature and its Dashboard Tile
 
 Every User who holds a Habits Permission gets the same action of the Year Goals feature, so the
 Users who track habits keep the same access to the new App. The Tile needs `year_goals:read`.
 The Tile's URL comes from the `TILE_URLS` setting (key `year-goals`): set it before deploying.
 
-The revision also merges the Meeple Tile and the `uuid_generate_v4` migrations, which both
-branched off `0a1044a7269d`.
-
 Revision ID: 7c2e5a9d1f84
-Revises: 1b7d9e4a6c20, 4d7e2b9a1c35
+Revises: ff94087529c9
 Create Date: 2026-12-24 00:00:00.000000
 
 """
@@ -22,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "7c2e5a9d1f84"
-down_revision: str | Sequence[str] | None = ("1b7d9e4a6c20", "4d7e2b9a1c35")
+down_revision: str | None = "ff94087529c9"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
