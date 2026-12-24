@@ -87,7 +87,7 @@ export type PaymentMethod = "accepted_card" | "declined_card";
 export const payForReservation = async (
   token: string,
   reservationId: string,
-  paymentMethod: PaymentMethod = "accepted_card",
+  paymentMethod: PaymentMethod,
 ): Promise<Reservation> => {
   const response = await fetch(`${GATEWAY_URL}/api/v1/reservations/${reservationId}/payment`, {
     method: "POST",

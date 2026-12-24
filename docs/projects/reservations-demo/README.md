@@ -30,7 +30,7 @@ Everything but the first three routes needs `Authorization: Bearer <token>`; oth
 - `GET /api/v1/events`, `GET /api/v1/events/{id}/seats`: proxied to Reservations. A seat is `free`, `held` or `reserved`.
 - `POST /api/v1/reservations` `{seat_id}`: hold a free seat for the logged-in user (the holder always comes from the token). 201 with the reservation (`status: held`, `hold_expires_at`, `seconds_left`), 409 when the seat is already taken, 404 for an unknown seat.
 - `GET /api/v1/reservations`: the logged-in user's reservations only. Reservations has no route that reads or changes another user's. A reservation is `held`, `payment_pending`, `confirmed` or `failed`; a failed reservation carries `failure_reason`.
-- `POST /api/v1/reservations/{id}/payment` `{payment_method: "accepted_card" | "declined_card"}`: pay for the logged-in user's hold. 202 with the reservation (`payment_pending`, then `confirmed`, or `failed` with the reason for `declined_card`, a moment later), 404 for an unknown reservation or another user's, 409 when the hold has expired. Asking again for a reservation already pending or confirmed answers 202 and charges nothing more.
+- `POST /api/v1/reservations/{id}/payment` `{payment_method: "accepted_card" | "declined_card"}`: pay for the logged-in user's hold. 202 with the reservation (`payment_pending`, then `confirmed`, or `failed` with the reason for `declined_card`, a moment later), 404 for an unknown reservation or another user's, 409 when the hold has expired. Asking again for a reservation already pending, confirmed or failed answers 202 and charges nothing more.
 - `GET /api/v1/payments`: the logged-in user's payments only.
 
 ## Holds
@@ -52,6 +52,8 @@ The two services share no code and no database. `messaging.py` is deliberately t
 ## Frontend
 
 The user list (create users, "Log in as …") and, after login, the events, the user's reservations with a countdown, and the seats of the chosen event, where a free seat has a Hold button. A held reservation has a Pay button and a "Pay with a declined card" button; a declined payment shows the reservation as failed with the reason and the seat `free` again; after paying, the list polls every second until the reservation is `confirmed` (the seat shows `reserved`), with no reload. A hold that can't be paid shows the reason. A seat taken a moment earlier shows a message and the refreshed seats. The session is in `localStorage`; any 401 clears it and returns to the user list with a message.
+
+Tables are created with `create_all`, which never alters an existing one: after pulling a change that adds a column (such as `reservations.failure_reason`), run `make demo-down` (or `docker compose down --volumes`) before `make demo-up` to start from fresh volumes.
 
 ## Ports
 

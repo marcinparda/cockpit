@@ -43,7 +43,6 @@ class Reservation(Base):
     seat_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seats.id"), index=True)
     # The gateway's user id. Reservations stores it and never looks the user up.
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
-    # held, payment_pending, confirmed or failed
     status: Mapped[Literal["held", "payment_pending", "confirmed", "failed"]] = mapped_column(
         String(16), default="held"
     )
