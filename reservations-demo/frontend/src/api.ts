@@ -25,14 +25,32 @@ export interface Seat {
   status: "free" | "held" | "reserved";
 }
 
+export interface Reservation {
+  id: string;
+  event_name: string;
+  seat_label: string;
+  status: "held";
+  hold_expires_at: string;
+  seconds_left: number;
+}
+
+/** The seat was taken by someone else first. */
+export class SeatTakenError extends Error {}
+
 /** The gateway rejected the demo login: missing, tampered or expired. */
 export class LoginRejectedError extends Error {}
 
-async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  token?: string,
+  errors: Record<number, () => Error> = {},
+): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${GATEWAY_URL}${path}`, { ...init, headers });
   if (response.status === 401) throw new LoginRejectedError("Login rejected");
+  if (response.status in errors) throw errors[response.status]();
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
   return (await response.json()) as T;
 }
@@ -49,3 +67,13 @@ export const listEvents = (token: string) => request<DemoEvent[]>("/api/v1/event
 
 export const listSeats = (token: string, eventId: string) =>
   request<Seat[]>(`/api/v1/events/${eventId}/seats`, {}, token);
+
+export const holdSeat = (token: string, seatId: string) =>
+  request<Reservation>(
+    "/api/v1/reservations",
+    { method: "POST", body: JSON.stringify({ seat_id: seatId }) },
+    token,
+    { 409: () => new SeatTakenError("Seat taken") },
+  );
+
+export const listReservations = (token: string) => request<Reservation[]>("/api/v1/reservations", {}, token);

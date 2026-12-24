@@ -32,3 +32,14 @@ def test_every_service_has_a_health_check() -> None:
         ).stdout
     )
     assert all("healthcheck" in service for service in config["services"].values())
+
+
+def test_two_instances_of_reservations_run() -> None:
+    running = subprocess.run(
+        ["docker", "compose", "ps", "--status", "running", "--format", "{{.Service}}", "reservations"],
+        cwd=COMPOSE_DIR,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert len(running) >= 2

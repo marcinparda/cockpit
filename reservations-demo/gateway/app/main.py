@@ -20,7 +20,12 @@ from app.db import Base, User, engine, session_maker
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    async with httpx.AsyncClient(base_url=config.RESERVATIONS_URL, timeout=10) as client:
+    async with httpx.AsyncClient(
+        base_url=config.RESERVATIONS_URL,
+        timeout=10,
+        # No kept-alive connections: each request resolves the service name again and can reach another instance.
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=0),
+    ) as client:
         application.state.reservations = client
         yield
     await engine.dispose()
@@ -55,6 +60,10 @@ class UserOut(BaseModel):
     id: uuid.UUID
     name: str
     created_at: datetime
+
+
+class HoldCreate(BaseModel):
+    seat_id: uuid.UUID
 
 
 class SessionCreate(BaseModel):
@@ -108,11 +117,13 @@ async def log_in(body: SessionCreate, db: Db) -> SessionOut:
     return SessionOut(token=token, expires_at=expires_at, user=UserOut.model_validate(user))
 
 
-async def _forward(request: Request, path: str) -> Response:
-    """GET `path` from Reservations and pass its status and body through; 502 when it can't be reached."""
+async def _forward(
+    request: Request, path: str, *, method: str = "GET", params: dict[str, str] | None = None, body: object = None
+) -> Response:
+    """Send the request to Reservations and pass its status and body through; 502 when it can't be reached."""
     client: httpx.AsyncClient = request.app.state.reservations
     try:
-        upstream = await client.get(path)
+        upstream = await client.request(method, path, params=params, json=body)
     except httpx.HTTPError as error:
         logger.exception("Reservations request failed: %s", path)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Reservations is unavailable") from error
@@ -127,3 +138,17 @@ async def list_events(request: Request) -> Response:
 @app.get("/api/v1/events/{event_id}/seats", dependencies=[Depends(current_user)])
 async def list_seats(event_id: uuid.UUID, request: Request) -> Response:
     return await _forward(request, f"/api/v1/events/{event_id}/seats")
+
+
+@app.post("/api/v1/reservations", status_code=status.HTTP_201_CREATED)
+async def hold_seat(body: HoldCreate, request: Request, user: Annotated[User, Depends(current_user)]) -> Response:
+    """The holder is always the logged-in user; the body can't name another."""
+    return await _forward(
+        request, "/api/v1/reservations", method="POST", body={"seat_id": str(body.seat_id), "user_id": str(user.id)}
+    )
+
+
+@app.get("/api/v1/reservations")
+async def list_reservations(request: Request, user: Annotated[User, Depends(current_user)]) -> Response:
+    """Only the logged-in user's reservations."""
+    return await _forward(request, "/api/v1/reservations", params={"user_id": str(user.id)})
