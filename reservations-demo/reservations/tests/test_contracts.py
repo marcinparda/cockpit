@@ -1,4 +1,4 @@
-"""Reservations publishes `payment.requested` and consumes `payment.succeeded`; both must match `contracts/`."""
+"""Reservations publishes `payment.requested`, consumes `payment.succeeded` and `payment.failed`, per `contracts/`."""
 
 import json
 import uuid
@@ -42,3 +42,22 @@ def test_it_refuses_a_version_of_payment_succeeded_it_has_no_contract_for() -> N
 
     with pytest.raises(messaging.UnknownContract):
         consumers.parse(messaging.decode(json.dumps(golden).encode()))
+
+
+def test_it_understands_the_payment_failed_message_of_its_contract() -> None:
+    golden = example("payment.failed.v1")
+
+    event = consumers.parse_failure(messaging.decode(json.dumps(golden).encode()))
+
+    assert golden["data"] == {
+        "payment_id": str(event.payment_id),
+        "reservation_id": str(event.reservation_id),
+        "reason": event.reason,
+    }
+
+
+def test_it_refuses_a_version_of_payment_failed_it_has_no_contract_for() -> None:
+    golden = {**example("payment.failed.v1"), "version": 2}
+
+    with pytest.raises(messaging.UnknownContract):
+        consumers.parse_failure(messaging.decode(json.dumps(golden).encode()))

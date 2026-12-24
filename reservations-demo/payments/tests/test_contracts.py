@@ -1,11 +1,11 @@
-"""Payments consumes `payment.requested` and publishes `payment.succeeded`; both must match `contracts/`."""
+"""Payments consumes `payment.requested`, publishes `payment.succeeded` and `payment.failed`; all match `contracts/`."""
 
 import json
 import uuid
 from datetime import datetime
 
 import pytest
-from app import consumers, events, messaging
+from app import consumers, events, messaging, provider
 from tests.contracts import example
 
 
@@ -23,6 +23,36 @@ def test_the_payment_succeeded_event_it_publishes_matches_its_contract() -> None
     row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
 
     assert messaging.envelope(row) == golden
+
+
+def test_the_payment_failed_event_it_publishes_matches_its_contract() -> None:
+    golden = example("payment.failed.v1")
+    data = golden["data"]
+    assert isinstance(data, dict)
+
+    row = events.payment_failed(
+        events.PaymentFailedV1(
+            payment_id=uuid.UUID(data["payment_id"]),
+            reservation_id=uuid.UUID(data["reservation_id"]),
+            reason=data["reason"],
+        )
+    )
+    row.id = uuid.UUID(str(golden["message_id"]))
+    row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
+
+    assert messaging.envelope(row) == golden
+
+
+def test_the_reason_it_gives_for_a_declined_card_is_the_one_of_its_contract() -> None:
+    data = example("payment.failed.v1")["data"]
+    assert isinstance(data, dict)
+
+    assert provider.DECLINED_REASON == data["reason"]
+
+
+def test_the_provider_declines_the_declined_card_and_accepts_the_accepted_one() -> None:
+    assert provider.charge("accepted_card", 2500)
+    assert not provider.charge("declined_card", 2500)
 
 
 def test_it_understands_the_payment_requested_message_of_its_contract() -> None:
