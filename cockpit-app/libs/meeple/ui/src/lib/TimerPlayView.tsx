@@ -111,7 +111,7 @@ export function TimerPlayView({
         })}
       </ul>
 
-      <div className="relative grid shrink-0 grid-cols-4 gap-2">
+      <div className="relative grid shrink-0 grid-cols-4 gap-1.5 [&_button]:gap-1 [&_button]:px-1.5">
         <Button variant="outline" onClick={paused ? onResume : onPause}>
           {paused ? <Play /> : <Pause />}
           {paused ? 'Resume' : 'Pause'}
@@ -122,8 +122,8 @@ export function TimerPlayView({
         <Button variant="outline" onClick={onSkip}>
           <Ban /> Skip
         </Button>
-        <Button variant="destructive" onClick={onEnd}>
-          <Square /> End game
+        <Button variant="destructive" aria-label="End game" onClick={onEnd}>
+          <Square /> End
         </Button>
       </div>
     </div>
