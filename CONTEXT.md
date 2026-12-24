@@ -264,6 +264,16 @@ _Avoid_: violation, bug
 The `Enforced by:` line on a rule or ADR, saying what guarantees it: lint, test, script, audit or review.
 _Avoid_: tag, label
 
+### Reservations demo
+
+**Artificial user**:
+A user of the reservations demo, created on demand in its gateway with only a name. It is not a Cockpit User and has no password or Permissions.
+_Avoid_: demo account, test user
+
+**Demo login**:
+The signed, expiring token the demo's gateway issues when you log in as an artificial user. Unrelated to a Cockpit Session.
+_Avoid_: session (that is Cockpit's), JWT
+
 ## Relationships
 
 - Cockpit is built for one owner today; the User, Role and Permission model stays so multi-user remains possible.

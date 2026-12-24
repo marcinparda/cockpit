@@ -18,6 +18,8 @@ PR checks: `api-checks.yml` and `app-checks.yml` run on every PR to `master`, wi
 
 - `standards-checks.yml`: every PR, with no `changes` job → `make standards-check` (the gate's own tests, then every script in `scripts/standards-checks/`), after installing gitleaks and editorconfig-checker (shellcheck ships with the runner image). It is not a `result` job and not yet in the `master` ruleset's required checks; it still fails the PR's checks when a standards check fails.
 
+`reservations-demo-checks.yml` is the exception: it has a workflow-level `paths:` filter (`reservations-demo/**` and itself), runs `make check-reservations-demo` (it boots the demo's Docker stack on the runner), and is not a required check. The demo is never deployed ([ADR 0013](../adr/0013-reservations-demo-is-a-separate-undeployed-project.md)).
+
 The check workflows call the same make targets as the local pre-push hook ([quality gate](../standards/global/quality-gate.md)). App Checks passes `BASE`, picked by the local action `.github/actions/pick-affected-base`: on a PR, the merge-base with `master`; via `workflow_call`, the last successful "Deploy App" commit (a deploy's merge-base with `master` is the commit itself). No deploy calls App Checks that way: "Deploy App" and "Deploy All Apps" run their own `nx` lint, build and test steps, without the Prettier check; "Deploy API" calls `api-checks.yml`.
 
 **Journey tests** (`e2e` job in `app-checks.yml`) runs the Playwright journey tests, both tiers ([Running Journey Tests](../standards/testing/test-writing.md#running-journey-tests)), of as few `*-e2e` projects as the change needs. It runs the union of two sets:
