@@ -3,7 +3,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
@@ -20,13 +20,14 @@ from app.db import Base, User, engine, session_maker
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    async with httpx.AsyncClient(
-        base_url=config.RESERVATIONS_URL,
-        timeout=10,
-        # No kept-alive connections: each request resolves the service name again and can reach another instance.
-        limits=httpx.Limits(max_connections=100, max_keepalive_connections=0),
-    ) as client:
-        application.state.reservations = client
+    # No kept-alive connections: each request resolves the service name again and can reach another instance.
+    limits = httpx.Limits(max_connections=100, max_keepalive_connections=0)
+    async with (
+        httpx.AsyncClient(base_url=config.RESERVATIONS_URL, timeout=10, limits=limits) as reservations,
+        httpx.AsyncClient(base_url=config.PAYMENTS_URL, timeout=10, limits=limits) as payments,
+    ):
+        application.state.reservations = reservations
+        application.state.payments = payments
         yield
     await engine.dispose()
 
@@ -64,6 +65,10 @@ class UserOut(BaseModel):
 
 class HoldCreate(BaseModel):
     seat_id: uuid.UUID
+
+
+class PaymentCreate(BaseModel):
+    payment_method: Literal["accepted_card"]
 
 
 class SessionCreate(BaseModel):
@@ -118,15 +123,21 @@ async def log_in(body: SessionCreate, db: Db) -> SessionOut:
 
 
 async def _forward(
-    request: Request, path: str, *, method: str = "GET", params: dict[str, str] | None = None, body: object = None
+    request: Request,
+    path: str,
+    *,
+    service: Literal["reservations", "payments"] = "reservations",
+    method: str = "GET",
+    params: dict[str, str] | None = None,
+    body: object = None,
 ) -> Response:
-    """Send the request to Reservations and pass its status and body through; 502 when it can't be reached."""
-    client: httpx.AsyncClient = request.app.state.reservations
+    """Send the request to a service and pass its status and body through; 502 when it can't be reached."""
+    client: httpx.AsyncClient = getattr(request.app.state, service)
     try:
         upstream = await client.request(method, path, params=params, json=body)
     except httpx.HTTPError as error:
-        logger.exception("Reservations request failed: %s", path)
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Reservations is unavailable") from error
+        logger.exception("Request to %s failed: %s", service, path)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{service.capitalize()} is unavailable") from error
     return Response(upstream.content, upstream.status_code, media_type=upstream.headers.get("content-type"))
 
 
@@ -152,3 +163,22 @@ async def hold_seat(body: HoldCreate, request: Request, user: Annotated[User, De
 async def list_reservations(request: Request, user: Annotated[User, Depends(current_user)]) -> Response:
     """Only the logged-in user's reservations."""
     return await _forward(request, "/api/v1/reservations", params={"user_id": str(user.id)})
+
+
+@app.post("/api/v1/reservations/{reservation_id}/payment", status_code=status.HTTP_202_ACCEPTED)
+async def pay_for_reservation(
+    reservation_id: uuid.UUID, body: PaymentCreate, request: Request, user: Annotated[User, Depends(current_user)]
+) -> Response:
+    """Pay for the logged-in user's hold. Reservations answers 404 for anyone else's, and asking twice charges once."""
+    return await _forward(
+        request,
+        f"/api/v1/reservations/{reservation_id}/payment",
+        method="POST",
+        body={"user_id": str(user.id), "payment_method": body.payment_method},
+    )
+
+
+@app.get("/api/v1/payments")
+async def list_payments(request: Request, user: Annotated[User, Depends(current_user)]) -> Response:
+    """Only the logged-in user's payments."""
+    return await _forward(request, "/api/v1/payments", service="payments", params={"user_id": str(user.id)})

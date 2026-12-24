@@ -34,6 +34,23 @@ def test_every_service_has_a_health_check() -> None:
     assert all("healthcheck" in service for service in config["services"].values())
 
 
+def test_each_service_has_its_own_database_and_none_reads_another() -> None:
+    config = json.loads(
+        subprocess.run(
+            ["docker", "compose", "config", "--format", "json"],
+            cwd=COMPOSE_DIR,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    hosts = {
+        name: config["services"][name]["environment"]["DATABASE_URL"].split("@")[1].split(":")[0]
+        for name in ("gateway", "reservations", "payments")
+    }
+    assert hosts == {"gateway": "gateway-db", "reservations": "reservations-db", "payments": "payments-db"}
+
+
 def test_two_instances_of_reservations_run() -> None:
     running = subprocess.run(
         ["docker", "compose", "ps", "--status", "running", "--format", "{{.Service}}", "reservations"],

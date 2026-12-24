@@ -284,6 +284,14 @@ _Avoid_: demo account, test user
 The signed, expiring token the demo's gateway issues when you log in as an artificial user. Unrelated to a Cockpit Session.
 _Avoid_: session (that is Cockpit's), JWT
 
+**Outbox**:
+The table in which a demo service stores an event in the same transaction as the state change it describes; a relay publishes the stored events to RabbitMQ afterwards.
+_Avoid_: event queue, message log
+
+**Event contract**:
+One version of a message that Reservations and Payments exchange, with a golden example in `reservations-demo/contracts/` that the publisher and the consumer both test against.
+_Avoid_: schema, API
+
 ## Relationships
 
 - Cockpit is built for one owner today; the User, Role and Permission model stays so multi-user remains possible.
