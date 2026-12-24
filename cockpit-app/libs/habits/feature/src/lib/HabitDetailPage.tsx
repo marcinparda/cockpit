@@ -19,12 +19,12 @@ import {
   SegmentedControl,
   heatmapRange,
   SectionHeading,
-  toDateKey,
   type HeatmapState,
   scheduleLabel,
 } from '@cockpit-app/habits-ui';
 import { Badge, Button } from '@cockpit-app/shared-react-ui';
 import { HabitSheet } from './HabitSheet';
+import { WithToday } from './WithToday';
 import { HabitCreationSheet } from './HabitCreationSheet';
 import { entryStatus } from './entryStatus';
 import {
@@ -81,6 +81,16 @@ function entryDisplay(entry: HabitEntry): string {
 }
 
 export function HabitDetailPage() {
+  return (
+    <WithToday>{(today) => <HabitDetailContent today={today} />}</WithToday>
+  );
+}
+
+interface HabitDetailContentProps {
+  today: string;
+}
+
+function HabitDetailContent({ today }: HabitDetailContentProps) {
   const { id } = useParams<{ id: string }>();
   const [timeRange, setTimeRange] = useState<TimeRange>('1Y');
   const [editOpen, setEditOpen] = useState(false);
@@ -88,7 +98,7 @@ export function HabitDetailPage() {
 
   const habitId = id ?? '';
   const weeks = RANGE_WEEKS[timeRange];
-  const dateRange = heatmapRange(weeks);
+  const dateRange = heatmapRange(weeks, today);
 
   const { data: habit, isLoading: habitLoading } = useHabit(habitId);
   const { data: entries = [], isLoading: entriesLoading } = useHabitEntries(
@@ -121,7 +131,6 @@ export function HabitDetailPage() {
     entries,
     frozenDays(freezes, habit.id, dateRange.startDate, dateRange.endDate),
   );
-  const today = toDateKey(new Date());
   const habitFreezes = sortFreezes(
     freezes.filter((f) => f.habit_ids.includes(habit.id)),
     today,
@@ -222,6 +231,7 @@ export function HabitDetailPage() {
           <div className="rounded-xl border p-4">
             <HeatmapCalendar
               entries={heatmapEntries}
+              today={today}
               color={habit.color ?? DEFAULT_SWATCH_COLOR}
               weeks={weeks}
               onCellClick={handleCellClick}

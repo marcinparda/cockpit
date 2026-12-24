@@ -20,7 +20,7 @@ class BaseTokenModel(BaseModel):
     __abstract__ = True
 
     id: Mapped[UUIDType] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"), init=False
+        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"), init=False
     )
     jti: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True, init=False)
     user_id: Mapped[UUIDType] = mapped_column(

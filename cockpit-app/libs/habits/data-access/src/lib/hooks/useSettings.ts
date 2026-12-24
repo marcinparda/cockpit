@@ -15,6 +15,8 @@ interface UpdateSettingsPayload {
 export function useSettings() {
   return useQuery<UserHabitSettings>({
     queryKey: queryKeys.habits.settings(),
+    // Every screen waits for this read to know today's date: give up fast so a failure falls back to the device's timezone.
+    retry: 1,
     queryFn: () =>
       fetcher({
         url: `${environments.apiUrl}${SETTINGS_ENDPOINTS.GET}`,

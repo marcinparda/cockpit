@@ -45,7 +45,7 @@ Some services intentionally deviate from the standard 3-layer structure:
 
 ## Database Design
 
-- **Primary Keys**: All models use UUID primary keys with PostgreSQL's `uuid_generate_v4()`
+- **Primary Keys**: Every model has a single UUID primary key `id` whose server default is the SQL expression `text("uuid_generate_v4()")` (`src/tests/architecture/test_models.py` checks both, as part of `make check`)
 - **Timestamps**: All models inherit from `BaseModel` which provides `created_at` and `updated_at` fields
 - **Relationships**: Proper SQLAlchemy relationships with cascade delete where appropriate
 - **Async Operations**: Fully async database operations using SQLAlchemy's async engine

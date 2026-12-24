@@ -12,6 +12,11 @@ interface FetcherArgs<ResponseData> {
    */
   withRedirect?: boolean;
   withCredentials?: boolean;
+  /**
+   * Whether a 401 starts a token refresh and a retry. Defaults to true.
+   * The refresh call itself sets it to false: a 401 there would otherwise await the refresh it is part of.
+   */
+  withRefresh?: boolean;
 }
 
 let refreshPromise: Promise<unknown> | null = null;
@@ -35,6 +40,7 @@ export async function fetcher<ResponseData>({
   options = {},
   withRedirect = true,
   withCredentials = true,
+  withRefresh = true,
 }: FetcherArgs<ResponseData>) {
   if (withCredentials) {
     options.credentials = 'include';
@@ -42,7 +48,7 @@ export async function fetcher<ResponseData>({
   // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the shared fetcher is where every API call ends up.
   const response = await fetch(url, options);
 
-  if (response.status === 401) {
+  if (response.status === 401 && withRefresh) {
     try {
       await refreshOnce();
       return fetcher({

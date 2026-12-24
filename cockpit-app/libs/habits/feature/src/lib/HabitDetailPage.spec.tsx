@@ -14,6 +14,11 @@ import {
 
 vi.mock('@cockpit-app/habits-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useSettings: () => ({
+    data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    isLoading: false,
+  }),
+  useUpdateSettings: () => ({ mutate: vi.fn() }),
   useHabit: vi.fn(),
   useHabitEntries: vi.fn(),
   useHabitStreak: vi.fn(),
@@ -235,7 +240,7 @@ describe('HabitDetailPage', () => {
         'true',
       );
       expect(gridCells()).toHaveLength(weeks * 7 - FUTURE_DAYS_THIS_WEEK);
-      const range = heatmapRange(weeks);
+      const range = heatmapRange(weeks, toDateKey(new Date()));
       expect(dataAccess.useHabitEntries).toHaveBeenLastCalledWith(
         'habit-1',
         range,

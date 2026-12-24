@@ -1,6 +1,6 @@
 import { formatArticleDate } from './shared/date';
 
-export interface ArticlePageProps {
+interface ArticlePageProps {
   title: string;
   pubDate: Date;
   /** The article body, rendered from Markdown at build time. */

@@ -17,14 +17,14 @@ Layer 4 — apps          (can import: anything)     → type:app
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` (shared), `@cockpit-app/cv-util` (App util, `libs/<app>/util`) |
 | data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
-| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/store-ui`, `@cockpit-app/parda-me-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
-| feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
+| ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/meeple-ui`, `@cockpit-app/store-ui`, `@cockpit-app/parda-me-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
+| feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/meeple-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
 
 ### Nx Library Tags Required
 Enforced by: lint (@nx/enforce-module-boundaries) | script (scripts/standards-checks/frontend-workspace)
 
-Every library must have both `type:*` (util/data-access/ui/feature; `type:e2e` for journey-test apps, `type:tooling` for `tools/eslint-rules`) and `scope:*` (shared/cockpit/login/cv/store/habits/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
+Every library must have both `type:*` (util/data-access/ui/feature; `type:e2e` for journey-test apps, `type:tooling` for `tools/eslint-rules`) and `scope:*` (shared/cockpit/login/cv/store/habits/meeple/parda-me) tags. Source: `eslint.config.mjs` depConstraints.
 
 Libs are also split by scope — **shared** libs (under `libs/shared/`) may be imported by any lib or app at the same or higher layer. **App-specific** libs (e.g. `libs/cockpit/ui/`) may only be imported by their own app.
 
@@ -103,6 +103,7 @@ cockpit-app/
 │   ├── cv/          # React 19 — CV editor (port 4204)
 │   ├── store/       # React 19 — key-value store browser (port 4205)
 │   ├── habits/      # React 19 — habit tracker (port 4208, habits.parda.me)
+│   ├── meeple/      # React 19 — helpers for board game nights, installable and offline (port 4209, meeple.parda.me)
 │   └── parda-me/    # React Router 7, prerendered — public App parda.me (port 4200)
 └── libs/
     ├── cockpit/data-access/           # Dashboard Tiles query + favorite mutation (+ /testing mock factories)
@@ -114,6 +115,8 @@ cockpit-app/
     ├── habits/data-access/            # Habits API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
+    ├── meeple/ui/                     # Meeple App UI (helper grid, settings view; pure)
+    ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry
     ├── store/data-access/             # Store API, hooks, schemas, endpoints (+ /testing mock factories)
     ├── store/ui/                      # Store App UI (MonacoEditor; pure)
     ├── store/feature/                 # Store browser page, key tree, entry panel
@@ -140,6 +143,7 @@ Enforced by: review
 | cv      | TanStack Query for server state                                                |
 | store   | TanStack Query + `useReducer` for tree state                                   |
 | habits  | TanStack Query, service worker registered for push notifications               |
+| meeple  | `localStorage` for settings, a service worker caching the build for offline use |
 | parda-me | None: route loaders run at build time (prerender), pages are static             |
 
 ### Deployment

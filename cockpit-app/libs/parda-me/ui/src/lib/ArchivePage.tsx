@@ -3,7 +3,7 @@ import { EntryLink } from './shared/EntryLink';
 import { formatMonthAndDay } from './shared/date';
 import type { EntrySummary } from './shared/types';
 
-export interface ArchivePageProps {
+interface ArchivePageProps {
   heading: string;
   rss: { href: string; label: string };
   /** Shown between the heading/RSS link and the list. */

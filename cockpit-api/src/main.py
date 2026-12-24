@@ -8,7 +8,9 @@ from fastapi.responses import JSONResponse
 
 from src.common.middleware.jwt_validation import JWTValidationMiddleware
 from src.common.middleware.rate_limit import RateLimitMiddleware
+from src.common.middleware.request_context import REQUEST_ID_HEADER, RequestContextMiddleware
 from src.core.config import settings
+from src.core.logging import configure_logging
 from src.core.scheduler import task_scheduler
 from src.services.authentication.router import router as authentication_router
 from src.services.authorization.router import router as authorization_router
@@ -26,8 +28,7 @@ from src.services.redis_store.router import router as redis_store_router
 from src.services.users.router import router as users_router
 from src.services.vikunja.router import router as vikunja_router
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+configure_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -81,19 +82,20 @@ origins: list[str] = (
     else [str(settings.CORS_ORIGINS)]
 )
 
+# The last middleware added is the outermost. CORS is outermost so every response carries its headers, the generic 500
+# from RequestContextMiddleware and the 401 from JWT validation included; RequestContextMiddleware wraps the rest so
+# every log line they write carries the request ID.
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(JWTValidationMiddleware)
+app.add_middleware(RequestContextMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=settings.CORS_ALLOW_CREDENTIALS,
     allow_methods=settings.CORS_ALLOW_METHODS,
     allow_headers=settings.CORS_ALLOW_HEADERS,
+    expose_headers=[REQUEST_ID_HEADER],
 )
-
-# Add rate limiting middleware
-app.add_middleware(RateLimitMiddleware)
-
-# Add JWT validation middleware
-app.add_middleware(JWTValidationMiddleware)
 
 app.include_router(users_router, prefix="/api/v1/users")
 app.include_router(authentication_router, prefix="/api/v1/authentication")

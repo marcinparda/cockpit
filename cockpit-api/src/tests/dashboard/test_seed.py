@@ -7,18 +7,26 @@ import pytest
 
 from src.services.dashboard import tile_urls
 
-SEED_MIGRATION = Path(__file__).parents[3] / "alembic/versions/b8c9d0e1f2a3_seed_dashboard_tiles.py"
+VERSIONS = Path(__file__).parents[3] / "alembic/versions"
+SEED_MIGRATION = VERSIONS / "b8c9d0e1f2a3_seed_dashboard_tiles.py"
+MEEPLE_MIGRATION = VERSIONS / "1b7d9e4a6c20_seed_meeple_tile.py"
 
 
-def load_seeded_tiles() -> list[dict]:
-    spec = importlib.util.spec_from_file_location("seed_dashboard_tiles", SEED_MIGRATION)
+def load_module(path: Path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.TILES
+    return module
 
 
-def test_seed_reproduces_former_catalog_order_and_access_rules():
+def load_seeded_tiles() -> list[dict]:
+    """The first seed's Tiles plus the Tiles later migrations added (Meeple), without access rules."""
+    meeple = load_module(MEEPLE_MIGRATION).TILE
+    return [*load_module(SEED_MIGRATION).TILES, {**meeple, "feature": None, "role": None}]
+
+
+def test_seed_reproduces_former_catalog_order_and_access_rules_and_adds_meeple_for_every_user():
     tiles = load_seeded_tiles()
 
     assert [(t["key"], t["feature"], t["role"]) for t in tiles] == [
@@ -29,6 +37,7 @@ def test_seed_reproduces_former_catalog_order_and_access_rules():
         ("redis-store", "redis_store", None),
         ("habits", "habits", None),
         ("storybook", None, "Admin"),
+        ("meeple", None, None),
     ]
 
 

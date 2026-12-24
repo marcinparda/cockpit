@@ -1,11 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import {
-  login,
-  getCurrentUser,
-  refreshAccessToken,
-  logout,
-  changePassword,
-} from './api';
+import { login, getCurrentUser, refreshAccessToken, logout } from './api';
 
 const { mockBaseApi } = vi.hoisted(() => ({
   mockBaseApi: {
@@ -21,7 +15,6 @@ vi.mock('./endpoints', () => ({
     logout: () => '/api/v1/authentication/sessions/logout',
     refresh: () => '/api/v1/authentication/tokens/refresh',
     user: () => '/api/v1/authentication/sessions/me',
-    changePassword: () => '/api/v1/authentication/passwords/change',
   },
 }));
 
@@ -81,6 +74,7 @@ describe('authentication api', () => {
         '/api/v1/authentication/tokens/refresh',
         expect.anything(),
         {},
+        false,
       );
     });
   });
@@ -93,18 +87,6 @@ describe('authentication api', () => {
         '/api/v1/authentication/sessions/logout',
         expect.anything(),
         {},
-      );
-    });
-  });
-
-  describe('changePassword', () => {
-    it('calls postRequest with current and new password', async () => {
-      mockBaseApi.postRequest.mockResolvedValue({ detail: 'changed' });
-      await changePassword('oldpass', 'newpass');
-      expect(mockBaseApi.postRequest).toHaveBeenCalledWith(
-        '/api/v1/authentication/passwords/change',
-        expect.anything(),
-        { current_password: 'oldpass', new_password: 'newpass' },
       );
     });
   });

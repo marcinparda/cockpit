@@ -34,6 +34,8 @@
       "@cockpit-app/cv-data-access": ["libs/cv/data-access/src/index.ts"],
       "@cockpit-app/cv-feature": ["libs/cv/feature/src/index.ts"],
       "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
+      "@cockpit-app/meeple-feature": ["libs/meeple/feature/src/index.ts"],
+      "@cockpit-app/meeple-ui": ["libs/meeple/ui/src/index.ts"],
       "@cockpit-app/parda-me-data-access": [
         "libs/parda-me/data-access/src/index.ts"
       ],

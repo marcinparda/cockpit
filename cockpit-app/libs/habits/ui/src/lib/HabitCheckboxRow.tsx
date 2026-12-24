@@ -7,7 +7,7 @@ import { HABIT_ICONS } from './icons';
 import { truncateName } from './utils/text';
 
 /** Fields the row reads; any richer habit object satisfies it. */
-export interface CheckableHabit {
+interface CheckableHabit {
   name: string;
   icon: string;
   color?: string | null;

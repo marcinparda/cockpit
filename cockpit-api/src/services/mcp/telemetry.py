@@ -10,7 +10,6 @@ Every call gets a server-made trace ID. A failed result carries it in `error.det
 
 import json
 import logging
-import re
 import time
 import uuid
 from collections.abc import Iterable
@@ -25,29 +24,13 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import CallToolResult, ContentBlock, TextContent
 from pydantic import ValidationError
 
+from src.common.redaction import mask
 from src.services.mcp import permissions
 from src.services.mcp.results import error_result
 
 logger = logging.getLogger(__name__)
 
 Outcome = Literal["ok", "partial", "tool_error", "validation_error"]
-
-_MASKS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 [token]"),
-    (re.compile(r"\b(?:sk|pk|ghp|gho|ghs|xox[a-z]|lf)[-_][A-Za-z0-9_-]{8,}"), "[token]"),
-    (re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]+"), "[token]"),
-    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
-    (re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b"), "[iban]"),
-    (re.compile(r"\b(?:\d[ -]?){13,19}\b"), "[card]"),
-    (re.compile(r"(?<![\w.])\+?\d(?:[ .()-]?\d){7,13}(?!\w)"), "[phone]"),
-]
-
-
-def mask(text: str) -> str:
-    """Replace emails, phone numbers, IBANs, card numbers and bearer/API tokens with placeholders."""
-    for pattern, replacement in _MASKS:
-        text = pattern.sub(replacement, text)
-    return text
 
 
 @dataclass(frozen=True)

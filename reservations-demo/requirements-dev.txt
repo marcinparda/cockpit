@@ -1,0 +1,6 @@
+-r gateway/requirements.txt
+-r reservations/requirements.txt
+-r payments/requirements.txt
+ruff==0.17.8
+mypy==2.5.0
+pytest==9.2.0

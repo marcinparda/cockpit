@@ -1,13 +1,10 @@
 import {
   getCurrentUser,
-  changePassword,
   login,
-  logout,
   getMagicLinkAvailability,
   previewMagicLink,
   redeemMagicLink,
   redeemMagicLinkCode,
-  refreshAccessToken,
   requestMagicLink,
 } from './api';
 import { logoutAndRedirect } from './redirect';
@@ -41,8 +38,6 @@ function magicLinkFailure(error: unknown): MagicLinkFailure {
   return MAGIC_LINK_FAILURES.find((f) => message.includes(f)) ?? 'unknown';
 }
 
-export type { MagicLinkFailure };
-
 export {
   getMagicLinkAvailability,
   previewMagicLink,
@@ -51,10 +46,7 @@ export {
   requestMagicLink,
   magicLinkFailure,
   getCurrentUser,
-  changePassword,
   login,
-  logout,
-  refreshAccessToken,
   isLoggedIn,
   logoutAndRedirect,
 };

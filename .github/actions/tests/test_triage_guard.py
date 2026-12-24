@@ -15,10 +15,14 @@ SCRIPT = Path(__file__).resolve().parents[1] / "triage-guard" / "guard.py"
 
 FAKE_GH = """#!/usr/bin/env bash
 case "$3" in
-  5) echo "Weekly follow-up triage 2026-12-21" ;;
-  *) echo "Architecture drift" ;;
+  5) echo '{"title":"Weekly follow-up triage 2026-12-21","author":{"login":"app/github-actions"}}' ;;
+  7) echo '{"title":"Weekly follow-up triage 2026-12-21","author":{"login":"someone-else"}}' ;;
+  *) echo '{"title":"Architecture drift","author":{"login":"app/github-actions"}}' ;;
 esac
 """
+
+
+MARK = "python3 .github/actions/mark-item/mark_item.py pr:1 done 5 --text "
 
 
 class GuardTest(unittest.TestCase):
@@ -61,6 +65,11 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue close 6 && gh issue close 5"), 2)
         self.assertEqual(self.bash("gh issue edit --body-file f"), 2)
 
+    def test_weekly_title_by_another_author_is_not_a_weekly_issue(self) -> None:
+        self.assertEqual(self.bash("gh issue edit 7 --body-file f"), 2)
+        self.assertEqual(self.bash("gh issue close 7"), 2)
+        self.assertEqual(self.bash("gh issue close 5"), 0)
+
     def test_indirection_is_blocked(self) -> None:
         self.assertEqual(self.bash("gh issue close $(echo 6)"), 2)
         self.assertEqual(self.bash("gh issue close 5 $(echo 6)"), 2)
@@ -68,6 +77,43 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue create --title 'fix bash `eval`' --body-file $RUNNER_TEMP/f"), 0)
         self.assertEqual(self.bash("gh issue list --search eval"), 0)
         self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
+
+    def test_separators_inside_quotes_are_text(self) -> None:
+        mark = MARK
+        for text in ("a; b", "x | y", "a || b", "a && b", "a\nb", "a & b"):
+            self.assertEqual(self.bash(f"{mark}'{text}'"), 0, text)
+            self.assertEqual(self.bash(f'{mark}"{text}"'), 0, text)
+        self.assertEqual(self.bash(f"{mark}'it\\'s; fine'"), 2)  # open quote after the escaped one
+        self.assertEqual(self.bash(f'{mark}"say \\"a; b\\""'), 0)
+
+    def test_forbidden_after_marking_is_blocked(self) -> None:
+        mark = MARK
+        for sep in (";", "|", "||", "&&", "&", "\n"):
+            self.assertEqual(self.bash(f"{mark}'a; b' {sep} gh issue close 6"), 2, sep)
+            self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 6"), 2, sep)
+            self.assertEqual(self.bash(f"{mark}'a' {sep} gh issue close 5"), 0, sep)
+
+    def test_shell_constructs_cannot_hide_a_forbidden_command(self) -> None:
+        for command in (
+            'echo "$(gh issue close 6)"',
+            "echo \"it's $(gh issue close 6) it's\"",
+            "echo \"it's `gh issue close 6` it's\"",
+            "gh issue \\\nclose 6",
+            "echo $'\\'' ; gh issue close 6 ; echo '",
+            "(gh issue close 6)",
+            "{ gh issue close 6; }",
+            "FOO=1 gh issue close 6",
+            "if true; then gh issue close 6; fi",
+        ):
+            self.assertEqual(self.bash(command), 2, command)
+        self.assertEqual(self.bash("gh issue close \\\n5"), 0)
+        self.assertEqual(self.bash("(gh issue close 5)"), 0)
+        self.assertEqual(self.bash("gh issue create --title t --body \"$(cat f)\""), 0)
+        self.assertEqual(self.bash("gh issue view 6 2>&1"), 0)
+
+    def test_unbalanced_quotes_block(self) -> None:
+        self.assertEqual(self.bash("echo 'abc"), 2)
+        self.assertEqual(self.bash('echo "abc'), 2)
 
     def test_bad_input_blocks(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT)], input="nope", capture_output=True, text=True)

@@ -23,7 +23,7 @@ A Tile the User has starred. Favorite tiles appear first on the Dashboard, and e
 _Avoid_: pinned tile, starred app
 
 **App**:
-One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits, parda.me).
+One independently deployed frontend under `apps/` (Dashboard, Login, CV, Store, Habits, Meeple, parda.me).
 _Avoid_: frontend, project, site
 
 **API**:
@@ -132,6 +132,16 @@ _Avoid_: custom relation, ad hoc relation
 The set of Relations allowed in the Vault, kept in the "Edges" section of the Vault's `README.md`, which is its single source of truth. A Relation not listed there is added there first.
 _Avoid_: edge list, schema
 
+### Meeple
+
+**Meeple**:
+The App with helpers for board game nights, made for one phone lying on the table or passed around. Open to every logged-in User without a Permission; installable on the home screen and usable offline after the first visit. Named after the small wooden pawn.
+_Avoid_: board game app, game night app
+
+**Helper**:
+One tool inside Meeple (Turn timer, Dice, Spy, Narrator), shown as a card on Meeple's home screen next to Settings. Not a Tile: Tiles belong to the Dashboard. A Helper that isn't built isn't listed.
+_Avoid_: mini-app, widget, tile (for a Meeple card)
+
 ### Habits
 
 **Habit**:
@@ -189,6 +199,36 @@ _Avoid_: range, month (for a Report period)
 **Preset habit**:
 A built-in template that is copied into a User's own Habits. Not a live link.
 _Avoid_: default habit, template habit
+
+### Year Goals
+
+**Year goal**:
+Something a User wants to reach within one calendar year, of one Goal type. Unlike a Habit it has no Schedule or Streak: progress is recorded per month, never per day.
+_Avoid_: habit, target (for the whole goal), resolution
+
+**Goal type**:
+How a Year goal is measured: _yearly counter_ (month amounts add up to a target for the year), _monthly goal_ (a target that starts from zero every month), _average_ (one value per month kept at least or at most at a target) or _step list_ (named steps to tick off; a one-off goal is a list with one step).
+_Avoid_: value type (that is a Habit's), goal kind
+
+**Month record**:
+What a User noted for one Year goal in one month: an amount or an average, with an optional note. It can be changed at any time, also for past months.
+_Avoid_: entry (that is a Habit's), log
+
+**Starting amount**:
+The part of a yearly counter that belongs to no month, such as progress made before the User began recording. It counts towards the total but isn't in the month history.
+_Avoid_: offset, initial value
+
+**Pace**:
+How a yearly counter's total compares with an even spread of its target over the months from the goal's start month to December.
+_Avoid_: trend, forecast
+
+**Dropped goal**:
+A Year goal the User has given up on, with an optional reason. It keeps its history.
+_Avoid_: deleted goal, failed goal, archived goal
+
+**Goal category**:
+A User-defined grouping of Year goals (e.g. Sport), separate from Habit categories.
+_Avoid_: tag, folder
 
 ### AI and integrations
 
@@ -263,6 +303,24 @@ _Avoid_: violation, bug
 **Enforcement marker**:
 The `Enforced by:` line on a rule or ADR, saying what guarantees it: lint, test, script, audit or review.
 _Avoid_: tag, label
+
+### Reservations demo
+
+**Artificial user**:
+A user of the reservations demo, created on demand in its gateway with only a name. It is not a Cockpit User and has no password or Permissions.
+_Avoid_: demo account, test user
+
+**Demo login**:
+The signed, expiring token the demo's gateway issues when you log in as an artificial user. Unrelated to a Cockpit Session.
+_Avoid_: session (that is Cockpit's), JWT
+
+**Outbox**:
+The table in which a demo service stores an event in the same transaction as the state change it describes; a relay publishes the stored events to RabbitMQ afterwards.
+_Avoid_: event queue, message log
+
+**Event contract**:
+One version of a message that Reservations and Payments exchange, with a golden example in `reservations-demo/contracts/` that the publisher and the consumer both test against.
+_Avoid_: schema, API
 
 ## Relationships
 

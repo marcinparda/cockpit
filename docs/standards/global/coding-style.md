@@ -26,7 +26,7 @@ Enforced by: lint (Prettier, ruff format)
 Standardize on spaces or tabs and enforce with editor/linter settings.
 
 ### No Dead Code
-Enforced by: lint (ruff F401, ERA001)
+Enforced by: lint (ruff F401, ERA001), script (knip)
 
 Remove unused imports, commented-out blocks, and orphaned functions instead of leaving them behind.
 

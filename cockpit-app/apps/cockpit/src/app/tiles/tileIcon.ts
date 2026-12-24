@@ -4,6 +4,7 @@ import {
   Brain,
   CheckSquare,
   Database,
+  Dices,
   DollarSign,
   LayoutGrid,
   User,
@@ -16,6 +17,7 @@ const TILE_ICONS = {
   'check-square': CheckSquare,
   database: Database,
   'dollar-sign': DollarSign,
+  dices: Dices,
   user: User,
 } as const;
 

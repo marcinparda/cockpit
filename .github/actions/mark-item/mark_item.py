@@ -27,7 +27,8 @@ MARKS = {
     "left-as-is": " - done ✅ (left as is, #{issue})",
     "wont-fix": " - won't fix 🚫 (#{issue})",
 }
-MARK_PREFIXES = (" - done ✅", " - won't fix 🚫")
+# What every mark starts with, up to its issue number: derived, so a changed mark text needs one edit.
+MARK_PREFIXES = tuple(sorted({mark.split("(")[0].rstrip() for mark in MARKS.values()}))
 
 
 class Refused(Exception):

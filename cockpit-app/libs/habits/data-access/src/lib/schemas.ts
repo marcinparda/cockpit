@@ -102,8 +102,6 @@ export const VapidPublicKeySchema = z.object({
 }) satisfies z.ZodType<VapidPublicKeyResponse>;
 
 export type Habit = z.infer<typeof HabitSchema>;
-export type HabitType = Habit['type'];
-export type StreakMode = Habit['streak_mode'];
 export type HabitCategory = z.infer<typeof HabitCategorySchema>;
 export type HabitEntry = z.infer<typeof HabitEntrySchema>;
 export type StreakFreeze = z.infer<typeof StreakFreezeSchema>;

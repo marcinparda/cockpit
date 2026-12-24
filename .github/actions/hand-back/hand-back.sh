@@ -41,13 +41,17 @@ case $label in
     ;;
 esac
 
-if ! gh issue view "$issue" --json labels --jq '.labels[].name' | grep -qx "$PICKUP_LABEL"; then
+# Read into a variable first: a pipe into `grep -q` can close early and fail gh under pipefail, and
+# a failed read must stop the script, never pass as "already handed back".
+labels=$(gh issue view "$issue" --json labels --jq '.labels[].name')
+if ! grep -qx "$PICKUP_LABEL" <<< "$labels"; then
   echo "Issue #$issue no longer has $PICKUP_LABEL: already handed back."
   exit 0
 fi
 
 if [ "$label" = release ]; then
-  if ! gh issue view "$issue" --json assignees --jq '.assignees[].login' | grep -qx "$BOT_LOGIN"; then
+  assignees=$(gh issue view "$issue" --json assignees --jq '.assignees[].login')
+  if ! grep -qx "$BOT_LOGIN" <<< "$assignees"; then
     echo "$BOT_LOGIN is no longer assigned to #$issue: already released."
     exit 0
   fi

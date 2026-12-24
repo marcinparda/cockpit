@@ -1,0 +1,119 @@
+# The reservations demo stack. Only the gateway and the frontend publish ports; Reservations, Payments,
+# RabbitMQ and the databases are reachable from inside the compose network only.
+name: reservations-demo
+
+x-python-healthcheck: &python-healthcheck
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+  interval: 5s
+  timeout: 3s
+  retries: 12
+
+services:
+  gateway-db:
+    image: postgres:15.20-alpine
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway
+      POSTGRES_DB: gateway
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d gateway"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  reservations-db:
+    image: postgres:15.20-alpine
+    environment:
+      POSTGRES_USER: reservations
+      POSTGRES_PASSWORD: reservations
+      POSTGRES_DB: reservations
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservations -d reservations"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  payments-db:
+    image: postgres:15.20-alpine
+    environment:
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments
+      POSTGRES_DB: payments
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments -d payments"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.1-alpine
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  payments:
+    build: ./payments
+    environment:
+      DATABASE_URL: postgresql+asyncpg://payments:payments@payments-db:5432/payments
+      BROKER_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      payments-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *python-healthcheck
+
+  reservations:
+    build: ./reservations
+    # Two instances share one database: holds must stay correct across them.
+    deploy:
+      replicas: 2
+    environment:
+      DATABASE_URL: postgresql+asyncpg://reservations:reservations@reservations-db:5432/reservations
+      BROKER_URL: amqp://guest:guest@rabbitmq:5672/
+      HOLD_SECONDS: ${HOLD_SECONDS:-300}
+    depends_on:
+      reservations-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *python-healthcheck
+
+  gateway:
+    build: ./gateway
+    environment:
+      DATABASE_URL: postgresql+asyncpg://gateway:gateway@gateway-db:5432/gateway
+      RESERVATIONS_URL: http://reservations:8000
+      PAYMENTS_URL: http://payments:8000
+      # A fixed development secret: the demo is local only and never deployed.
+      SESSION_SECRET: reservations-demo-local-secret
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-3600}
+      FRONTEND_ORIGIN: http://localhost:4400
+    ports:
+      - "8400:8000"
+    depends_on:
+      gateway-db:
+        condition: service_healthy
+      reservations:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+    healthcheck: *python-healthcheck
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GATEWAY_URL: http://localhost:8400
+    ports:
+      - "4400:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

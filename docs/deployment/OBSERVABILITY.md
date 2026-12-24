@@ -1,6 +1,6 @@
 # Observability: Grafana, Loki, Alloy
 
-Logs of every production container, read and filtered in Grafana, no SSH. Why this stack: [ADR 0013](../adr/0013-logs-in-grafana-loki-alloy.md). Metrics and traces come in later tickets of #414.
+Logs of every production container, read and filtered in Grafana, no SSH. Why this stack: [ADR 0014](../adr/0014-logs-in-grafana-loki-alloy.md). Metrics and traces come in later tickets of #414.
 
 | Container | Memory | Image                    | Reachable                                          |
 | --------- | ------ | ------------------------ | -------------------------------------------------- |

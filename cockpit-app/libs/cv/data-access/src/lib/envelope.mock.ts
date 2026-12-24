@@ -1,4 +1,4 @@
-export interface EnvelopeMeta {
+interface EnvelopeMeta {
   key: string;
   type: string;
   version: number;

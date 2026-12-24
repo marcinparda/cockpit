@@ -4,7 +4,6 @@ import {
   MagicLinkPreviewResponse,
   MagicLinkRedeemResponse,
   MagicLinkRequestResponse,
-  PasswordChangeResponse,
   SimpleRefreshResponse,
   UserInfoResponse,
 } from '@cockpit-app/api-types';
@@ -42,12 +41,6 @@ export const logoutResponseSchema = z
     detail: z.string().describe('Detail'),
   })
   .transform((data) => data as LogoutResponse);
-
-export const passwordChangeResponseSchema = z
-  .object({
-    detail: z.string().describe('Detail'),
-  })
-  .transform((data) => data as PasswordChangeResponse);
 
 export const magicLinkAvailabilitySchema = z
   .object({

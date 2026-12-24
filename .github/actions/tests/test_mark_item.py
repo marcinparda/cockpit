@@ -93,7 +93,11 @@ class MarkItemTest(unittest.TestCase):
         )
 
     def test_already_marked_does_nothing(self) -> None:
-        for marked in ("- fix it - done ✅ (#3)\n", "- fix it - won't fix 🚫 (#3)\n"):
+        for marked in (
+            "- fix it - done ✅ (#3)\n",
+            "- fix it - done ✅ (left as is, #3)\n",
+            "- fix it - won't fix 🚫 (#3)\n",
+        ):
             with self.subTest(marked=marked):
                 self.patch.unlink(missing_ok=True)
                 result = self.run_script(marked, "fix it", "wont-fix")

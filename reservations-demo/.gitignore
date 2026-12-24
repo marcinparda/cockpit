@@ -1,0 +1,8 @@
+.venv/
+node_modules/
+dist/
+test-results/
+playwright-report/
+.mypy_cache/
+.ruff_cache/
+__pycache__/

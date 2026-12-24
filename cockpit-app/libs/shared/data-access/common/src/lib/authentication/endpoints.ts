@@ -10,5 +10,4 @@ export const AUTHENTICATION_ENDPOINTS = {
   magicLinkRedeem: () => '/api/v1/authentication/sessions/magic-link/redeem',
   magicLinkRedeemCode: () =>
     '/api/v1/authentication/sessions/magic-link/redeem-code',
-  changePassword: () => '/api/v1/authentication/passwords/change',
 } as const;

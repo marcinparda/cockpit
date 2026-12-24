@@ -8,7 +8,6 @@ import {
   magicLinkRedeemResponseSchema,
   magicLinkRequestResponseSchema,
   logoutResponseSchema,
-  passwordChangeResponseSchema,
   simpleRefreshResponseSchema,
 } from './schemas';
 import {
@@ -20,8 +19,6 @@ import {
   MagicLinkRedeemResponse,
   MagicLinkRequestBody,
   MagicLinkRequestResponse,
-  PasswordChangeRequest,
-  PasswordChangeResponse,
   SimpleRefreshResponse,
   UserInfoResponse,
 } from '@cockpit-app/api-types';
@@ -53,6 +50,7 @@ export async function refreshAccessToken() {
     AUTHENTICATION_ENDPOINTS.refresh(),
     simpleRefreshResponseSchema,
     {},
+    false,
   );
 }
 
@@ -61,20 +59,6 @@ export async function logout() {
     AUTHENTICATION_ENDPOINTS.logout(),
     logoutResponseSchema,
     {},
-  );
-}
-
-export async function changePassword(
-  currentPassword: string,
-  newPassword: string,
-) {
-  return baseApi.postRequest<PasswordChangeResponse, PasswordChangeRequest>(
-    AUTHENTICATION_ENDPOINTS.changePassword(),
-    passwordChangeResponseSchema,
-    {
-      current_password: currentPassword,
-      new_password: newPassword,
-    },
   );
 }
 

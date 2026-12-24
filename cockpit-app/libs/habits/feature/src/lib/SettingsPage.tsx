@@ -10,12 +10,11 @@ import {
 import {
   PageHeader,
   SectionHeading,
-  Switch,
   ClockTimePicker,
-  toDateKey,
 } from '@cockpit-app/habits-ui';
-import { Button } from '@cockpit-app/shared-react-ui';
+import { Button, Switch } from '@cockpit-app/shared-react-ui';
 import { freezeCounts } from './freezes';
+import { useToday } from './useToday';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -36,7 +35,8 @@ export function SettingsPage() {
     isError: saveFailed,
   } = useUpdateSettings();
   const { data: freezes = [] } = useFreezes();
-  const freezeTotals = freezeCounts(freezes, toDateKey(new Date()));
+  const today = useToday();
+  const freezeTotals = today ? freezeCounts(freezes, today) : null;
   const [pushError, setPushError] = useState<string | null>(null);
   const [isSubscribing, setIsSubscribing] = useState(false);
 
@@ -151,7 +151,9 @@ export function SettingsPage() {
             <span>
               <span className="block font-medium">Streak freezes</span>
               <span className="text-muted-foreground block text-sm">
-                {freezeTotals.active} active · {freezeTotals.upcoming} upcoming
+                {freezeTotals
+                  ? `${freezeTotals.active} active · ${freezeTotals.upcoming} upcoming`
+                  : 'Manage freezes'}
               </span>
             </span>
           </span>
