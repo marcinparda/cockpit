@@ -108,16 +108,6 @@ class ReservationOut(BaseModel):
     seconds_left: int
 
 
-def reservation_status(reservation: Reservation) -> Literal["held", "payment_pending", "confirmed"]:
-    match reservation.status:
-        case "payment_pending":
-            return "payment_pending"
-        case "confirmed":
-            return "confirmed"
-        case _:
-            return "held"
-
-
 def _reservation_out(reservation: Reservation, seat: Seat, event: Event) -> ReservationOut:
     left = (reservation.hold_expires_at - datetime.now(UTC)).total_seconds()
     return ReservationOut(
@@ -126,7 +116,7 @@ def _reservation_out(reservation: Reservation, seat: Seat, event: Event) -> Rese
         event_name=event.name,
         seat_id=seat.id,
         seat_label=seat.label,
-        status=reservation_status(reservation),
+        status=reservation.status,
         hold_expires_at=reservation.hold_expires_at,
         seconds_left=max(0, int(left)),
     )

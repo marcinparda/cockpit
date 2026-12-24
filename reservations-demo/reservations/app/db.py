@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
@@ -43,7 +44,7 @@ class Reservation(Base):
     # The gateway's user id. Reservations stores it and never looks the user up.
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     # held, payment_pending or confirmed
-    status: Mapped[str] = mapped_column(String(16), default="held")
+    status: Mapped[Literal["held", "payment_pending", "confirmed"]] = mapped_column(String(16), default="held")
     hold_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

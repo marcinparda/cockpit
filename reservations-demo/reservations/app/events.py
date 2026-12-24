@@ -3,7 +3,7 @@
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.db import OutboxEvent
 
@@ -13,8 +13,8 @@ class PaymentRequestedV1(BaseModel):
 
     reservation_id: uuid.UUID
     user_id: uuid.UUID
-    amount_cents: int
-    currency: str
+    amount_cents: int = Field(gt=0)
+    currency: str = Field(min_length=3, max_length=3)
     payment_method: Literal["accepted_card"]
 
 

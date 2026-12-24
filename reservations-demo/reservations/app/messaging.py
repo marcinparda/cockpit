@@ -89,7 +89,8 @@ async def _publish_batch(
                 content_type="application/json",
                 delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
             )
-            await exchange.publish(message, routing_key=row.type, timeout=PUBLISH_TIMEOUT_SECONDS)
+            # mandatory: a message no queue accepted is returned and raises, so its row stays unpublished.
+            await exchange.publish(message, routing_key=row.type, mandatory=True, timeout=PUBLISH_TIMEOUT_SECONDS)
             row.published_at = datetime.now(UTC)
         await session.commit()
         return len(rows)
@@ -98,15 +99,15 @@ async def _publish_batch(
 async def relay_outbox(connection: AbstractRobustConnection, session_maker: async_sessionmaker[AsyncSession]) -> None:
     """Publish stored events for ever. An event stored while the broker is down goes out once it is back: the row
     stays unpublished until the broker confirmed it. Delivery is at least once, so consumers must ignore repeats."""
-    channel = await connection.channel(publisher_confirms=True)
-    exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
     while True:
         try:
-            published = await _publish_batch(session_maker, exchange)
+            channel = await connection.channel(publisher_confirms=True)
+            exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
+            while True:
+                if not await _publish_batch(session_maker, exchange):
+                    await asyncio.sleep(RELAY_IDLE_SECONDS)
         except Exception:
             logger.exception("Publishing outbox events failed, retrying")
-            published = 0
-        if not published:
             await asyncio.sleep(RELAY_IDLE_SECONDS)
 
 
