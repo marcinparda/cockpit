@@ -7,6 +7,7 @@ import {
   listSeats,
   LoginRejectedError,
   PaymentRefusedError,
+  type PaymentMethod,
   payForReservation,
   type Reservation,
   type Seat,
@@ -22,6 +23,7 @@ interface Props {
 function describe(reservation: Reservation) {
   if (reservation.status === "confirmed") return "confirmed";
   if (reservation.status === "payment_pending") return "paying…";
+  if (reservation.status === "failed") return `payment failed (${reservation.failure_reason}), the seat is free again`;
   return (
     <>
       held, <Countdown expiresAt={reservation.hold_expires_at} /> left
@@ -90,10 +92,10 @@ export function Events({ token, onLoginRejected }: Props) {
     return () => clearInterval(timer);
   }, [isWaitingForPayment, token]);
 
-  const pay = async (reservation: Reservation) => {
+  const pay = async (reservation: Reservation, method: PaymentMethod) => {
     setPaymentNotice(null);
     try {
-      const updated = await payForReservation(token, reservation.id);
+      const updated = await payForReservation(token, reservation.id, method);
       setReservations((current) => current.map((r) => (r.id === updated.id ? updated : r)));
     } catch (reason) {
       if (reason instanceof PaymentRefusedError) setPaymentNotice(`Seat ${reservation.seat_label} can't be paid: ${reason.message}.`);
@@ -133,8 +135,15 @@ export function Events({ token, onLoginRejected }: Props) {
                 {reservation.status === "held" && (
                   <>
                     {" "}
-                    <button type="button" onClick={() => pay(reservation)} aria-label={`Pay for seat ${reservation.seat_label}`}>
+                    <button type="button" onClick={() => pay(reservation, "accepted_card")} aria-label={`Pay for seat ${reservation.seat_label}`}>
                       Pay
+                    </button>{" "}
+                    <button
+                      type="button"
+                      onClick={() => pay(reservation, "declined_card")}
+                      aria-label={`Use a declined card for seat ${reservation.seat_label}`}
+                    >
+                      Pay with a declined card
                     </button>
                   </>
                 )}

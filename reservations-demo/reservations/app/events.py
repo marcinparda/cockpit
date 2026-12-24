@@ -15,7 +15,7 @@ class PaymentRequestedV1(BaseModel):
     user_id: uuid.UUID
     amount_cents: int = Field(gt=0)
     currency: str = Field(min_length=3, max_length=3)
-    payment_method: Literal["accepted_card"]
+    payment_method: Literal["accepted_card", "declined_card"]
 
 
 class PaymentSucceededV1(BaseModel):
@@ -23,6 +23,14 @@ class PaymentSucceededV1(BaseModel):
 
     payment_id: uuid.UUID
     reservation_id: uuid.UUID
+
+
+class PaymentFailedV1(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    payment_id: uuid.UUID
+    reservation_id: uuid.UUID
+    reason: str = Field(min_length=1)
 
 
 def payment_requested(data: PaymentRequestedV1) -> OutboxEvent:
