@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The admin the API's migrations seed: no secret to provide. */
-export const ADMIN = { email: 'admin@example.com', password: 'Admin123!' };
+const ADMIN = { email: 'admin@example.com', password: 'Admin123!' };
 
 const LOGIN_URL = /localhost:4202/;
 
