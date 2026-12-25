@@ -27,6 +27,7 @@ from src.services.oauth.router import router as oauth_router
 from src.services.redis_store.router import router as redis_store_router
 from src.services.users.router import router as users_router
 from src.services.vikunja.router import router as vikunja_router
+from src.services.year_goals.router import router as year_goals_router
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -106,6 +107,7 @@ app.include_router(brain_router, prefix="/api/v1/brain")
 app.include_router(health_router, prefix="/health", tags=["health"])
 app.include_router(oauth_router, tags=["oauth"])
 app.include_router(habits_router, prefix="/api/v1")
+app.include_router(year_goals_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["dashboard"])
 
 app.mount("/mcp", MCPOAuthMiddleware(mcp_asgi))

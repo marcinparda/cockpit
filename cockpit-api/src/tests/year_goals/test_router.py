@@ -1,0 +1,204 @@
+"""Route tests of the Year Goals counters: the REST endpoints, with a controlled date."""
+
+from datetime import date
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+GOALS = "/api/v1/year-goals"
+
+
+async def add_goal(client, **overrides):
+    body = {"year": 2026, "name": "30 films", "target": 30, **overrides}
+    return await client.post(GOALS, json=body)
+
+
+class TestAddGoal:
+    async def test_adds_a_counter_with_totals_worked_out(self, api):
+        response = await add_goal(api.client, unit="films", starting_amount=4)
+
+        assert response.status_code == 201
+        goal = response.json()
+        assert (goal["name"], goal["target"], goal["unit"]) == ("30 films", 30, "films")
+        assert (goal["total"], goal["achieved"]) == (4, False)
+
+    async def test_remembers_the_current_month_when_planning_the_current_year(self, api):
+        goal = (await add_goal(api.client)).json()
+        assert goal["start_month"] == 3
+
+    async def test_starts_in_january_when_planning_a_later_year(self, api):
+        goal = (await add_goal(api.client, year=2027)).json()
+        assert goal["start_month"] == 1
+
+    @pytest.mark.parametrize("body", [{"target": 0}, {"target": -1}, {"name": "  "}, {"starting_amount": -1}])
+    async def test_rejects_an_incomplete_goal(self, api, body):
+        response = await add_goal(api.client, **body)
+        assert response.status_code == 422
+
+    async def test_rejects_a_goal_without_a_target(self, api):
+        response = await api.client.post(GOALS, json={"year": 2026, "name": "30 films"})
+        assert response.status_code == 422
+        assert "target" in response.text
+
+    async def test_a_goal_that_starts_at_its_target_is_achieved(self, api):
+        goal = (await add_goal(api.client, target=5, starting_amount=5)).json()
+        assert goal["achieved"] is True
+
+
+class TestCategories:
+    async def test_creates_a_category_and_groups_a_goal_under_it(self, api):
+        category = (await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})).json()
+
+        goal = (await add_goal(api.client, category_id=category["id"])).json()
+
+        assert goal["category_name"] == "Culture"
+        listed = (await api.client.get(f"{GOALS}/categories")).json()
+        assert [c["name"] for c in listed] == ["Culture"]
+
+    async def test_a_second_category_with_the_same_name_conflicts(self, api):
+        await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})
+        response = await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})
+        assert response.status_code == 409
+
+    async def test_a_goal_cannot_use_another_users_category(self, api):
+        category = (await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})).json()
+        other = api.as_user()
+
+        response = await add_goal(other, category_id=category["id"])
+
+        assert response.status_code == 404
+
+
+class TestListGoals:
+    async def test_lists_only_the_goals_of_the_year_asked_for(self, api):
+        await add_goal(api.client, name="This year")
+        await add_goal(api.client, name="Next year", year=2027)
+
+        listed = (await api.client.get(GOALS, params={"year": 2026})).json()
+
+        assert [g["name"] for g in listed] == ["This year"]
+
+
+class TestProgress:
+    async def test_plus_one_adds_to_the_current_month(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
+
+        assert after["months"] == [{"month": 3, "amount": 1}]
+        assert (after["total"], after["achieved"]) == (1, False)
+
+    async def test_a_wrong_tap_can_be_undone(self, api):
+        goal = (await add_goal(api.client)).json()
+        await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": -1})).json()
+
+        assert after["total"] == 0
+
+    async def test_undo_never_goes_below_zero(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": -1})).json()
+
+        assert after["total"] == 0
+
+    async def test_reaching_the_target_makes_the_goal_achieved(self, api):
+        goal = (await add_goal(api.client, target=2, starting_amount=1)).json()
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
+
+        assert (after["total"], after["achieved"]) == (2, True)
+
+    async def test_the_starting_amount_counts_but_is_not_shown_in_any_month(self, api):
+        goal = (await add_goal(api.client, starting_amount=10)).json()
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
+
+        assert after["total"] == 11
+        assert after["months"] == [{"month": 3, "amount": 1}]
+
+    async def test_a_new_month_adds_a_new_record(self, api):
+        goal = (await add_goal(api.client)).json()
+        await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})
+        api.set_today(date(2026, 4, 2))
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
+
+        assert after["months"] == [{"month": 3, "amount": 1}, {"month": 4, "amount": 1}]
+        assert after["total"] == 2
+
+    async def test_a_past_year_changes_december(self, api):
+        goal = (await add_goal(api.client, year=2025)).json()
+
+        after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
+
+        assert after["months"] == [{"month": 12, "amount": 1}]
+
+    async def test_only_plus_or_minus_one_is_accepted(self, api):
+        goal = (await add_goal(api.client)).json()
+        response = await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 5})
+        assert response.status_code == 422
+
+
+class TestEditAndDelete:
+    async def test_edits_a_goal_at_any_time_of_the_year(self, api):
+        goal = (await add_goal(api.client)).json()
+        await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})
+
+        response = await api.client.patch(
+            f"{GOALS}/{goal['id']}", json={"name": "40 films", "target": 40, "unit": "films", "starting_amount": 2}
+        )
+
+        edited = response.json()
+        assert (edited["name"], edited["target"], edited["unit"]) == ("40 films", 40, "films")
+        assert edited["total"] == 3
+        assert edited["start_month"] == 3
+
+    async def test_a_null_target_is_rejected(self, api):
+        goal = (await add_goal(api.client)).json()
+        response = await api.client.patch(f"{GOALS}/{goal['id']}", json={"target": None})
+        assert response.status_code == 422
+
+    async def test_deletes_a_goal(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        response = await api.client.delete(f"{GOALS}/{goal['id']}")
+
+        assert response.status_code == 204
+        assert (await api.client.get(GOALS, params={"year": 2026})).json() == []
+
+
+class TestPrivacy:
+    async def test_a_user_cannot_see_another_users_goals(self, api):
+        await add_goal(api.client)
+        other = api.as_user()
+
+        assert (await other.get(GOALS, params={"year": 2026})).json() == []
+
+    async def test_a_user_cannot_change_or_delete_another_users_goal(self, api):
+        goal = (await add_goal(api.client)).json()
+        other = api.as_user()
+
+        assert (await other.patch(f"{GOALS}/{goal['id']}", json={"name": "x"})).status_code == 404
+        assert (await other.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).status_code == 404
+        assert (await other.delete(f"{GOALS}/{goal['id']}")).status_code == 404
+        assert len(api.store.goals) == 1
+
+
+class TestAccess:
+    async def test_unauthenticated_requests_are_refused(self, mock_db):
+        from src.core.database import get_db
+        from src.main import app
+
+        async def _get_db():
+            yield mock_db
+
+        app.dependency_overrides[get_db] = _get_db
+        try:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.get(GOALS, params={"year": 2026})
+        finally:
+            app.dependency_overrides.clear()
+
+        assert response.status_code == 401
