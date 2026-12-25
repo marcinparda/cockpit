@@ -12,15 +12,18 @@ vi.mock('recharts', () => ({
     dataKey,
     name,
     dot,
+    legendType,
   }: {
     dataKey: string;
     name?: string;
     dot?: unknown;
+    legendType?: string;
   }) => (
     <div
       data-testid={`line-${dataKey}`}
       data-name={name}
       data-dots={String(dot !== false)}
+      data-legend={legendType}
     />
   ),
   XAxis: () => <div />,
@@ -30,7 +33,9 @@ vi.mock('recharts', () => ({
   CartesianGrid: () => <div />,
   Tooltip: () => <div />,
   Legend: () => <div data-testid="legend" />,
-  ReferenceLine: () => <div data-testid="reference-line" />,
+  ReferenceLine: ({ label }: { label?: { position?: string } }) => (
+    <div data-testid="reference-line" data-label-position={label?.position} />
+  ),
   ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="responsive-container">{children}</div>
   ),
@@ -60,6 +65,9 @@ describe('ValueLineChart', () => {
     expect(avg).toHaveAttribute('data-dots', 'false');
     expect(avg).toHaveAttribute('data-name', 'Average of 7 entries');
     expect(screen.getByTestId('legend')).toBeInTheDocument();
+    // The legend mirrors the lines: the average's icon has no point, the value's (default) has one.
+    expect(avg).toHaveAttribute('data-legend', 'plainline');
+    expect(screen.getByTestId('line-value')).not.toHaveAttribute('data-legend');
   });
 
   it('fits the axis to the values instead of starting at zero', () => {
@@ -93,7 +101,11 @@ describe('ValueLineChart', () => {
     const [min, max] = domain();
     expect(min).toBeLessThanOrEqual(70);
     expect(max).toBeGreaterThanOrEqual(81.5);
-    expect(screen.getByTestId('reference-line')).toBeInTheDocument();
+    // Off the line, so the dashes don't cross the text.
+    expect(screen.getByTestId('reference-line')).toHaveAttribute(
+      'data-label-position',
+      'insideBottomLeft',
+    );
   });
 
   it.each([

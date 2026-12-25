@@ -77,6 +77,7 @@ export function ValueLineChart({
           type="monotone"
           dataKey="avg"
           name="Average of 7 entries"
+          legendType="plainline"
           stroke={color}
           strokeOpacity={0.45}
           strokeWidth={1}
@@ -87,7 +88,11 @@ export function ValueLineChart({
             y={targetValue}
             stroke="#ef4444"
             strokeDasharray="4 4"
-            label={{ value: `Target: ${targetValue}`, fontSize: 10 }}
+            label={{
+              value: `Target: ${targetValue}`,
+              fontSize: 10,
+              position: 'insideBottomLeft',
+            }}
           />
         )}
       </ComposedChart>
