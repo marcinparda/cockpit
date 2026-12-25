@@ -62,4 +62,11 @@ export const queryKeys = {
     presets: () => ['presets'] as const,
     settings: () => ['settings'] as const,
   },
+
+  yearGoals: {
+    /** Prefix of every Year Goals key: goal mutations invalidate it. */
+    all: () => ['year-goals'] as const,
+    year: (year: number) => ['year-goals', 'year', year] as const,
+    categories: () => ['year-goals', 'categories'] as const,
+  },
 } as const;
