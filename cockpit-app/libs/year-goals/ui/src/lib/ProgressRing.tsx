@@ -36,7 +36,7 @@ export function ProgressRing({
           r={RADIUS}
           fill="none"
           strokeWidth={STROKE}
-          className="stroke-muted"
+          className="stroke-muted-foreground/20"
         />
         <circle
           data-testid="ring-progress"
