@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Year Goals prototype</title>
+<meta name="claude:search" content="Clickable phone prototype of Year Goals, an app for tracking goals of the year month by month. A person switches between three card layouts and two animation styles, adds progress with +1, opens a goal's chart, fills in a month and plans the next year by copying goals. Plain black and white interface with coloured goal icons. All data is made up. Also: goal tracker mock-up, yearly resolutions app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#fafafa);--mut:light-dark(#666,#a3a3a3);--line:light-dark(#e5e5e5,#2c2c2c);--soft:light-dark(#f5f5f5,#1f1f1f);--ok:light-dark(#15803d,#4ade80);--okbg:light-dark(#f0fdf4,#0f2417);--btn:light-dark(#171717,#fafafa);--btnink:light-dark(#fafafa,#171717);--warn:light-dark(#b45309,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+#proto{background:#4c1d95;color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px}
+#proto div{display:flex;align-items:center;gap:6px}
+#proto button{min-height:44px;padding:0 12px;border-radius:8px;background:#ffffff24;font-size:14px}
+#proto button[aria-pressed=true]{background:#fff;color:#4c1d95;font-weight:600}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header b{font-weight:600}header span{color:var(--mut);font-size:14px}
+nav button{color:var(--mut)}nav button[aria-current]{color:var(--ink);font-weight:600}
+header nav{display:none;margin-left:16px;gap:4px}
+header nav button{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 12px;font-size:14px}
+#tabs{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:13px;min-height:56px}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 150px}
+@media(min-width:768px){header nav{display:flex}#tabs{display:none}main{padding-bottom:90px}}
+h1{font-size:26px;line-height:1.15;margin:0;font-weight:700}
+h2{font-size:15px;margin:24px 0 8px;font-weight:600;color:var(--mut)}
+p{margin:0}.mut{color:var(--mut)}.sm{font-size:14px}.num{font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);font-size:15px;font-weight:500}
+.pri{background:var(--btn);color:var(--btnink);border-color:transparent}
+.sq{width:44px;height:44px;padding:0;flex:none}
+.badge{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.bar{height:7px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
+.okc{color:var(--ok)}.wc{color:var(--warn)}
+.grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.open{text-align:left;display:block;width:100%}
+/* A rows */
+.row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:10px}
+.row .open{flex:1;display:flex;align-items:center;gap:12px;width:auto}
+.row .t{flex:1}.row .t>*{display:block}.row strong{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .bar{margin-top:6px}
+.done{background:var(--okbg)}
+@media(min-width:768px){.A,.C{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* B rings */
+.B{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:768px){.B{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{border-radius:18px;background:var(--soft);padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.tile.done{background:var(--okbg)}
+.tile .open{text-align:center;flex:1}
+.ring{position:relative;width:112px;height:112px;margin:0 auto 8px}
+.ring svg.r{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:10;stroke-linecap:round}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ring b{font-size:27px}.ring small{font-size:13px;color:var(--mut)}
+.tile .btn{width:100%;background:var(--bg)}
+/* C months */
+.mc{border:1px solid var(--line);border-radius:16px;padding:14px}
+.mc .head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.mc .head .open{flex:1}.mc .big{font-size:30px;font-weight:700;line-height:1.05}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:64px}
+.cols i{display:block;border-radius:4px 4px 2px 2px;min-height:4px}
+.ml{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mut);text-align:center;margin-top:4px}
+.ml .now{color:var(--ink);font-weight:700}
+/* detail, month, plan */
+.chart{border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin-top:14px}
+.chart svg{width:100%;height:210px;display:block;overflow:visible}
+.chart text{font-size:13px;fill:var(--mut)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.facts div{background:var(--soft);border-radius:12px;padding:12px}.facts b{display:block;font-size:20px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.li>.n{flex:1 1 130px}
+.step{display:flex;align-items:center;gap:4px}.step output{min-width:44px;text-align:center;font-weight:600;font-size:18px}
+input:not([type=checkbox]),select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+input.s{width:92px;text-align:center}input[type=checkbox]{width:24px;height:24px;accent-color:var(--btn);flex:none;margin:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips [aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.form{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.form label{font-size:14px;display:grid;gap:4px}
+.note{font-style:italic}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;background:var(--btn);color:var(--btnink);border-radius:12px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:10px;font-size:15px;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0004}
+#toast button{min-height:44px;padding:0 10px;font-weight:700;text-decoration:underline}
+@media(min-width:768px){#toast{bottom:24px}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}#fx>*{position:absolute}
+.fly{font-weight:800;font-size:26px}
+.banner{left:50%;top:32%;translate:-50% 0;background:var(--btn);color:var(--btnink);border-radius:20px;padding:20px 28px;text-align:center;font-size:18px;width:max-content;max-width:86%}
+.banner b{display:block;font-size:28px;line-height:1.1}
+</style>
+</head>
+<body>
+<div id="proto"><div role="group" aria-label="Wariant kart"><span>Karty</span><button data-v="A">Lista</button><button data-v="B">Kółka</button><button data-v="C">Miesiące</button></div><div role="group" aria-label="Wariant animacji"><span>Animacje</span><button data-f="1">Spokojne</button><button data-f="2">Z rozmachem</button></div></div>
+<header><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0"/></svg><b>Cockpit</b><span>Year Goals</span><nav aria-label="Year Goals navigation"></nav></header>
+<main id="m"></main>
+<nav id="tabs" aria-label="Year Goals bottom navigation"></nav>
+<div id="toast" role="status"></div><div id="fx" aria-hidden="true"></div>
+<script>
+{
+const P={film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/>',book:'<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',game:'<rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/>',gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',tv:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',code:'<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',hill:'<path d="m8 3 4 8 5-5 5 15H2z"/>',flag:'<path d="M4 22V4a1 1 0 0 1 1-1h13l-3 5 3 5H4"/>',home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-8h6v8"/>',cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',plan:'<path d="m3 6 2 2 3-4M3 16l2 2 3-4M12 6h9M12 17h9"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',check:'<path d="m4 12 5 5L20 6"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const E=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ML=['January','February','March','April','May','June','July','August','September','October','November','December'],NOW=8;
+const pad=a=>[...a,...Array(12-a.length).fill(null)];
+// type: count | month | avg | steps
+const G0=[
+{id:'films',n:'Films',c:'Culture',k:'#3b82f6',i:'film',t:'count',g:30,u:'films',m:pad([3,2,4,1,3,5,2,3,1]),o:{5:'Long weekend at home, five in a row'}},
+{id:'books',n:'Books',c:'Culture',k:'#8b5cf6',i:'book',t:'count',g:12,u:'books',m:pad([1,0,1,1,0,1,1,0,0]),o:{}},
+{id:'games',n:'Games',c:'Culture',k:'#ec4899',i:'game',t:'count',g:12,u:'games',m:pad([1,1,2,1,1,1,1,0,1]),o:{}},
+{id:'gym',n:'Workouts a month',c:'Sport',k:'#ef4444',i:'gym',t:'month',g:12,u:'workouts',m:pad([12,9,13,12,10,14,12,8,11]),o:{7:'Two weeks away'}},
+{id:'parks',n:'National parks',c:'Travel',k:'#22c55e',i:'hill',t:'count',g:2,u:'parks',m:pad([0,0,0,0,0,0,0,0,0]),o:{}},
+{id:'yt',n:'YouTube a day',c:'Lifestyle',k:'#f97316',i:'tv',t:'avg',f:'dur',g:60,m:pad([148,130,95,80,72,58,55,66,50]),o:{}},
+{id:'wake',n:'Wake-up time',c:'Lifestyle',k:'#eab308',i:'sun',t:'avg',f:'time',g:510,m:pad([546,530,515,511,505,498,512,520,507]),o:{}},
+{id:'blog',n:'Blog posts',c:'Career',k:'#14b8a6',i:'pen',t:'count',g:6,u:'posts',m:pad([1,0,1,0,1,1,0,1,0]),o:{}},
+{id:'talk',n:'Give a talk at a meetup',c:'Career',k:'#6366f1',i:'mic',t:'steps',s:[['Pick a topic',2],['Make the slides',5],['Apply to a meetup',null],['Give the talk',null]],o:{}},
+{id:'side',n:'Ship a side project',c:'Career',k:'#6b7280',i:'code',t:'steps',s:[['Ship a side project',null]],o:{}},
+{id:'lang',n:'Learn Spanish',c:'Lifestyle',k:'#6b7280',i:'flag',t:'count',g:40,u:'lessons',m:pad([4,3,0,0,0,0,0,0,0]),o:{},drop:'Not enough time this year'}];
+const PAST={2026:[['Films',30],['Books',12],['Games',12],['Workouts a month',12],['Blog posts',6]],2025:[['Films',24],['Books',10],['Run 500 km',500]]};
+let S={v:'B',f:'2',page:'year',id:null,mo:NOW,g:structuredClone(G0),src:null,plan:[],pick:{},drop:false};
+const $=s=>document.querySelector(s),get=id=>S.g.find(g=>g.id===id),sum=a=>a.reduce((x,y)=>x+(y||0),0);
+const fmt=(g,v)=>v==null?'–':g.f==='dur'?(v>=60?`${Math.floor(v/60)}h ${v%60?v%60+'m':''}`.trim():v+'m'):g.f==='time'?`${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`:v;
+const parse=(g,x)=>{x=x.trim();let r;if(g.f==='time')return(r=/^(\d{1,2}):(\d\d)$/.exec(x))&&r[1]<24&&r[2]<60?r[1]*60+ +r[2]:null;if((r=/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(x))&&(r[1]||r[2]))return(r[1]||0)*60+ +(r[2]||0);return null};
+const hit=(g,v)=>v!=null&&(g.t==='avg'?v<=g.g:v>=g.g);
+function info(g){
+  if(g.t==='steps'){const d=g.s.filter(s=>s[1]!=null).length;return{val:d,of:g.s.length,pct:d/g.s.length,ach:d===g.s.length,big:g.s.length===1?(d?'Done':'To do'):`${d} of ${g.s.length}`,sub:g.s.length===1?'':'steps done',zero:!d}}
+  if(g.t==='count'){const v=sum(g.m),ach=v>=g.g,diff=Math.round(v-g.g*(NOW+.5)/12),left=g.g-v,per=Math.ceil(left/(12-NOW));
+    return{val:v,of:g.g,pct:Math.min(1,v/g.g),ach,big:`${v} of ${g.g}`,zero:!v,sub:ach?'Goal reached':diff>0?`${diff} ahead of plan`:diff===0?'On plan':`${per} a month ${per===1?'is':'are'} enough`,good:diff>=0,plan:diff}}
+  const wins=g.m.filter((v,i)=>(i<NOW||i===NOW&&hit(g,v))&&hit(g,v)).length,cur=g.m[NOW],poss=hit(g,cur)?NOW+1:NOW;
+  return{val:cur,of:g.g,pct:g.t==='month'?Math.min(1,(cur||0)/g.g):cur==null?0:Math.min(1,g.g/cur),ach:false,win:hit(g,cur),big:g.t==='month'?`${cur||0} of ${g.g}`:fmt(g,cur),sub:`${wins} of ${poss} months on target`,good:true,extra:g.t==='avg'?`at most ${fmt(g,g.g)}`:'this month',wins,poss}}
+const subH=(g,x)=>x.zero?'<span role="img" aria-label="No progress yet">💀</span> no progress yet':`${x.sub?`<span class="${x.ach||x.good?'okc':x.good===false?'wc':''}">${x.sub}</span>`:x.ach?'<span class="okc">Goal reached</span>':'One step'}`;
+const act=(g,x,wide)=>{const l=E(g.n);
+  if(g.t==='avg')return`<button class="btn ${wide?'':'sq'}" data-set="${g.id}" aria-label="Set ${l} for this month">${I('pen')}${wide?'Set':''}</button>`;
+  if(g.t==='steps'&&g.s.length>1)return`<button class="btn ${wide?'':'sq'}" data-open="${g.id}" aria-label="Steps of ${l}">${I('plan')}${wide?'Steps':''}</button>`;
+  if(g.t==='steps')return`<button class="btn ${wide?'':'sq'}" data-tick="${g.id}:0" aria-label="${x.ach?'Mark as not done':'Mark as done'}: ${l}">${I('check')}${wide?(x.ach?'Done':'Tick off'):''}</button>`;
+  return`<button class="btn ${wide?'':'sq'}" data-plus="${g.id}" aria-label="Add one to ${l}">${wide?I('plus')+'1':'+1'}</button>`};
+const mcols=g=>{if(g.t==='steps'){const by=M.map((_,i)=>g.s.filter(s=>s[1]===i).length);g={...g,m:by}}
+  const vs=g.m.filter(v=>v!=null),hi=Math.max(1,...vs),lo=g.t==='avg'?Math.min(...vs,g.g)*.9:0;
+  return`<div class="cols">${g.m.map((v,i)=>`<i style="height:${v==null||!v?4:8+92*(v-lo)/(hi-lo)*.99}${v?'%':'px'};background:${v?g.k:'var(--line)'};opacity:${(g.t==='avg'||g.t==='month')&&v&&!hit(g,v)&&i<=NOW?.38:1}"></i>`).join('')}</div><div class="ml">${M.map((m,i)=>`<span class="${i===NOW?'now':''}">${m[0]}</span>`).join('')}</div>`};
+const card={
+A:(g,x)=>`<div class="row ${x.ach?'done':''}" data-c="${g.id}"><button class="open" data-open="${g.id}"><span class="badge" style="background:${g.k}">${I(g.i)}</span><span class="t"><strong>${E(g.n)}</strong><span class="sm mut num"><b class="v" style="color:var(--ink)">${x.big}</b> · ${subH(g,x)}</span><span class="bar"><i style="width:${x.pct*100}%;background:${g.k}"></i></span></span></button>${act(g,x)}</div>`,
+B:(g,x)=>{const L=2*Math.PI*48,[a,b]=g.t==='avg'?[fmt(g,x.val),x.extra]:g.t==='steps'&&g.s.length===1?[x.ach?'✓':'–','']:[x.val||0,'of '+x.of];return`<div class="tile ${x.ach?'done':''}" data-c="${g.id}"><button class="open" data-open="${g.id}"><span class="ring" style="display:block"><svg class="r" viewBox="0 0 112 112"><circle cx="56" cy="56" r="48" stroke="var(--line)"/><circle class="arc" cx="56" cy="56" r="48" stroke="${g.k}" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-x.pct)}" ${x.pct?'':'opacity="0"'}/></svg><div class="num"><b class="v" ${g.t==='avg'?'style="font-size:21px"':''}>${a}</b><small>${b}</small></div></span><strong>${E(g.n)}</strong><br><span class="sm mut">${subH(g,x)}</span></button>${act(g,x,1)}</div>`},
+C:(g,x)=>`<div class="mc ${x.ach?'done':''}" data-c="${g.id}"><div class="head"><button class="open" data-open="${g.id}"><strong>${E(g.n)}</strong><br><span class="big num v">${x.big}</span><br><span class="sm mut">${subH(g,x)}</span></button>${act(g,x)}</div>${mcols(g)}</div>`};
+const views={
+year(){const on=S.g.filter(g=>g.drop===undefined),off=S.g.filter(g=>g.drop!==undefined),cs=[...new Set(on.map(g=>g.c))],r=on.filter(g=>info(g).ach).length;
+  return`<div class="top"><div><h1>2027</h1><p class="mut sm">${ML[NOW]}. ${r} of ${on.length} goals reached. Made-up data.</p></div></div>`+cs.map(c=>`<h2>${E(c)}</h2><div class="grid ${S.v}">${on.filter(g=>g.c===c).map(g=>card[S.v](g,info(g))).join('')}</div>`).join('')+(off.length?`<h2>Dropped</h2>${off.map(g=>`<div class="li"><span class="n"><s>${E(g.n)}</s><br><span class="sm mut">${E(g.drop||'No reason given')}</span></span><button class="btn" data-back="${g.id}">Take back</button></div>`).join('')}`:'')},
+goal(){const g=get(S.id),x=info(g);let h=`<button class="btn" data-go="year">${I('left')}2027</button><div class="top" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center;flex:1"><span class="badge" style="background:${g.k}">${I(g.i)}</span><div><h1>${E(g.n)}</h1><p class="mut">${x.big}${x.extra?`, ${x.extra}`:''}</p></div></div>${g.t==='steps'?'':act(g,x,1)}</div>`;
+  if(g.t==='steps')h+=`<h2>Steps</h2>`+g.s.map((s,i)=>`<div class="li"><input type="checkbox" id="st${i}" data-tick="${g.id}:${i}" ${s[1]!=null?'checked':''}><label class="n" for="st${i}">${E(s[0])}</label><span class="mut sm">${s[1]!=null?ML[s[1]]:''}</span></div>`).join('')+`<div style="display:flex;gap:8px;margin-top:12px"><input id="newstep" aria-label="New step" placeholder="Add a step"><button class="btn pri" data-addstep>Add</button></div>`;
+  else{const done=g.m.map((v,i)=>[v,i]).filter(a=>a[0]!=null&&(g.t==='avg'||a[0]>0)),best=done.length?done.reduce((a,b)=>(g.t==='avg'?b[0]<a[0]:b[0]>a[0])?b:a):null;
+    h+=`<div class="chart"><svg id="ch" role="img" aria-label="${E(g.n)} by month: ${g.m.slice(0,NOW+1).map((v,i)=>M[i]+' '+fmt(g,v)).join(', ')}"></svg></div><div class="facts"><div><b>${best?fmt(g,best[0]):'–'}</b><span class="sm mut">${best?`Best month, ${ML[best[1]]}`:'No best month yet'}</span></div><div><b>${g.t==='count'?(x.ach?'Reached':x.plan>0?'+'+x.plan:x.plan):`${x.wins} of ${x.poss}`}</b><span class="sm mut">${g.t==='count'?(x.ach?'Nothing left to do':x.plan>=0?'Compared with the plan':`Behind the plan. ${x.sub}.`):'Months on target'}</span></div></div>`}
+  const no=Object.entries(g.o).filter(e=>e[1]);if(no.length)h+='<h2>Notes</h2>'+no.map(([i,t])=>`<div class="li"><span class="mut sm">${ML[i]}</span><span class="n note">${E(t)}</span></div>`).join('');
+  return h+`<div style="margin-top:28px">${S.drop?`<div class="form"><label>Why? (optional)<input id="why" placeholder="Not enough time this year"></label><div class="chips"><button class="btn pri" data-dodrop>Drop goal</button><button class="btn" data-nodrop>Keep it</button></div></div>`:`<button class="btn" data-drop>Drop this goal</button>`}</div>`},
+month(){const i=S.mo;return`<div class="top"><h1>${ML[i]}</h1><div class="chips"><button class="btn sq" data-mo="-1" aria-label="Earlier month" ${i?'':'disabled style="opacity:.3"'}>${I('left')}</button><button class="btn sq" data-mo="1" aria-label="Later month" ${i<NOW?'':'disabled style="opacity:.3"'}>${I('right')}</button></div></div><p class="mut sm">Fill in everything at once. Any past month can be corrected.</p>`+S.g.filter(g=>g.t!=='steps'&&g.drop===undefined).map(g=>`<div class="li"><span class="badge" style="background:${g.k};width:36px;height:36px">${I(g.i)}</span><span class="n"><b>${E(g.n)}</b><br><span class="sm ${hit(g,g.m[i])&&g.t!=='count'?'okc':'mut'}">${g.t==='count'?`${sum(g.m)} of ${g.g} this year`:g.t==='month'?`target ${g.g}`:`at most ${fmt(g,g.g)}`}</span></span>${g.t==='avg'?`<input class="s" id="av-${g.id}" data-av="${g.id}" aria-label="${E(g.n)} in ${ML[i]}" value="${g.m[i]==null?'':fmt(g,g.m[i])}" placeholder="${g.f==='dur'?'1h 20m':'8:30'}">`:`<span class="step"><button class="btn sq" data-ch="${g.id}:-1" aria-label="One less: ${E(g.n)}">${I('minus')}</button><output class="num">${g.m[i]||0}</output><button class="btn sq" data-ch="${g.id}:1" aria-label="One more: ${E(g.n)}">${I('plus')}</button></span>`}<input id="no-${g.id}" data-no="${g.id}" aria-label="Note for ${E(g.n)}" placeholder="Note (optional)" value="${E(g.o[i]||'')}" style="flex:1 1 100%"></div>`).join('')},
+plan(){const src=S.src,list=src?(src==2027?S.g.filter(g=>g.drop===undefined).map(g=>[g.n,g.t==='steps'?'':fmt(g,g.g)]):PAST[src]):[];
+  return`<h1>Plan 2028</h1><p class="mut sm">Copy goals from an earlier year, change the targets, add new ones. Results stay where they are.</p><h2>Copy goals from</h2><div class="chips">${[2027,2026,2025].map(y=>`<button class="btn" data-src="${y}" aria-pressed="${src==y}">${y}</button>`).join('')}</div>`+(src?`<div style="margin-top:8px">${list.map(([n,t],i)=>`<div class="li"><input type="checkbox" id="pk${i}" data-pk="${i}" ${S.pick[i]?.on===false?'':'checked'}><label class="n" for="pk${i}">${E(n)}</label>${t===''?'<span class="mut sm">steps</span>':`<input class="s" id="pt${i}" data-pt="${i}" aria-label="Target for ${E(n)}" value="${E(S.pick[i]?.t??t)}">`}</div>`).join('')}</div><button class="btn pri" style="margin-top:14px;width:100%" data-copy>Copy to 2028</button>`:'')+`<h2>Goals of 2028</h2>${S.plan.length?S.plan.map((p,i)=>`<div class="li"><span class="n"><b>${E(p[0])}</b><br><span class="sm mut">${E(p[1])}</span></span><button class="btn" data-rm="${i}" aria-label="Remove ${E(p[0])}">Remove</button></div>`).join(''):'<p class="mut">Nothing planned yet.</p>'}<div class="form"><b>New goal</b><label>Name<input id="nn" placeholder="Films"></label><label>How do you measure it?<select id="nt"><option value="total for the year">Total for the year, like 30 films</option><option value="every month">Every month, like 12 workouts</option><option value="monthly average">Average, like 1h of YouTube a day</option><option value="steps">Steps to tick off</option></select></label><label>Target<input id="ng" placeholder="30"></label><p id="err" class="wc sm" role="alert"></p><button class="btn pri" data-new>Add goal</button></div>`}};
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NAV=[['year','Year','home'],['month','Month','cal'],['plan','Plan the year','plan']];
+function draw(){
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.f));
+  document.querySelectorAll('nav').forEach(n=>n.innerHTML=NAV.map(([p,l,i])=>`<button data-go="${p}" ${S.page===p||p==='year'&&S.page==='goal'?'aria-current="page"':''}>${I(i)}${l}</button>`).join(''));
+  $('#m').innerHTML=views[S.page]();chart()}
+function chart(){const s=$('#ch');if(!s)return;const g=get(S.id),W=s.clientWidth,H=210,b=H-24,l=g.f?46:26,vs=g.m.filter(v=>v!=null),avg=g.t==='avg';let hi=Math.max(...vs,g.t==='count'?1:g.g),lo=0;if(avg){lo=Math.min(...vs,g.g);const p=(hi-lo)*.15||5;hi+=p;lo-=p}else hi*=1.12;
+  const X=i=>l+(W-l)*(i+.5)/12,Y=v=>b-(b-8)*(v-lo)/(hi-lo),bw=Math.min(34,(W-l)/12*.66);let h='';
+  if(g.t!=='count')h+=`<line x1="${l}" x2="${W}" y1="${Y(g.g)}" y2="${Y(g.g)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="0" y="${Y(g.g)+4}">${fmt(g,g.g)}</text>`;
+  h+=M.map((m,i)=>`<text x="${X(i)}" y="${H-4}" text-anchor="middle" ${i===NOW?'style="fill:var(--ink);font-weight:700"':''}>${m[0]}</text>`).join('');
+  if(avg){const pt=g.m.map((v,i)=>v==null?null:[X(i),Y(v),v]).filter(Boolean);h+=`<polyline points="${pt.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="${g.k}" stroke-width="3" stroke-linejoin="round"/>`+pt.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${hit(g,p[2])?g.k:'var(--bg)'}" stroke="${g.k}" stroke-width="3"/>`).join('');const z=pt.at(-1);if(z)h+=`<text x="${z[0]+10}" y="${z[1]+(hit(g,z[2])?20:-10)}" style="fill:var(--ink);font-weight:700">${fmt(g,z[2])}</text>`}
+  else h+=g.m.map((v,i)=>v==null?'':v?`<rect x="${X(i)-bw/2}" y="${Y(v)}" width="${bw}" height="${b-Y(v)}" rx="5" fill="${g.k}" opacity="${g.t==='month'&&!hit(g,v)?.4:1}"/><text x="${X(i)}" y="${Y(v)-6}" text-anchor="middle" style="fill:var(--ink)">${v}</text>`:`<text x="${X(i)}" y="${b-4}" text-anchor="middle">0</text>`).join('');
+  s.innerHTML=h}
+let tt;function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${E(t)}</span>${undo?'<button>Undo</button>':'<span></span>'}`;e.style.display='flex';if(undo)e.querySelector('button').onclick=()=>{undo();e.style.display='none';draw()};clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',4500)}
+const add=(html,cls,css)=>{const d=document.createElement('div');d.className=cls;d.style.cssText=css;d.innerHTML=html;$('#fx').append(d);return d};
+const run=(d,k,o)=>d.animate(k,{fill:'both',...o}).finished.then(()=>d.remove(),()=>d.remove());
+const COL=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9a3c'],R=(a,b)=>a+Math.random()*(b-a);
+function burst(x,y,n,far,cs){for(let i=0;i<n;i++){const a=R(0,6.283),r=R(far*.4,far),s=R(6,12),d=add('','',`left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${cs[i%cs.length]};border-radius:${i%2?'50%':'2px'}`);run(d,[{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+far*.35}px) rotate(${R(-400,400)}deg)`,opacity:0}],{duration:R(600,1100),easing:'cubic-bezier(.15,.7,.4,1)'})}}
+function rain(n){for(let i=0;i<n;i++){const s=R(6,12),d=add('','',`left:${R(0,100)}%;top:-14px;width:${s}px;height:${s}px;background:${COL[i%6]};border-radius:${i%2?'50%':'2px'}`);run(d,[{transform:'none',opacity:1},{transform:`translateY(${innerHeight+20}px) rotate(720deg)`,opacity:.2}],{duration:R(1500,2600),delay:R(0,500),easing:'ease-in'})}}
+// after a change: small effect on the card, big one when the goal (or the month) is reached
+function fx(g,label,box,reached,before){const c=document.querySelector(`[data-c="${g.id}"]`);
+  if(calm())return;const x=box.left+box.width/2,y=box.top+box.height/2,big=S.f==='2';
+  const v=c?.querySelector('.v');v?.animate([{transform:'scale(1)'},{transform:`scale(${big?1.5:1.2})`},{transform:'scale(1)'}],{duration:big?420:300,easing:'ease-out'});if(v)v.style.display='inline-block';
+  const bar=c?.querySelector('.bar i'),arc=c?.querySelector('.arc'),L=2*Math.PI*48,now=info(g).pct;
+  bar?.animate([{width:before*100+'%'},{width:now*100+'%'}],{duration:600,easing:'ease-out'});arc?.animate([{strokeDashoffset:L*(1-before)},{strokeDashoffset:L*(1-now)}],{duration:700,easing:'ease-out'});
+  c?.querySelectorAll('.cols i')[NOW]?.animate([{transform:'scaleY(.6)',transformOrigin:'bottom'},{transform:'scaleY(1.12)',transformOrigin:'bottom'},{transform:'scaleY(1)',transformOrigin:'bottom'}],{duration:450});
+  run(add(label,'fly',`left:${x-16}px;top:${y-20}px;color:${g.k}`),[{transform:'none',opacity:1},{transform:`translateY(${big?-90:-48}px) scale(${big?1.5:1})`,opacity:0}],{duration:big?900:700,easing:'ease-out'});
+  if(big){c?.animate([{transform:'none'},{transform:'scale(1.03)'},{transform:'none'}],{duration:300});burst(x,y,14,90,[g.k,...COL])}
+  if(reached){if(big){rain(110);burst(innerWidth/2,innerHeight*.4,50,260,COL);run(add(`<b>${E(g.n)}</b>${reached}`,'banner',''),[{transform:'scale(.5)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.12},{transform:'scale(1)',opacity:1,offset:.2},{transform:'scale(1)',opacity:1,offset:.85},{transform:'scale(.96)',opacity:0}],{duration:2600})}else rain(40)}}
+function change(g,i,by,el){const box=el.getBoundingClientRect(),a=info(g),old=g.m[i],nv=Math.max(0,(old||0)+by);if(nv===(old||0))return;g.m[i]=nv;const b=info(g),r=!a.ach&&b.ach?'Goal reached':g.t==='month'&&!hit(g,old)&&hit(g,nv)?`${ML[i]} done`:'';draw();if(by>0)fx(g,'+1',box,r,a.pct);if(S.page!=='month')toast(r?`${g.n}: ${r}`:`${g.n}: +1 in ${ML[i]}`,()=>{g.m[i]=old})}
+document.addEventListener('click',e=>{const b=e.target.closest('button,input[type=checkbox]');if(!b)return;const d=b.dataset,g=S.id&&get(S.id);
+  if(d.v){S.v=d.v;S.page='year';draw()}
+  else if(d.f){S.f=d.f;draw()}
+  else if(d.go){S.page=d.go;S.drop=false;if(d.go==='month')S.mo=NOW;draw();scrollTo(0,0)}
+  else if(d.open){S.id=d.open;S.page='goal';S.drop=false;draw();scrollTo(0,0)}
+  else if(d.set){S.page='month';S.mo=NOW;draw();const f=$(`[data-av="${d.set}"]`);f.scrollIntoView({block:'center'});f.focus();f.select()}
+  else if(d.plus)change(get(d.plus),NOW,1,b)
+  else if(d.ch){const[a,n]=d.ch.split(':');change(get(a),S.mo,+n,b)}
+  else if(d.tick){const[a,n]=d.tick.split(':'),x=get(a),s=x.s[n],box=b.getBoundingClientRect(),was=info(x),o=s[1];s[1]=o==null?NOW:null;draw();const f=info(x);if(o==null){fx(x,'✓',box,f.ach?'Goal reached':'',was.pct);toast(f.ach?`${x.n}: Goal reached`:`Done: ${s[0]}`,()=>{s[1]=o})}}
+  else if(d.mo){S.mo=Math.min(NOW,Math.max(0,S.mo+ +d.mo));draw()}
+  else if('addstep'in d){const v=$('#newstep').value.trim();if(v){g.s.push([v,null]);draw()}}
+  else if('drop'in d){S.drop=true;draw();$('#why').focus()}
+  else if('nodrop'in d){S.drop=false;draw()}
+  else if('dodrop'in d){g.drop=$('#why').value.trim();S.drop=false;S.page='year';draw();scrollTo(0,0);toast(`${g.n} dropped`,()=>{delete g.drop})}
+  else if(d.back){delete get(d.back).drop;draw()}
+  else if(d.src){S.src=d.src;S.pick={};draw()}
+  else if(d.pk)(S.pick[d.pk]??={}).on=b.checked
+  else if('copy'in d){let n=0;document.querySelectorAll('[data-pk]').forEach(k=>{if(!k.checked)return;const i=k.dataset.pk,name=document.querySelector(`label[for=pk${i}]`).textContent;if(S.plan.some(p=>p[0]===name))return;const t=$(`#pt${i}`);S.plan.push([name,t?'Target '+t.value:'Steps to tick off']);n++});S.src=null;draw();toast(n?`${n} goals copied to 2028`:'These goals are already in 2028')}
+  else if(d.rm){S.plan.splice(d.rm,1);draw()}
+  else if('new'in d){const n=$('#nn').value.trim(),t=$('#nt').value,v=$('#ng').value.trim();if(!n||t!=='steps'&&!v){$('#err').textContent=!n?'Give the goal a name.':'Set a target, such as 30.';return}S.plan.push([n,t==='steps'?'Steps to tick off':`Target ${v}, ${t}`]);draw();toast(`${n} added to 2028`)}});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.no)get(d.no).o[S.mo]=e.target.value;if(d.pt)(S.pick[d.pt]??={}).t=e.target.value});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.av){const g=get(d.av),v=e.target.value.trim()?parse(g,e.target.value):null;if(v==null&&e.target.value.trim()){toast(g.f==='dur'?'Type it like 1h 20m':'Type it like 8:30');return}const was=hit(g,g.m[S.mo]),box=e.target.getBoundingClientRect();g.m[S.mo]=v;if(!was&&hit(g,v))fx(g,'✓',box,`${ML[S.mo]} on target`,0)}});
+const ro=new ResizeObserver(()=>chart());ro.observe($('#m'));
+self.claude?.hot?.snapshot?.(()=>S);
+const boot=d=>{if(d?.g)S={...S,...d};draw()};
+self.claude?.hot?.ready?self.claude.hot.ready(boot):boot();
+}
+</script>
+</body>
+</html>
