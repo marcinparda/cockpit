@@ -1,15 +1,25 @@
 import uuid
 
 from pydantic import ValidationError
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
 from app import provider
 from app.db import Payment, session_maker
-from app.events import PaymentFailedV1, PaymentRequestedV1, PaymentSucceededV1, payment_failed, payment_succeeded
+from app.events import (
+    PaymentFailedV1,
+    PaymentRefundRequestedV1,
+    PaymentRequestedV1,
+    PaymentSucceededV1,
+    payment_failed,
+    payment_succeeded,
+)
 from app.messaging import Envelope, UnknownContract, first_time
 
 PAYMENT_REQUESTS_QUEUE = "payments.payment-requests"
 PAYMENT_REQUESTS_KEY = "payment.requested"
+REFUND_REQUESTS_QUEUE = "payments.refund-requests"
+REFUND_REQUESTS_KEY = "payment.refund_requested"
 
 
 def parse(envelope: Envelope) -> PaymentRequestedV1:
@@ -59,4 +69,29 @@ async def handle_payment_request(envelope: Envelope) -> None:
                         )
                     )
                 )
+        await session.commit()
+
+
+def parse_refund(envelope: Envelope) -> PaymentRefundRequestedV1:
+    """The `payment.refund_requested` contract, version 1; anything else is unknown."""
+    if (envelope.type, envelope.version) != ("payment.refund_requested", 1):
+        raise UnknownContract(f"{envelope.type} v{envelope.version}")
+    try:
+        return PaymentRefundRequestedV1.model_validate(envelope.data)
+    except ValidationError as error:
+        raise UnknownContract("payment.refund_requested v1 does not match its contract") from error
+
+
+async def handle_refund_request(envelope: Envelope) -> None:
+    """Refund a succeeded payment once. Delivered twice, it refunds once: the message is recorded in the same
+    transaction, and only a payment still `succeeded` becomes `refunded`."""
+    request = parse_refund(envelope)
+    async with session_maker() as session:
+        if not await first_time(session, envelope.message_id):
+            return
+        await session.execute(
+            update(Payment)
+            .where(Payment.id == request.payment_id, Payment.status == "succeeded")
+            .values(status="refunded")
+        )
         await session.commit()

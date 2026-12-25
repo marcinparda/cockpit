@@ -22,6 +22,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await messaging.start_consumer(
         broker, consumers.PAYMENT_REQUESTS_QUEUE, consumers.PAYMENT_REQUESTS_KEY, consumers.handle_payment_request
     )
+    await messaging.start_consumer(
+        broker, consumers.REFUND_REQUESTS_QUEUE, consumers.REFUND_REQUESTS_KEY, consumers.handle_refund_request
+    )
     relay = asyncio.create_task(messaging.relay_outbox(broker, session_maker))
     yield
     relay.cancel()
