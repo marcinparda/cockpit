@@ -150,7 +150,7 @@ With `CI` set, each Playwright config records no traces (video is off everywhere
 
 Each `*-e2e` project names the Apps it tests in `implicitDependencies`. It inherits their API map ([API map](../frontend/architecture.md#ui-and-feature-libraries)), so a PR that changes an API service a tested App calls runs its journey tests in CI.
 
-Tests log in through the Login App as the admin the migrations seed (`admin@example.com`), with real Session cookies. Each test creates what else it needs and never relies on another test's data; the stack is fresh every run.
+Tests log in through the Login App as the admin the migrations seed (`admin@example.com`), with real Session cookies. The login steps and the admin's credentials live once, in the test-only library `@cockpit-app/shared-e2e-login` (`libs/shared/e2e-login`, tagged `scope:shared`, so every `*-e2e` project may import it and no App ships it). Each project's `src/login.ts` only passes its start address and what must show after login, so a changed Login form is one edit. Each test creates what else it needs and never relies on another test's data; the stack is fresh every run.
 
 ## Coverage Thresholds
 
