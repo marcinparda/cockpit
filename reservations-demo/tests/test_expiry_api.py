@@ -18,11 +18,16 @@ def services_restored() -> Iterator[None]:
     stack.compose("up", "--wait", "--detach", "reservations", "payments")
 
 
-def _lapse(reservation_id: str) -> None:
+def _expire_at(reservation_id: str, offset: str) -> None:
+    """Move the hold's end to `now() + offset` (SQL interval syntax), as a different HOLD_SECONDS would have."""
     stack.sql(
         "reservations-db",
-        f"UPDATE reservations SET hold_expires_at = now() - interval '1 minute' WHERE id = '{reservation_id}'",
+        f"UPDATE reservations SET hold_expires_at = now() + interval '{offset}' WHERE id = '{reservation_id}'",
     )
+
+
+def _lapse(reservation_id: str) -> None:
+    _expire_at(reservation_id, "-1 minute")
 
 
 def _wait_expired(client: httpx.Client, auth: dict[str, str], reservation_id: str) -> None:
@@ -31,10 +36,7 @@ def _wait_expired(client: httpx.Client, auth: dict[str, str], reservation_id: st
 
 def test_an_unpaid_hold_expires_and_another_user_can_hold_the_seat(client: httpx.Client, auth: dict[str, str]) -> None:
     hold = _hold(client, auth)
-    stack.sql(
-        "reservations-db",
-        f"UPDATE reservations SET hold_expires_at = now() + interval '2 seconds' WHERE id = '{hold['id']}'",
-    )
+    _expire_at(hold["id"], "2 seconds")
     other = _log_in_as_new_user(client)
     assert client.post("/api/v1/reservations", json={"seat_id": hold["seat_id"]}, headers=other).status_code == 409
 

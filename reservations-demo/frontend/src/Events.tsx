@@ -63,8 +63,7 @@ export function Events({ token, onLoginRejected }: Props) {
 
   useEffect(() => {
     loadEvents();
-    listReservations(token).then(setReservations, fail);
-    listPayments(token).then(setPayments, fail);
+    refreshReservations();
   }, [token]);
 
   const latestRequest = useRef(0);
@@ -87,11 +86,17 @@ export function Events({ token, onLoginRejected }: Props) {
 
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
 
-  const refreshReservations = () =>
-    Promise.all([listReservations(token), listPayments(token)]).then(([loaded, loadedPayments]) => {
+  // A response older than a local change (a new hold, a payment) would undo it: only the newest request counts.
+  const latestReservationsRequest = useRef(0);
+
+  const refreshReservations = () => {
+    const request = ++latestReservationsRequest.current;
+    return Promise.all([listReservations(token), listPayments(token)]).then(([loaded, loadedPayments]) => {
+      if (request !== latestReservationsRequest.current) return;
       setReservations(loaded);
       setPayments(loadedPayments);
     }, fail);
+  };
 
   const paymentOf = (reservation: Reservation) => payments.find((p) => p.reservation_id === reservation.id);
 
@@ -117,6 +122,7 @@ export function Events({ token, onLoginRejected }: Props) {
     setPaymentNotice(null);
     try {
       const updated = await payForReservation(token, reservation.id, method);
+      latestReservationsRequest.current++;
       setReservations((current) => current.map((r) => (r.id === updated.id ? updated : r)));
     } catch (reason) {
       if (reason instanceof PaymentRefusedError) setPaymentNotice(`Seat ${reservation.seat_label} can't be paid: ${reason.message}.`);
@@ -130,6 +136,7 @@ export function Events({ token, onLoginRejected }: Props) {
     setNotice(null);
     try {
       const reservation = await holdSeat(token, seat.id);
+      latestReservationsRequest.current++;
       setReservations((current) => [...current, reservation]);
       if (isStillOpen()) setNotice(`Seat ${seat.label} is yours for now. Pay before the hold runs out.`);
     } catch (reason) {

@@ -1,25 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-const uniqueName = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
-
-async function logInAs(page: import("@playwright/test").Page, name: string) {
-  await page.goto("/");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Create user" }).click();
-  await page.getByRole("button", { name: `Log in as ${name}` }).click();
-  await expect(page.getByText(`Logged in as ${name}`)).toBeVisible();
-}
-
-/** Holds the first free seat of Indie Night and returns its label. */
-async function holdASeat(page: import("@playwright/test").Page) {
-  await page.getByRole("button", { name: "Indie Night" }).click();
-  const seats = page.getByRole("region", { name: "Seats for Indie Night" });
-  const free = seats.getByRole("button", { name: /^Hold seat / }).first();
-  const label = (await free.getAttribute("aria-label"))!.replace("Hold seat ", "");
-  await free.click();
-  await expect(seats.getByText(`${label}: held`)).toBeVisible();
-  return { seats, label };
-}
+import { holdASeat, logInAs, uniqueName } from "./support";
 
 test.describe("Pay for a seat", () => {
   test("pays for a held seat and sees the reservation confirmed without reloading", async ({ page }) => {
