@@ -227,6 +227,29 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Check if year-goals build output exists
+        id: year_goals_exists
+        run: |
+          if [ -d "dist/apps/year-goals" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image for year-goals
+        if: steps.year_goals_exists.outputs.exists == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./cockpit-app
+          file: ./cockpit-app/apps/year-goals/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}-year-goals:latest
+            ghcr.io/${{ github.repository }}-year-goals:${{ github.sha }}
+          platforms: linux/arm64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Check if parda-me build output exists
         id: parda_me_exists
         run: |

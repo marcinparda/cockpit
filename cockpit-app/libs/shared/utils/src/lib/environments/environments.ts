@@ -7,6 +7,7 @@ export interface Environments {
   storeUrl: string;
   habitsUrl: string;
   meepleUrl: string;
+  yearGoalsUrl: string;
   apiUrl: string;
   mode: string;
 }
@@ -18,6 +19,7 @@ export const developmentEnvironments: Environments = {
   storeUrl: 'http://localhost:4205',
   habitsUrl: 'http://localhost:4208',
   meepleUrl: 'http://localhost:4209',
+  yearGoalsUrl: 'http://localhost:4210',
   apiUrl: 'http://localhost:8000',
   mode: mode.development,
 };
@@ -29,6 +31,7 @@ export const productionEnvironments: Environments = {
   storeUrl: 'https://store.parda.me',
   habitsUrl: 'https://habits.parda.me',
   meepleUrl: 'https://meeple.parda.me',
+  yearGoalsUrl: 'https://year-goals.parda.me',
   apiUrl: 'https://api.parda.me',
   mode: mode.production,
 };

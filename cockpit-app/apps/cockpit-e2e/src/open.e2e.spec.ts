@@ -9,7 +9,7 @@ test.describe('Open the Dashboard', () => {
 
     // The seeded Tile catalog: the admin sees all of it.
     const tiles = page.locator('a[target="_blank"]');
-    await expect(tiles).toHaveCount(8);
+    await expect(tiles).toHaveCount(9);
     // The dev URLs of `TILE_URLS` in cockpit-api/src/core/config.py.
     const hrefs: Record<string, string> = {
       Syncthing: 'http://localhost:8384/',
@@ -19,6 +19,7 @@ test.describe('Open the Dashboard', () => {
       'Redis Store': 'http://localhost:4205',
       Habits: 'http://localhost:4208',
       Meeple: 'http://localhost:4209',
+      'Year Goals': 'http://localhost:4210',
       Storybook: 'https://storybook.parda.me',
     };
     for (const [name, href] of Object.entries(hrefs)) {

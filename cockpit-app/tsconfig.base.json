@@ -36,6 +36,10 @@
       "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
       "@cockpit-app/meeple-feature": ["libs/meeple/feature/src/index.ts"],
       "@cockpit-app/meeple-ui": ["libs/meeple/ui/src/index.ts"],
+      "@cockpit-app/year-goals-feature": [
+        "libs/year-goals/feature/src/index.ts"
+      ],
+      "@cockpit-app/year-goals-ui": ["libs/year-goals/ui/src/index.ts"],
       "@cockpit-app/parda-me-data-access": [
         "libs/parda-me/data-access/src/index.ts"
       ],
