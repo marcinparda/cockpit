@@ -49,6 +49,16 @@ class YearGoalUpdate(BaseModel):
     category_id: UUID | None = None
     starting_amount: float | None = Field(default=None, ge=0)
 
+    @field_validator("name")
+    @classmethod
+    def _strip(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Name must not be blank")
+        return value
+
 
 class MonthAmount(BaseModel):
     month: int

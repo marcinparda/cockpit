@@ -160,6 +160,11 @@ class TestEditAndDelete:
         response = await api.client.patch(f"{GOALS}/{goal['id']}", json={"target": None})
         assert response.status_code == 422
 
+    async def test_a_blank_name_is_rejected(self, api):
+        goal = (await add_goal(api.client)).json()
+        response = await api.client.patch(f"{GOALS}/{goal['id']}", json={"name": "   "})
+        assert response.status_code == 422
+
     async def test_deletes_a_goal(self, api):
         goal = (await add_goal(api.client)).json()
 
