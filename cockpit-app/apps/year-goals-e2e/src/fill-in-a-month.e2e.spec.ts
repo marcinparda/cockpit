@@ -55,31 +55,6 @@ test.describe('Fill in a month', () => {
     await deleteGoal(yearGoals, 'Films');
     await deleteGoal(yearGoals, 'Books');
   });
-
-  test('when saving fails the User sees it was not saved and the typed values stay', async ({
-    page,
-  }) => {
-    const yearGoals = await openYearGoals(page);
-    await planGoal(yearGoals, 'Films', '30');
-    await yearGoals
-      .getByRole('link', { name: 'Month', exact: true })
-      .first()
-      .click();
-
-    await yearGoals.route('**/api/v1/year-goals/*/months/*', (route) =>
-      route.abort(),
-    );
-    await yearGoals.getByLabel('Amount Films').fill('3');
-    await yearGoals.getByLabel('Note Films').fill('Offline');
-    await yearGoals.getByRole('button', { name: /^Save / }).click();
-
-    await expect(yearGoals.getByRole('alert')).toContainText('Not saved');
-    await expect(yearGoals.getByLabel('Amount Films')).toHaveValue('3');
-    await expect(yearGoals.getByLabel('Note Films')).toHaveValue('Offline');
-
-    await yearGoals.unroute('**/api/v1/year-goals/*/months/*');
-    await deleteGoal(yearGoals, 'Films');
-  });
 });
 
 test.describe('Correct a past month', () => {

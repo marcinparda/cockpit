@@ -7,16 +7,21 @@ import {
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
 import { EmptyState } from '@cockpit-app/year-goals-ui';
-import { MONTH_NAMES, noteInMonth, parseAmount, progressMonth } from './goals';
+import {
+  MONTH_NAMES,
+  amountTextInMonth,
+  noteInMonth,
+  parseAmount,
+  progressMonth,
+} from './goals';
+
+/** Phone tap targets: 44px below `md`, the usual size from `md` up. */
+const TAP = 'size-11 md:size-9';
+const FIELD = 'h-11 md:h-9';
 
 interface Draft {
   amount: string;
   note: string;
-}
-
-function savedAmount(goal: YearGoal, month: number): string {
-  const record = goal.months.find((m) => m.month === month);
-  return record && record.amount > 0 ? String(record.amount) : '';
 }
 
 export function MonthPage() {
@@ -36,7 +41,7 @@ export function MonthPage() {
 
   const draftOf = (goal: YearGoal): Draft =>
     drafts[goal.id] ?? {
-      amount: savedAmount(goal, month),
+      amount: amountTextInMonth(goal, month),
       note: noteInMonth(goal, month),
     };
 
@@ -105,6 +110,7 @@ export function MonthPage() {
           <Button
             type="button"
             variant="outline"
+            className={TAP}
             aria-label="Previous month"
             disabled={month <= 1}
             onClick={() => goTo(month - 1)}
@@ -117,6 +123,7 @@ export function MonthPage() {
           <Button
             type="button"
             variant="outline"
+            className={TAP}
             aria-label="Next month"
             disabled={month >= currentMonth}
             onClick={() => goTo(month + 1)}
@@ -156,13 +163,15 @@ export function MonthPage() {
                   <Button
                     type="button"
                     variant="outline"
+                    className={TAP}
                     aria-label={`Lower ${goal.name}`}
-                    disabled={amountInDraft(draft) <= 0}
+                    disabled={(parseAmount(draft.amount) ?? 0) <= 0}
                     onClick={() => step(goal, -1)}
                   >
                     −
                   </Button>
                   <Input
+                    className={FIELD}
                     inputMode="decimal"
                     aria-label={`Amount ${goal.name}`}
                     aria-invalid={invalid.has(goal.id)}
@@ -173,6 +182,7 @@ export function MonthPage() {
                   <Button
                     type="button"
                     variant="outline"
+                    className={TAP}
                     aria-label={`Raise ${goal.name}`}
                     onClick={() => step(goal, 1)}
                   >
@@ -185,6 +195,7 @@ export function MonthPage() {
                   </p>
                 )}
                 <Input
+                  className={FIELD}
                   aria-label={`Note ${goal.name}`}
                   placeholder="Note (optional)"
                   maxLength={500}

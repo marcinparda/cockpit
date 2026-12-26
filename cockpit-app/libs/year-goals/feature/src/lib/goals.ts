@@ -95,6 +95,12 @@ export function noteInMonth(goal: YearGoal, month: number): string {
   return goal.months.find((m) => m.month === month)?.note ?? '';
 }
 
+/** A month's amount as an amount field holds it: empty when nothing is recorded. */
+export function amountTextInMonth(goal: YearGoal, month: number): string {
+  const amount = amountInMonth(goal, month);
+  return amount > 0 ? String(amount) : '';
+}
+
 /** What an amount field holds: empty is cleared (null), a number below 0 or not a number is invalid (undefined). */
 export function parseAmount(text: string): number | null | undefined {
   if (text.trim() === '') return null;
