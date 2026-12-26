@@ -12,3 +12,6 @@ export const HomePage = lazy(() =>
 export const SettingsPage = lazy(() =>
   import('./SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+export const TurnTimerPage = lazy(() =>
+  import('./TurnTimerPage').then((m) => ({ default: m.TurnTimerPage })),
+);

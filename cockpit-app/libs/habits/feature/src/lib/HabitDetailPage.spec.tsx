@@ -40,12 +40,12 @@ vi.mock('recharts', () => ({
   ComposedChart: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="composed-chart">{children}</div>
   ),
-  Bar: () => <div data-testid="bar" />,
   Line: () => <div data-testid="line" />,
   XAxis: () => <div />,
   YAxis: () => <div />,
   CartesianGrid: () => <div />,
   Tooltip: () => <div />,
+  Legend: () => <div />,
   ReferenceLine: () => <div data-testid="reference-line" />,
   ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="responsive-container">{children}</div>
@@ -179,7 +179,7 @@ describe('HabitDetailPage', () => {
     expect(gridCells().length).toBeGreaterThan(0);
   });
 
-  it('renders LineBarChart for numeric habit', async () => {
+  it('renders ValueLineChart for numeric habit', async () => {
     vi.mocked(dataAccess.useHabit).mockReturnValue({
       isLoading: false,
       data: createNumericHabit(),

@@ -13,6 +13,29 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Specs and tickets
+
+A **spec** is an issue labelled `spec` ([labels](triage-labels.md#the-spec-label)); its **tickets** are the issues whose `## Parent` section links it. A spec without tickets is built directly. A spec with tickets is only a parent.
+
+When an issue closes, the [Close Finished Spec](../../.github/workflows/close-finished-spec.yml) workflow (no Claude; the decision is [`close_finished_spec.py`](../../.github/actions/close-finished-spec/close_finished_spec.py)) looks at its parent. It acts only when the parent is open, has `spec` and all its tickets are closed:
+
+- No triage label (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`) and every ticket completed: it closes the spec with a comment listing the tickets.
+- No triage label and a ticket closed as not planned: the spec stays open, gets `needs-triage` and a comment naming the dropped tickets.
+- A triage label: it leaves the spec alone. `/triage` lists open specs whose tickets are all closed, and the maintainer closes them.
+
+Closing an issue without a parent, or with sibling tickets still open, changes nothing.
+
+## Blocked by other work
+
+An issue that only waits for other open work (a PR or in-progress issue changing the same code) is **blocked**, not unready: it keeps its label and gets a blocker, and the [pickup run](pickup-run.md) skips it until the blocker closes.
+
+- The blocker is the issue the overlapping PR closes, or the in-progress issue itself, recorded as a native `blocked_by` dependency (recipe under Wayfinding operations below).
+- When the PR closes no issue, put the PR on a `Blocked by: #<pr>` line at the end of the issue's body.
+- A PR closed without merging leaves its issue open, so that issue keeps blocking.
+- `/to-tickets` links only real dependencies, not expected overlaps.
+
+In a pickup run, `hand-back.sh <issue> blocked '<reason>' --blocker <issue>` (or `--blocker-pr <pr>`) does this and unassigns the bot; a local `/implement-issue` and `/triage` record it by hand.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

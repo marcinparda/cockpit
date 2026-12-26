@@ -55,13 +55,17 @@ The maintainer invokes `/triage` and describes what they want in natural languag
 
 ## Show what needs attention
 
-Query the issue tracker and present three buckets, oldest first:
+Query the issue tracker and present these buckets, oldest first:
 
 1. **Unlabeled**: never triaged.
 2. **`needs-triage`**: evaluation in progress.
 3. **`needs-info` with reporter activity since the last triage notes**: needs re-evaluation.
 
 When PRs are in scope, include external PRs in these buckets and tag each line `[PR]` or `[issue]`. Discovery surfaces only *external* PRs (the tracker config defines who counts as external), so a collaborator's in-flight PR is not triage work. This filter is discovery-only; an explicitly named PR is always triaged regardless of author.
+
+4. **Finished specs**: open `spec` issues whose tickets are all closed (tickets: the issues whose `## Parent` section links the spec). The `close-finished-spec` workflow closes a spec by itself when it has no triage label and every ticket was completed; one with a triage label, or with a ticket closed as not planned, waits here for the maintainer, who closes it or decides what is left.
+
+Leave a `spec` issue with open tickets out of every bucket: the work is in its tickets, so it needs no attention yet.
 
 Show counts and a one-line summary per item. Let the maintainer pick.
 
@@ -84,6 +88,7 @@ Show counts and a one-line summary per item. Let the maintainer pick.
      - **Rejected (bug)**: give a polite explanation, then close.
      - **Rejected (enhancement)**: write to `.out-of-scope/`, link to it from a comment, then close ([OUT-OF-SCOPE.md](OUT-OF-SCOPE.md)).
    - `needs-triage`: apply the role. Optional comment if there's partial progress.
+   - **Only waiting for other work** (an open PR or in-progress issue changes the same code, and nothing else is wrong): the issue is blocked, not unready. Record the blocker the way `/implement-issue` does (the issue the overlapping PR closes, or the in-progress issue itself, as a native `blocked_by` dependency; a PR that closes no issue goes on a `Blocked by` line at the end of the body), then give the label the issue would have without the wait: the one it had before, for an issue a pickup run handed back (read it from the issue's timeline), otherwise the role you would have applied.
 
 ## Quick state override
 

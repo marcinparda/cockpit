@@ -4,6 +4,8 @@ description: "Use when you need to resolve an in-progress git merge/rebase confl
 ---
 
 > **Local modification:** this cockpit copy replaces step 4's "discover the automated checks" with `make check` (`docs/standards/global/quality-gate.md`). Re-apply when re-vendoring the skill.
+>
+> **Local modification:** in an unattended CI conflict-resolve run (`docs/agents/resolve-conflicts.md`), step 3's "never `--abort`" does not apply to a hunk that cannot be resolved: run `git merge --abort`, push nothing and hand the PR to a human as the run's prompt says.
 
 1. **See the current state** of the merge/rebase. Check git history, and the conflicting files.
 

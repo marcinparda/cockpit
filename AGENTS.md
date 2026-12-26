@@ -3,7 +3,7 @@
 Personal agent platform. Three projects:
 
 - **`cockpit-api/`** — Python/FastAPI backend. MCP server, REST API, integrates Vikunja, Actual Budget, brain notes. Deployed as Docker container on Raspberry Pi. See [`cockpit-api/AGENTS.md`](cockpit-api/AGENTS.md).
-- **`cockpit-app/`** — Nx monorepo of React web apps (login, cockpit, cv, store, habits, meeple, parda-me). Each app deployed as separate Docker container on Raspberry Pi. See [`cockpit-app/AGENTS.md`](cockpit-app/AGENTS.md).
+- **`cockpit-app/`** — Nx monorepo of React web apps (login, cockpit, cv, store, habits, meeple, year-goals, parda-me). Each app deployed as separate Docker container on Raspberry Pi. See [`cockpit-app/AGENTS.md`](cockpit-app/AGENTS.md).
 - **`reservations-demo/`** — local showcase of a small system of services (gateway, Reservations, frontend). Docker Compose, not deployed, separate from Cockpit's login and Permissions. See [`docs/projects/reservations-demo/README.md`](docs/projects/reservations-demo/README.md).
 
 ## Makefile
@@ -30,7 +30,7 @@ GitHub Issues via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `spec` for a parent spec (built from its tickets, or directly when it has none). An issue waiting for other open work is blocked, not re-triaged. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

@@ -16,7 +16,9 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Never set an assignee: an assigned issue counts as taken, so no agent picks it up (`docs/agents/issue-tracker.md`).
+Also ask, before publishing: will the spec be **split into tickets** (`/to-tickets`), or **built directly**, and if built directly, by an **agent** or a **human**?
+
+3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `spec` label to every spec, plus the label from the answer: split into tickets, only `spec` (the work is in the tickets, which carry the ready labels, and a ready label here would start a pickup run on a spec about to be split); built directly, `spec` and `ready-for-agent` (agent) or `ready-for-human` (human). No need for additional triage. Never set an assignee: an assigned issue counts as taken, so no agent picks it up (`docs/agents/issue-tracker.md`).
 
 <spec-template>
 
