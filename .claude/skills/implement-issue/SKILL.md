@@ -12,6 +12,8 @@ Tracker operations use the `gh` CLI (`docs/agents/issue-tracker.md`). Where a Gi
 
 `gh issue view <n> --comments`. A bare number or a title: resolve a title with `gh issue list --search`. Stop and report back if the issue is `needs-triage`, `needs-info`, `ready-for-human`, or `wontfix`; for `needs-triage`, point the user to /triage.
 
+A `spec` issue is built directly only when it has no open tickets (the open issues whose `## Parent` section links it). With open tickets, stop and report back, naming the tickets: the work is in them. Keep the issue's labels as they are.
+
 The **spec** comes from one of two sources:
 
 - **Agent Brief**: when the issue has an Agent Brief comment, the latest one is the spec.
@@ -23,6 +25,15 @@ Then check for related work before building:
 - List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`) and look for any, other than this issue and its own PR, touching the same files or area as the spec.
 
 Stop and report back instead of building on an **overlap** (an open PR or in-progress issue changes the same code) or a **conflict** (the parent or a linked ticket contradicts the spec, or already did the work). Name what overlaps and why.
+
+An overlap alone is not a reason to re-triage: the issue is **blocked**, not wrong. Record the blocker and keep the issue's labels:
+
+- The blocker is the issue the overlapping PR closes (`gh pr view <pr> --json closingIssuesReferences`), or the in-progress issue itself. Record it as a native `blocked_by` dependency (recipe: `docs/agents/issue-tracker.md`).
+- When the PR closes no issue, add a `Blocked by: #<pr>` line to the end of this issue's body instead.
+- A PR closed without merging leaves its issue open, so that issue keeps blocking.
+- When the blocker can't be recorded, say so in the report and point the user to /triage rather than leave the issue pickable.
+
+A conflict, or an overlap together with a conflict, is not a block: report back as before, the issue stays for /triage.
 
 Done when the acceptance criteria are listed, each maps to a seam you can test, and the related-work check found no overlap or conflict.
 

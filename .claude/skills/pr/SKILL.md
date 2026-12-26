@@ -32,7 +32,7 @@ Choose from it by each label's description:
 
 - One **category** label that fits the change (`bug`, `enhancement`, `documentation`, ...).
 - Every **project** label (description starts `Project:`) whose area the diff touches.
-- When an issue is given, start from its labels (`gh issue view <n> --json labels`) and drop workflow labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`): they describe issue state, not the PR.
+- When an issue is given, start from its labels (`gh issue view <n> --json labels`) and drop workflow labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `spec`): they describe issue state and kind, not the PR.
 
 Use only labels that exist in the list.
 
