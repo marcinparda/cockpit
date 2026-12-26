@@ -81,6 +81,7 @@ describe('queryKeys', () => {
       queryKeys.yearGoals.all(),
       queryKeys.yearGoals.year(2026),
       queryKeys.yearGoals.categories(),
+      queryKeys.yearGoals.years(),
       queryKeys.habits.categories(),
       queryKeys.habits.presets(),
       queryKeys.habits.settings(),

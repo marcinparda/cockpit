@@ -68,5 +68,6 @@ export const queryKeys = {
     all: () => ['year-goals'] as const,
     year: (year: number) => ['year-goals', 'year', year] as const,
     categories: () => ['year-goals', 'categories'] as const,
+    years: () => ['year-goals', 'years'] as const,
   },
 } as const;

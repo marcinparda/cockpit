@@ -14,6 +14,7 @@ from src.services.year_goals.schemas import (
     DropGoal,
     GoalCategoryCreate,
     GoalCategoryResponse,
+    GoalsCopy,
     MonthChange,
     ProgressChange,
     StepChange,
@@ -56,6 +57,25 @@ async def list_goals(
 ) -> list[YearGoalResponse]:
     """The User's goals of a year, with totals and achieved state."""
     return await service.list_goals(db, UUID(str(current_user.id)), year)
+
+
+@router.get("/year-goals/years", response_model=list[int])
+async def list_years(
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.READ)),
+    db: AsyncSession = Depends(get_db),
+) -> list[int]:
+    """The years in which the User has goals, latest first."""
+    return await service.list_years(db, UUID(str(current_user.id)))
+
+
+@router.post("/year-goals/copy", response_model=list[YearGoalResponse], status_code=status.HTTP_201_CREATED)
+async def copy_goals(
+    data: GoalsCopy,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.CREATE)),
+    db: AsyncSession = Depends(get_db),
+) -> list[YearGoalResponse]:
+    """Copy chosen goals of an earlier year into another year, each with an optional new target."""
+    return await service.copy_goals(db, UUID(str(current_user.id)), data)
 
 
 @router.post("/year-goals", response_model=YearGoalResponse, status_code=status.HTTP_201_CREATED)

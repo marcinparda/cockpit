@@ -13,6 +13,7 @@ import { YearPage } from './YearPage';
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: vi.fn(),
+  useGoalYears: vi.fn(() => ({ data: [] })),
   useYearGoalMutations: vi.fn(),
 }));
 
@@ -27,9 +28,9 @@ function mockGoals(goals: dataAccess.YearGoal[], isLoading = false) {
   } as never);
 }
 
-function renderPage() {
+function renderPage(entry = '/') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <YearPage />
     </MemoryRouter>,
   );
@@ -275,5 +276,47 @@ describe('YearPage', () => {
       stepId: goal.steps?.[0].id,
       done: true,
     });
+  });
+
+  it('shows an earlier year from its address and keeps it in the links', () => {
+    const goal = createGoalMock({ year: 2025, name: 'Old goal' });
+    mockGoals([goal]);
+    renderPage('/?year=2025');
+
+    expect(dataAccess.useYearGoals).toHaveBeenCalledWith(2025);
+    expect(screen.getByLabelText('Year')).toHaveValue('2025');
+    expect(screen.getByRole('link', { name: /Old goal/ })).toHaveAttribute(
+      'href',
+      `/goal/${goal.id}?year=2025`,
+    );
+  });
+
+  it('has no +1 in a year that has not begun', () => {
+    mockGoals([
+      createGoalMock({ year: 2027, name: 'Films' }),
+      createMonthlyGoalMock({ year: 2027 }),
+    ]);
+    renderPage('/?year=2027');
+
+    expect(screen.getByRole('article', { name: 'Films' })).toBeVisible();
+    expect(screen.getByRole('article', { name: 'Workouts' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /\+1/ })).toBeNull();
+  });
+
+  it('switches to an earlier year with goals', () => {
+    mockGoals([]);
+    vi.mocked(dataAccess.useGoalYears).mockReturnValue({
+      data: [2025, 2024],
+    } as never);
+    renderPage();
+
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['2027', '2026', '2025', '2024']);
+    fireEvent.change(screen.getByLabelText('Year'), {
+      target: { value: '2024' },
+    });
+
+    expect(dataAccess.useYearGoals).toHaveBeenLastCalledWith(2024);
   });
 });

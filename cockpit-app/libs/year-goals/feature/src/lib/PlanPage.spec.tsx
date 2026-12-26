@@ -16,6 +16,7 @@ import { PlanPage } from './PlanPage';
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: vi.fn(),
+  useGoalYears: vi.fn(() => ({ data: [] })),
   useGoalCategories: vi.fn(),
   useCreateGoalCategory: vi.fn(),
   useYearGoalMutations: vi.fn(),

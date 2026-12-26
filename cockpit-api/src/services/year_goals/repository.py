@@ -44,6 +44,13 @@ async def list_goals(db: AsyncSession, user_id: UUID, year: int) -> Sequence[Yea
     return result.scalars().all()
 
 
+async def list_years(db: AsyncSession, user_id: UUID) -> Sequence[int]:
+    result = await db.execute(
+        select(YearGoal.year).where(YearGoal.user_id == user_id).distinct().order_by(YearGoal.year.desc())
+    )
+    return result.scalars().all()
+
+
 async def get_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> YearGoal | None:
     result = await db.execute(select(YearGoal).where(YearGoal.id == goal_id, YearGoal.user_id == user_id))
     return result.scalars().first()
@@ -54,6 +61,15 @@ async def create_goal(db: AsyncSession, goal: YearGoal) -> YearGoal:
     await db.commit()
     await db.refresh(goal)
     return goal
+
+
+async def create_goals(db: AsyncSession, goals: Sequence[YearGoal]) -> Sequence[YearGoal]:
+    """Add all goals in one transaction: either every one is saved or none."""
+    db.add_all(goals)
+    await db.commit()
+    for goal in goals:
+        await db.refresh(goal)
+    return goals
 
 
 async def update_goal(db: AsyncSession, goal: YearGoal) -> YearGoal:

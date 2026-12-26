@@ -19,16 +19,19 @@ import {
   progressMonth,
   targetText,
 } from './goals';
+import { useSelectedYear, YearSwitcher, yearQuery } from './selectedYear';
 
 export function YearPage() {
   const today = new Date();
-  const year = today.getFullYear();
+  const [year, selectYear] = useSelectedYear();
   const { data: goals = [], isLoading } = useYearGoals(year);
   const { changeProgress, changeStep, takeBackGoal } = useYearGoalMutations();
 
   if (isLoading) return <LoadingFallback />;
 
   const month = progressMonth(year, today);
+  // A year that hasn't begun takes no progress yet.
+  const begun = year <= today.getFullYear();
   // Monthly goals and averages are never reached as a whole: they count months.
   const active = goals.filter((g) => !g.dropped);
   const dropped = goals.filter((g) => g.dropped);
@@ -42,6 +45,7 @@ export function YearPage() {
     <div className="container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       <header>
         <h1 className="text-2xl font-bold">Year</h1>
+        <YearSwitcher year={year} onChange={selectYear} />
         {goals.length > 0 && (
           <p className="text-muted-foreground text-sm">
             {year}.{' '}
@@ -82,7 +86,7 @@ export function YearPage() {
                     total={goal.steps_total ?? 0}
                     achieved={goal.achieved}
                     color={colors.get(goal.id) ?? goalColor(0)}
-                    detailTo={`/goal/${goal.id}`}
+                    detailTo={`/goal/${goal.id}${yearQuery(year)}`}
                     noProgress={goal.no_progress}
                     notAchieved={goal.not_achieved}
                     {...(goal.steps?.length === 1 && {
@@ -103,7 +107,7 @@ export function YearPage() {
                     unit={goal.unit}
                     achieved={goal.achieved}
                     color={colors.get(goal.id) ?? goalColor(0)}
-                    detailTo={`/goal/${goal.id}`}
+                    detailTo={`/goal/${goal.id}${yearQuery(year)}`}
                     noProgress={goal.no_progress}
                     notAchieved={goal.not_achieved}
                     pace={
@@ -114,13 +118,13 @@ export function YearPage() {
                           }
                         : null
                     }
-                    canUndo={amountInMonth(goal, month) > 0}
-                    onPlusOne={() =>
-                      changeProgress.mutate({ id: goal.id, delta: 1 })
-                    }
-                    onUndo={() =>
-                      changeProgress.mutate({ id: goal.id, delta: -1 })
-                    }
+                    {...(begun && {
+                      canUndo: amountInMonth(goal, month) > 0,
+                      onPlusOne: () =>
+                        changeProgress.mutate({ id: goal.id, delta: 1 }),
+                      onUndo: () =>
+                        changeProgress.mutate({ id: goal.id, delta: -1 }),
+                    })}
                   />
                 ) : (
                   <PeriodicGoalCard
@@ -135,15 +139,16 @@ export function YearPage() {
                     successful={goal.successful_months ?? 0}
                     monthsTotal={goal.months_total ?? 12}
                     color={colors.get(goal.id) ?? goalColor(0)}
-                    detailTo={`/goal/${goal.id}`}
+                    detailTo={`/goal/${goal.id}${yearQuery(year)}`}
                     noProgress={goal.no_progress}
-                    {...(goal.type === 'monthly' && {
-                      canUndo: amountInMonth(goal, month) > 0,
-                      onPlusOne: () =>
-                        changeProgress.mutate({ id: goal.id, delta: 1 }),
-                      onUndo: () =>
-                        changeProgress.mutate({ id: goal.id, delta: -1 }),
-                    })}
+                    {...(begun &&
+                      goal.type === 'monthly' && {
+                        canUndo: amountInMonth(goal, month) > 0,
+                        onPlusOne: () =>
+                          changeProgress.mutate({ id: goal.id, delta: 1 }),
+                        onUndo: () =>
+                          changeProgress.mutate({ id: goal.id, delta: -1 }),
+                      })}
                   />
                 ),
               )}
@@ -164,7 +169,7 @@ export function YearPage() {
               >
                 <span>
                   <Link
-                    to={`/goal/${goal.id}`}
+                    to={`/goal/${goal.id}${yearQuery(year)}`}
                     className={`${LINK_TAP} font-medium hover:underline`}
                   >
                     {goal.name}
