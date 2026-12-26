@@ -1,15 +1,18 @@
-import { Timer } from 'lucide-react';
-import type { HelperCard } from '@cockpit-app/meeple-ui';
+import { HourglassArt, type HelperObject } from '@cockpit-app/meeple-ui';
 
 /**
- * The helpers on the home screen, in order. Adding a helper means adding one entry here
- * (and its route in the App's router). A helper that isn't built isn't listed.
+ * The helpers lying on the mat of the home screen, in order. Adding a helper means adding
+ * one entry here (its art and where it lies) and its route in the App's router. A helper
+ * that isn't built isn't listed.
  */
-export const helpers: HelperCard[] = [
+export const helpers: HelperObject[] = [
   {
     to: '/timer',
     title: 'Turn timer',
-    description: 'A clock per player',
-    icon: <Timer className="h-6 w-6" aria-hidden />,
+    art: <HourglassArt />,
+    x: 28,
+    y: 30,
+    size: 11,
+    turn: -24,
   },
 ];

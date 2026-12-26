@@ -1,11 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TimerSetupView } from './TimerSetupView';
 
 describe('TimerSetupView', () => {
   it('starts with no limit unless one is typed', () => {
     const onStart = vi.fn();
-    render(<TimerSetupView onStart={onStart} />);
+    render(
+      <MemoryRouter>
+        <TimerSetupView onStart={onStart} />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(onStart.mock.calls[0][0].limitMs).toBeNull();
@@ -19,7 +24,11 @@ describe('TimerSetupView', () => {
 
   it('drops the starting player marker with the last player removed', () => {
     const onStart = vi.fn();
-    render(<TimerSetupView onStart={onStart} />);
+    render(
+      <MemoryRouter>
+        <TimerSetupView onStart={onStart} />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByLabelText('Player 4 starts'));
     fireEvent.click(screen.getByRole('button', { name: 'Fewer players' }));
@@ -30,7 +39,11 @@ describe('TimerSetupView', () => {
 
   it('starts with the edited names, colours and order, the chosen player first', () => {
     const onStart = vi.fn();
-    render(<TimerSetupView onStart={onStart} />);
+    render(
+      <MemoryRouter>
+        <TimerSetupView onStart={onStart} />
+      </MemoryRouter>,
+    );
 
     fireEvent.change(screen.getByLabelText('Name of player 1'), {
       target: { value: 'Ann' },
@@ -53,7 +66,11 @@ describe('TimerSetupView', () => {
   });
 
   it('adds players up to 8 and removes them down to 2', () => {
-    render(<TimerSetupView onStart={vi.fn()} />);
+    render(
+      <MemoryRouter>
+        <TimerSetupView onStart={vi.fn()} />
+      </MemoryRouter>,
+    );
 
     for (let i = 0; i < 6; i++) {
       fireEvent.click(screen.getByRole('button', { name: 'More players' }));
