@@ -8,3 +8,7 @@ export * from './lib/table/Mat';
 export * from './lib/table/PaperSheet';
 export * from './lib/table/WoodButton';
 export * from './lib/table/art';
+export * from './lib/diceShared';
+export * from './lib/DiceFaces';
+export * from './lib/DiceSetupView';
+export * from './lib/DiceRollView';

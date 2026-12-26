@@ -15,3 +15,6 @@ export const SettingsPage = lazy(() =>
 export const TurnTimerPage = lazy(() =>
   import('./TurnTimerPage').then((m) => ({ default: m.TurnTimerPage })),
 );
+export const DicePage = lazy(() =>
+  import('./DicePage').then((m) => ({ default: m.DicePage })),
+);
