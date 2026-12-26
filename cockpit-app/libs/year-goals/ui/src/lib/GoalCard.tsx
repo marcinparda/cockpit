@@ -1,4 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LINK_TAP } from './touch';
 import { ProgressRing } from './ProgressRing';
 
 interface GoalCardProps {
@@ -11,6 +13,8 @@ interface GoalCardProps {
   color: string;
   /** Whether the current month has something to take back. */
   canUndo: boolean;
+  /** Where the name leads: the goal's history. No link when left out. */
+  detailTo?: string;
   onPlusOne: () => void;
   onUndo: () => void;
 }
@@ -24,6 +28,7 @@ export function GoalCard({
   achieved,
   color,
   canUndo,
+  detailTo,
   onPlusOne,
   onUndo,
 }: GoalCardProps) {
@@ -41,7 +46,15 @@ export function GoalCard({
         <span className="text-3xl leading-none font-bold">{total}</span>
         <span className="text-muted-foreground text-sm">of {target}</span>
       </ProgressRing>
-      <h3 className="text-center font-semibold">{name}</h3>
+      <h3 className="text-center font-semibold">
+        {detailTo ? (
+          <Link to={detailTo} className={`${LINK_TAP} hover:underline`}>
+            {name}
+          </Link>
+        ) : (
+          name
+        )}
+      </h3>
       <p
         className={
           achieved

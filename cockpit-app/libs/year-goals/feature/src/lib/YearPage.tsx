@@ -66,6 +66,7 @@ export function YearPage() {
                   unit={goal.unit}
                   achieved={goal.achieved}
                   color={colors.get(goal.id) ?? goalColor(0)}
+                  detailTo={`/goal/${goal.id}`}
                   canUndo={amountInMonth(goal, month) > 0}
                   onPlusOne={() =>
                     changeProgress.mutate({ id: goal.id, delta: 1 })

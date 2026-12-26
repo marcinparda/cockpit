@@ -15,3 +15,6 @@ export const MonthPage = lazy(() =>
 export const PlanPage = lazy(() =>
   import('./PlanPage').then((m) => ({ default: m.PlanPage })),
 );
+export const GoalPage = lazy(() =>
+  import('./GoalPage').then((m) => ({ default: m.GoalPage })),
+);

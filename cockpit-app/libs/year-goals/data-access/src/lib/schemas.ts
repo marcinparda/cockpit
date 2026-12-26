@@ -25,6 +25,7 @@ export const YearGoalSchema = z.object({
   ),
   total: z.number(),
   achieved: z.boolean(),
+  best_month: z.number().int().nullable().optional(),
 });
 
 export type GoalCategory = z.infer<typeof GoalCategorySchema>;

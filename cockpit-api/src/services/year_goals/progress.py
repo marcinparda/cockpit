@@ -26,3 +26,12 @@ def is_achieved(total_amount: float, target: float) -> bool:
 def is_future_month(year: int, month: int, today: date) -> bool:
     """A month that hasn't begun yet: no results can be recorded for it."""
     return (year, month) > (today.year, today.month)
+
+
+def best_month(months: list[tuple[int, float]]) -> int | None:
+    """The month with the largest amount; the earlier one wins a tie. None when no month has progress."""
+    best: tuple[int, float] | None = None
+    for month, amount in sorted(months):
+        if amount > 0 and (best is None or amount > best[1]):
+            best = (month, amount)
+    return best[0] if best else None
