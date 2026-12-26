@@ -147,6 +147,25 @@ class StepOrder(BaseModel):
     step_ids: list[UUID]
 
 
+class PaceResponse(BaseModel):
+    """Where a yearly counter should be by the end of this month; `difference` is negative when behind."""
+
+    expected: float
+    difference: float
+    needed_per_month: float | None = None
+
+
+class DropGoal(BaseModel):
+    """Drop a goal, with an optional reason."""
+
+    reason: str | None = Field(default=None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _blank_is_no_reason(cls, value: str | None) -> str | None:
+        return None if value is None else value.strip() or None
+
+
 class YearGoalResponse(BaseModel):
     id: UUID
     year: int
@@ -171,6 +190,11 @@ class YearGoalResponse(BaseModel):
     successful_months: int | None = None
     missed_months: int | None = None
     months_total: int | None = None
+    pace: PaceResponse | None = None
+    dropped: bool = False
+    drop_reason: str | None = None
+    no_progress: bool = False
+    not_achieved: bool = False
 
 
 class ProgressChange(BaseModel):

@@ -1,6 +1,7 @@
 """Business logic for the year goals service."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -10,9 +11,11 @@ from src.services.year_goals import clock, goal_types, progress, repository
 from src.services.year_goals.goal_types import GoalRules
 from src.services.year_goals.models import GoalCategory, GoalStep, YearGoal
 from src.services.year_goals.schemas import (
+    DropGoal,
     GoalCategoryCreate,
     MonthAmount,
     MonthChange,
+    PaceResponse,
     StepChange,
     StepCreate,
     StepOrder,
@@ -43,17 +46,40 @@ def _to_response(goal: YearGoal) -> YearGoalResponse:
         start_month=goal.start_month,
         months=[MonthAmount.model_validate(m) for m in goal.months],
         achieved=False,
+        dropped=goal.dropped_at is not None,
+        drop_reason=goal.drop_reason,
     )
+    months = [(m.month, m.amount) for m in goal.months]
     if goal.type == "steps":
         _add_step_results(response, goal)
-        return response
-    months = [(m.month, m.amount) for m in goal.months]
-    response.best_month = progress.best_month(_rules(goal), months)
-    if goal.type == "counter":
-        _add_counter_results(response, goal, months)
     else:
-        _add_periodic_results(response, goal, months)
+        response.best_month = progress.best_month(_rules(goal), months)
+        if goal.type == "counter":
+            _add_counter_results(response, goal, months)
+        else:
+            _add_periodic_results(response, goal, months)
+    _add_standing(response, goal, months)
     return response
+
+
+def _add_standing(response: YearGoalResponse, goal: YearGoal, months: list[tuple[int, float]]) -> None:
+    """Pace, the mark for no progress and the past year's "not achieved". A dropped goal has no Pace."""
+    today = clock.today()
+    if goal.year <= today.year:
+        response.no_progress = not progress.has_progress(
+            months, response.steps_done or 0, average=goal.type == "average"
+        )
+    response.not_achieved = goal.type in ("counter", "steps") and progress.is_not_achieved(
+        goal.year, today, response.achieved, response.dropped
+    )
+    if goal.type != "counter" or response.achieved or response.dropped:
+        return
+    made = sum(amount for _, amount in months)
+    pace = progress.pace(goal.year, goal.start_month, goal.target, goal.starting_amount, made, today)
+    if pace is not None:
+        response.pace = PaceResponse(
+            expected=pace.expected, difference=pace.difference, needed_per_month=pace.needed_per_month
+        )
 
 
 def _add_step_results(response: YearGoalResponse, goal: YearGoal) -> None:
@@ -177,6 +203,22 @@ def _require_months(goal: YearGoal) -> None:
 
 async def delete_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
     await repository.delete_goal(db, await _require_goal(db, goal_id, user_id))
+
+
+async def drop_goal(db: AsyncSession, goal_id: UUID, user_id: UUID, data: DropGoal) -> YearGoalResponse:
+    """Drop a goal, with an optional reason. Its history stays."""
+    goal = await _require_goal(db, goal_id, user_id)
+    goal.dropped_at = datetime.now(UTC)
+    goal.drop_reason = data.reason
+    return _to_response(await repository.update_goal(db, goal))
+
+
+async def take_back_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> YearGoalResponse:
+    """Take a dropped goal back among the active ones."""
+    goal = await _require_goal(db, goal_id, user_id)
+    goal.dropped_at = None
+    goal.drop_reason = None
+    return _to_response(await repository.update_goal(db, goal))
 
 
 async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta: int) -> YearGoalResponse:

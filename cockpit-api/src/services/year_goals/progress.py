@@ -1,8 +1,17 @@
 """Derived values of a goal and its months. Pure logic: the API is the one place that works them out."""
 
+import math
+from dataclasses import dataclass
 from datetime import date
 
 from src.services.year_goals.goal_types import GoalRules
+
+
+@dataclass(frozen=True)
+class Pace:
+    expected: float
+    difference: float
+    needed_per_month: float | None
 
 
 def start_month(year: int, today: date) -> int:
@@ -66,3 +75,35 @@ def best_month(rules: GoalRules, months: list[tuple[int, float]]) -> int | None:
 def all_steps_done(done_months: list[int | None]) -> bool:
     """A goal made of steps is achieved when it has steps and every one is done."""
     return bool(done_months) and all(month is not None for month in done_months)
+
+
+def _tenths_up(value: float) -> float:
+    """Round up to one decimal: "enough" never falls short."""
+    return math.ceil(round(value * 10, 6)) / 10
+
+
+def pace(
+    year: int, start: int, target: float, starting_amount: float, progress_made: float, today: date
+) -> Pace | None:
+    """Where a yearly counter should be by the end of this month, spreading the target (less the Starting amount)
+    evenly from the start month to December, and how far the User is from it. None outside the current year.
+    """
+    if year != today.year or today.month < start:
+        return None
+    total_months = 13 - start
+    expected = (target - starting_amount) * (today.month - start + 1) / total_months
+    difference = progress_made - expected
+    needed = None
+    if difference < 0:
+        needed = _tenths_up(max(0.0, target - starting_amount - progress_made) / (13 - today.month))
+    return Pace(expected=round(expected, 1), difference=round(difference, 1), needed_per_month=needed)
+
+
+def has_progress(month_amounts: list[tuple[int, float]], steps_done: int, average: bool) -> bool:
+    """Whether the goal moved in its year. The Starting amount never counts; an average counts any recorded value."""
+    return steps_done > 0 or any(average or amount > 0 for _, amount in month_amounts)
+
+
+def is_not_achieved(year: int, today: date, achieved: bool, dropped: bool) -> bool:
+    """A goal of a past year that is neither achieved nor dropped."""
+    return year < today.year and not achieved and not dropped
