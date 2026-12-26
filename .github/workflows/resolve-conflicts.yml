@@ -171,8 +171,16 @@ jobs:
             echo "PR #$PR merges cleanly now: nothing to resolve."
             echo "conflict=false" >> "$GITHUB_OUTPUT"
           else
+            conflicted=$(git diff --name-only --diff-filter=U)
+            if [ -z "$conflicted" ]; then
+              # The merge failed for another reason (setup, history): not the PR's conflict. Fail the
+              # step; the PR stays unchanged and a later check retries it.
+              git merge --abort 2>/dev/null || true
+              echo "::error::The merge of master into PR #$PR failed without conflicts."
+              exit 1
+            fi
             echo "PR #$PR conflicts in:"
-            git diff --name-only --diff-filter=U
+            echo "$conflicted"
             echo "conflict=true" >> "$GITHUB_OUTPUT"
           fi
 
