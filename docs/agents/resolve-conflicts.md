@@ -6,7 +6,7 @@ A PR that conflicts with `master` is fixed without a new `/implement-issue` run.
 2. **When a PR is opened**: this workflow, in case `master` moved while the PR was built.
 3. **Before a PR is opened**: [`/implement-issue`](../../.claude/skills/implement-issue/SKILL.md) merges fresh `master` into its branch right before `/pr`, resolves conflicts with [`/resolving-merge-conflicts`](../../.claude/skills/resolving-merge-conflicts/SKILL.md) and passes `make check`. When it resolved any, the PR body's implementation review has a `### Merge conflicts` section with the files and how each was resolved.
 
-It shares the bot, the secrets, the toolchain, [tracing](pickup-run.md#tracing) and the failure classification with the [pickup run](pickup-run.md), but has its own queue, shared only with the [repair-checks run](repair-checks.md) so the two never change the same PR at once, so a conflict never waits behind a long pickup run. A PR with a conflict is left to this workflow first: the repair run skips it.
+It shares the bot, the secrets, the toolchain, [tracing](pickup-run.md#tracing) and the failure classification with the [pickup run](pickup-run.md), but has its own queue, so a conflict never waits behind a long pickup run. The queue is shared only with the [repair-checks run](repair-checks.md), so the two never change the same PR at once. A PR with a conflict is left to this workflow first: the repair run skips it.
 
 ## Terms
 

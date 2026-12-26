@@ -9,7 +9,7 @@ inputs:
     description: Number of the PR.
     required: true
   outcome:
-    description: pushed, failed, exhausted, outside-cause or release.
+    description: pushed, failed, exhausted, outside-cause, rerun-passed or release.
     required: true
   reason:
     description: Why the run ended this way; goes into the comment, or the job summary on a release.

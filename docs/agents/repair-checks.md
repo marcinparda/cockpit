@@ -38,7 +38,7 @@ Never, in either place: skip, disable or weaken a test or a check to get green. 
 A failure the PR can't have caused (the runner, the network, or the same check red on `master`) is not repaired in code. Claude reruns the failed jobs once (`gh run rerun --failed`).
 
 - **Green on rerun**: nothing to do (`rerun-passed`).
-- **Red again**: it changes no unrelated code and comments once on the PR with the checks and the evidence (`outside-cause`; one comment per commit, however often later checks look again). The PR gets no label and no attempt is counted; a later check looks at it again.
+- **Red again**: it changes no unrelated code and comments once on the PR with the checks and the evidence (`outside-cause`; one comment per commit). The PR gets no label and no attempt is counted. Because every rerun fires the workflow again, a commit with that comment starts no further Claude run (its detection costs nothing); a new commit, or a rerun by hand after the outside cause is gone, is looked at again.
 
 ## When a run can't finish
 

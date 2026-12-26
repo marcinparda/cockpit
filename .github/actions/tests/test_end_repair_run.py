@@ -185,6 +185,11 @@ class EndRepairRunTest(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assertIn("usage limit", self.summary.read_text())
 
+    def test_a_commit_with_the_outside_comment_is_known(self) -> None:
+        earlier = {"user": {"login": "WalleMP"}, "created_at": "2026-01-02T00:00:00Z", "body": "<!-- repair-outside sha=abc123 -->\nx"}
+        self.assertEqual(self.end("12", "outside-known", "--sha", "abc123", comments=[earlier]).stdout.strip(), "true")
+        self.assertEqual(self.end("12", "outside-known", "--sha", "def456", comments=[earlier]).stdout.strip(), "false")
+
     def test_a_rerun_that_passed_changes_nothing(self) -> None:
         self.assertEqual(self.end("12", "rerun-passed", "The runner had lost the network.").returncode, 0)
         self.assertEqual(self.calls(), [])
