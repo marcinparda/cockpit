@@ -151,7 +151,7 @@ jobs:
       # Two attempts have not made the checks green: ask a person, without starting Claude.
       - name: Hand a PR that stays red to a human
         id: exhausted
-        if: steps.pr.outputs.due == 'true' && steps.pr.outputs.attempts >= env.MAX_ATTEMPTS
+        if: steps.pr.outputs.due == 'true' && fromJSON(steps.pr.outputs.attempts) >= fromJSON(env.MAX_ATTEMPTS)
         uses: ./.ci/.github/actions/end-repair-run
         with:
           token: ${{ secrets.PICKUP_RUN_PAT }}
@@ -163,7 +163,7 @@ jobs:
 
       - name: Decide whether Claude starts
         id: go
-        run: echo "claude=${{ steps.pr.outputs.due == 'true' && steps.pr.outputs.attempts < env.MAX_ATTEMPTS && steps.pr.outputs.outside != 'true' }}" >> "$GITHUB_OUTPUT"
+        run: echo "claude=${{ steps.pr.outputs.due == 'true' && fromJSON(steps.pr.outputs.attempts || '0') < fromJSON(env.MAX_ATTEMPTS) && steps.pr.outputs.outside != 'true' }}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout the PR's branch
         if: steps.go.outputs.claude == 'true'

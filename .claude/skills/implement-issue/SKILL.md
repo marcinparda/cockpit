@@ -85,7 +85,7 @@ Done when `gh pr view <pr> --comments` shows the Journeys comment, or /pr-eviden
 
 ## 9. Wait for the checks and fix what fails with /fixing-failed-checks
 
-The review and the evidence took most of the checks' time, so wait now. Run /fixing-failed-checks on the PR with at most two rounds of fixes, and at most 45 minutes of waiting in all, none when the session has already run more than 75 minutes (the pickup run's Claude step stops at 105) (the wait runs in the foreground: `timeout`, never a background command). A fix that changes the code is pushed, so it needs no new review round; what it fixed goes into a short comment on the PR.
+The review and the evidence took most of the checks' time, so wait now. Run /fixing-failed-checks on the PR with at most two rounds of fixes, and at most 45 minutes of waiting in all, none when the session has already run more than 60 minutes, because the pickup run's Claude step stops at 105 (the wait runs in the foreground: `timeout`, never a background command). A fix that changes the code is pushed, so it needs no new review round; what it fixed goes into a short comment on the PR.
 
 When the checks stay red or the time runs out, leave the PR open, don't hand the issue back and don't label it: the repair workflow (`docs/agents/repair-checks.md`) takes over. Name each red check and why it was not fixed in the report.
 
