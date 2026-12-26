@@ -224,7 +224,7 @@ export class DiceScene {
     group.add(body);
     if (style === 'ink') {
       const outline = new Mesh(
-        roundedBox(0.12),
+        roundedBox(radiusOf(kind, style) + 0.03),
         new MeshBasicMaterial({ color: '#2b231a', side: BackSide }),
       );
       outline.scale.setScalar(1.075);
