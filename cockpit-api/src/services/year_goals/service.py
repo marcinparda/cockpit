@@ -237,6 +237,10 @@ async def change_step(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A step can't be done in a future month"
         )
+    if data.done_month is not None and not data.done and step.done_month is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Tick the step off to give it a month"
+        )
     if data.name is not None:
         step.name = data.name
     if data.done is False:

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Input, Label } from '@cockpit-app/shared-react-ui';
+import { Button, Input, Label, Textarea } from '@cockpit-app/shared-react-ui';
 import {
   useCreateGoalCategory,
   useGoalCategories,
@@ -184,10 +184,9 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
           label="Steps (one per line)"
           error={errors.steps}
         >
-          <textarea
+          <Textarea
             id="goal-steps"
             rows={4}
-            className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-none"
             value={steps}
             onChange={(e) => setSteps(e.target.value)}
             aria-invalid={!!errors.steps}

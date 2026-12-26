@@ -135,7 +135,7 @@ class StepChange(BaseModel):
         return None if value is None else _clean_name(value)
 
     @model_validator(mode="after")
-    def _month_needs_a_done_step(self) -> "StepChange":
+    def _unticked_step_has_no_month(self) -> "StepChange":
         if self.done is False and self.done_month is not None:
             raise ValueError("An unticked step has no month")
         return self

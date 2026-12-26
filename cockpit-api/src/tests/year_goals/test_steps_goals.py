@@ -107,6 +107,11 @@ class TestTick:
 
         assert (await step(api.client, goal, 0, done=False, done_month=2)).status_code == 422
 
+    async def test_a_month_alone_does_not_tick_an_open_step(self, api):
+        goal = (await add(api.client)).json()
+
+        assert (await step(api.client, goal, 0, done_month=2)).status_code == 422
+
     async def test_a_past_year_ticks_in_december(self, api):
         goal = (await add(api.client, year=2025)).json()
 

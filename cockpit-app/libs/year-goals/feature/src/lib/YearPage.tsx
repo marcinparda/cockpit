@@ -84,7 +84,7 @@ export function YearPage() {
                       onToggle: () =>
                         changeStep.mutate({
                           id: goal.id,
-                          stepId: goal.steps?.[0].id ?? '',
+                          stepId: goal.steps?.[0].id as string,
                           done: !goal.achieved,
                         }),
                     })}

@@ -5,7 +5,7 @@ export const GoalCategorySchema = z.object({
   name: z.string(),
 });
 
-export const GoalStepSchema = z.object({
+const GoalStepSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   /** The month the step was done in; null while it is open. */
@@ -49,7 +49,6 @@ export const YearGoalSchema = z.object({
 });
 
 export type GoalCategory = z.infer<typeof GoalCategorySchema>;
-export type GoalStep = z.infer<typeof GoalStepSchema>;
 export type YearGoal = z.infer<typeof YearGoalSchema>;
 
 export type GoalType = YearGoal['type'];
