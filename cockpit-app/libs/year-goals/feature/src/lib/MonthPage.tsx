@@ -11,6 +11,7 @@ import {
   MONTH_NAMES,
   amountTextInMonth,
   draftProblem,
+  goalFormat,
   noteInMonth,
   parseValue,
   progressMonth,
@@ -81,14 +82,15 @@ export function MonthPage() {
     if (problems.size > 0) return;
 
     const results = await Promise.allSettled(
-      entries.map(([id, d]) =>
-        setMonth.mutateAsync({
+      entries.map(([id, d]) => {
+        const goal = goals.find((g) => g.id === id) as YearGoal;
+        return setMonth.mutateAsync({
           id,
           month,
-          amount: parseValue(d.amount, formatOf(goals, id)) ?? null,
+          amount: parseValue(d.amount, goalFormat(goal)) ?? null,
           note: d.note.trim() || null,
-        }),
-      ),
+        });
+      }),
     );
     const saved = new Set(
       entries
@@ -233,12 +235,6 @@ export function MonthPage() {
       )}
     </div>
   );
-}
-
-/** The format an amount field of a goal is typed in. */
-function formatOf(goals: YearGoal[], id: string) {
-  const goal = goals.find((g) => g.id === id);
-  return goal?.type === 'average' ? (goal.format ?? 'number') : 'number';
 }
 
 function placeholderOf(goal: YearGoal): string {

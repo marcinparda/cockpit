@@ -68,8 +68,11 @@ export function validateGoalForm(values: GoalFormValues): GoalFormErrors {
   if (values.target.trim() === '') {
     errors.target = 'Target is required';
   } else if (format && format !== 'number') {
-    if (typeof parseValue(values.target, format) !== 'number') {
+    const value = parseValue(values.target, format);
+    if (typeof value !== 'number') {
       errors.target = formatExpectation(format);
+    } else if (format === 'duration' && value <= 0) {
+      errors.target = 'Target must be more than 0';
     }
   } else if (!(Number(values.target) > 0)) {
     errors.target = 'Target must be more than 0';
@@ -106,13 +109,18 @@ export function noteInMonth(goal: YearGoal, month: number): string {
 export function amountTextInMonth(goal: YearGoal, month: number): string {
   if (goal.type === 'average') {
     const record = goal.months.find((m) => m.month === month);
-    return record ? formatValue(record.amount, goal.format ?? 'number') : '';
+    return record ? formatValue(record.amount, goalFormat(goal)) : '';
   }
   const amount = amountInMonth(goal, month);
   return amount > 0 ? String(amount) : '';
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The format a goal's amounts are typed in: an average's own, a plain number otherwise. */
+export function goalFormat(goal: YearGoal): GoalFormat {
+  return goal.type === 'average' ? (goal.format ?? 'number') : 'number';
+}
 
 /** A value as a User types and reads it: "1h 30m", "50m", "8:30" or a plain number. */
 export function formatValue(value: number, format: GoalFormat): string {
@@ -168,7 +176,7 @@ export function parseValue(
 export function formatAmount(goal: YearGoal, amount: number): string {
   const unit = goal.unit ? ` ${goal.unit}` : '';
   if (goal.type !== 'average') return `${amount}${unit}`;
-  const format = goal.format ?? 'number';
+  const format = goalFormat(goal);
   return `${formatValue(amount, format)}${format === 'number' ? unit : ''}`;
 }
 
@@ -190,7 +198,7 @@ export function draftProblem(
   amountText: string,
   note: string,
 ): string | null {
-  const format = goal.type === 'average' ? (goal.format ?? 'number') : 'number';
+  const format = goalFormat(goal);
   const value = parseValue(amountText, format);
   if (value === undefined) return formatExpectation(format);
   if (goal.type === 'average' && value === null && note.trim()) {

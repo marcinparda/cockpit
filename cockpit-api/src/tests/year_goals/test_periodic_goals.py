@@ -110,7 +110,7 @@ class TestAverage:
         assert (listed["low"]["best_month"], listed["high"]["best_month"]) == (1, 2)
 
     async def test_times_around_midnight_compare_on_the_clock_face(self, api):
-        goal = (await add_average(api.client, target=0, format="time", direction="at_most")).json()
+        goal = (await add_average(api.client, year=2025, target=0, format="time", direction="at_most")).json()
         before_midnight = (await fill(api.client, goal, 1, 23 * 60 + 50)).json()
         assert before_midnight["successful_months"] == 1
         after_midnight = (await fill(api.client, goal, 2, 26)).json()
@@ -155,3 +155,14 @@ class TestChangingType:
         response = await api.client.patch(f"{GOALS}/{goal['id']}", json={"target": 45})
         assert response.status_code == 200
         assert response.json()["format"] == "duration"
+
+
+class TestSuccessfulMonthsOfAGoalStartedLate:
+    async def test_a_corrected_month_before_the_start_isnt_counted_against_the_months_of_the_goal(self, api):
+        goal = (await add(api.client, target=1)).json()
+        await fill(api.client, goal, 1, 5)
+        await fill(api.client, goal, 3, 5)
+
+        listed = (await api.client.get(GOALS, params={"year": 2026})).json()[0]
+
+        assert (listed["successful_months"], listed["months_total"]) == (1, 10)

@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from src.services.year_goals.progress import MINUTES_PER_DAY
+
 
 class GoalCategoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=50)
@@ -33,7 +35,7 @@ ValueFormat = Literal["number", "duration", "time"]
 def check_target(goal_type: str, fmt: str | None, target: float) -> None:
     """A target must be more than 0, except a time of day, which is minutes since midnight (0:00 is fine)."""
     if goal_type == "average" and fmt == "time":
-        if not 0 <= target < 1440:
+        if not 0 <= target < MINUTES_PER_DAY:
             raise ValueError("A time of day must be between 0:00 and 23:59")
     elif target <= 0:
         raise ValueError("Target must be more than 0")
