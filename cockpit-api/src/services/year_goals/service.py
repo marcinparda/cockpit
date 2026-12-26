@@ -1,6 +1,7 @@
 """Business logic for the year goals service."""
 
 from collections.abc import Sequence
+from typing import cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -9,9 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.services.year_goals import clock, progress, repository
 from src.services.year_goals.models import GoalCategory, YearGoal
 from src.services.year_goals.schemas import (
+    Direction,
     GoalCategoryCreate,
+    GoalType,
     MonthAmount,
     MonthChange,
+    ValueFormat,
     YearGoalCreate,
     YearGoalResponse,
     YearGoalUpdate,
@@ -57,10 +61,10 @@ def _to_periodic_response(goal: YearGoal) -> YearGoalResponse:
         id=goal.id,
         year=goal.year,
         name=goal.name,
-        type=goal.type,
+        type=cast(GoalType, goal.type),
         target=goal.target,
-        direction=goal.direction,
-        format=goal.format,
+        direction=cast(Direction | None, goal.direction),
+        format=cast(ValueFormat | None, goal.format),
         unit=goal.unit,
         category_id=goal.category_id,
         category_name=goal.category.name if goal.category else None,
