@@ -83,7 +83,7 @@ async def delete_goal(db: AsyncSession, goal: YearGoal) -> None:
     await db.commit()
 
 
-async def add_to_month(db: AsyncSession, goal: YearGoal, month: int, delta: int) -> YearGoal:
+async def add_to_month(db: AsyncSession, goal: YearGoal, month: int, delta: float) -> YearGoal:
     """Add `delta` to the goal's amount for a month, never below zero, creating the month's record when missing.
 
     One statement, so that taps at the same time can't lose a count or insert the month twice.

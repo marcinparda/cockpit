@@ -155,6 +155,11 @@ async def create_goal(db: AsyncSession, user_id: UUID, data: YearGoalCreate) -> 
     return _to_response(await repository.create_goal(db, goal))
 
 
+async def get_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> YearGoalResponse:
+    """One of the User's goals, with its months, notes and derived values."""
+    return _to_response(await _require_goal(db, goal_id, user_id))
+
+
 async def list_years(db: AsyncSession, user_id: UUID) -> list[int]:
     """The years in which the User has goals, latest first."""
     return list(await repository.list_years(db, user_id))
@@ -238,6 +243,13 @@ def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
         changes["starting_amount"] = 0
 
 
+def _require_not_future(goal: YearGoal, month: int) -> None:
+    if progress.is_future_month(goal.year, month, clock.today()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
+        )
+
+
 def _require_months(goal: YearGoal) -> None:
     if not goal_types.has_months(goal.type):
         raise HTTPException(
@@ -286,10 +298,7 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
     """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
     goal = await _require_goal(db, goal_id, user_id)
     _require_months(goal)
-    if progress.is_future_month(goal.year, month, clock.today()):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
-        )
+    _require_not_future(goal, month)
     try:
         goal_types.check_month(_rules(goal), data.amount, data.note)
     except ValueError as error:
@@ -297,6 +306,42 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
     if data.amount is None and data.note is None:
         return _to_response(await repository.clear_month(db, goal, month))
     return _to_response(await repository.set_month(db, goal, month, data.amount or 0, data.note))
+
+
+async def add_to_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, amount: float) -> YearGoalResponse:
+    """Add `amount` (more than zero) to a month's amount. A future month is refused; an average takes a value instead."""
+    goal = await _require_goal(db, goal_id, user_id)
+    _require_months(goal)
+    if not goal_types.takes_plus_one(goal.type):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not an addition"
+        )
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Add an amount above zero; to lower a month, set it",
+        )
+    _require_not_future(goal, month)
+    return _to_response(await repository.add_to_month(db, goal, month, amount))
+
+
+async def update_month(
+    db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, amount: float | None, note: str | None
+) -> YearGoalResponse:
+    """Set a month's amount and/or note, keeping what is not given. A blank note clears the note."""
+    goal = await _require_goal(db, goal_id, user_id)
+    if amount is None and note is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Give an amount, a note or both")
+    record = next((m for m in goal.months if m.month == month), None)
+    if record is not None:
+        amount = record.amount if amount is None else amount
+        note = record.note if note is None else note
+    return await set_month(db, goal_id, user_id, month, MonthChange(amount=amount, note=note))
+
+
+async def set_step_done(db: AsyncSession, goal_id: UUID, step_id: UUID, user_id: UUID, done: bool) -> YearGoalResponse:
+    """Tick a step off (keeping the month it was already done in) or untick it."""
+    return await change_step(db, goal_id, step_id, user_id, StepChange(done=done))
 
 
 async def _require_steps_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> YearGoal:
