@@ -9,6 +9,7 @@ import {
 import {
   formatAmount,
   goalColor,
+  goalFormat,
   MONTH_NAMES,
   monthRows,
   progressMonth,
@@ -100,6 +101,9 @@ export function GoalPage() {
               bestIndex={rows.findIndex((r) => r.month === goal.best_month)}
               color={goalColor(index)}
               fit={goal.type === 'average'}
+              clockTarget={
+                goalFormat(goal) === 'time' ? goal.target : undefined
+              }
               format={(value) => formatAmount(goal, value)}
             />
           </div>

@@ -1,8 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dataAccess from '@cockpit-app/year-goals-data-access';
-import { createGoalMock } from '@cockpit-app/year-goals-data-access/testing';
+import {
+  createAverageGoalMock,
+  createGoalMock,
+} from '@cockpit-app/year-goals-data-access/testing';
 import { GoalPage } from './GoalPage';
 
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
@@ -16,11 +19,17 @@ vi.mock('@cockpit-app/year-goals-ui', async (importOriginal) => ({
   LazyGoalMonthsChart: ({
     points,
     bestIndex,
+    clockTarget,
   }: {
     points: { label: string; amount: number | null }[];
     bestIndex?: number;
+    clockTarget?: number;
   }) => (
-    <div data-testid="chart" data-best={bestIndex}>
+    <div
+      data-testid="chart"
+      data-best={bestIndex}
+      data-clock-target={clockTarget}
+    >
       {points.map((p) => `${p.label}=${p.amount ?? 'none'}`).join(',')}
     </div>
   ),
@@ -62,6 +71,21 @@ describe('GoalPage', () => {
       'Jan=2,Feb=none,Mar=0,Apr=none',
     );
     expect(screen.getByTestId('chart')).toHaveAttribute('data-best', '0');
+  });
+
+  it('charts an average time of day around its target, and other averages by value', () => {
+    const months = [{ month: 1, amount: 26 }];
+    renderPage(createAverageGoalMock({ format: 'time', target: 0, months }));
+    expect(screen.getByTestId('chart')).toHaveAttribute(
+      'data-clock-target',
+      '0',
+    );
+    cleanup();
+
+    renderPage(createAverageGoalMock({ months }));
+    expect(screen.getByTestId('chart')).not.toHaveAttribute(
+      'data-clock-target',
+    );
   });
 
   it('names the best month and offers the months as a table', () => {
