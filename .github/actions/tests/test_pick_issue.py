@@ -42,9 +42,14 @@ class PickIssueTest(unittest.TestCase):
     def pick(self, *pages: list[dict[str, object]]) -> subprocess.CompletedProcess[str]:
         return self.pick_raw(json.dumps(list(pages)))
 
-    def pick_raw(self, stdin: str) -> subprocess.CompletedProcess[str]:
+    def check_blocked(self, number: int, *items: dict[str, object]) -> str:
+        result = self.pick_raw(json.dumps([list(items)]), "--check-blocked", str(number))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
+    def pick_raw(self, stdin: str, *extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--label", LABEL],
+            [sys.executable, str(SCRIPT), "--label", LABEL, *extra],
             check=False,
             input=stdin,
             capture_output=True,
@@ -146,6 +151,81 @@ class PickIssueTest(unittest.TestCase):
     def test_never_picks_a_pull_request(self) -> None:
         self.assertPicks(self.pick([pull_request(1, "2026-11-01T00:00:00Z"), issue(2, "2026-11-02T00:00:00Z")]), 2)
 
+    def test_skips_a_spec_with_an_open_ticket_even_when_ready_for_agent(self) -> None:
+        spec = issue(1, "2026-11-01T00:00:00Z", labels=[{"name": LABEL}, {"name": "spec"}])
+        ticket = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\n#1\n\n## What to build\n\nX.")
+        self.assertPicks(self.pick([spec, ticket, issue(2, "2026-11-02T00:00:00Z")]), 2)
+
+    def test_skips_a_spec_with_an_open_ticket_whose_parent_is_a_url(self) -> None:
+        spec = issue(1, "2026-11-01T00:00:00Z", labels=[{"name": LABEL}, {"name": "spec"}])
+        ticket = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\nSee https://github.com/marcinparda/cockpit/issues/1\n")
+        self.assertPicks(self.pick([spec, ticket]), None)
+
+    def test_skips_a_spec_with_an_unfinished_native_sub_issue(self) -> None:
+        spec = issue(
+            1,
+            "2026-11-01T00:00:00Z",
+            labels=[{"name": LABEL}, {"name": "spec"}],
+            sub_issues_summary={"total": 3, "completed": 2, "percent_completed": 66},
+        )
+        self.assertPicks(self.pick([spec]), None)
+
+    def test_picks_a_ready_spec_once_every_ticket_is_closed(self) -> None:
+        # Closed tickets are not in the open listing.
+        spec = issue(
+            1,
+            "2026-11-01T00:00:00Z",
+            labels=[{"name": LABEL}, {"name": "spec"}],
+            sub_issues_summary={"total": 2, "completed": 2, "percent_completed": 100},
+        )
+        self.assertPicks(self.pick([spec]), 1)
+
+    def test_picks_a_ready_spec_that_never_had_tickets(self) -> None:
+        spec = issue(1, "2026-11-01T00:00:00Z", labels=[{"name": LABEL}, {"name": "spec"}])
+        other = issue(2, "2026-11-02T00:00:00Z", body="## Parent\n\n#99\n")
+        self.assertPicks(self.pick([spec, other]), 1)
+
+    def test_a_parent_link_outside_the_parent_section_is_not_a_ticket(self) -> None:
+        spec = issue(1, "2026-11-01T00:00:00Z", labels=[{"name": LABEL}, {"name": "spec"}])
+        mention = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\n#99\n\n## Notes\n\nRelated to #1.")
+        self.assertPicks(self.pick([spec, mention]), 1)
+
+    def test_a_pull_request_mentioning_the_spec_is_not_a_ticket(self) -> None:
+        spec = issue(1, "2026-11-01T00:00:00Z", labels=[{"name": LABEL}, {"name": "spec"}])
+        pr = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\n#1\n", pull_request={"url": "x"})
+        self.assertPicks(self.pick([spec, pr]), 1)
+
+    def test_only_a_spec_waits_for_its_tickets(self) -> None:
+        # An issue without the spec label is picked even when others name it as parent.
+        parent = issue(1, "2026-11-01T00:00:00Z")
+        ticket = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\n#1\n")
+        self.assertPicks(self.pick([parent, ticket]), 1)
+
+    def test_check_blocked_reports_an_unassigned_ready_issue_with_an_open_native_blocker(self) -> None:
+        blocked = issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1})
+        self.assertEqual(self.check_blocked(1, blocked), "blocked")
+
+    def test_check_blocked_reports_an_open_pull_request_on_a_blocked_by_line(self) -> None:
+        blocked = issue(1, "2026-11-01T00:00:00Z", body="Blocked by: #40")
+        self.assertEqual(self.check_blocked(1, blocked, pull_request(40, "2026-12-01T00:00:00Z")), "blocked")
+
+    def test_check_blocked_is_silent_without_an_open_blocker_or_when_still_assigned(self) -> None:
+        free = issue(1, "2026-11-01T00:00:00Z")
+        closed_blocker = issue(1, "2026-11-01T00:00:00Z", body="Blocked by: #40")
+        assigned = issue(
+            1,
+            "2026-11-01T00:00:00Z",
+            assignees=[{"login": BOT}],
+            issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1},
+        )
+        no_label = issue(
+            1, "2026-11-01T00:00:00Z", labels=[], issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1}
+        )
+        for name, item in {"free": free, "closed": closed_blocker, "assigned": assigned, "no label": no_label}.items():
+            with self.subTest(case=name):
+                self.assertEqual(self.check_blocked(1, item), "")
+        self.assertEqual(self.check_blocked(1), "")
+
     def test_fails_on_input_that_is_not_the_paginated_listing(self) -> None:
         malformed = {
             "not json": "nope",
@@ -154,6 +234,9 @@ class PickIssueTest(unittest.TestCase):
             "an item that is not an object": json.dumps([[1]]),
             "a body that is not text": json.dumps([[issue(1, "2026-11-01T00:00:00Z", body=5)]]),
             "labels that are not a list": json.dumps([[issue(1, "2026-11-01T00:00:00Z", labels="ready-for-agent")]]),
+            "a sub-issue summary without its counts": json.dumps(
+                [[issue(1, "2026-11-01T00:00:00Z", sub_issues_summary={"total": 1})]]
+            ),
             "a dependency summary without its count": json.dumps(
                 [[issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"total_blocked_by": 1})]]
             ),

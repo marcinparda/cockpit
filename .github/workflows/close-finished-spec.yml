@@ -1,0 +1,33 @@
+name: Close Finished Spec
+
+# When an issue closes, looks at its parent spec: closes it when every ticket is completed, or marks
+# it needs-triage when a ticket was dropped. No Claude. The decision is a script, tested with a fake
+# gh. How it works: docs/agents/issue-tracker.md#specs-and-tickets.
+on:
+  issues:
+    types: [closed]
+
+# One run at a time, so two tickets closing together don't both comment on the spec.
+concurrency:
+  group: close-finished-spec
+  cancel-in-progress: false
+
+jobs:
+  close-spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions/close-finished-spec
+
+      - name: Close the parent spec or mark it needs-triage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: python3 .github/actions/close-finished-spec/close_finished_spec.py "$ISSUE"

@@ -21,6 +21,7 @@ FAKE_GH = """#!/usr/bin/env bash
 if [ "$1 $2" = "issue view" ]; then
   case "$*" in
     *assignees*) out=$FAKE_ASSIGNEES ;;
+    *body*) out=$FAKE_BODY_TEXT ;;
     *) out=$FAKE_LABELS ;;
   esac
   if [ -n "${FAKE_VIEW_FAILS:-}" ]; then echo "gh: api error" >&2; exit 1; fi
@@ -33,6 +34,21 @@ if [ "$1 $2" = "issue view" ]; then
   exit 0
 fi
 echo "gh $*" >> "$FAKE_GH_LOG"
+if [ "$1" = api ]; then
+  case "$*" in
+    *"--jq .id"*) echo "${FAKE_BLOCKER_ID:-9001}" ;;
+    *) if [ -n "${FAKE_API_FAILS:-}" ]; then echo "gh: dependencies are not available" >&2; exit 1; fi ;;
+  esac
+fi
+if [ "$1 $2 $3" = "issue edit 85" ] && [ -n "${FAKE_EDIT_FAILS:-}" ]; then
+  case "$*" in *--body-file*) exit 1 ;; esac
+fi
+if [ "$1 $2" = "issue edit" ]; then
+  while [ $# -gt 0 ]; do
+    if [ "$1" = "--body-file" ]; then cp "$2" "$FAKE_EDITED_BODY"; fi
+    shift
+  done
+fi
 if [ "$1 $2" = "issue comment" ]; then
   while [ $# -gt 0 ]; do
     if [ "$1" = "--body-file" ]; then cp "$2" "$FAKE_GH_BODY"; fi
@@ -73,6 +89,8 @@ class HandBackTest(unittest.TestCase):
             "GITHUB_STEP_SUMMARY": str(self.summary),
             "FAKE_GH_LOG": str(self.log),
             "FAKE_GH_BODY": str(self.body),
+            "FAKE_EDITED_BODY": str(self.dir / "edited-body.md"),
+            "FAKE_BODY_TEXT": "## Blocked by\n\n- None (can start immediately)",
             **(extra_env or {}),
         }
         return subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, check=False)
@@ -224,6 +242,88 @@ class HandBackTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [])
         self.assertIn("already handed back", result.stdout)
+
+    def test_blocked_records_a_native_dependency_keeps_the_label_and_unassigns_the_bot(self) -> None:
+        result = self.hand_back("85", "blocked", "Overlaps PR #90.", "--blocker", "88")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.calls(),
+            [
+                "gh api repos/{owner}/{repo}/issues/88 --jq .id",
+                "gh api --method POST repos/{owner}/{repo}/issues/85/dependencies/blocked_by -F issue_id=9001",
+                f"gh issue comment 85 --body-file {self.dir}/hand-back.md",
+                "gh issue edit 85 --remove-assignee WalleMP",
+            ],
+        )
+
+    def test_blocked_comment_names_the_blocker_the_reason_the_handoff_and_the_run(self) -> None:
+        handoff = self.dir / "handoff.md"
+        handoff.write_text("Nothing built yet.\n")
+        result = self.hand_back("85", "blocked", "Overlaps PR #90.", "--blocker", "#88", "--body-file", str(handoff))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.body.read_text(),
+            f"{DISCLAIMER}\n\nThe pickup run set this issue aside: it waits for #88, which changes the same code. "
+            "Overlaps PR #90.\n\n## Handoff\n\nNothing built yet.\n\n"
+            f"It keeps ready-for-agent and is picked again once #88 closes.\n\nRun: {RUN_URL}\n",
+        )
+
+    def test_blocked_by_a_pull_request_adds_a_blocked_by_line_to_the_body(self) -> None:
+        result = self.hand_back("85", "blocked", "Overlaps PR #90.", "--blocker-pr", "90")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            (self.dir / "edited-body.md").read_text(),
+            "## Blocked by\n\n- None (can start immediately)\n\nBlocked by: #90\n",
+        )
+        self.assertEqual(self.calls()[-1], "gh issue edit 85 --remove-assignee WalleMP")
+        self.assertIn("waits for PR #90", self.body.read_text())
+        self.assertNotIn("--remove-label", " ".join(self.calls()))
+
+    def test_blocked_hands_back_as_needs_triage_when_the_blocker_cannot_be_recorded(self) -> None:
+        result = self.hand_back("85", "blocked", "Overlaps PR #90.", "--blocker", "88", extra_env={"FAKE_API_FAILS": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.calls()[-2:],
+            [
+                f"gh issue comment 85 --body-file {self.dir}/hand-back.md",
+                "gh issue edit 85 --remove-assignee WalleMP --remove-label ready-for-agent --add-label needs-triage",
+            ],
+        )
+        body = self.body.read_text()
+        self.assertIn("The pickup run handed this issue back. Overlaps PR #90.", body)
+        self.assertIn("could not record #88 as the blocker", body)
+
+    def test_blocked_by_a_pull_request_hands_back_when_the_body_edit_fails(self) -> None:
+        result = self.hand_back("85", "blocked", "Overlaps.", "--blocker-pr", "90", extra_env={"FAKE_EDIT_FAILS": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.calls()[-1],
+            "gh issue edit 85 --remove-assignee WalleMP --remove-label ready-for-agent --add-label needs-triage",
+        )
+        self.assertIn("could not record PR #90", self.body.read_text())
+
+    def test_blocked_does_nothing_when_already_handed_back_or_set_aside(self) -> None:
+        cases = (({"labels": "needs-triage\n"}, "already handed back"), ({"assignees": ""}, "already set aside"))
+        for state, message in cases:
+            with self.subTest(message=message):
+                result = self.hand_back("85", "blocked", "Overlaps.", "--blocker", "88", **state)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls(), [])
+                self.assertIn(message, result.stdout)
+
+    def test_blocked_needs_exactly_one_blocker_other_than_the_issue(self) -> None:
+        for args in (
+            (),
+            ("--blocker", "88", "--blocker-pr", "90"),
+            ("--blocker", "abc"),
+            ("--blocker", "85"),
+            ("--blocker",),
+        ):
+            with self.subTest(args=args):
+                result = self.hand_back("85", "blocked", "Overlaps.", *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("usage", result.stderr)
+                self.assertEqual(self.calls(), [])
 
     def test_refuses_a_label_other_than_the_hand_back_labels(self) -> None:
         result = self.hand_back("85", "wontfix", "Nope.")

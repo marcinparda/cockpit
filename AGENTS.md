@@ -30,7 +30,7 @@ GitHub Issues via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `spec` for a parent spec (built from its tickets, or directly when it has none). An issue waiting for other open work is blocked, not re-triaged. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

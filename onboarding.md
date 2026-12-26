@@ -23,7 +23,7 @@ Matt Pocock's skills are vendored in [`.claude/skills/`](.claude/skills/README.m
 | Step | Skill | Result |
 |---|---|---|
 | Stress-test an idea, build the domain model | `/grill-with-docs` (or `/grilling` for plain interrogation) | decisions, updates `CONTEXT.md` and ADRs |
-| Write the spec | `/to-spec` | spec issue on GitHub |
+| Write the spec | `/to-spec` (asks: split into tickets, or build directly by an agent or a human) | spec issue labelled `spec` (plus a ready label when built directly) |
 | Slice it | `/to-tickets` | tracer-bullet ticket issues with blocking links |
 | Sort incoming issues | `/triage` | triage labels applied |
 | Build | `/implement` (drives `/tdd`, ends with `/review-fix`) | commits on a branch, review report in chat |
@@ -41,7 +41,7 @@ Also available: `/prototype`, `/research`, `/codebase-design`, `/improve-codebas
 ## The loop
 
 1. Idea or bug → `/grill-with-docs` (new feature) or `/diagnosing-bugs` (bug).
-2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`.
+2. `/to-spec`, then `/to-tickets`. Tickets that are fully specified get `ready-for-agent`; the spec keeps only `spec`. When the last ticket closes, the [Close Finished Spec](docs/agents/issue-tracker.md#specs-and-tickets) workflow closes the spec, or marks it `needs-triage` when a ticket was dropped. A ticket that only waits for other open work is [blocked](docs/agents/issue-tracker.md#blocked-by-other-work), not re-triaged.
 3. `/implement-issue #<ticket>` per ticket: branch, TDD, docs, `/review-fix` rounds, PR with `Closes #<n>` (a draft while a High fix is unchecked or a High awaits a decision), the review report posted on the PR. Labelling a ticket `ready-for-agent` (by hand or through `/to-tickets`) already starts this in CI: a [pickup run](docs/agents/pickup-run.md) takes the oldest pickable ticket, one at a time.
 4. Human review: you read the PR (implementation review, "Using simpler words", review report comment), answer its Needs-a-decision findings, and turn Follow-up lines into issues as you see fit (the Monday [weekly follow-up triage](docs/agents/weekly-followup-triage.md) marks the settled ones and asks about the rest in a `needs-triage` issue), then approve and merge, or decline and leave comments. Merging needs your approval; see [`docs/agents/branch-protection.md`](docs/agents/branch-protection.md). The issue closes itself on merge; the issue thread is the work log.
 
