@@ -146,9 +146,7 @@ def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
     if final_type == "average":
         direction = changes.get("direction", goal.direction)
         if direction is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average needs a direction"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average needs a direction")
         changes["direction"] = direction
         changes["format"] = changes.get("format") or goal.format or "number"
         changes["starting_amount"] = 0
@@ -171,9 +169,7 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
     """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero."""
     goal = await _require_goal(db, goal_id, user_id)
     if goal.type == "average":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not +1"
-        )
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not +1")
     month = progress.progress_month(goal.year, clock.today())
     return _to_response(await repository.add_to_month(db, goal, month, delta))
 

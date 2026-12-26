@@ -131,7 +131,7 @@ export function formatValue(value: number, format: GoalFormat): string {
 }
 
 /** What is expected in a field of a format, shown when the text doesn't fit. */
-export function formatExpectation(format: GoalFormat): string {
+function formatExpectation(format: GoalFormat): string {
   if (format === 'duration') return 'Enter a duration such as 1h 30m or 50m';
   if (format === 'time') return 'Enter a time of day such as 8:30';
   return 'Amount must be a number, 0 or more';
@@ -200,7 +200,7 @@ export function draftProblem(
 }
 
 /** What an amount field holds: empty is cleared (null), a number below 0 or not a number is invalid (undefined). */
-export function parseAmount(text: string): number | null | undefined {
+function parseAmount(text: string): number | null | undefined {
   if (text.trim() === '') return null;
   const value = Number(text);
   return Number.isFinite(value) && value >= 0 ? value : undefined;
