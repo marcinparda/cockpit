@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.common.models import BaseModel
+from src.services.year_goals.goal_types import Direction, GoalType, ValueFormat
 
 
 class GoalCategory(BaseModel):
@@ -62,9 +63,9 @@ class YearGoal(BaseModel):
         index=True,
         default=None,
     )
-    type: Mapped[str] = mapped_column(String(10), nullable=False, default="counter", server_default="counter")
-    direction: Mapped[str | None] = mapped_column(String(10), nullable=True, default=None)
-    format: Mapped[str | None] = mapped_column(String(10), nullable=True, default=None)
+    type: Mapped[GoalType] = mapped_column(String(10), nullable=False, default="counter", server_default="counter")
+    direction: Mapped[Direction | None] = mapped_column(String(10), nullable=True, default=None)
+    format: Mapped[ValueFormat | None] = mapped_column(String(10), nullable=True, default=None)
 
     category: Mapped[GoalCategory | None] = relationship("GoalCategory", lazy="joined", init=False)
     months: Mapped[list["GoalMonth"]] = relationship(

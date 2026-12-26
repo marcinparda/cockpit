@@ -1,86 +1,73 @@
 """Business logic for the year goals service."""
 
 from collections.abc import Sequence
-from typing import cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.year_goals import clock, progress, repository
+from src.services.year_goals import clock, goal_types, progress, repository
+from src.services.year_goals.goal_types import GoalRules
 from src.services.year_goals.models import GoalCategory, YearGoal
 from src.services.year_goals.schemas import (
-    Direction,
     GoalCategoryCreate,
-    GoalType,
     MonthAmount,
     MonthChange,
-    ValueFormat,
     YearGoalCreate,
     YearGoalResponse,
     YearGoalUpdate,
-    check_target,
 )
 
 
+def _rules(goal: YearGoal) -> GoalRules:
+    return GoalRules(goal.type, goal.target, goal.direction, goal.format)
+
+
 def _to_response(goal: YearGoal) -> YearGoalResponse:
-    if goal.type != "counter":
-        return _to_periodic_response(goal)
-    amounts = [m.amount for m in goal.months]
-    total = progress.total(goal.starting_amount, amounts)
-    return YearGoalResponse(
+    response = YearGoalResponse(
         id=goal.id,
         year=goal.year,
         name=goal.name,
-        type="counter",
+        type=goal.type,
         target=goal.target,
+        direction=goal.direction,
+        format=goal.format,
         unit=goal.unit,
         category_id=goal.category_id,
         category_name=goal.category.name if goal.category else None,
         starting_amount=goal.starting_amount,
         start_month=goal.start_month,
         months=[MonthAmount.model_validate(m) for m in goal.months],
-        total=total,
-        achieved=progress.is_achieved(total, goal.target),
-        best_month=progress.best_month([(m.month, m.amount) for m in goal.months]),
+        achieved=False,
     )
+    months = [(m.month, m.amount) for m in goal.months]
+    if goal.type == "counter":
+        _add_counter_results(response, goal, months)
+    else:
+        _add_periodic_results(response, goal, months)
+    return response
 
 
-def _to_periodic_response(goal: YearGoal) -> YearGoalResponse:
+def _add_counter_results(response: YearGoalResponse, goal: YearGoal, months: list[tuple[int, float]]) -> None:
+    total = progress.total(goal.starting_amount, [amount for _, amount in months])
+    response.total = total
+    response.achieved = progress.is_achieved(total, goal.target)
+    response.best_month = progress.best_month(months)
+
+
+def _add_periodic_results(response: YearGoalResponse, goal: YearGoal, months: list[tuple[int, float]]) -> None:
     """A monthly goal or an average: never achieved as a whole, it counts its successful months."""
     today = clock.today()
-    months = [(m.month, m.amount) for m in goal.months]
+    rules = _rules(goal)
     # Records before the start month (a corrected past month) are no part of "7 of 12".
     counted = [(month, value) for month, value in months if month >= goal.start_month]
-    args = (goal.type, goal.direction, goal.format, goal.target)
-    current = next((v for m, v in months if m == progress.progress_month(goal.year, today)), None)
-    best = (
-        progress.best_month(months)
-        if goal.type == "monthly"
-        else progress.best_average_month(goal.direction, goal.format, goal.target, months)
+    response.best_month = (
+        progress.best_month(months) if goal.type == "monthly" else progress.best_average_month(rules, months)
     )
-    return YearGoalResponse(
-        id=goal.id,
-        year=goal.year,
-        name=goal.name,
-        type=cast(GoalType, goal.type),
-        target=goal.target,
-        direction=cast(Direction | None, goal.direction),
-        format=cast(ValueFormat | None, goal.format),
-        unit=goal.unit,
-        category_id=goal.category_id,
-        category_name=goal.category.name if goal.category else None,
-        starting_amount=goal.starting_amount,
-        start_month=goal.start_month,
-        months=[MonthAmount.model_validate(m) for m in goal.months],
-        total=None,
-        achieved=False,
-        best_month=best,
-        current_value=current,
-        successful_months=progress.successful_months(*args, counted),
-        missed_months=progress.missed_months(*args, months, goal.year, goal.start_month, today),
-        months_total=13 - goal.start_month,
-    )
+    response.current_value = dict(months).get(progress.progress_month(goal.year, today))
+    response.successful_months = progress.successful_months(rules, counted)
+    response.missed_months = progress.missed_months(rules, months, goal.year, goal.start_month, today)
+    response.months_total = 13 - goal.start_month
 
 
 async def _require_category(db: AsyncSession, category_id: UUID, user_id: UUID) -> None:
@@ -149,22 +136,19 @@ def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="The type of a goal can't change once it has results"
         )
-    if final_type == "average":
-        direction = changes.get("direction", goal.direction)
-        if direction is None:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average needs a direction")
-        changes["direction"] = direction
-        changes["format"] = changes.get("format") or goal.format or "number"
-        changes["starting_amount"] = 0
-    else:
-        changes["direction"] = None
-        changes["format"] = None
-        if final_type == "monthly":
-            changes["starting_amount"] = 0
     try:
-        check_target(final_type, changes["format"], changes.get("target", goal.target))
+        rules = goal_types.fit_rules(
+            final_type,
+            changes.get("target", goal.target),
+            changes.get("direction", goal.direction),
+            changes.get("format") or goal.format,
+        )
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+    changes["direction"] = rules.direction
+    changes["format"] = rules.format
+    if not goal_types.has_starting_amount(final_type):
+        changes["starting_amount"] = 0
 
 
 async def delete_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
@@ -180,13 +164,6 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
     return _to_response(await repository.add_to_month(db, goal, month, delta))
 
 
-def _check_average_value(goal: YearGoal, value: float) -> None:
-    if goal.format == "time" and value >= progress.MINUTES_PER_DAY:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A time of day must be before 24:00"
-        )
-
-
 async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, data: MonthChange) -> YearGoalResponse:
     """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
     goal = await _require_goal(db, goal_id, user_id)
@@ -196,8 +173,11 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
         )
     if goal.type == "average" and data.amount is None and data.note is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average needs a value")
-    if goal.type == "average" and data.amount is not None:
-        _check_average_value(goal, data.amount)
+    if data.amount is not None:
+        try:
+            goal_types.check_value(_rules(goal), data.amount)
+        except ValueError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
     if data.amount is None and data.note is None:
         return _to_response(await repository.clear_month(db, goal, month))
     return _to_response(await repository.set_month(db, goal, month, data.amount or 0, data.note))

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from src.services.year_goals.progress import MINUTES_PER_DAY
+from src.services.year_goals.goal_types import Direction, GoalType, ValueFormat, fit_rules, has_starting_amount
 
 
 class GoalCategoryCreate(BaseModel):
@@ -25,20 +25,6 @@ class GoalCategoryResponse(BaseModel):
     name: str
 
     model_config = {"from_attributes": True}
-
-
-GoalType = Literal["counter", "monthly", "average"]
-Direction = Literal["at_least", "at_most"]
-ValueFormat = Literal["number", "duration", "time"]
-
-
-def check_target(goal_type: str, fmt: str | None, target: float) -> None:
-    """A target must be more than 0, except a time of day, which is minutes since midnight (0:00 is fine)."""
-    if goal_type == "average" and fmt == "time":
-        if not 0 <= target < MINUTES_PER_DAY:
-            raise ValueError("A time of day must be between 0:00 and 23:59")
-    elif target <= 0:
-        raise ValueError("Target must be more than 0")
 
 
 class YearGoalCreate(BaseModel):
@@ -62,18 +48,11 @@ class YearGoalCreate(BaseModel):
 
     @model_validator(mode="after")
     def _type_fits_its_fields(self) -> "YearGoalCreate":
-        if self.type == "average":
-            if self.direction is None:
-                raise ValueError("An average needs a direction: at least or at most")
-            self.format = self.format or "number"
-            if self.starting_amount:
-                raise ValueError("An average has no starting amount")
-        else:
-            self.direction = None
-            self.format = None
-            if self.type == "monthly" and self.starting_amount:
-                raise ValueError("A monthly goal has no starting amount")
-        check_target(self.type, self.format, self.target)
+        rules = fit_rules(self.type, self.target, self.direction, self.format)
+        self.direction = rules.direction
+        self.format = rules.format
+        if self.starting_amount and not has_starting_amount(self.type):
+            raise ValueError("Only a yearly counter has a starting amount")
         return self
 
 
