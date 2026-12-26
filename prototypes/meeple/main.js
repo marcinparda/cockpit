@@ -17,6 +17,8 @@ function render() {
   const i = LOOKS.findIndex(([l]) => l === S.look);
   document.getElementById('lookname').innerHTML = `<small>App ${i + 1} of 3</small>${LOOKS[i][1]}`;
   document.getElementById('diename').innerHTML = `<small>Dice ${S.die} of 3</small>${DIE_STYLES[S.die - 1].name}`;
+  // Look C has its own dice picker on the throw screen.
+  document.getElementById('diename').parentElement.hidden = S.look === 'c';
   clocks();
 }
 function clocks() {

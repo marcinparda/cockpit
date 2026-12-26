@@ -93,3 +93,11 @@ h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}u{text-decoration:none}sm
 .open{background:linear-gradient(90deg,#d9ccb0,#f6efdf 14px);color:#2b231a;border-radius:4px 12px 12px 4px;box-shadow:0 0 0 7px #6d2130,0 16px 22px #0007;margin:6px 7px;padding:20px 18px 12px 26px;--on:#6d2130}.open small{font-size:16px;font-weight:700}.open h1{color:#6d2130;font-size:38px;margin:4px 0 18px}.open .keys{display:flex;justify-content:center;gap:12px;align-items:center;margin:10px 0}.open .go{width:68px;height:68px;border-radius:50%;background:#6d2130;color:#fff}.open ol{border-top:1px dashed #b7a98c}.open ol button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;text-align:left}.open .on button{font-weight:800;color:#6d2130}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .spine{color:#fff}.spine.b-nar,.spine.b-settings{color:#1b1a1c}.b .race span{display:block;margin-top:5px}.tally i{width:5px}
+/* the dice picker: one wooden rail cut in three, the chosen part lit and raised */
+#bar .sw[hidden]{display:none}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-radius:14px;background:#0a282b;box-shadow:inset 0 2px 5px #0008}
+.pick button{min-height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:19px;font-weight:700;color:#d9d2c0;background:#1b4a4d}
+.pick button[aria-pressed=true]{background:linear-gradient(#f0cb97,#cc965a);color:#33200c;font-weight:800;box-shadow:0 1px 0 #fbe6c6 inset,0 4px 0 #8a5a2b,0 7px 10px #0006;transform:translateY(-2px)}
+.pick span{width:34px;height:34px;border-radius:8px;overflow:hidden;position:relative;flex:none}.pick img{width:100%;height:100%;display:block}
+.pick .mini2{border-radius:4px;box-shadow:inset 0 0 0 2px #fff9}.pick .mini2 img{opacity:.8}.pick .mini2::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fffc 0 24%,#fff0 25% 55%,#fff5 56% 66%,#fff0 67%)}.pick .mini3{border:3px solid #1b1a1c}
+.c.c-dice{gap:10px}.mat3{min-height:150px}

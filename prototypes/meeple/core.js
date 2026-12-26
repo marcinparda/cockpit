@@ -6,7 +6,7 @@ const WORDS = { Miejsca: ['Lotnisko', 'Latarnia morska', 'Biblioteka'], Jedzenie
 const seedLog = [[3, 4, 'ship'], [6, 2, 'blue'], [5, 1, 'ship'], [2, 2, 'yellow'], [4, 5, 'ship'], [1, 6, 'ship'], [3, 5, 'green'], [6, 4, 'ship'], [2, 3, 'blue'], [5, 3, 'ship'], [4, 2, 'yellow'], [6, 6, 'ship'], [1, 4, 'ship'], [2, 5, 'green'], [6, 3, 'ship'], [4, 4, 'blue'], [1, 2, 'ship'], [5, 5, 'ship'], [3, 3, 'yellow']];
 const tr = (name, sec) => ({ name, sec });
 const fresh = () => ({
-  look: 'a', die: 1, screen: 'home', sound: true,
+  look: 'c', die: 1, screen: 'home', sound: true,
   timer: { step: 'setup', players: NAMES.slice(0, 4).map((name, i) => ({ name, color: COLORS[i] })), start: 0, limit: 60, active: 0, total: [], turns: [], turnMs: 0, paused: false, undo: [] },
   dice: { step: 'setup', game: 'catan', ck: true, fair: true, log: seedLog.map(([y, r, e]) => ({ y, r, e })) },
   spy: { step: 'setup', n: 5, spies: 1, hint: false, limit: 5, cats: Object.keys(WORDS), who: 0, seen: false, roles: [], word: '', cat: '', first: 1, left: 0 },
@@ -65,6 +65,7 @@ const act = {
   },
   // Dice
   dgame: (v) => { S.dice.game = v; }, dck: () => { S.dice.ck = !S.dice.ck; }, dfair: () => { S.dice.fair = !S.dice.fair; },
+  dstyle: (v) => { S.die = +v; }, // shows the last roll in the new style; it is not a roll
   dplay: () => { S.dice.step = 'play'; }, dclear: () => { S.dice.log = []; },
   roll: () => {
     if (rolling) return 'skip';
@@ -116,6 +117,7 @@ const form = {
 };
 const face = (k, v) => `<img class="face" alt="" src="${faceURL(k, v, S.die)}">`;
 const diceSlot = () => '<div id="slot"></div>';
+const stylePicker = () => `<div class="pick" role="group" aria-label="Dice look">${DIE_STYLES.map((d) => `<button data-a="dstyle" data-v="${d.id}" aria-pressed="${d.id === S.die}"><span class="mini${d.id}"><img alt="" src="${faceURL('yellow', 5, d.id)}"></span>${d.name}</button>`).join('')}</div>`;
 const bars = () => { const c = counts(), m = Math.max(1, ...c), last = S.dice.log.at(-1); return `<div class="bars">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<div class="${n === 7 ? 'seven' : ''} ${last && sumOf(last) === n ? 'now' : ''}"><em>${c[n] || ''}</em><i style="height:${(c[n] / m) * 100}%"></i><b>${n}</b></div>`).join('')}</div>`; };
 const said = (x) => `Yellow ${x.y}, red ${x.r}${hasEvent() ? `, ${EV[x.e].toLowerCase()}` : ''}`;
 const isSpy = () => S.spy.roles[S.spy.who];
