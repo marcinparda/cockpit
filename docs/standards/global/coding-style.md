@@ -35,10 +35,12 @@ Enforced by: review
 
 Avoid extra code paths for backward compatibility unless explicitly needed.
 
-### DRY, from the Third Copy (WET)
+### DRY, Within One Use Case
 Enforced by: review
 
-Two copies of the same logic are fine; extract a shared function or module when a third appears.
+Share code when its callers have the same business goal and the same actors, so a change for one should reach the others: a button that must look the same to the user in two apps. The number of copies doesn't decide.
+
+Keep separate copies when the use cases differ, even if the code looks alike: one workflow collects tickets for triage, another collects them to find conflicts. Sharing there means a change to one can break the other.
 
 ## Project-Specific Formatting
 
