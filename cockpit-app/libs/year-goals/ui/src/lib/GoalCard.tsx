@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { LINK_TAP } from './touch';
 import { ProgressRing } from './ProgressRing';
 
 interface GoalCardProps {
@@ -47,7 +48,7 @@ export function GoalCard({
       </ProgressRing>
       <h3 className="text-center font-semibold">
         {detailTo ? (
-          <Link to={detailTo} className="hover:underline">
+          <Link to={detailTo} className={`${LINK_TAP} hover:underline`}>
             {name}
           </Link>
         ) : (

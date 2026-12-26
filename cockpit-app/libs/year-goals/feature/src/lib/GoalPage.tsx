@@ -1,11 +1,15 @@
 import { Link, useParams } from 'react-router-dom';
 import { LoadingFallback } from '@cockpit-app/shared-react-ui';
 import { useYearGoals } from '@cockpit-app/year-goals-data-access';
-import { EmptyState, LazyGoalMonthsChart } from '@cockpit-app/year-goals-ui';
+import {
+  EmptyState,
+  LazyGoalMonthsChart,
+  LINK_TAP,
+} from '@cockpit-app/year-goals-ui';
 import { goalColor, MONTH_NAMES, monthRows, progressMonth } from './goals';
 
 const BACK = (
-  <Link to="/" className="text-sm underline">
+  <Link to="/" className={`${LINK_TAP} text-sm underline`}>
     Back to the year
   </Link>
 );
@@ -61,7 +65,7 @@ export function GoalPage() {
           title="No months recorded yet"
           description="Add progress with +1 or fill in a month, and its history shows here."
           action={
-            <Link to="/month" className="text-sm underline">
+            <Link to="/month" className={`${LINK_TAP} text-sm underline`}>
               Fill in a month
             </Link>
           }
