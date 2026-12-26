@@ -25,6 +25,40 @@ export function HourglassArt() {
   );
 }
 
+export function DiceArt() {
+  return (
+    <svg viewBox="-60 -60 120 120" aria-hidden className="h-full w-full">
+      <rect
+        x="-40"
+        y="-34"
+        width="64"
+        height="64"
+        rx="8"
+        fill={shadow}
+        opacity=".45"
+        transform="translate(6 8)"
+      />
+      <rect x="-42" y="-38" width="64" height="64" rx="8" fill="#f2c230" />
+      <circle cx="-30" cy="-26" r="5" fill="#2b231a" />
+      <circle cx="-10" cy="-6" r="5" fill="#2b231a" />
+      <circle cx="10" cy="14" r="5" fill="#2b231a" />
+      <rect
+        x="2"
+        y="2"
+        width="52"
+        height="52"
+        rx="22"
+        fill="#d8402c"
+        transform="translate(0 -4)"
+      />
+      <circle cx="18" cy="14" r="5" fill="#fff" />
+      <circle cx="38" cy="14" r="5" fill="#fff" />
+      <circle cx="18" cy="34" r="5" fill="#fff" />
+      <circle cx="38" cy="34" r="5" fill="#fff" />
+    </svg>
+  );
+}
+
 export function MeepleArt() {
   return (
     <svg viewBox="-50 -50 100 100" aria-hidden className="h-full w-full">

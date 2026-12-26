@@ -5,7 +5,7 @@ React 19 App with helpers for board game nights, made for one phone on the table
 - **Port**: 4209 (prod container `meeple`, image `ghcr.io/marcinparda/cockpit-meeple:latest`, `meeple.parda.me`)
 - **Access**: any logged-in User, no Permission. Its Dashboard Tile (key `meeple`, icon `dices`, migration `1b7d9e4a6c20`) has neither Permission nor Role. Meeple calls no API of its own, only the shared authentication endpoints (`apiPaths: []`).
 - **Deployment**: independent Docker container (pinned `nginx` Alpine, SPA fallback), `linux/arm64`, 32m memory limit (`FRONTEND_MEMORY` in `deploy-apps.sh`). Before the first deploy: [first deployment](#first-deployment).
-- **Layout**: `App` wraps a `BrowserRouter` around `MeepleGate`, then the router and `AppLayout`, which lays every screen on the play mat (see [Look](#look-on-the-table)). Meeple does not use the shared `AppShell`. Code split like [habits](../habits/README.md): `libs/meeple/ui` (the table parts, `HelperTable`, `SettingsView`, the Turn timer views, pure) and `libs/meeple/feature` (`MeepleGate`, `HomePage`, `SettingsPage`, `TurnTimerPage`, `useSettings`, the `helpers` registry).
+- **Layout**: `App` wraps a `BrowserRouter` around `MeepleGate`, then the router and `AppLayout`, which lays every screen on the play mat (see [Look](#look-on-the-table)). Meeple does not use the shared `AppShell`. Code split like [habits](../habits/README.md): `libs/meeple/ui` (the table parts, `HelperTable`, `SettingsView`, the Turn timer and Dice views, pure) and `libs/meeple/feature` (`MeepleGate`, `HomePage`, `SettingsPage`, `TurnTimerPage`, `DicePage`, `useSettings`, the `helpers` registry).
 
 ## Look: On the table
 
@@ -36,6 +36,15 @@ Route `/timer`, the first Helper. Setup is a paper sheet with a wooden Start but
 - The screen is kept on with the Screen Wake Lock API while a game runs, where the browser supports it, and is requested again when the App returns to the foreground.
 - Ending the game shows each player's total time and average turn (total over counted turns).
 
+## Dice
+
+Route `/dice`, the second Helper. Setup is a paper sheet: Catan or another two-dice game; for Catan the expansion **Cities & Knights** (adds the event die); and a Fair dice switch (on by default). The last choice is remembered. Rulebooks checked: Seafarers rolls the same two dice, and so does Traders & Barbarians, apart from its Event Cards variant, where an event deck replaces the dice; that variant is not supported (not a dice roll).
+
+- **Fair dice** draw from a bag of the 36 ordered combinations of the yellow and the red die, without putting them back; when 12 are left, the bag is reset to 36. The **event die** (three ships, and a yellow, a blue and a green gate) draws from its own bag of 12 (each face twice), reset when 4 are left. With the switch off, every die is an ordinary random one. The logic is plain data (`libs/meeple/feature/src/lib/dice/rolls.ts`, `roll(game, random)` takes the source of randomness).
+- A tap rolls: the result is drawn and stored at once (a roll can't be undone or redone), the dice tumble for 0.7 s, and taps in that time do nothing. Then the dice and their sum are shown large, with 7 highlighted (inverted colours and the word "seven" for assistive technology). Below: the last 10 rolls and a chart with the count of every sum.
+- The dice are drawn for this project. They are told apart without colour: the yellow die has square corners and dark pips, the red die is round with white pips, and the event die shows a ship or a gate with its name written on it. The 3D animation and the choice between three dice styles (#437) are not done.
+- The bag, event bag, last rolls and counts are stored in `localStorage` (`meeple.dice`) with the last setup. "New game" returns to setup.
+
 ## Settings
 
 A paper sheet. Kept on the phone in `localStorage` (`meeple.settings`), no API: sound on or off (on by default). It also shows the App's version, the short commit SHA the build ran on (`__APP_VERSION__`, `dev` outside CI), and a wooden button to Cockpit.
@@ -57,4 +66,4 @@ What the maintainer sets before deploying the API (the API fails listing Tiles w
 
 ## Journey tests
 
-`make app-e2e APP=meeple` (`meeple-e2e`, `e2e` tier, phone size). It serves Meeple from its build, not the dev server, because only the build has the service worker: `NODE_ENV=development` keeps that build on the dev URLs. Journeys: `Open Meeple` (logs in, opens Meeple from its Tile, goes offline, opens it again), a logged-out visit landing on Login, and `Time a game` (three players tap through a round and see the summary; an accidental tap is undone).
+`make app-e2e APP=meeple` (`meeple-e2e`, `e2e` tier, phone size). It serves Meeple from its build, not the dev server, because only the build has the service worker: `NODE_ENV=development` keeps that build on the dev URLs. Journeys: `Open Meeple` (logs in, opens Meeple from its Tile, goes offline, opens it again), a logged-out visit landing on Login, `Roll for Catan` (Cities & Knights rolls three dice and shows in the history; closing the App keeps the history and counts), and `Time a game` (three players tap through a round and see the summary; an accidental tap is undone).
