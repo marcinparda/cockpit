@@ -35,10 +35,10 @@ Enforced by: review
 
 Avoid extra code paths for backward compatibility unless explicitly needed.
 
-### DRY (Don't Repeat Yourself)
+### DRY, from the Third Copy (WET)
 Enforced by: review
 
-Extract repeated logic into reusable functions or modules.
+Two copies of the same logic are fine; extract a shared function or module when a third appears.
 
 ## Project-Specific Formatting
 
