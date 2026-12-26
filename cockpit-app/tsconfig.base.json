@@ -36,6 +36,12 @@
       "@cockpit-app/cv-ui": ["libs/cv/ui/src/index.ts"],
       "@cockpit-app/meeple-feature": ["libs/meeple/feature/src/index.ts"],
       "@cockpit-app/meeple-ui": ["libs/meeple/ui/src/index.ts"],
+      "@cockpit-app/year-goals-data-access": [
+        "libs/year-goals/data-access/src/index.ts"
+      ],
+      "@cockpit-app/year-goals-data-access/testing": [
+        "libs/year-goals/data-access/src/testing.ts"
+      ],
       "@cockpit-app/year-goals-feature": [
         "libs/year-goals/feature/src/index.ts"
       ],

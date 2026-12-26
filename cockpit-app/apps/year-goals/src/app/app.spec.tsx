@@ -10,6 +10,11 @@ import {
 vi.mock('@cockpit-app/common-shared-data-access', () => ({
   logoutAndRedirect: vi.fn(),
 }));
+vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useYearGoals: () => ({ data: [], isLoading: false }),
+  useYearGoalMutations: () => ({ changeProgress: { mutate: vi.fn() } }),
+}));
 vi.mock('@cockpit-app/shared-react-data-access', () => ({
   useUser: vi.fn(),
   useHasPermission: vi.fn(),
@@ -37,7 +42,10 @@ describe('Year Goals App', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('No goals yet')).toBeInTheDocument();
+    // The page is lazy: its first import can take longer than the default 1 s on a busy CI runner.
+    expect(
+      await screen.findByText('No goals yet', {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('me@example.com')).toBeInTheDocument();
   });
 

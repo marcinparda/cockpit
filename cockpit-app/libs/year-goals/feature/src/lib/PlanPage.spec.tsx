@@ -1,14 +1,202 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as dataAccess from '@cockpit-app/year-goals-data-access';
+import {
+  createGoalCategoryMock,
+  createGoalMock,
+} from '@cockpit-app/year-goals-data-access/testing';
 import { PlanPage } from './PlanPage';
 
+vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useYearGoals: vi.fn(),
+  useGoalCategories: vi.fn(),
+  useCreateGoalCategory: vi.fn(),
+  useYearGoalMutations: vi.fn(),
+}));
+
+const createGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
+const updateGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
+const deleteGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
+const createCategory = { mutateAsync: vi.fn() };
+
+function mockData(goals: dataAccess.YearGoal[] = []) {
+  vi.mocked(dataAccess.useYearGoals).mockReturnValue({ data: goals } as never);
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
 describe('PlanPage', () => {
-  it('shows an empty state', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 2, 15));
+    createGoal.mutateAsync.mockResolvedValue({});
+    updateGoal.mutateAsync.mockResolvedValue({});
+    createCategory.mutateAsync.mockResolvedValue(
+      createGoalCategoryMock({ id: 'new-cat', name: 'Culture' }),
+    );
+    vi.mocked(dataAccess.useGoalCategories).mockReturnValue({
+      data: [],
+    } as never);
+    vi.mocked(dataAccess.useCreateGoalCategory).mockReturnValue(
+      createCategory as never,
+    );
+    vi.mocked(dataAccess.useYearGoalMutations).mockReturnValue({
+      createGoal,
+      updateGoal,
+      deleteGoal,
+    } as never);
+    mockData();
+  });
+
+  it('shows an empty state when no goals are planned', () => {
     render(<PlanPage />);
 
     expect(
       screen.getByRole('heading', { name: 'Plan the year' }),
     ).toBeInTheDocument();
     expect(screen.getByText('No goals planned')).toBeInTheDocument();
+  });
+
+  it('adds a goal with a name, target, unit and starting amount', async () => {
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fill('Unit (optional)', 'films');
+    fill('Starting amount (optional)', '4');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith({
+        year: 2026,
+        name: '30 films',
+        target: 30,
+        unit: 'films',
+        category_id: null,
+        starting_amount: 4,
+      }),
+    );
+  });
+
+  it('says what is missing and saves nothing without a target', async () => {
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    expect(await screen.findByText('Target is required')).toBeVisible();
+    expect(createGoal.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('creates a category while adding a goal', async () => {
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fill('Category', '__new__');
+    fill('New category name', 'Culture');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ category_id: 'new-cat' }),
+      ),
+    );
+    expect(createCategory.mutateAsync).toHaveBeenCalledWith('Culture');
+  });
+
+  it('uses an existing category', async () => {
+    vi.mocked(dataAccess.useGoalCategories).mockReturnValue({
+      data: [createGoalCategoryMock({ id: 'c1', name: 'Culture' })],
+    } as never);
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fill('Category', 'c1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ category_id: 'c1' }),
+      ),
+    );
+  });
+
+  it('tells the User when saving fails', async () => {
+    createGoal.mutateAsync.mockRejectedValue(new Error('boom'));
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    expect(await screen.findByText(/could not be saved/)).toBeVisible();
+  });
+
+  it('plans next year when asked to', async () => {
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '2027' }));
+    expect(dataAccess.useYearGoals).toHaveBeenLastCalledWith(2027);
+    fill('Name', 'Trip');
+    fill('Target', '1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ year: 2027 }),
+      ),
+    );
+  });
+
+  it('edits a goal', async () => {
+    const goal = createGoalMock({ name: 'Films', target: 30, unit: 'films' });
+    mockData([goal]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Films' }));
+    const form = screen.getByRole('form', { name: 'Edit Films' });
+    fireEvent.change(within(form).getByLabelText('Target'), {
+      target: { value: '40' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateGoal.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ id: goal.id, target: 40 }),
+      ),
+    );
+  });
+
+  it('stops editing on Cancel', () => {
+    mockData([createGoalMock({ name: 'Films' })]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Films' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('form', { name: 'Edit Films' })).toBeNull();
+  });
+
+  it('deletes a goal after confirming', () => {
+    const goal = createGoalMock({ name: 'Films', category_name: 'Culture' });
+    mockData([goal]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Films' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(deleteGoal.mutate).toHaveBeenCalledWith(goal.id);
   });
 });
