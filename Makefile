@@ -154,6 +154,11 @@ demo-down:
 demo-logs:
 	cd reservations-demo && docker compose logs --follow
 
+# Boots the stack, records the three scenarios (payment accepted, payment declined, hold expired) and
+# writes reservations-demo/media/recording.webm and the screenshots next to it, then tears the stack down.
+demo-record:
+	@reservations-demo/record.sh
+
 # Messages that kept failing (after MAX_RETRIES retries) wait in a dead-letter queue: list them, or send them back.
 demo-dlq:
 	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq list; done
@@ -223,7 +228,7 @@ test:
 	$(MAKE) app-test
 
 .PHONY: run \
-	check check-api check-app check-reservations-demo demo-up demo-down demo-logs demo-dlq demo-dlq-requeue require-base require-app-deps gate-test standards-check \
+	check check-api check-app check-reservations-demo demo-up demo-down demo-record demo-logs demo-dlq demo-dlq-requeue require-base require-app-deps gate-test standards-check \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
 	api-test api-test-cov api-typecheck api-lint api-format api-shell eval eval-view \

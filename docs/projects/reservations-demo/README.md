@@ -8,6 +8,8 @@ Lives in `reservations-demo/` at the repo root. Needs only Docker to run.
 
 `make demo-up` (from the repo root, or `docker compose up --build --wait` in `reservations-demo/`) builds and starts everything and returns when every health check passes. `make demo-down` stops it and deletes the data. Frontend: <http://localhost:4400>. Gateway: <http://localhost:8400> (`/docs` for the OpenAPI page).
 
+`make demo-record` boots a fresh stack, plays the three scenarios (payment accepted, payment declined, hold expired) with Playwright (`frontend/record/`, config `frontend/record.config.ts`, not part of `make check`), writes `reservations-demo/media/recording.webm` and the screenshots `media/*.png` that the demo's README shows, and tears the stack down. Commit the new files after a UI change. The visitor-facing README is [`reservations-demo/README.md`](../../../reservations-demo/README.md): diagrams, decisions, when microservices are not worth it.
+
 ## Services
 
 | Service          | Stack                          | Reachable from the host | Owns                                         |

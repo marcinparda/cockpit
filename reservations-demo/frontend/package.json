@@ -6,7 +6,8 @@
     "dev": "vite --port 4400",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "record": "playwright test -c record.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
