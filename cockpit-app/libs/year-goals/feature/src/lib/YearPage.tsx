@@ -51,7 +51,11 @@ export function YearPage() {
   return (
     <div className="container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       {reachedMessage && (
-        <GoalReached message={reachedMessage} onDone={clearReached} />
+        <GoalReached
+          key={reachedMessage}
+          message={reachedMessage}
+          onDone={clearReached}
+        />
       )}
       <header>
         <h1 className="text-2xl font-bold">Year</h1>

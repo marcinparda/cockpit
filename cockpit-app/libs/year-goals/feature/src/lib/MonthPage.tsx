@@ -13,6 +13,7 @@ import {
 } from '@cockpit-app/year-goals-ui';
 import {
   MONTH_NAMES,
+  amountInMonth,
   amountTextInMonth,
   draftProblem,
   goalFormat,
@@ -121,7 +122,11 @@ export function MonthPage() {
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
       {reachedMessage && (
-        <GoalReached message={reachedMessage} onDone={clearReached} />
+        <GoalReached
+          key={reachedMessage}
+          message={reachedMessage}
+          onDone={clearReached}
+        />
       )}
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Month</h1>
@@ -188,7 +193,7 @@ export function MonthPage() {
                       value={
                         goal.type === 'counter'
                           ? (goal.total ?? 0)
-                          : (goal.successful_months ?? 0)
+                          : amountInMonth(goal, month)
                       }
                     >
                       {goal.type === 'counter'

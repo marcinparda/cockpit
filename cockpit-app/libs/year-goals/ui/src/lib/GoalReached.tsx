@@ -27,7 +27,7 @@ export function GoalReached({ message, onDone }: GoalReachedProps) {
 
   return (
     <>
-      {!reducedMotion && <ConfettiAnimation />}
+      <ConfettiAnimation />
       <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center px-4">
         <p
           role="status"

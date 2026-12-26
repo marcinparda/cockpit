@@ -70,7 +70,11 @@ export function GoalPage() {
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
       {reachedMessage && (
-        <GoalReached message={reachedMessage} onDone={clearReached} />
+        <GoalReached
+          key={reachedMessage}
+          message={reachedMessage}
+          onDone={clearReached}
+        />
       )}
       <header className="flex flex-col gap-1">
         {BACK}
@@ -85,9 +89,11 @@ export function GoalPage() {
           </p>
         ) : goal.type === 'counter' ? (
           <p className="text-muted-foreground text-sm">
-            {goal.total ?? 0} of {goal.target}
-            {unit} in {goal.year}
-            {goal.achieved ? '. Achieved.' : '.'}
+            <ProgressPop value={goal.total ?? 0}>
+              {goal.total ?? 0} of {goal.target}
+              {unit} in {goal.year}
+              {goal.achieved ? '. Achieved.' : '.'}
+            </ProgressPop>
           </p>
         ) : (
           <p className="text-muted-foreground text-sm">
