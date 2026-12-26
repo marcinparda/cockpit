@@ -53,7 +53,8 @@ test.describe('Roll for Catan', () => {
 
     await meeple.reload();
 
-    await expect(rolls).toHaveText(history);
+    // Software WebGL on a CI runner is slow to start: the page can be busy for a few seconds.
+    await expect(rolls).toHaveText(history, { timeout: 20_000 });
     await expect(counts).toHaveText(countTexts);
   });
 });

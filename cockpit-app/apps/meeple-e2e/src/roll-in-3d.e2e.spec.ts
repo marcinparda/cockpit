@@ -48,7 +48,8 @@ test.describe('Roll in 3D', () => {
   test('on a device without 3D support the roll works in 2D', async ({
     page,
   }) => {
-    await page.addInitScript(() => {
+    // The App opens in a new tab: the script goes on the context so that tab gets it.
+    await page.context().addInitScript(() => {
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (
         this: HTMLCanvasElement,
