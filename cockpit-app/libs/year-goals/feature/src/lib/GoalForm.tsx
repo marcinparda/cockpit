@@ -4,9 +4,17 @@ import {
   useCreateGoalCategory,
   useGoalCategories,
   useYearGoalMutations,
+  type GoalDirection,
+  type GoalFormat,
+  type GoalType,
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
-import { validateGoalForm, type GoalFormErrors } from './goals';
+import {
+  formatValue,
+  parseValue,
+  validateGoalForm,
+  type GoalFormErrors,
+} from './goals';
 
 const NO_CATEGORY = '';
 const NEW_CATEGORY = '__new__';
@@ -21,14 +29,21 @@ interface GoalFormProps {
   onDone: () => void;
 }
 
-/** Adds a yearly counter, or edits one. */
+/** Adds a yearly counter, a monthly goal or an average, or edits one. */
 export function GoalForm({ year, goal, onDone }: GoalFormProps) {
   const { data: categories = [] } = useGoalCategories();
   const createCategory = useCreateGoalCategory();
   const { createGoal, updateGoal } = useYearGoalMutations();
 
   const [name, setName] = useState(goal?.name ?? '');
-  const [target, setTarget] = useState(goal ? String(goal.target) : '');
+  const [type, setType] = useState<GoalType>(goal?.type ?? 'counter');
+  const [direction, setDirection] = useState<GoalDirection>(
+    goal?.direction ?? 'at_most',
+  );
+  const [format, setFormat] = useState<GoalFormat>(goal?.format ?? 'number');
+  const [target, setTarget] = useState(
+    goal ? formatValue(goal.target, goal.format ?? 'number') : '',
+  );
   const [unit, setUnit] = useState(goal?.unit ?? '');
   const [startingAmount, setStartingAmount] = useState(
     goal && goal.starting_amount > 0 ? String(goal.starting_amount) : '',
@@ -39,10 +54,19 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
   const [newCategory, setNewCategory] = useState('');
   const [errors, setErrors] = useState<GoalFormErrors>({});
   const [failed, setFailed] = useState(false);
+  /** A goal with results keeps its type and format. */
+  const locked = !!goal && goal.months.length > 0;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const found = validateGoalForm({ name, target, unit, startingAmount });
+    const found = validateGoalForm({
+      name,
+      target,
+      unit,
+      startingAmount,
+      type,
+      format,
+    });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setFailed(false);
@@ -54,10 +78,19 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
       }
       const payload = {
         name: name.trim(),
-        target: Number(target),
+        type,
+        target:
+          type === 'average'
+            ? (parseValue(target, format) as number)
+            : Number(target),
+        direction: type === 'average' ? direction : null,
+        format: type === 'average' ? format : null,
         unit: unit.trim() || null,
         category_id: category,
-        starting_amount: startingAmount.trim() ? Number(startingAmount) : 0,
+        starting_amount:
+          type === 'counter' && startingAmount.trim()
+            ? Number(startingAmount)
+            : 0,
       };
       if (goal) await updateGoal.mutateAsync({ id: goal.id, ...payload });
       else await createGoal.mutateAsync({ year, ...payload });
@@ -83,12 +116,67 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
           placeholder="30 films"
         />
       </Field>
+      <Field id="goal-type" label="Type">
+        <select
+          id="goal-type"
+          className={SELECT_CLASS}
+          value={type}
+          disabled={locked}
+          onChange={(e) => setType(e.target.value as GoalType)}
+        >
+          <option value="counter">Yearly counter</option>
+          <option value="monthly">Monthly goal</option>
+          <option value="average">Average</option>
+        </select>
+        {locked && (
+          <p className="text-muted-foreground text-sm">
+            The type can't change once the goal has results.
+          </p>
+        )}
+      </Field>
+      {type === 'average' && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="goal-direction" label="Direction">
+            <select
+              id="goal-direction"
+              className={SELECT_CLASS}
+              value={direction}
+              onChange={(e) => setDirection(e.target.value as GoalDirection)}
+            >
+              <option value="at_least">At least</option>
+              <option value="at_most">At most</option>
+            </select>
+          </Field>
+          <Field id="goal-format" label="Format">
+            <select
+              id="goal-format"
+              className={SELECT_CLASS}
+              value={format}
+              disabled={locked}
+              onChange={(e) => setFormat(e.target.value as GoalFormat)}
+            >
+              <option value="number">Number</option>
+              <option value="duration">Duration</option>
+              <option value="time">Time of day</option>
+            </select>
+          </Field>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field id="goal-target" label="Target" error={errors.target}>
           <Input
             id="goal-target"
-            type="number"
-            inputMode="decimal"
+            type={type === 'average' && format !== 'number' ? 'text' : 'number'}
+            inputMode={
+              type === 'average' && format !== 'number' ? 'text' : 'decimal'
+            }
+            placeholder={
+              type === 'average' && format === 'duration'
+                ? '1h 30m'
+                : type === 'average' && format === 'time'
+                  ? '8:30'
+                  : undefined
+            }
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             aria-invalid={!!errors.target}
@@ -103,20 +191,22 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
           />
         </Field>
       </div>
-      <Field
-        id="goal-starting"
-        label="Starting amount (optional)"
-        error={errors.startingAmount}
-      >
-        <Input
+      {type === 'counter' && (
+        <Field
           id="goal-starting"
-          type="number"
-          inputMode="decimal"
-          value={startingAmount}
-          onChange={(e) => setStartingAmount(e.target.value)}
-          aria-invalid={!!errors.startingAmount}
-        />
-      </Field>
+          label="Starting amount (optional)"
+          error={errors.startingAmount}
+        >
+          <Input
+            id="goal-starting"
+            type="number"
+            inputMode="decimal"
+            value={startingAmount}
+            onChange={(e) => setStartingAmount(e.target.value)}
+            aria-invalid={!!errors.startingAmount}
+          />
+        </Field>
+      )}
       <Field id="goal-category" label="Category">
         <select
           id="goal-category"

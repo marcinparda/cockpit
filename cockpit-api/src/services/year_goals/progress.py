@@ -1,6 +1,8 @@
-"""Derived values of a yearly counter. Pure logic: the API is the one place that works them out."""
+"""Derived values of a goal and its months. Pure logic: the API is the one place that works them out."""
 
 from datetime import date
+
+from src.services.year_goals.goal_types import GoalRules
 
 
 def start_month(year: int, today: date) -> int:
@@ -28,10 +30,34 @@ def is_future_month(year: int, month: int, today: date) -> bool:
     return (year, month) > (today.year, today.month)
 
 
-def best_month(months: list[tuple[int, float]]) -> int | None:
-    """The month with the largest amount; the earlier one wins a tie. None when no month has progress."""
+def successful_months(rules: GoalRules, months: list[tuple[int, float]]) -> int:
+    return sum(1 for _, value in months if rules.month_succeeds(value))
+
+
+def missed_months(rules: GoalRules, months: list[tuple[int, float]], year: int, first_month: int, today: date) -> int:
+    """Months that are over without succeeding. The current month isn't one while it lasts."""
+    if year > today.year:
+        return 0
+    last_over = 12 if year < today.year else today.month - 1
+    values = dict(months)
+    return sum(
+        1
+        for month in range(first_month, last_over + 1)
+        if month not in values or not rules.month_succeeds(values[month])
+    )
+
+
+def best_month(rules: GoalRules, months: list[tuple[int, float]]) -> int | None:
+    """The month furthest to the good side of the target; the earlier one wins a tie. None when there is none.
+
+    That is the lowest value for "at most", the largest otherwise. Except in an average, a month at 0 has no progress.
+    """
     best: tuple[int, float] | None = None
-    for month, amount in sorted(months):
-        if amount > 0 and (best is None or amount > best[1]):
-            best = (month, amount)
+    for month, value in sorted(months):
+        if rules.type != "average" and value <= 0:
+            continue
+        gap = rules.deviation(value)
+        score = -gap if rules.direction == "at_most" else gap
+        if best is None or score > best[1]:
+            best = (month, score)
     return best[0] if best else None

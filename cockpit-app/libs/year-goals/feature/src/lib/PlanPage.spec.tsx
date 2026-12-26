@@ -80,12 +80,78 @@ describe('PlanPage', () => {
       expect(createGoal.mutateAsync).toHaveBeenCalledWith({
         year: 2026,
         name: '30 films',
+        type: 'counter',
         target: 30,
+        direction: null,
+        format: null,
         unit: 'films',
         category_id: null,
         starting_amount: 4,
       }),
     );
+  });
+
+  it('adds an average that is at most 1h, saving the target in minutes', async () => {
+    render(<PlanPage />);
+
+    fill('Name', 'YouTube');
+    fill('Type', 'average');
+    fill('Direction', 'at_most');
+    fill('Format', 'duration');
+    fill('Target', '1h');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith({
+        year: 2026,
+        name: 'YouTube',
+        type: 'average',
+        target: 60,
+        direction: 'at_most',
+        format: 'duration',
+        unit: null,
+        category_id: null,
+        starting_amount: 0,
+      }),
+    );
+  });
+
+  it('says what format a target is expected in', () => {
+    render(<PlanPage />);
+
+    fill('Name', 'YouTube');
+    fill('Type', 'average');
+    fill('Format', 'duration');
+    fill('Target', 'a lot');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    expect(
+      screen.getByText('Enter a duration such as 1h 30m or 50m'),
+    ).toBeVisible();
+    expect(createGoal.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('hides the starting amount of a monthly goal', () => {
+    render(<PlanPage />);
+
+    fill('Type', 'monthly');
+
+    expect(screen.queryByLabelText('Starting amount (optional)')).toBeNull();
+  });
+
+  it("can't change the type of a goal that has results", () => {
+    mockData([
+      createGoalMock({ name: 'Films', months: [{ month: 3, amount: 1 }] }),
+    ]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Films' }));
+
+    expect(
+      within(screen.getByRole('form', { name: 'Edit Films' })).getByLabelText(
+        'Type',
+      ),
+    ).toBeDisabled();
   });
 
   it('says what is missing and saves nothing without a target', async () => {

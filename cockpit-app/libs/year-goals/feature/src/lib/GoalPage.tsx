@@ -6,7 +6,15 @@ import {
   LazyGoalMonthsChart,
   LINK_TAP,
 } from '@cockpit-app/year-goals-ui';
-import { goalColor, MONTH_NAMES, monthRows, progressMonth } from './goals';
+import {
+  formatAmount,
+  goalColor,
+  goalFormat,
+  MONTH_NAMES,
+  monthRows,
+  progressMonth,
+  targetText,
+} from './goals';
 
 const BACK = (
   <Link to="/" className={`${LINK_TAP} text-sm underline`}>
@@ -38,6 +46,7 @@ export function GoalPage() {
   }
 
   const rows = monthRows(goal, progressMonth(year, today));
+  const isClock = goalFormat(goal) === 'time';
   const hasRecords = rows.some((r) => r.amount !== null);
   const unit = goal.unit ? ` ${goal.unit}` : '';
   const best = rows.find((r) => r.month === goal.best_month);
@@ -48,11 +57,18 @@ export function GoalPage() {
       <header className="flex flex-col gap-1">
         {BACK}
         <h1 className="text-2xl font-bold">{goal.name}</h1>
-        <p className="text-muted-foreground text-sm">
-          {goal.total} of {goal.target}
-          {unit} in {goal.year}
-          {goal.achieved ? '. Achieved.' : '.'}
-        </p>
+        {goal.type === 'counter' ? (
+          <p className="text-muted-foreground text-sm">
+            {goal.total ?? 0} of {goal.target}
+            {unit} in {goal.year}
+            {goal.achieved ? '. Achieved.' : '.'}
+          </p>
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            Target {targetText(goal)}. {goal.successful_months ?? 0} of{' '}
+            {goal.months_total ?? 12} months succeeded in {goal.year}.
+          </p>
+        )}
         {goal.starting_amount > 0 && (
           <p className="text-muted-foreground text-sm">
             Starting amount: {goal.starting_amount}
@@ -74,7 +90,7 @@ export function GoalPage() {
         <>
           <p className="font-medium">
             {best
-              ? `Best month: ${MONTH_NAMES[best.month - 1]} with ${best.amount}${unit}`
+              ? `Best month: ${MONTH_NAMES[best.month - 1]} with ${formatAmount(goal, best.amount ?? 0)}`
               : 'No best month yet'}
           </p>
           <div role="img" aria-label={`Chart of ${goal.name} by month`}>
@@ -85,8 +101,17 @@ export function GoalPage() {
               }))}
               bestIndex={rows.findIndex((r) => r.month === goal.best_month)}
               color={goalColor(index)}
+              fit={goal.type === 'average'}
+              clockTarget={isClock ? goal.target : undefined}
+              format={(value) => formatAmount(goal, value)}
             />
           </div>
+          {isClock && (
+            <p className="text-muted-foreground text-center text-xs">
+              The line is the target, {formatAmount(goal, goal.target)}. Later
+              times go up, earlier ones down.
+            </p>
+          )}
           <table className="w-full text-sm">
             <caption className="sr-only">{goal.name} by month</caption>
             <thead>
@@ -100,7 +125,9 @@ export function GoalPage() {
                 <tr key={r.month} className="border-t">
                   <td className="py-1">{MONTH_NAMES[r.month - 1]}</td>
                   <td className="py-1">
-                    {r.amount === null ? 'No record' : `${r.amount}${unit}`}
+                    {r.amount === null
+                      ? 'No record'
+                      : formatAmount(goal, r.amount)}
                     {r.month === goal.best_month && ' (best)'}
                   </td>
                 </tr>

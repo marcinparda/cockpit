@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.common.models import BaseModel
+from src.services.year_goals.goal_types import Direction, GoalType, ValueFormat
 
 
 class GoalCategory(BaseModel):
@@ -29,12 +30,15 @@ class GoalCategory(BaseModel):
 
 
 class YearGoal(BaseModel):
-    """A yearly counter of one User and one calendar year."""
+    """A goal of one User and one calendar year: a yearly counter, a monthly goal or an average."""
 
     __tablename__ = "year_goals"
     __table_args__ = (
         CheckConstraint("start_month BETWEEN 1 AND 12", name="ck_year_goals_start_month"),
-        CheckConstraint("target > 0", name="ck_year_goals_target_positive"),
+        CheckConstraint("target >= 0", name="ck_year_goals_target_positive"),
+        CheckConstraint("type IN ('counter', 'monthly', 'average')", name="ck_year_goals_type"),
+        CheckConstraint("direction IN ('at_least', 'at_most')", name="ck_year_goals_direction"),
+        CheckConstraint("format IN ('number', 'duration', 'time')", name="ck_year_goals_format"),
         CheckConstraint("starting_amount >= 0", name="ck_year_goals_starting_amount"),
         Index("ix_year_goals_user_year", "user_id", "year"),
     )
@@ -59,6 +63,9 @@ class YearGoal(BaseModel):
         index=True,
         default=None,
     )
+    type: Mapped[GoalType] = mapped_column(String(10), nullable=False, default="counter", server_default="counter")
+    direction: Mapped[Direction | None] = mapped_column(String(10), nullable=True, default=None)
+    format: Mapped[ValueFormat | None] = mapped_column(String(10), nullable=True, default=None)
 
     category: Mapped[GoalCategory | None] = relationship("GoalCategory", lazy="joined", init=False)
     months: Mapped[list["GoalMonth"]] = relationship(
@@ -72,7 +79,7 @@ class YearGoal(BaseModel):
 
 
 class GoalMonth(BaseModel):
-    """The amount of a counter in one month: at most one record per goal and month."""
+    """What a goal holds in one month (an amount, or an average's value): at most one record per goal and month."""
 
     __tablename__ = "year_goal_months"
     __table_args__ = (

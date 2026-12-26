@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dataAccess from '@cockpit-app/year-goals-data-access';
-import { createGoalMock } from '@cockpit-app/year-goals-data-access/testing';
+import {
+  createAverageGoalMock,
+  createGoalMock,
+} from '@cockpit-app/year-goals-data-access/testing';
 import { MonthPage } from './MonthPage';
 
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
@@ -170,5 +173,53 @@ describe('MonthPage', () => {
 
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Amount must be');
+  });
+
+  describe('averages', () => {
+    it('saves a typed duration as minutes, without a stepper', async () => {
+      mockGoals([createAverageGoalMock()]);
+      renderPage();
+
+      expect(
+        screen.queryByRole('button', { name: 'Raise YouTube' }),
+      ).not.toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Value YouTube'), {
+        target: { value: '50m' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save March' }));
+
+      await waitFor(() =>
+        expect(mutateAsync).toHaveBeenCalledWith({
+          id: expect.any(String),
+          month: 3,
+          amount: 50,
+          note: null,
+        }),
+      );
+    });
+
+    it('says what format is expected and saves nothing for text that is not a duration', () => {
+      mockGoals([createAverageGoalMock()]);
+      renderPage();
+
+      fireEvent.change(screen.getByLabelText('Value YouTube'), {
+        target: { value: 'a lot' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save March' }));
+
+      expect(
+        screen.getByText('Enter a duration such as 1h 30m or 50m'),
+      ).toBeVisible();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('shows the value saved for the month the way it is typed', () => {
+      mockGoals([
+        createAverageGoalMock({ months: [{ month: 3, amount: 90 }] }),
+      ]);
+      renderPage();
+
+      expect(screen.getByLabelText('Value YouTube')).toHaveValue('1h 30m');
+    });
   });
 });

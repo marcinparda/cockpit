@@ -19,6 +19,7 @@ vi.mock('recharts', () => ({
   Cell: () => null,
   XAxis: () => null,
   YAxis: () => null,
+  ReferenceLine: () => null,
   LabelList: () => (
     <>
       {chartData.map((d, index) => (
@@ -56,5 +57,41 @@ describe('GoalMonthsChart', () => {
     );
 
     expect(await screen.findByText('1')).toBeInTheDocument();
+  });
+});
+
+describe('GoalMonthsChart of an average', () => {
+  it('writes the labels with the given format', () => {
+    render(
+      <GoalMonthsChart
+        points={[{ label: 'Jan', amount: 50 }]}
+        color="#3b82f6"
+        fit
+        format={(v) => `${v}m`}
+      />,
+    );
+
+    expect(screen.getByText('50m')).toBeInTheDocument();
+  });
+
+  it('draws times of day by how far they are from the target, across midnight', () => {
+    render(
+      <GoalMonthsChart
+        points={[
+          { label: 'Jan', amount: 23 * 60 + 50 },
+          { label: 'Feb', amount: 26 },
+          { label: 'Mar', amount: null },
+        ]}
+        color="#3b82f6"
+        clockTarget={0}
+        format={(v) => `${v} min`}
+      />,
+    );
+
+    expect(chartData).toMatchObject([
+      { value: -10, text: '1430 min' },
+      { value: 26, text: '26 min' },
+      { value: 0, text: '–' },
+    ]);
   });
 });

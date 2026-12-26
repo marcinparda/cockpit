@@ -2,7 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dataAccess from '@cockpit-app/year-goals-data-access';
-import { createGoalMock } from '@cockpit-app/year-goals-data-access/testing';
+import {
+  createAverageGoalMock,
+  createGoalMock,
+  createMonthlyGoalMock,
+} from '@cockpit-app/year-goals-data-access/testing';
 import { YearPage } from './YearPage';
 
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
@@ -134,5 +138,45 @@ describe('YearPage', () => {
     renderPage();
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeVisible();
+  });
+
+  describe('monthly goals and averages', () => {
+    it("shows this month's value next to the target and the successful months", () => {
+      mockGoals([
+        createAverageGoalMock({
+          months: [{ month: 3, amount: 50 }],
+          current_value: 50,
+          successful_months: 1,
+          months_total: 10,
+        }),
+      ]);
+      renderPage();
+
+      const card = within(screen.getByRole('article', { name: 'YouTube' }));
+      expect(card.getByText('50m')).toBeInTheDocument();
+      expect(card.getByText(/target at most 1h/)).toBeInTheDocument();
+      expect(card.getByText('1 of 10 months')).toBeInTheDocument();
+    });
+
+    it('has no +1 on an average, and +1 on a monthly goal', () => {
+      mockGoals([createAverageGoalMock(), createMonthlyGoalMock()]);
+      renderPage();
+
+      expect(
+        screen.queryByRole('button', { name: '+1 YouTube' }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '+1 Workouts' }));
+      expect(changeProgress.mutate).toHaveBeenCalledWith({
+        id: expect.any(String),
+        delta: 1,
+      });
+    });
+
+    it("doesn't count them among the goals reached", () => {
+      mockGoals([createMonthlyGoalMock()]);
+      renderPage();
+
+      expect(screen.queryByText(/goals reached/)).not.toBeInTheDocument();
+    });
   });
 });
