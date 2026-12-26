@@ -1,4 +1,8 @@
-import { HourglassArt, type HelperObject } from '@cockpit-app/meeple-ui';
+import {
+  DiceArt,
+  HourglassArt,
+  type HelperObject,
+} from '@cockpit-app/meeple-ui';
 
 /**
  * The helpers lying on the mat of the home screen, in order. Adding a helper means adding
@@ -14,5 +18,14 @@ export const helpers: HelperObject[] = [
     y: 30,
     size: 11,
     turn: -24,
+  },
+  {
+    to: '/dice',
+    title: 'Dice',
+    art: <DiceArt />,
+    x: 70,
+    y: 52,
+    size: 9,
+    turn: 14,
   },
 ];

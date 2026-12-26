@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import {
+  DicePage,
   HomePage,
   SettingsPage,
   TurnTimerPage,
@@ -12,6 +13,7 @@ export default function Router() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/timer" element={<TurnTimerPage />} />
+        <Route path="/dice" element={<DicePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
     </Routes>
