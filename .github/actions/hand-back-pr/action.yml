@@ -1,0 +1,33 @@
+name: End a conflict-resolve run without a resolution
+description: Labels the PR ready-for-human with one comment (reason, files, run link) when the run could not resolve the conflict, or with release leaves the PR unchanged and writes the reason to the job summary so a later check retries it (hand-back-pr.sh). Skips a PR already labelled. Needs actions/checkout first.
+
+inputs:
+  token:
+    description: Token the PR is edited with.
+    required: true
+  pr:
+    description: Number of the PR.
+    required: true
+  outcome:
+    description: ready-for-human, or release for a failure outside the PR.
+    required: true
+  reason:
+    description: Why the run ended without a resolution; goes into the comment, or the job summary on a release.
+    required: true
+  run-url:
+    description: Link to the Actions run, put in the comment.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: End the run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_URL: ${{ inputs.run-url }}
+        PR: ${{ inputs.pr }}
+        OUTCOME: ${{ inputs.outcome }}
+        REASON: ${{ inputs.reason }}
+      run: bash "$GITHUB_ACTION_PATH/hand-back-pr.sh" "$PR" "$OUTCOME" "$REASON"

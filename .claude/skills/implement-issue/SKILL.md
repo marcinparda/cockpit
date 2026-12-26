@@ -61,9 +61,13 @@ Run /review-fix with `master` as the fixed point and the issue as the spec sourc
 
 Done when /review-fix has returned its report.
 
-## 6. Open the PR with /pr
+## 6. Merge fresh master, then open the PR with /pr
 
-Run /pr. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unchecked high** table, or a High row in **Needs a decision**, ask /pr to open the PR as a draft.
+Right before opening the PR, bring the branch up to date: `git fetch origin master && git merge origin/master`. A merge commit, never a rebase. When it conflicts, resolve it with /resolving-merge-conflicts, which ends with `make check` passing and the merge committed. Keep a list of the files that conflicted and how each was resolved.
+
+Done when the branch holds `origin/master` and `make check` passes on it.
+
+Run /pr. When you resolved conflicts, ask /pr to add a `### Merge conflicts` section to the body's implementation review, naming each file and how it was resolved. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unchecked high** table, or a High row in **Needs a decision**, ask /pr to open the PR as a draft.
 
 Done when /pr has printed the PR URL, and the PR is a draft exactly when the report holds a High in either section.
 
