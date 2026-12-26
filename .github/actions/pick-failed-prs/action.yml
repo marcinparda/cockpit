@@ -1,0 +1,45 @@
+name: Pick the PRs with failed checks
+description: Outputs the numbers of the open PRs to the default branch whose latest commit has finished checks with at least one failed, as a JSON array (pick_failed_prs.py). Skips fork PRs, PRs labelled ready-for-human, PRs that conflict, and PRs a pickup run is still working on. Checks out and runs nothing from any PR. Needs the action's own files checked out (sparse checkout of .github/actions/pick-failed-prs).
+
+inputs:
+  token:
+    description: Token the PR listing is read with.
+    required: true
+  base:
+    description: The branch PRs are merged into.
+    required: true
+  skip-label:
+    description: PRs carrying this label are skipped.
+    required: true
+  head-sha:
+    description: When set, only the PR whose latest commit is this one is considered.
+    required: false
+    default: ''
+  only:
+    description: When set, only this PR number is considered.
+    required: false
+    default: ''
+
+outputs:
+  prs:
+    description: JSON array of PR numbers, [] when none is due.
+    value: ${{ steps.pick.outputs.prs }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the PRs with failed checks
+      id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        BASE: ${{ inputs.base }}
+        SKIP_LABEL: ${{ inputs.skip-label }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        ONLY: ${{ inputs.only }}
+      run: |
+        set -euo pipefail
+        prs=$(python3 "$GITHUB_ACTION_PATH/pick_failed_prs.py" --base "$BASE" --skip-label "$SKIP_LABEL" --head-sha "$HEAD_SHA" --only "${ONLY:-0}")
+        echo "prs=$prs" >> "$GITHUB_OUTPUT"
+        echo "PRs with failed checks: $prs"
