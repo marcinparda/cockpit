@@ -68,7 +68,6 @@ export const YearGoalSchema = z.object({
 export type GoalCategory = z.infer<typeof GoalCategorySchema>;
 export type YearGoal = z.infer<typeof YearGoalSchema>;
 
-export type GoalPace = z.infer<typeof PaceSchema>;
 export type GoalType = YearGoal['type'];
 export type GoalDirection = NonNullable<YearGoal['direction']>;
 export type GoalFormat = NonNullable<YearGoal['format']>;

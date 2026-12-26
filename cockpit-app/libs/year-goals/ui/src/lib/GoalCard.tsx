@@ -4,7 +4,7 @@ import { NoProgressMark } from './NoProgressMark';
 import { LINK_TAP } from './touch';
 import { ProgressRing } from './ProgressRing';
 
-export interface CardPace {
+interface CardPace {
   /** Ahead of the plan when positive, behind when negative. */
   difference: number;
   /** What is enough a month to finish in time; only when behind. */
@@ -12,7 +12,7 @@ export interface CardPace {
 }
 
 /** Gentle wording for the Pace: it never relies on colour. */
-export function paceText(pace: CardPace, unit?: string | null): string {
+function paceText(pace: CardPace, unit?: string | null): string {
   const suffix = unit ? ` ${unit}` : '';
   if (pace.difference > 0) {
     return `${pace.difference}${suffix} ahead of the plan`;
