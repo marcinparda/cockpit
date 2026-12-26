@@ -7,6 +7,8 @@ scripts=(
   deployment-scripts/backup.sh
   deployment-scripts/restore.sh
   deployment-scripts/tests/redis-backup-restore.sh
+  deployment-scripts/deploy-observability.sh
+  scripts/observability-smoke-test.sh
 )
 
 status=0

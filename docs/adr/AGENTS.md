@@ -4,6 +4,7 @@ Architecture Decision Records: hard-to-reverse, surprising-without-context decis
 
 ## Index
 
+- [`0014-logs-in-grafana-loki-alloy.md`](0014-logs-in-grafana-loki-alloy.md): container logs go to Loki through Alloy and are read in Grafana; one instance each on local disk, 14 days, only Grafana reachable; VictoriaMetrics, OpenObserve, hosted and custom dashboard rejected.
 - [`0013-reservations-demo-is-a-separate-undeployed-project.md`](0013-reservations-demo-is-a-separate-undeployed-project.md): the reservations demo is its own top-level folder with its own login and databases, separate from Cockpit's Login and Permissions, and runs locally only.
 - [`0010-parda-me-prerendered-react-router.md`](0010-parda-me-prerendered-react-router.md): parda.me is React Router 7 framework mode with `ssr: false` + `prerender`, served as static files by nginx with a real 404; the other Apps stay SPAs.
 - [`0009-mcp-tool-calls-traced-to-langfuse.md`](0009-mcp-tool-calls-traced-to-langfuse.md): every MCP tool call leaves a Langfuse trace and a log line; one error shape; partial results; the server trace ID in `details.trace_id` (failures) and `_meta.trace_id` (successes).

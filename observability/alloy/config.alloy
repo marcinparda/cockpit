@@ -1,0 +1,46 @@
+// Alloy: reads the logs of every container on the host through the Docker socket and
+// sends them to Loki. Labels stay low-cardinality: `container` and `level`.
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.levels.receiver]
+}
+
+loki.process "levels" {
+  // The level counts only at the start of a line: in the API's JSON lines right after `time`
+  // (cockpit-api/src/core/logging.py), in plain lines first or after a timestamp. A line that only
+  // mentions a level further on, such as a URL with "ERROR" in it, gets no `level` label.
+  stage.regex {
+    expression = "^(?:\\{\"time\": \"[^\"]*\", \"level\": \"|[\\d\\s:.,/TZUC+\\[\\]-]*)(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL)\\b"
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,8 +1,8 @@
 # GitHub Secrets (required on MarcinParda/cockpit)
 
-The deploy and production secrets live in the **`production` environment**, and only there. Its deployment branch policy allows only `master`, and it has no required reviewers, so deploys from `master` start without a click. A job on any other branch that asks for the environment is refused before its first step, and gets none of its secrets. Every job that reads one declares `environment: production`: the API, app and extras deploys and the Weekly Backup. `make actions-test` fails when a job reads one of them without declaring it, or when a PR check reads one.
+The deploy and production secrets live in the **`production` environment**, and only there. Its deployment branch policy allows only `master`, and it has no required reviewers, so deploys from `master` start without a click. A job on any other branch that asks for the environment is refused before its first step, and gets none of its secrets. Every job that reads one declares `environment: production`: the API, app, extras and observability deploys and the Weekly Backup. `make actions-test` fails when a job reads one of them without declaring it, or when a PR check reads one.
 
-Held in `production`: every secret under SSH, API, Mail, Extras and Habits below, and the API's Langfuse pair `COCKPIT_API_LANGFUSE_PUBLIC_KEY` and `COCKPIT_API_LANGFUSE_SECRET_KEY`. A job under the environment still sees the repo-level secrets; when both hold the same name, the environment's value wins.
+Held in `production`: every secret under SSH, API, Mail, Extras, Observability and Habits below, and the API's Langfuse pair `COCKPIT_API_LANGFUSE_PUBLIC_KEY` and `COCKPIT_API_LANGFUSE_SECRET_KEY`. A job under the environment still sees the repo-level secrets; when both hold the same name, the environment's value wins.
 
 Stay repo-level, each for a reason:
 
@@ -22,6 +22,8 @@ API: `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_NAME`, `DB_PORT`, `CORS_ORIGINS`, 
 Mail (magic-link sign-in, [`backend/MAGIC_LINKS.md`](../backend/MAGIC_LINKS.md)): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, passed to the API as the same names. They turn on magic links: with `SMTP_HOST` unset or empty, production sends no mail and the Login App hides **Email me a sign-in link**. An empty `SMTP_PORT` falls back to 587. Today they point at Resend: host `smtp.resend.com`, port 587 (STARTTLS; the mailer doesn't speak implicit TLS, so not 465), username `resend`, password a sending-only Resend API key for `send.parda.me`, sender `login@send.parda.me`. Resend only sends from a verified domain: `send.parda.me`'s DKIM and bounce records, and `_dmarc.parda.me` (`p=none`), are in Cloudflare DNS. Any SMTP provider works by changing these secrets alone.
 
 Extras: `ACTUAL_HTTP_API_KEY`, `ACTUAL_SERVER_PASSWORD`, `VIKUNJA_DB_NAME`, `VIKUNJA_DB_USER`, `VIKUNJA_DB_PASSWORD`, `VIKUNJA_DB_ROOT_PASSWORD`, `VIKUNJA_SERVICE_PUBLICURL`
+
+Observability: `GRAFANA_ADMIN_PASSWORD`, the Grafana admin password, read only by `deploy-observability.yml`. It has no default: the deploy fails without it ([observability](OBSERVABILITY.md)).
 
 Habits (push notifications): `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, optional `VAPID_CONTACT` (VAPID `sub` claim, must be a `mailto:` or `https:` URL; defaults to `mailto:admin@parda.me` when unset) — keys generate with `py-vapid`: `python3 -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); print('PRIVATE:', v.private_pem().decode()); print('PUBLIC:', v.public_key)"`
 

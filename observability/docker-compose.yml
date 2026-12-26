@@ -1,0 +1,47 @@
+# The stack for local use and the smoke test. Production runs the same images and files with
+# `docker run` (deployment-scripts/deploy-observability.sh). Start: `make observability-up`.
+name: ${COMPOSE_PROJECT_NAME:-cockpit-observability}
+
+services:
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/loki-config.yml
+    mem_limit: 256m
+    restart: always
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki_data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    mem_limit: 256m
+    restart: always
+    depends_on:
+      - loki
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy/data
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    mem_limit: 256m
+    restart: always
+    depends_on:
+      - loki
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  loki_data:
+  alloy_data:
+  grafana_data:

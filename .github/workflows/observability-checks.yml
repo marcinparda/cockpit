@@ -1,0 +1,26 @@
+name: Observability Checks
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    # Not a required check, so it can filter by path: it runs only when the stack's files change.
+    paths:
+      - 'observability/**'
+      - 'scripts/observability-smoke-test.sh'
+      - '.github/workflows/observability-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Observability smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Start the stack, write a log line and read it back through Grafana
+        run: make observability-smoke-test
