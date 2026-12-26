@@ -7,7 +7,8 @@ on:
   issues:
     types: [closed]
 
-# One run at a time, so two tickets closing together don't both comment on the spec.
+# One run at a time. GitHub drops a pending run when a newer one queues, which is safe: the newest run
+# sees every ticket closed so far, and the script re-reads the spec before it acts.
 concurrency:
   group: close-finished-spec
   cancel-in-progress: false

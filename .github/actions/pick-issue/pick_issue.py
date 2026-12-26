@@ -110,20 +110,22 @@ def is_blocked(item: Issue, open_numbers: set[int]) -> bool:
     return bool(blocked_by_references(item["body"]) & open_numbers)
 
 
-def is_pickable(item: Issue, label: str, open_items: list[Issue]) -> bool:
+def is_pickable(item: Issue, label: str, open_items: list[Issue], open_numbers: set[int]) -> bool:
+    """Open, labelled, unassigned, unblocked, and not a `spec` that still has open tickets."""
     if "pull_request" in item:
         return False
     names = {lbl["name"] for lbl in item["labels"]}
     if label not in names or item["assignees"]:
         return False
-    if is_blocked(item, {other["number"] for other in open_items}):
+    if is_blocked(item, open_numbers):
         return False
     return not (SPEC_LABEL in names and has_open_tickets(item, open_items))
 
 
 def pick(open_items: list[Issue], label: str) -> int | None:
     """The oldest pickable issue's number among everything open, or None."""
-    pickable = [item for item in open_items if is_pickable(item, label, open_items)]
+    open_numbers = {item["number"] for item in open_items}
+    pickable = [item for item in open_items if is_pickable(item, label, open_items, open_numbers)]
     if not pickable:
         return None
     return min(pickable, key=lambda item: (item["created_at"], item["number"]))["number"]

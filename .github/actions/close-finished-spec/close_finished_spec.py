@@ -25,6 +25,7 @@ import sys
 SPEC_LABEL = "spec"
 TRIAGE_LABELS = {"needs-triage", "needs-info", "ready-for-agent", "ready-for-human"}
 NOT_PLANNED = "NOT_PLANNED"
+ISSUE_LIMIT = 1000
 DISCLAIMER = "> *This was posted by the close-finished-spec workflow.*"
 
 PARENT_HEADING = re.compile(r"^#{1,6}\s*parent\b", re.IGNORECASE)
@@ -72,8 +73,11 @@ def main(argv: list[str]) -> int:
         return 0
 
     issues = json.loads(
-        gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "number,title,body,state,stateReason")
+        gh("issue", "list", "--state", "all", "--limit", str(ISSUE_LIMIT), "--json", "number,title,body,state,stateReason")
     )
+    if len(issues) >= ISSUE_LIMIT:
+        print(f"close_finished_spec: {ISSUE_LIMIT} issues listed, so tickets may be missing; raise the limit.", file=sys.stderr)
+        return 1
     tickets = [issue for issue in issues if issue["number"] != parent and parent_of(issue["body"]) == parent]
     if any(ticket["state"] != "CLOSED" for ticket in tickets):
         print(f"#{parent} still has open tickets: nothing to do.")

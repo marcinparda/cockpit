@@ -289,7 +289,8 @@ jobs:
             exit 0
           fi
           # A run that set the issue aside keeps the label, so it is told by the issue now waiting on
-          # an open blocker with the bot unassigned (hand-back.sh blocked).
+          # an open blocker with the bot unassigned (hand-back.sh blocked). A state check: it doesn't prove
+          # this run did it, but a claimed issue that is unassigned and blocked can only have been set aside.
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" > "$RUNNER_TEMP/open-issues.json"
           set_aside=$(python3 .github/actions/pick-issue/pick_issue.py --label "$PICKUP_LABEL" --check-blocked "$ISSUE" < "$RUNNER_TEMP/open-issues.json")
           if [ "$set_aside" = blocked ]; then

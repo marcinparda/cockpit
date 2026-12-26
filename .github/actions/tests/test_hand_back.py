@@ -279,6 +279,14 @@ class HandBackTest(unittest.TestCase):
         self.assertIn("waits for PR #90", self.body.read_text())
         self.assertNotIn("--remove-label", " ".join(self.calls()))
 
+    def test_blocked_by_a_pull_request_does_not_repeat_an_existing_line(self) -> None:
+        result = self.hand_back(
+            "85", "blocked", "Overlaps.", "--blocker-pr", "90", extra_env={"FAKE_BODY_TEXT": "Intro.\n\nBlocked by: #90"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.dir / "edited-body.md").exists())
+        self.assertIn("waits for PR #90", self.body.read_text())
+
     def test_blocked_hands_back_as_needs_triage_when_the_blocker_cannot_be_recorded(self) -> None:
         result = self.hand_back("85", "blocked", "Overlaps PR #90.", "--blocker", "88", extra_env={"FAKE_API_FAILS": "1"})
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -116,8 +116,9 @@ if [ "$label" = blocked ]; then
   else
     reference="PR #$blocker_pr"
     current=$(gh issue view "$issue" --json body --jq .body) \
-      && printf '%s\n\nBlocked by: #%s\n' "$current" "$blocker_pr" > "${RUNNER_TEMP:-/tmp}/blocked-body.md" \
-      && gh issue edit "$issue" --body-file "${RUNNER_TEMP:-/tmp}/blocked-body.md" \
+      && { grep -qxF "Blocked by: #$blocker_pr" <<< "$current" \
+        || { printf '%s\n\nBlocked by: #%s\n' "$current" "$blocker_pr" > "${RUNNER_TEMP:-/tmp}/blocked-body.md" \
+          && gh issue edit "$issue" --body-file "${RUNNER_TEMP:-/tmp}/blocked-body.md"; }; } \
       && recorded=true || recorded=false
   fi
   if [ "$recorded" != true ]; then
