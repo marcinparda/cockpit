@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, consumers, events, expiry, messaging
 from app.db import Base, Event, Reservation, Seat, engine, session_maker
+from app.logs import RequestContextMiddleware, configure_logging
 from app.seed import seed
 
 # Any constant all instances agree on: the Postgres advisory lock that serialises table creation and seeding.
@@ -46,7 +47,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+configure_logging("reservations")
 app = FastAPI(title="Reservations", lifespan=lifespan)
+app.add_middleware(RequestContextMiddleware)
 
 
 async def db_session() -> AsyncIterator[AsyncSession]:

@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app import config
+from app.logs import current_request_id
 
-engine = create_async_engine(config.DATABASE_URL)
+engine = create_async_engine(config.DATABASE_URL, pool_pre_ping=True)
 session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
 
@@ -66,6 +67,8 @@ class OutboxEvent(Base):
     payload: Mapped[dict[str, object]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    # The request being handled when the event was stored, taken from the context when the row is inserted.
+    request_id: Mapped[str | None] = mapped_column(String(64), default=lambda: current_request_id.get())
 
 
 class ProcessedMessage(Base):

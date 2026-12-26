@@ -154,6 +154,13 @@ demo-down:
 demo-logs:
 	cd reservations-demo && docker compose logs --follow
 
+# Messages that kept failing (after MAX_RETRIES tries) wait in a dead-letter queue: list them, or send them back.
+demo-dlq:
+	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq list; done
+
+demo-dlq-requeue:
+	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq requeue; done
+
 # ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
 # Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
 # seed the admin user) and the Store seed script. WIPES the local dev stack's Postgres and Redis data. Creates cockpit-api/.env from the template when missing.
@@ -216,7 +223,7 @@ test:
 	$(MAKE) app-test
 
 .PHONY: run \
-	check check-api check-app check-reservations-demo demo-up demo-down demo-logs require-base require-app-deps gate-test standards-check \
+	check check-api check-app check-reservations-demo demo-up demo-down demo-logs demo-dlq demo-dlq-requeue require-base require-app-deps gate-test standards-check \
 	api-up api-up-d api-down api-restart api-logs \
 	api-install api-migrate api-downgrade api-migration \
 	api-test api-test-cov api-typecheck api-lint api-format api-shell eval eval-view \

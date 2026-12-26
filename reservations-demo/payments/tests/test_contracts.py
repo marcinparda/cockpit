@@ -21,6 +21,7 @@ def test_the_payment_succeeded_event_it_publishes_matches_its_contract() -> None
     )
     row.id = uuid.UUID(str(golden["message_id"]))
     row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
+    row.request_id = str(golden["request_id"])
 
     assert messaging.envelope(row) == golden
 
@@ -39,6 +40,7 @@ def test_the_payment_failed_event_it_publishes_matches_its_contract() -> None:
     )
     row.id = uuid.UUID(str(golden["message_id"]))
     row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
+    row.request_id = str(golden["request_id"])
 
     assert messaging.envelope(row) == golden
 
