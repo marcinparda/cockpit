@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsPage } from './SettingsPage';
 
@@ -9,7 +10,11 @@ describe('SettingsPage', () => {
   });
 
   it('turns sound off and keeps it off', () => {
-    const first = render(<SettingsPage />);
+    const first = render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('switch', { name: 'Sound' })).toHaveAttribute(
       'aria-checked',
       'true',
@@ -17,7 +22,11 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByRole('switch', { name: 'Sound' }));
     first.unmount();
-    render(<SettingsPage />);
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByRole('switch', { name: 'Sound' })).toHaveAttribute(
       'aria-checked',
@@ -26,7 +35,11 @@ describe('SettingsPage', () => {
   });
 
   it("shows the App's version", () => {
-    render(<SettingsPage />);
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByText('Version abc1234')).toBeInTheDocument();
   });

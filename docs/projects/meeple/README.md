@@ -5,15 +5,30 @@ React 19 App with helpers for board game nights, made for one phone on the table
 - **Port**: 4209 (prod container `meeple`, image `ghcr.io/marcinparda/cockpit-meeple:latest`, `meeple.parda.me`)
 - **Access**: any logged-in User, no Permission. Its Dashboard Tile (key `meeple`, icon `dices`, migration `1b7d9e4a6c20`) has neither Permission nor Role. Meeple calls no API of its own, only the shared authentication endpoints (`apiPaths: []`).
 - **Deployment**: independent Docker container (pinned `nginx` Alpine, SPA fallback), `linux/arm64`, 32m memory limit (`FRONTEND_MEMORY` in `deploy-apps.sh`). Before the first deploy: [first deployment](#first-deployment).
-- **Layout**: `App` wraps a `BrowserRouter` around `MeepleGate`, then the router and `AppLayout` (shared `AppShell` with Home and Settings in its nav). Code split like [habits](../habits/README.md): `libs/meeple/ui` (`HelperGrid`, `SettingsView`, the Turn timer views, pure) and `libs/meeple/feature` (`MeepleGate`, `HomePage`, `SettingsPage`, `TurnTimerPage`, `useSettings`, the `helpers` registry).
+- **Layout**: `App` wraps a `BrowserRouter` around `MeepleGate`, then the router and `AppLayout`, which lays every screen on the play mat (see [Look](#look-on-the-table)). Meeple does not use the shared `AppShell`. Code split like [habits](../habits/README.md): `libs/meeple/ui` (the table parts, `HelperTable`, `SettingsView`, the Turn timer views, pure) and `libs/meeple/feature` (`MeepleGate`, `HomePage`, `SettingsPage`, `TurnTimerPage`, `useSettings`, the `helpers` registry).
+
+## Look: On the table
+
+The maintainer chose this look in #463 (prototype source at commit `79abb50` of `prototypes/meeple`). The phone is a play mat seen from above, and helpers are the things lying on it. Meeple may look different from the other Cockpit Apps. There is no header, bottom navigation, User menu or theme toggle (logging out is done in Cockpit), and one fixed set of colours, the same in light and dark mode (the `dark` class is never set).
+
+Reusable parts in `libs/meeple/ui/src/lib/table/`, for the helpers to come (Dice, Spy, Narrator):
+
+- `Mat`: the full-screen teal mat; `AppLayout` renders every route inside it.
+- `PaperSheet` (a sheet of paper with a title) and `TableTab` (the wooden "Table" tab back to the home screen): for forms, lists and summaries.
+- `WoodButton`, `WoodLink`, `WoodAnchor` (and `woodClass`): the wooden buttons.
+- `art.tsx`: the objects' flat vector art (`HourglassArt`, `MeepleArt`) and the hexagons printed on the mat.
+
+The fonts are the prototype's: Almendra for titles and the medal's time, Alegreya Sans for the rest. They come from `@fontsource` and are part of the build, so they work offline.
+
+Everything fits a 360 × 640 screen (a long form such as the setup with 8 players scrolls on the mat), and the medal's turning is switched off for reduced motion.
 
 ## Home screen and helpers
 
-`HomePage` shows a grid of cards: one per entry of `helpers` (`libs/meeple/feature/src/lib/helpers.tsx`), then Settings. Adding a helper means adding one entry there and its route in `apps/meeple/src/app/router.tsx`; a helper that isn't built isn't listed. The grid is not made of Tiles (those belong to the Dashboard).
+`HomePage` lays the helpers as objects on the mat, each with a wooden label: one per entry of `helpers` (`libs/meeple/feature/src/lib/helpers.tsx`: route, title, art, where it lies in percent of the screen, size, turn), then Settings (a meeple pawn). Each is a link. Adding a helper means adding one entry there and its route in `apps/meeple/src/app/router.tsx`; a helper that isn't built isn't shown. The objects are not Tiles (those belong to the Dashboard).
 
 ## Turn timer
 
-Route `/timer`, the first Helper. Setup asks for 2 to 8 players (4 by default, named Player 1, Player 2, ...), with editable names, colours (tap the swatch), order (up and down) and the starting player; the optional limit per turn, in seconds, is off by default. Playing shows one card per player on a single screen, with the active one marked by a thick border, a larger clock and the words "Your turn" (not by colour alone).
+Route `/timer`, the first Helper. Setup is a paper sheet with a wooden Start button. It asks for 2 to 8 players (4 by default, named Player 1, Player 2, ...), with editable names, colours (tap the swatch), order (up and down) and the starting player; the optional limit per turn, in seconds, is off by default. Playing seats the players around the edge of the screen (2 to 8, clockwise from the bottom, up to three on the left and right edges), each clock turned to face its player. A round wooden medal in the middle shows the active player's name (or "Paused") and the active turn's time (and the limit, when set), points at the active player and turns to face them; the active player's seat has a thick light outline and the words "Your turn" (not colour alone). The medal's ring turns red once the limit has run out. The summary is a paper sheet.
 
 - A tap anywhere outside the controls ends the turn and starts the next clock. Controls: Pause and Resume (taps are ignored while paused), Undo (takes back the last tap and restores the times as they were just before it; it can be repeated), Skip (passes the active player's turn without counting it as a turn; the time spent still counts), End game.
 - When the limit runs out, the phone rings once (a short beep, silent when Settings has sound off) and the clock keeps counting.
@@ -23,7 +38,7 @@ Route `/timer`, the first Helper. Setup asks for 2 to 8 players (4 by default, n
 
 ## Settings
 
-Kept on the phone in `localStorage` (`meeple.settings`), no API: sound on or off (on by default). Settings also shows the App's version, the short commit SHA the build ran on (`__APP_VERSION__`, `dev` outside CI).
+A paper sheet. Kept on the phone in `localStorage` (`meeple.settings`), no API: sound on or off (on by default). It also shows the App's version, the short commit SHA the build ran on (`__APP_VERSION__`, `dev` outside CI), and a wooden button to Cockpit.
 
 ## Session and offline
 

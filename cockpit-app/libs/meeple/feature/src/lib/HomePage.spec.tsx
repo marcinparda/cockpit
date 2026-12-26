@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { HomePage } from './HomePage';
 
 const { helpers } = vi.hoisted(() => ({
-  helpers: [] as { to: string; title: string; description: string }[],
+  helpers: [] as {
+    to: string;
+    title: string;
+    art: null;
+    x: number;
+    y: number;
+  }[],
 }));
 vi.mock('./helpers', () => ({ helpers }));
 
@@ -28,12 +34,12 @@ describe('HomePage', () => {
     );
   });
 
-  it('shows a card for each listed helper before Settings', () => {
+  it('shows each listed helper as an object before Settings', () => {
     helpers.splice(
       0,
       helpers.length,
-      { to: '/dice', title: 'Dice', description: 'Fair dice' },
-      { to: '/spy', title: 'Spy', description: 'Find the spy' },
+      { to: '/dice', title: 'Dice', art: null, x: 70, y: 30 },
+      { to: '/spy', title: 'Spy', art: null, x: 30, y: 60 },
     );
 
     renderHome();

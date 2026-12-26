@@ -5,7 +5,7 @@ import Router from './router';
 export default function App() {
   return (
     <BrowserRouter>
-      <MeepleGate>{(user) => <Router user={user} />}</MeepleGate>
+      <MeepleGate>{() => <Router />}</MeepleGate>
     </BrowserRouter>
   );
 }

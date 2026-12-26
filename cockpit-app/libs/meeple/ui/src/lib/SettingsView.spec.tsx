@@ -1,10 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { SettingsView } from './SettingsView';
 
 describe('SettingsView', () => {
   it('shows the sound state and the App version', () => {
-    render(<SettingsView soundOn onSoundChange={vi.fn()} version="abc1234" />);
+    render(
+      <MemoryRouter>
+        <SettingsView soundOn onSoundChange={vi.fn()} version="abc1234" />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByRole('switch', { name: 'Sound' })).toHaveAttribute(
       'aria-checked',
@@ -15,7 +20,11 @@ describe('SettingsView', () => {
 
   it('asks to turn sound off', () => {
     const onSoundChange = vi.fn();
-    render(<SettingsView soundOn onSoundChange={onSoundChange} version="x" />);
+    render(
+      <MemoryRouter>
+        <SettingsView soundOn onSoundChange={onSoundChange} version="x" />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByRole('switch', { name: 'Sound' }));
 

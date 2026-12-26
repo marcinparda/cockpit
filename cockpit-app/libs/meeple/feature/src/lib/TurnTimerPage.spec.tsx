@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TurnTimerPage } from './TurnTimerPage';
 import { ring } from './timer/ring';
@@ -12,11 +13,18 @@ function advance(ms: number) {
 }
 
 function card(name: string) {
-  return screen.getByText(name).closest('li') as HTMLElement;
+  // The medal names the active player too: look only among the seats.
+  return within(screen.getByRole('list'))
+    .getByText(name)
+    .closest('li') as HTMLElement;
 }
 
 function startWith(players: number, limitSeconds?: string) {
-  render(<TurnTimerPage />);
+  render(
+    <MemoryRouter>
+      <TurnTimerPage />
+    </MemoryRouter>,
+  );
   for (let i = 4; i < players; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'More players' }));
   }
@@ -55,7 +63,11 @@ describe('TurnTimerPage', () => {
     });
 
     it('keeps the number of players between 2 and 8', () => {
-      render(<TurnTimerPage />);
+      render(
+        <MemoryRouter>
+          <TurnTimerPage />
+        </MemoryRouter>,
+      );
       for (let i = 0; i < 10; i++) {
         fireEvent.click(screen.getByRole('button', { name: 'More players' }));
       }
@@ -68,7 +80,11 @@ describe('TurnTimerPage', () => {
     });
 
     it('lets names, colours, order and the starting player change', () => {
-      render(<TurnTimerPage />);
+      render(
+        <MemoryRouter>
+          <TurnTimerPage />
+        </MemoryRouter>,
+      );
       fireEvent.change(screen.getByLabelText('Name of player 1'), {
         target: { value: 'Ann' },
       });
@@ -96,7 +112,11 @@ describe('TurnTimerPage', () => {
     });
 
     it('keeps the starting player marked while the order changes around them', () => {
-      render(<TurnTimerPage />);
+      render(
+        <MemoryRouter>
+          <TurnTimerPage />
+        </MemoryRouter>,
+      );
       fireEvent.click(screen.getByLabelText('Player 1 starts'));
       fireEvent.click(screen.getByLabelText('Move player 1 down'));
       expect(screen.getByLabelText('Player 2 starts')).toBeChecked();
@@ -203,7 +223,11 @@ describe('TurnTimerPage', () => {
     });
 
     it('brings the game back after closing and reopening the App', () => {
-      const first = render(<TurnTimerPage />);
+      const first = render(
+        <MemoryRouter>
+          <TurnTimerPage />
+        </MemoryRouter>,
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Start' }));
       advance(4000);
       tap();
@@ -211,7 +235,11 @@ describe('TurnTimerPage', () => {
       first.unmount();
       vi.setSystemTime(Date.now() + 10_000);
 
-      render(<TurnTimerPage />);
+      render(
+        <MemoryRouter>
+          <TurnTimerPage />
+        </MemoryRouter>,
+      );
 
       expect(card('Player 2')).toHaveAttribute('aria-current', 'true');
       expect(within(card('Player 1')).getByText('0:04')).toBeInTheDocument();
@@ -324,7 +352,11 @@ describe('TurnTimerPage with a stored game of an unknown shape', () => {
   it('starts from setup instead of crashing', () => {
     localStorage.setItem('meeple.timer', JSON.stringify({ players: [{}] }));
 
-    render(<TurnTimerPage />);
+    render(
+      <MemoryRouter>
+        <TurnTimerPage />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible();
   });
