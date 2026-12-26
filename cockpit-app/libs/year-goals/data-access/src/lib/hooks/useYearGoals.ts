@@ -15,7 +15,10 @@ import {
 export interface GoalPayload {
   name: string;
   type?: GoalType;
-  target: number;
+  /** Not needed by a goal made of steps. */
+  target?: number;
+  /** The names of a goal made of steps, in order. */
+  steps?: string[];
   direction?: GoalDirection | null;
   format?: GoalFormat | null;
   unit?: string | null;
@@ -27,6 +30,12 @@ export interface MonthPayload {
   /** Null clears the amount. */
   amount: number | null;
   note: string | null;
+}
+
+export interface StepPayload {
+  name?: string;
+  done?: boolean;
+  done_month?: number;
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -121,5 +130,62 @@ export function useYearGoalMutations() {
     onSuccess: refresh,
   });
 
-  return { createGoal, updateGoal, deleteGoal, changeProgress, setMonth };
+  const sendStep = (
+    method: string,
+    url: string,
+    body?: Record<string, unknown>,
+  ) =>
+    fetcher({
+      url: `${environments.apiUrl}${url}`,
+      responseDataSchema: YearGoalSchema,
+      options: {
+        method,
+        headers: JSON_HEADERS,
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      },
+    });
+
+  const addStep = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      sendStep('POST', YEAR_GOALS_ENDPOINTS.STEPS(id), { name }),
+    onSuccess: refresh,
+  });
+
+  /** Renames a step, ticks it off (`done`, in the current month unless `done_month` is given), unticks it or corrects its month. */
+  const changeStep = useMutation({
+    mutationFn: ({
+      id,
+      stepId,
+      ...body
+    }: StepPayload & { id: string; stepId: string }) =>
+      sendStep('PATCH', YEAR_GOALS_ENDPOINTS.STEP(id, stepId), { ...body }),
+    onSuccess: refresh,
+  });
+
+  const removeStep = useMutation({
+    mutationFn: ({ id, stepId }: { id: string; stepId: string }) =>
+      sendStep('DELETE', YEAR_GOALS_ENDPOINTS.STEP(id, stepId)),
+    onSuccess: refresh,
+  });
+
+  /** Puts the steps in a new order: lists every step id once. */
+  const reorderSteps = useMutation({
+    mutationFn: ({ id, stepIds }: { id: string; stepIds: string[] }) =>
+      sendStep('PUT', YEAR_GOALS_ENDPOINTS.STEPS_ORDER(id), {
+        step_ids: stepIds,
+      }),
+    onSuccess: refresh,
+  });
+
+  return {
+    createGoal,
+    updateGoal,
+    deleteGoal,
+    changeProgress,
+    setMonth,
+    addStep,
+    changeStep,
+    removeStep,
+    reorderSteps,
+  };
 }

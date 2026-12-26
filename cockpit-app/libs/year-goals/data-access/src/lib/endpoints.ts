@@ -5,6 +5,10 @@ export const YEAR_GOALS_ENDPOINTS = {
   DELETE: (id: string) => `/api/v1/year-goals/${id}`,
   MONTH: (id: string, month: number) =>
     `/api/v1/year-goals/${id}/months/${month}`,
+  STEPS: (id: string) => `/api/v1/year-goals/${id}/steps`,
+  STEP: (id: string, stepId: string) =>
+    `/api/v1/year-goals/${id}/steps/${stepId}`,
+  STEPS_ORDER: (id: string) => `/api/v1/year-goals/${id}/steps/order`,
   PROGRESS: (id: string) => `/api/v1/year-goals/${id}/progress`,
 } as const;
 

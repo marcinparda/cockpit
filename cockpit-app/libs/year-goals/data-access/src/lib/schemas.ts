@@ -5,11 +5,18 @@ export const GoalCategorySchema = z.object({
   name: z.string(),
 });
 
+export const GoalStepSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  /** The month the step was done in; null while it is open. */
+  done_month: z.number().int().nullable().optional(),
+});
+
 export const YearGoalSchema = z.object({
   id: z.string().uuid(),
   year: z.number().int(),
   name: z.string(),
-  type: z.enum(['counter', 'monthly', 'average']),
+  type: z.enum(['counter', 'monthly', 'average', 'steps']),
   target: z.number(),
   direction: z.enum(['at_least', 'at_most']).nullable().optional(),
   format: z.enum(['number', 'duration', 'time']).nullable().optional(),
@@ -25,6 +32,10 @@ export const YearGoalSchema = z.object({
       note: z.string().nullable().optional(),
     }),
   ),
+  /** The steps of a goal made of steps, in order; empty for the other types. */
+  steps: z.array(GoalStepSchema).optional(),
+  steps_done: z.number().int().nullable().optional(),
+  steps_total: z.number().int().nullable().optional(),
   /** Null for a monthly goal and an average: they have no total. */
   total: z.number().nullable().optional(),
   achieved: z.boolean(),
@@ -38,6 +49,7 @@ export const YearGoalSchema = z.object({
 });
 
 export type GoalCategory = z.infer<typeof GoalCategorySchema>;
+export type GoalStep = z.infer<typeof GoalStepSchema>;
 export type YearGoal = z.infer<typeof YearGoalSchema>;
 
 export type GoalType = YearGoal['type'];

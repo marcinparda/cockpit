@@ -8,6 +8,7 @@ import {
   EmptyState,
   GoalCard,
   PeriodicGoalCard,
+  StepsGoalCard,
 } from '@cockpit-app/year-goals-ui';
 import {
   amountInMonth,
@@ -22,13 +23,15 @@ export function YearPage() {
   const today = new Date();
   const year = today.getFullYear();
   const { data: goals = [], isLoading } = useYearGoals(year);
-  const { changeProgress } = useYearGoalMutations();
+  const { changeProgress, changeStep } = useYearGoalMutations();
 
   if (isLoading) return <LoadingFallback />;
 
   const month = progressMonth(year, today);
   // Monthly goals and averages are never reached as a whole: they count months.
-  const counters = goals.filter((g) => g.type === 'counter');
+  const counters = goals.filter(
+    (g) => g.type === 'counter' || g.type === 'steps',
+  );
   const reached = counters.filter((g) => g.achieved).length;
   const colors = new Map(goals.map((g, i) => [g.id, goalColor(i)]));
 
@@ -68,7 +71,25 @@ export function YearPage() {
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {group.map((goal) =>
-                goal.type === 'counter' ? (
+                goal.type === 'steps' ? (
+                  <StepsGoalCard
+                    key={goal.id}
+                    name={goal.name}
+                    done={goal.steps_done ?? 0}
+                    total={goal.steps_total ?? 0}
+                    achieved={goal.achieved}
+                    color={colors.get(goal.id) ?? goalColor(0)}
+                    detailTo={`/goal/${goal.id}`}
+                    {...(goal.steps?.length === 1 && {
+                      onToggle: () =>
+                        changeStep.mutate({
+                          id: goal.id,
+                          stepId: goal.steps?.[0].id ?? '',
+                          done: !goal.achieved,
+                        }),
+                    })}
+                  />
+                ) : goal.type === 'counter' ? (
                   <GoalCard
                     key={goal.id}
                     name={goal.name}

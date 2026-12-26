@@ -115,7 +115,7 @@ async def create_goal(db: AsyncSession, user_id: UUID, data: YearGoalCreate) -> 
         user_id=user_id,
         year=data.year,
         name=data.name,
-        target=data.target,
+        target=data.target or 0,
         type=data.type,
         direction=data.direction,
         format=data.format,

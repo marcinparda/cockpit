@@ -5,12 +5,14 @@ import * as dataAccess from '@cockpit-app/year-goals-data-access';
 import {
   createAverageGoalMock,
   createGoalMock,
+  createStepsGoalMock,
 } from '@cockpit-app/year-goals-data-access/testing';
 import { GoalPage } from './GoalPage';
 
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: vi.fn(),
+  useYearGoalMutations: vi.fn(() => ({})),
 }));
 
 // recharts needs a real layout; the page's job is to hand it the right points.
@@ -156,5 +158,24 @@ describe('GoalPage', () => {
     );
 
     expect(screen.getByText('Goal not found')).toBeInTheDocument();
+  });
+
+  it('shows in which month each step was done, in place of the chart', () => {
+    renderPage(
+      createStepsGoalMock({
+        name: 'Holiday',
+        steps: [
+          { id: crypto.randomUUID(), name: 'Book a trip', done_month: 2 },
+          { id: crypto.randomUUID(), name: 'Pack', done_month: null },
+        ],
+      }),
+    );
+
+    expect(screen.getByText('1 of 2 steps done in 2026.')).toBeVisible();
+    expect(screen.getByText('Done in February')).toBeVisible();
+    expect(screen.queryByTestId('chart')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('No months recorded yet'),
+    ).not.toBeInTheDocument();
   });
 });
