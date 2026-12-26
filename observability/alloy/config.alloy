@@ -23,9 +23,11 @@ loki.source.docker "containers" {
 }
 
 loki.process "levels" {
-  // Python logging writes the level in capitals; other containers get no `level` label.
+  // The level counts only at the start of a line: in the API's JSON lines right after `time`
+  // (cockpit-api/src/core/logging.py), in plain lines first or after a timestamp. A line that only
+  // mentions a level further on, such as a URL with "ERROR" in it, gets no `level` label.
   stage.regex {
-    expression = "\\b(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL)\\b"
+    expression = "^(?:\\{\"time\": \"[^\"]*\", \"level\": \"|[\\d\\s:.,/TZUC+\\[\\]-]*)(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL)\\b"
   }
 
   stage.labels {

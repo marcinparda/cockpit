@@ -14,7 +14,7 @@ All three restart always. Data is in the named volumes `observability_grafana_da
 
 Everything lives in `observability/`: `loki/loki-config.yml`, `alloy/config.alloy`, `grafana/provisioning/datasources/loki.yml` (the Loki data source, uid `loki`) and `docker-compose.yml` (local use and the smoke test). Production runs the same files through `deployment-scripts/deploy-observability.sh`; image versions are pinned in both, change them together.
 
-Alloy discovers every container through the Docker socket, labels each stream with `container` (its name) and `level` (`DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` when the line contains one), and pushes it to Loki.
+Alloy discovers every container through the Docker socket, labels each stream with `container` (its name) and `level` (`DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` when the line starts with one, after an optional timestamp, or is one of the API's JSON lines; a level mentioned further on in a line doesn't count), and pushes it to Loki.
 
 ## Reading logs
 
@@ -22,7 +22,7 @@ In Grafana, **Explore**, data source Loki. Examples:
 
 - One container: `{container="cockpit_api_prod"}`
 - Errors only: `{container="cockpit_api_prod", level="ERROR"}`
-- The MCP tool-call lines ([ADR 0009](../adr/0009-mcp-tool-calls-traced-to-langfuse.md)) by their fields: `{container="cockpit_api_prod"} |= "mcp_tool_call" | regexp "mcp_tool_call (?P<payload>\\{.*\\})" | line_format "{{.payload}}" | json | outcome="error"`; the fields are `tool`, `outcome`, `duration_ms`, `trace_id`, `error_code`, `http_status` and the rest of the record.
+- The MCP tool-call lines ([ADR 0009](../adr/0009-mcp-tool-calls-traced-to-langfuse.md)) by their fields: `{container="cockpit_api_prod"} |= "mcp_tool_call" | json | line_format "{{.message}}" | regexp "mcp_tool_call (?P<payload>\\{.*\\})" | line_format "{{.payload}}" | json | outcome="error"`; the fields are `tool`, `outcome`, `duration_ms`, `trace_id`, `error_code`, `http_status` and the rest of the record.
 
 ## Deploy
 
@@ -39,7 +39,7 @@ Alloy reads the logs of every container of your local Docker.
 
 ## Smoke test
 
-`make observability-smoke-test` (`scripts/observability-smoke-test.sh`) starts a throwaway stack with a random password, lets a container write an `mcp_tool_call` log line, and polls Grafana's Loki data source API until a query by container, level and the line's `tool` field finds it. It removes the stack afterwards. The **Observability Checks** workflow runs it on PRs that change `observability/**`, the script or the workflow; the check is not required.
+`make observability-smoke-test` (`scripts/observability-smoke-test.sh`) starts a throwaway stack with a random password, lets a container write an `mcp_tool_call` line in the API's JSON format and a line that only mentions `ERROR`, and polls Grafana's Loki data source API until a query by container, level and the `tool` field finds the first and a query for lines without a level finds the second. It removes the stack afterwards. The **Observability Checks** workflow runs it on PRs that change `observability/**`, the script or the workflow; the check is not required.
 
 ## Maintainer's steps
 
