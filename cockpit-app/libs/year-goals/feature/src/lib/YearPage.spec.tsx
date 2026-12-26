@@ -291,6 +291,18 @@ describe('YearPage', () => {
     );
   });
 
+  it('has no +1 in a year that has not begun', () => {
+    mockGoals([
+      createGoalMock({ year: 2027, name: 'Films' }),
+      createMonthlyGoalMock({ year: 2027 }),
+    ]);
+    renderPage('/?year=2027');
+
+    expect(screen.getByRole('article', { name: 'Films' })).toBeVisible();
+    expect(screen.getByRole('article', { name: 'Workouts' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /\+1/ })).toBeNull();
+  });
+
   it('switches to an earlier year with goals', () => {
     mockGoals([]);
     vi.mocked(dataAccess.useGoalYears).mockReturnValue({

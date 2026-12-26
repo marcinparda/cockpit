@@ -32,8 +32,6 @@ interface GoalCardProps {
   achieved: boolean;
   /** The ring's colour: any CSS colour. */
   color: string;
-  /** Whether the current month has something to take back. */
-  canUndo: boolean;
   /** Where the name leads: the goal's history. No link when left out. */
   detailTo?: string;
   /** Where the goal stands against the plan; left out when achieved, dropped or not of this year. */
@@ -42,8 +40,11 @@ interface GoalCardProps {
   noProgress?: boolean;
   /** A goal of a past year that was neither achieved nor dropped. */
   notAchieved?: boolean;
-  onPlusOne: () => void;
-  onUndo: () => void;
+  /** +1 and its undo; left out for a year that hasn't begun. */
+  onPlusOne?: () => void;
+  onUndo?: () => void;
+  /** Whether the current month has something to take back. */
+  canUndo?: boolean;
 }
 
 /** One goal of the Year page: ring with the number, name, status line and +1. */
@@ -54,13 +55,13 @@ export function GoalCard({
   unit,
   achieved,
   color,
-  canUndo,
   detailTo,
   pace,
   noProgress = false,
   notAchieved = false,
   onPlusOne,
   onUndo,
+  canUndo = false,
 }: GoalCardProps) {
   const left = Math.max(0, target - total);
   return (
@@ -104,25 +105,27 @@ export function GoalCard({
           {paceText(pace, unit)}
         </p>
       )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onPlusOne}
-          aria-label={`+1 ${name}`}
-          className="bg-background hover:bg-accent focus-visible:ring-ring flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <Plus className="size-4" aria-hidden="true" />1
-        </button>
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          aria-label={`Undo +1 ${name}`}
-          className="bg-background hover:bg-accent focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
-        >
-          <Minus className="size-4" aria-hidden="true" />
-        </button>
-      </div>
+      {onPlusOne && onUndo && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onPlusOne}
+            aria-label={`+1 ${name}`}
+            className="bg-background hover:bg-accent focus-visible:ring-ring flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border font-medium focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <Plus className="size-4" aria-hidden="true" />1
+          </button>
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label={`Undo +1 ${name}`}
+            className="bg-background hover:bg-accent focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+          >
+            <Minus className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </article>
   );
 }

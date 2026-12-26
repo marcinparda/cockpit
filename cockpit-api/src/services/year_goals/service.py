@@ -266,12 +266,19 @@ async def take_back_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> Year
 
 
 async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta: int) -> YearGoalResponse:
-    """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero."""
+    """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero.
+
+    A later year is refused: none of its months has begun.
+    """
     goal = await _require_goal(db, goal_id, user_id)
     _require_months(goal)
     if not goal_types.takes_plus_one(goal.type):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not +1")
     month = progress.progress_month(goal.year, clock.today())
+    if progress.is_future_month(goal.year, month, clock.today()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A year that hasn't begun takes no progress"
+        )
     return _to_response(await repository.add_to_month(db, goal, month, delta))
 
 

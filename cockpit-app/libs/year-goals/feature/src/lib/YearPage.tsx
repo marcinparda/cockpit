@@ -30,6 +30,8 @@ export function YearPage() {
   if (isLoading) return <LoadingFallback />;
 
   const month = progressMonth(year, today);
+  // A year that hasn't begun takes no progress yet.
+  const begun = year <= today.getFullYear();
   // Monthly goals and averages are never reached as a whole: they count months.
   const active = goals.filter((g) => !g.dropped);
   const dropped = goals.filter((g) => g.dropped);
@@ -116,13 +118,13 @@ export function YearPage() {
                           }
                         : null
                     }
-                    canUndo={amountInMonth(goal, month) > 0}
-                    onPlusOne={() =>
-                      changeProgress.mutate({ id: goal.id, delta: 1 })
-                    }
-                    onUndo={() =>
-                      changeProgress.mutate({ id: goal.id, delta: -1 })
-                    }
+                    {...(begun && {
+                      canUndo: amountInMonth(goal, month) > 0,
+                      onPlusOne: () =>
+                        changeProgress.mutate({ id: goal.id, delta: 1 }),
+                      onUndo: () =>
+                        changeProgress.mutate({ id: goal.id, delta: -1 }),
+                    })}
                   />
                 ) : (
                   <PeriodicGoalCard
@@ -139,13 +141,14 @@ export function YearPage() {
                     color={colors.get(goal.id) ?? goalColor(0)}
                     detailTo={`/goal/${goal.id}${yearQuery(year)}`}
                     noProgress={goal.no_progress}
-                    {...(goal.type === 'monthly' && {
-                      canUndo: amountInMonth(goal, month) > 0,
-                      onPlusOne: () =>
-                        changeProgress.mutate({ id: goal.id, delta: 1 }),
-                      onUndo: () =>
-                        changeProgress.mutate({ id: goal.id, delta: -1 }),
-                    })}
+                    {...(begun &&
+                      goal.type === 'monthly' && {
+                        canUndo: amountInMonth(goal, month) > 0,
+                        onPlusOne: () =>
+                          changeProgress.mutate({ id: goal.id, delta: 1 }),
+                        onUndo: () =>
+                          changeProgress.mutate({ id: goal.id, delta: -1 }),
+                      })}
                   />
                 ),
               )}

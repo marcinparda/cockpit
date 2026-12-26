@@ -113,6 +113,19 @@ describe('CopyGoals', () => {
     );
   });
 
+  it('leaves nothing selected after copying, so a second tap copies nothing', async () => {
+    mockYears([2025], [films, books]);
+    render(<CopyGoals year={2026} existing={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Copy 2 goals/ }));
+    await screen.findByText('Copied 2 goals into 2026.');
+
+    expect(
+      screen.getByRole('checkbox', { name: /30 films/ }),
+    ).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /Copy 0 goals/ })).toBeDisabled();
+  });
+
   it('cannot copy when no goal is selected', () => {
     mockYears([2025], [films]);
     render(<CopyGoals year={2026} existing={[]} />);

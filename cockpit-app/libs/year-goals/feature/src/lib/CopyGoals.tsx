@@ -112,7 +112,8 @@ function CopyChoice({ from, to, existing }: CopyChoiceProps) {
         goals: payload,
       });
       setCopied(payload.length);
-      setUnchosen(new Set());
+      // Nothing stays chosen, so a second tap can't copy the same goals again.
+      setUnchosen(new Set(goals.map((g) => g.id)));
       setTargets({});
     } catch {
       setFailed(true);

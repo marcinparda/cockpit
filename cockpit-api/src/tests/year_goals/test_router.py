@@ -168,6 +168,14 @@ class TestProgress:
 
         assert after["months"] == [{"month": 12, "amount": 1, "note": None}]
 
+    async def test_a_year_that_has_not_begun_is_refused(self, api):
+        goal = (await add_goal(api.client, year=2027)).json()
+
+        response = await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})
+
+        assert response.status_code == 422
+        assert api.store.goals[0].months == []
+
     async def test_only_plus_or_minus_one_is_accepted(self, api):
         goal = (await add_goal(api.client)).json()
         response = await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 5})
