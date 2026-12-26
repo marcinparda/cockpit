@@ -56,7 +56,7 @@ test.describe('Plan a year from an earlier one', () => {
     await expect(copy.getByLabel('Copy from')).toHaveValue(String(THIS_YEAR));
     await expect(copy.getByRole('checkbox', { name: /Books/ })).toBeChecked();
     await copy.getByRole('checkbox', { name: /Books/ }).uncheck();
-    await copy.getByLabel('Target of Films').fill('40');
+    await copy.getByLabel('Target of Films', { exact: true }).fill('40');
     await copy.getByRole('button', { name: /^Copy 2 goals/ }).click();
     await expect(
       copy.getByText(`Copied 2 goals into ${NEXT_YEAR}.`),
@@ -74,7 +74,7 @@ test.describe('Plan a year from an earlier one', () => {
       .getByRole('link', { name: 'Year', exact: true })
       .first()
       .click();
-    await yearGoals.getByLabel('Year').selectOption(String(NEXT_YEAR));
+    await yearGoals.locator('#year-switcher').selectOption(String(NEXT_YEAR));
     await expect(
       yearGoals.getByRole('article', { name: 'Films' }),
     ).toContainText('0');
