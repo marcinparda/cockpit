@@ -3,10 +3,12 @@ import {
   type DemoEvent,
   holdSeat,
   listEvents,
+  listPayments,
   listReservations,
   listSeats,
   LoginRejectedError,
   PaymentRefusedError,
+  type Payment,
   type PaymentMethod,
   payForReservation,
   type Reservation,
@@ -20,9 +22,14 @@ interface Props {
   onLoginRejected: () => void;
 }
 
-function describe(reservation: Reservation) {
+function describe(reservation: Reservation, payment: Payment | undefined) {
   if (reservation.status === "confirmed") return "confirmed";
   if (reservation.status === "payment_pending") return "paying…";
+  if (reservation.status === "expired") {
+    if (payment?.status === "refunded") return "the hold expired, your payment was refunded";
+    if (payment) return "the hold expired, your payment is being refunded…";
+    return "the hold expired, the seat is free again";
+  }
   if (reservation.status === "failed") return `payment failed (${reservation.failure_reason}), the seat is free again`;
   return (
     <>
@@ -36,6 +43,7 @@ export function Events({ token, onLoginRejected }: Props) {
   const [selected, setSelected] = useState<DemoEvent | null>(null);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -55,7 +63,7 @@ export function Events({ token, onLoginRejected }: Props) {
 
   useEffect(() => {
     loadEvents();
-    listReservations(token).then(setReservations, fail);
+    refreshReservations();
   }, [token]);
 
   const latestRequest = useRef(0);
@@ -78,24 +86,43 @@ export function Events({ token, onLoginRejected }: Props) {
 
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
 
-  const refreshReservations = () => listReservations(token).then(setReservations, fail);
+  // A response older than a local change (a new hold, a payment) would undo it: only the newest request counts.
+  const latestReservationsRequest = useRef(0);
 
-  // A paid reservation is confirmed a moment later, when Payments has answered: poll until nothing is waiting.
-  const isWaitingForPayment = reservations.some((reservation) => reservation.status === "payment_pending");
+  const refreshReservations = () => {
+    const request = ++latestReservationsRequest.current;
+    return Promise.all([listReservations(token), listPayments(token)]).then(([loaded, loadedPayments]) => {
+      if (request !== latestReservationsRequest.current) return;
+      setReservations(loaded);
+      setPayments(loadedPayments);
+    }, fail);
+  };
+
+  const paymentOf = (reservation: Reservation) => payments.find((p) => p.reservation_id === reservation.id);
+
+  // Poll while something can still change without the user acting: a paid reservation is confirmed a moment later,
+  // a hold expires when its time runs out, and an expired reservation's payment is refunded a moment after that.
+  const isWaiting = reservations.some(
+    (reservation) =>
+      reservation.status === "payment_pending" ||
+      reservation.status === "held" ||
+      (reservation.status === "expired" && paymentOf(reservation)?.status === "succeeded"),
+  );
   useEffect(() => {
-    if (!isWaitingForPayment) return;
+    if (!isWaiting) return;
     const timer = setInterval(async () => {
       await refreshReservations();
       loadEvents();
       if (openEventId.current) loadSeats(openEventId.current);
     }, 1000);
     return () => clearInterval(timer);
-  }, [isWaitingForPayment, token]);
+  }, [isWaiting, token]);
 
   const pay = async (reservation: Reservation, method: PaymentMethod) => {
     setPaymentNotice(null);
     try {
       const updated = await payForReservation(token, reservation.id, method);
+      latestReservationsRequest.current++;
       setReservations((current) => current.map((r) => (r.id === updated.id ? updated : r)));
     } catch (reason) {
       if (reason instanceof PaymentRefusedError) setPaymentNotice(`Seat ${reservation.seat_label} can't be paid: ${reason.message}.`);
@@ -109,6 +136,7 @@ export function Events({ token, onLoginRejected }: Props) {
     setNotice(null);
     try {
       const reservation = await holdSeat(token, seat.id);
+      latestReservationsRequest.current++;
       setReservations((current) => [...current, reservation]);
       if (isStillOpen()) setNotice(`Seat ${seat.label} is yours for now. Pay before the hold runs out.`);
     } catch (reason) {
@@ -131,7 +159,7 @@ export function Events({ token, onLoginRejected }: Props) {
           <ul>
             {reservations.map((reservation) => (
               <li key={reservation.id}>
-                {reservation.event_name}, seat {reservation.seat_label}: {describe(reservation)}
+                {reservation.event_name}, seat {reservation.seat_label}: {describe(reservation, paymentOf(reservation))}
                 {reservation.status === "held" && (
                   <>
                     {" "}

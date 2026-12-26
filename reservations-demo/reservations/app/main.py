@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import config, consumers, events, messaging
+from app import config, consumers, events, expiry, messaging
 from app.db import Base, Event, Reservation, Seat, engine, session_maker
 from app.seed import seed
 
@@ -38,8 +38,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         broker, consumers.PAYMENT_FAILURES_QUEUE, consumers.PAYMENT_FAILURES_KEY, consumers.handle_payment_failure
     )
     relay = asyncio.create_task(messaging.relay_outbox(broker, session_maker))
+    expiring = asyncio.create_task(expiry.expire_holds_forever(session_maker))
     yield
     relay.cancel()
+    expiring.cancel()
     await broker.close()
     await engine.dispose()
 
@@ -106,7 +108,7 @@ class ReservationOut(BaseModel):
     event_name: str
     seat_id: uuid.UUID
     seat_label: str
-    status: Literal["held", "payment_pending", "confirmed", "failed"]
+    status: Literal["held", "payment_pending", "confirmed", "failed", "expired"]
     failure_reason: str | None
     hold_expires_at: datetime
     seconds_left: int
@@ -188,6 +190,8 @@ async def pay_for_reservation(reservation_id: uuid.UUID, body: PaymentCreate, db
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Reservation not found")
     reservation = row.Reservation
+    if reservation.status == "expired":
+        raise HTTPException(status.HTTP_409_CONFLICT, "The hold has expired")
     if reservation.status == "held":
         if reservation.hold_expires_at <= datetime.now(UTC):
             raise HTTPException(status.HTTP_409_CONFLICT, "The hold has expired")

@@ -1,0 +1,10 @@
+{
+  "message_id": "c3d5e7f9-4b6c-4d8e-8f20-3b5c7d9e1f05",
+  "type": "payment.refund_requested",
+  "version": 1,
+  "occurred_at": "2030-01-01T12:00:09+00:00",
+  "data": {
+    "payment_id": "5b8c0d2e-3f4a-4b6c-8d7e-2f3a4b5c6d04",
+    "reservation_id": "0b8a7c2e-5f0e-4f8e-8d51-6d1d3f9b2a10"
+  }
+}
