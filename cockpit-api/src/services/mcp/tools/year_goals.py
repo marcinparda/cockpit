@@ -15,8 +15,10 @@ from src.services.year_goals import service
 from src.services.year_goals.schemas import YearGoalResponse
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-ADD = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
-SET = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
+DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
+DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+)
 
 Month = Annotated[int, Field(ge=1, le=12, description="Month of the goal's year, 1 (January) to 12 (December)")]
 ERROR_CODES = {404: "not_found", 409: "conflict", 422: "invalid_input"}
@@ -76,7 +78,7 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
         except HTTPException as exc:
             return _error(exc)
 
-    @mcp.tool(annotations=ADD)
+    @mcp.tool(annotations=DESTRUCTIVE)
     @requires(Features.YEAR_GOALS, Actions.UPDATE)
     async def year_goals_add_to_month(goal_id: UUID, month: Month, amount: Annotated[float, Field(gt=0)]) -> Any:
         """ADD an amount to what a month already holds (e.g. 3 films watched). Not idempotent: calling it twice adds
@@ -97,7 +99,7 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
         except HTTPException as exc:
             return _error(exc)
 
-    @mcp.tool(annotations=SET)
+    @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
     @requires(Features.YEAR_GOALS, Actions.UPDATE)
     async def year_goals_set_month(
         goal_id: UUID,
@@ -125,7 +127,7 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
         except HTTPException as exc:
             return _error(exc)
 
-    @mcp.tool(annotations=SET)
+    @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
     @requires(Features.YEAR_GOALS, Actions.UPDATE)
     async def year_goals_set_step(goal_id: UUID, step_id: UUID, done: bool) -> Any:
         """Tick a step of a goal made of steps off (done true, remembered as done this month) or untick it (done

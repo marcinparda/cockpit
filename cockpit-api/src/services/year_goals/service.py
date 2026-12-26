@@ -243,6 +243,13 @@ def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
         changes["starting_amount"] = 0
 
 
+def _require_not_future(goal: YearGoal, month: int) -> None:
+    if progress.is_future_month(goal.year, month, clock.today()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
+        )
+
+
 def _require_months(goal: YearGoal) -> None:
     if not goal_types.has_months(goal.type):
         raise HTTPException(
@@ -291,10 +298,7 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
     """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
     goal = await _require_goal(db, goal_id, user_id)
     _require_months(goal)
-    if progress.is_future_month(goal.year, month, clock.today()):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
-        )
+    _require_not_future(goal, month)
     try:
         goal_types.check_month(_rules(goal), data.amount, data.note)
     except ValueError as error:
@@ -317,10 +321,7 @@ async def add_to_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: in
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Add an amount above zero; to lower a month, set it",
         )
-    if progress.is_future_month(goal.year, month, clock.today()):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
-        )
+    _require_not_future(goal, month)
     return _to_response(await repository.add_to_month(db, goal, month, amount))
 
 
