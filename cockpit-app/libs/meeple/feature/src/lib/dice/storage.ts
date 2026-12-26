@@ -1,5 +1,8 @@
 import {
+  DEFAULT_DIE_STYLE,
+  DIE_STYLES,
   EVENT_LABELS,
+  type DieStyle,
   type DiceRoll,
   type DiceSetup,
 } from '@cockpit-app/meeple-ui';
@@ -17,6 +20,8 @@ const KEY = 'meeple.dice';
 export interface StoredDice {
   setup: DiceSetup;
   game: DiceGame | null;
+  /** How the dice look when thrown in 3D; not part of a game, so it stays across new games. */
+  style: DieStyle;
 }
 
 const isBag = (v: unknown, size: number): v is number[] =>
@@ -47,6 +52,9 @@ function parseSetup(v: unknown): DiceSetup {
   };
 }
 
+const parseStyle = (v: unknown): DieStyle =>
+  DIE_STYLES.find((s) => s.id === v)?.id ?? DEFAULT_DIE_STYLE;
+
 function parseGame(v: unknown): DiceGame | null {
   if (!v || typeof v !== 'object') return null;
   const g = v as Partial<DiceGame>;
@@ -72,9 +80,13 @@ function parseGame(v: unknown): DiceGame | null {
 export function readDice(): StoredDice {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { setup: parseSetup(stored.setup), game: parseGame(stored.game) };
+    return {
+      setup: parseSetup(stored.setup),
+      game: parseGame(stored.game),
+      style: parseStyle(stored.style),
+    };
   } catch {
-    return { setup: DEFAULT_SETUP, game: null };
+    return { setup: DEFAULT_SETUP, game: null, style: DEFAULT_DIE_STYLE };
   }
 }
 

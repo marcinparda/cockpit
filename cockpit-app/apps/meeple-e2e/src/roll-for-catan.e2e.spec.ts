@@ -12,7 +12,7 @@ async function openDice(page: Page): Promise<Page> {
 }
 
 test.describe('Roll for Catan', () => {
-  test('chooses Cities & Knights, rolls three dice and sees the roll in the history', async ({
+  test('chooses Cities & Knights, rolls and sees the sum and the roll in the history', async ({
     page,
   }) => {
     const meeple = await openDice(page);
@@ -21,11 +21,10 @@ test.describe('Roll for Catan', () => {
 
     await meeple.getByRole('button', { name: 'Roll the dice' }).click();
 
-    await expect(
-      meeple.getByRole('img', { name: /^Yellow die/ }),
-    ).toBeVisible();
-    await expect(meeple.getByRole('img', { name: /^Red die/ })).toBeVisible();
-    await expect(meeple.getByRole('img', { name: /^Event die/ })).toBeVisible();
+    // The dice are flat or thrown in 3D, by the device: the sum and the history hold either way.
+    await expect(meeple.getByRole('status', { name: 'Sum' })).toBeVisible({
+      timeout: 5_000,
+    });
     const history = meeple.getByRole('region', { name: 'Last rolls' });
     await expect(history.getByRole('listitem')).toHaveCount(1);
   });

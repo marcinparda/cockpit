@@ -12,3 +12,5 @@ export * from './lib/diceShared';
 export * from './lib/DiceFaces';
 export * from './lib/DiceSetupView';
 export * from './lib/DiceRollView';
+export * from './lib/DiceStyleButton';
+export * from './lib/dice3d/support';

@@ -1,7 +1,34 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DicePage, ROLL_MS } from './DicePage';
+import { DicePage, ROLL_3D_FALLBACK_MS, ROLL_MS } from './DicePage';
+
+const { canUse3D } = vi.hoisted(() => ({ canUse3D: vi.fn(() => false) }));
+vi.mock('@cockpit-app/meeple-ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cockpit-app/meeple-ui')>()),
+  canUse3D,
+}));
+// The 3D table needs WebGL: this stands in for it and stops on whatever it is given.
+vi.mock('../../../ui/src/lib/dice3d/DiceTable3D', () => ({
+  default: ({
+    roll,
+    style,
+    throwId,
+    onSettled,
+  }: {
+    roll: { yellow: number; red: number } | null;
+    style: string;
+    throwId: number;
+    onSettled: () => void;
+  }) => (
+    <div data-testid="table3d" data-style={style} data-throw={throwId}>
+      {roll ? `${roll.yellow}+${roll.red}` : 'empty'}
+      <button type="button" onClick={onSettled}>
+        stop
+      </button>
+    </div>
+  ),
+}));
 
 function renderPage() {
   return render(
@@ -25,6 +52,7 @@ const settle = () =>
 describe('DicePage', () => {
   beforeEach(() => {
     localStorage.clear();
+    canUse3D.mockReturnValue(false);
     vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0);
   });
@@ -110,5 +138,73 @@ describe('DicePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     expect(screen.getByRole('checkbox', { name: /Cities/ })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Fair dice' })).not.toBeChecked();
+  });
+
+  describe('with 3D', () => {
+    beforeEach(() => canUse3D.mockReturnValue(true));
+
+    const table = async () => screen.findByTestId('table3d');
+
+    it('throws the drawn roll in 3D and shows the sum only once the dice stopped', async () => {
+      vi.useRealTimers();
+      renderPage();
+      start();
+      tap();
+      expect(await table()).toHaveTextContent('1+1');
+      expect(screen.queryByRole('status', { name: 'Sum' })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'stop' }));
+
+      expect(screen.getByRole('status', { name: 'Sum' })).toHaveTextContent(
+        '2',
+      );
+      expect(screen.getByText('1+1=2')).toBeVisible();
+    });
+
+    it('shows the result when the throw never reports back', async () => {
+      renderPage();
+      start();
+      tap();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ROLL_3D_FALLBACK_MS);
+      });
+      expect(screen.getByRole('status', { name: 'Sum' })).toBeVisible();
+    });
+
+    it('changes the style without a new roll and keeps it after closing the App', async () => {
+      vi.useRealTimers();
+      const first = renderPage();
+      start();
+      tap();
+      await table();
+      fireEvent.click(screen.getByRole('button', { name: 'stop' }));
+      expect(screen.getByRole('radio', { name: 'Wood' })).toBeChecked();
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Ink' }));
+
+      expect(screen.getByRole('radio', { name: 'Ink' })).toBeChecked();
+      expect(screen.getByTestId('table3d')).toHaveAttribute(
+        'data-style',
+        'ink',
+      );
+      expect(screen.getByTestId('table3d')).toHaveAttribute('data-throw', '1');
+      expect(
+        screen.getAllByRole('listitem', { name: /^Sum 2: / }),
+      ).toHaveLength(1);
+      expect(screen.getByText('1+1=2')).toBeVisible();
+      first.unmount();
+
+      renderPage();
+      expect(screen.getByRole('radio', { name: 'Ink' })).toBeChecked();
+    });
+  });
+
+  it('uses the flat dice without 3D: no style choice', () => {
+    renderPage();
+    start();
+    tap();
+    settle();
+    expect(screen.queryByTestId('table3d')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Dice style' })).toBeNull();
   });
 });

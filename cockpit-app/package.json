@@ -51,6 +51,7 @@
     "recharts": "3.8.1",
     "sonner": "2.0.7",
     "tailwind-merge": "3.3.1",
+    "three": "0.188.0",
     "tslib": "2.8.1",
     "zod": "4.6.7"
   },
@@ -84,6 +85,7 @@
     "@types/node": "22.20.7",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
+    "@types/three": "0.188.0",
     "@typescript-eslint/parser": "8.74.0",
     "@typescript-eslint/utils": "8.74.0",
     "@vitejs/plugin-react": "4.7.0",
