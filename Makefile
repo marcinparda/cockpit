@@ -154,7 +154,7 @@ demo-down:
 demo-logs:
 	cd reservations-demo && docker compose logs --follow
 
-# Messages that kept failing (after MAX_RETRIES tries) wait in a dead-letter queue: list them, or send them back.
+# Messages that kept failing (after MAX_RETRIES retries) wait in a dead-letter queue: list them, or send them back.
 demo-dlq:
 	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq list; done
 

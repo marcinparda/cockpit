@@ -118,8 +118,8 @@ async def relay_outbox(connection: AbstractRobustConnection, session_maker: asyn
             await asyncio.sleep(RELAY_IDLE_SECONDS)
 
 
-def retry_queue_name(queue_name: str) -> str:
-    return f"{queue_name}.retry"
+def retry_queue_name(queue_name: str, attempt: int) -> str:
+    return f"{queue_name}.retry.{attempt}"
 
 
 def dead_letter_queue_name(queue_name: str) -> str:
@@ -127,13 +127,19 @@ def dead_letter_queue_name(queue_name: str) -> str:
 
 
 async def declare_queues(channel: aio_pika.abc.AbstractChannel, queue_name: str) -> aio_pika.abc.AbstractQueue:
-    """Declare a work queue with its two companions: `.retry` (nobody reads it; a message waits there for its delay,
-    then expires back into the work queue) and `.dlq` (the dead-letter queue, read by `python -m app.dlq`)."""
-    await channel.declare_queue(
-        retry_queue_name(queue_name),
-        durable=True,
-        arguments={"x-dead-letter-exchange": "", "x-dead-letter-routing-key": queue_name},
-    )
+    """Declare a work queue with its companions: one `.retry.<n>` queue per retry (nobody reads them; every message
+    in `.retry.<n>` waits the same `x-message-ttl`, so none is held up behind a longer wait, then expires back into
+    the work queue) and `.dlq` (the dead-letter queue, read by `python -m app.dlq`)."""
+    for attempt in range(config.MAX_RETRIES):
+        await channel.declare_queue(
+            retry_queue_name(queue_name, attempt),
+            durable=True,
+            arguments={
+                "x-message-ttl": round(retry_delay_seconds(attempt) * 1000),
+                "x-dead-letter-exchange": "",
+                "x-dead-letter-routing-key": queue_name,
+            },
+        )
     await channel.declare_queue(dead_letter_queue_name(queue_name), durable=True)
     return await channel.declare_queue(queue_name, durable=True)
 
@@ -143,16 +149,14 @@ def retry_delay_seconds(attempt: int) -> float:
     return float(config.RETRY_BASE_DELAY_SECONDS * 2**attempt)
 
 
-def _copy(
-    message: AbstractIncomingMessage, headers: Mapping[str, object], expiration: float | None = None
-) -> aio_pika.Message:
+def _copy(message: AbstractIncomingMessage, headers: Mapping[str, object]) -> aio_pika.Message:
     return aio_pika.Message(
         message.body,
         message_id=message.message_id,
         content_type=message.content_type,
         delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+        # aio_pika types header values as its own FieldValue union; ours (str, int) fit it, a Mapping[str, object] not.
         headers=headers,  # type: ignore[arg-type]
-        expiration=expiration,
     )
 
 
@@ -160,20 +164,36 @@ async def _fail(
     channel: aio_pika.abc.AbstractChannel, queue_name: str, message: AbstractIncomingMessage, error: str
 ) -> None:
     """Handling failed: send the message to wait for its next try, or to the dead-letter queue when it has had
-    `MAX_RETRIES` tries. Either way it leaves the work queue, so a message that keeps failing blocks no other."""
+    `MAX_RETRIES` retries. Either way it leaves the work queue, so a message that keeps failing blocks no other."""
     raw = (message.headers or {}).get(RETRIES_HEADER, 0)
     attempt = raw if isinstance(raw, int) else 0
-    headers = {**(message.headers or {}), ERROR_HEADER: error[:500], RETRIES_HEADER: attempt + 1}
+    # `x-death` is the broker's own record of each pass through a retry queue; it is not carried on.
+    headers = {
+        **{k: v for k, v in (message.headers or {}).items() if k != "x-death"},
+        ERROR_HEADER: error[:500],
+        RETRIES_HEADER: attempt + 1,
+    }
     if attempt < config.MAX_RETRIES:
         delay = retry_delay_seconds(attempt)
         logger.warning("Handling a message failed, retrying in %ss", delay, extra={"attempt": attempt + 1})
         await channel.default_exchange.publish(
-            _copy(message, headers, expiration=delay), routing_key=retry_queue_name(queue_name)
+            _copy(message, headers), routing_key=retry_queue_name(queue_name, attempt)
         )
     else:
         logger.error("Handling a message kept failing, dead-lettering it", extra={"attempts": attempt + 1})
         await channel.default_exchange.publish(_copy(message, headers), routing_key=dead_letter_queue_name(queue_name))
     await message.ack()
+
+
+async def _fail_or_put_back(
+    channel: aio_pika.abc.AbstractChannel, queue_name: str, message: AbstractIncomingMessage, error: str
+) -> None:
+    try:
+        await _fail(channel, queue_name, message, error)
+    except Exception:
+        logger.exception("Could not move a failed message, putting it back")
+        await asyncio.sleep(1)
+        await message.nack(requeue=True)
 
 
 async def start_consumer(
@@ -204,12 +224,7 @@ async def start_consumer(
                 await message.reject(requeue=False)
             except Exception as error:
                 logger.exception("Handling a message failed")
-                try:
-                    await _fail(channel, queue_name, message, repr(error))
-                except Exception:
-                    logger.exception("Could not move a failed message, putting it back")
-                    await asyncio.sleep(1)
-                    await message.nack(requeue=True)
+                await _fail_or_put_back(channel, queue_name, message, repr(error))
             else:
                 await message.ack()
         finally:

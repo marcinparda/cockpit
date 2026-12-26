@@ -144,7 +144,7 @@ async def _forward(
             path,
             params=params,
             json=body,
-            headers={REQUEST_ID_HEADER: current_request_id.get() or ""},
+            headers={REQUEST_ID_HEADER: current_request_id.get() or ""} if current_request_id.get() else None,
         )
     except httpx.HTTPError as error:
         logger.exception("Request to %s failed: %s", service, path)

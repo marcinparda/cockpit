@@ -38,3 +38,11 @@ def test_the_delay_before_a_retry_grows(attempt: int, delay: float, monkeypatch:
     monkeypatch.setattr(config, "RETRY_BASE_DELAY_SECONDS", 1.0)
 
     assert messaging.retry_delay_seconds(attempt) == delay
+
+
+def test_each_retry_has_its_own_queue_so_a_short_wait_is_never_held_up_behind_a_long_one() -> None:
+    assert [messaging.retry_queue_name("work", attempt) for attempt in range(3)] == [
+        "work.retry.0",
+        "work.retry.1",
+        "work.retry.2",
+    ]

@@ -47,7 +47,7 @@ class JsonFormatter(logging.Formatter):
         }
         for key, value in record.__dict__.items():
             if key not in _RESERVED:
-                line[key] = value
+                line[key] = _mask(value) if isinstance(value, str) else value
         if record.exc_info:
             line["exception"] = _mask(self.formatException(record.exc_info))
         return json.dumps(line, default=str)
@@ -80,11 +80,11 @@ class RequestContextMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        sent = next(
+        incoming_id = next(
             (value.decode() for key, value in scope["headers"] if key.decode().lower() == REQUEST_ID_HEADER.lower()),
             None,
         )
-        request_id = uuid.uuid4().hex if self.mint or not sent else sent[:64]
+        request_id = uuid.uuid4().hex if self.mint or not incoming_id else incoming_id[:64]
         token = current_request_id.set(request_id)
         started = time.perf_counter()
         status_code = 500
