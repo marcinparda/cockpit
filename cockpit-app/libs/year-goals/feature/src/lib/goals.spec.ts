@@ -12,6 +12,7 @@ import {
   goalColor,
   groupByCategory,
   progressMonth,
+  stepNames,
   validateGoalForm,
 } from './goals';
 
@@ -205,5 +206,29 @@ describe('validateGoalForm of an average', () => {
         target: 'x',
       }).target,
     ).toMatch(/duration/);
+  });
+});
+
+describe('steps of a goal', () => {
+  const steps = { name: 'Holiday', target: '', unit: '', startingAmount: '' };
+
+  it('splits the typed steps into names without blank lines', () => {
+    expect(stepNames(' Book a trip\n\n  Pack \n')).toEqual([
+      'Book a trip',
+      'Pack',
+    ]);
+  });
+
+  it('needs no target but at least one step', () => {
+    expect(
+      validateGoalForm({ ...steps, type: 'steps', steps: 'Book a trip' }),
+    ).toEqual({});
+    expect(
+      validateGoalForm({ ...steps, type: 'steps', steps: ' \n ' }),
+    ).toEqual({ steps: 'Add at least one step' });
+  });
+
+  it('leaves the steps of an existing goal to its page', () => {
+    expect(validateGoalForm({ ...steps, type: 'steps' })).toEqual({});
   });
 });

@@ -6,6 +6,7 @@ import {
   LazyGoalMonthsChart,
   LINK_TAP,
 } from '@cockpit-app/year-goals-ui';
+import { StepsSection } from './StepsSection';
 import {
   formatAmount,
   goalColor,
@@ -57,7 +58,13 @@ export function GoalPage() {
       <header className="flex flex-col gap-1">
         {BACK}
         <h1 className="text-2xl font-bold">{goal.name}</h1>
-        {goal.type === 'counter' ? (
+        {goal.type === 'steps' ? (
+          <p className="text-muted-foreground text-sm">
+            {goal.steps_done ?? 0} of {goal.steps_total ?? 0} steps done in{' '}
+            {goal.year}
+            {goal.achieved ? '. Achieved.' : '.'}
+          </p>
+        ) : goal.type === 'counter' ? (
           <p className="text-muted-foreground text-sm">
             {goal.total ?? 0} of {goal.target}
             {unit} in {goal.year}
@@ -76,7 +83,9 @@ export function GoalPage() {
           </p>
         )}
       </header>
-      {!hasRecords ? (
+      {goal.type === 'steps' ? (
+        <StepsSection goal={goal} lastMonth={progressMonth(year, today)} />
+      ) : !hasRecords ? (
         <EmptyState
           title="No months recorded yet"
           description="Add progress with +1 or fill in a month, and its history shows here."

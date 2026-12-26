@@ -42,13 +42,20 @@ class FakeStore:
         async def get_goal(db, goal_id, user_id):
             return next((g for g in self.goals if g.id == goal_id and g.user_id == user_id), None)
 
+        def give_ids(goal):
+            for step in goal.steps:
+                if getattr(step, "id", None) is None:
+                    step.id = uuid.uuid4()
+
         async def create_goal(db, goal):
             goal.id = uuid.uuid4()
+            give_ids(goal)
             goal.category = next((c for c in self.categories if c.id == goal.category_id), None)
             self.goals.append(goal)
             return goal
 
         async def update_goal(db, goal):
+            give_ids(goal)
             goal.category = next((c for c in self.categories if c.id == goal.category_id), None)
             return goal
 

@@ -61,3 +61,8 @@ def best_month(rules: GoalRules, months: list[tuple[int, float]]) -> int | None:
         if best is None or score > best[1]:
             best = (month, score)
     return best[0] if best else None
+
+
+def all_steps_done(done_months: list[int | None]) -> bool:
+    """A goal made of steps is achieved when it has steps and every one is done."""
+    return bool(done_months) and all(month is not None for month in done_months)

@@ -6,6 +6,7 @@ import {
   createAverageGoalMock,
   createGoalMock,
   createMonthlyGoalMock,
+  createStepsGoalMock,
 } from '@cockpit-app/year-goals-data-access/testing';
 import { YearPage } from './YearPage';
 
@@ -16,6 +17,7 @@ vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
 }));
 
 const changeProgress = { mutate: vi.fn() };
+const changeStep = { mutate: vi.fn() };
 
 function mockGoals(goals: dataAccess.YearGoal[], isLoading = false) {
   vi.mocked(dataAccess.useYearGoals).mockReturnValue({
@@ -39,6 +41,7 @@ describe('YearPage', () => {
     vi.setSystemTime(new Date(2026, 2, 15));
     vi.mocked(dataAccess.useYearGoalMutations).mockReturnValue({
       changeProgress,
+      changeStep,
     } as never);
   });
 
@@ -177,6 +180,43 @@ describe('YearPage', () => {
       renderPage();
 
       expect(screen.queryByText(/goals reached/)).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows how many steps of a goal are done', () => {
+    mockGoals([
+      createStepsGoalMock({
+        name: 'Holiday',
+        steps: ['a', 'b', 'c', 'd'].map((name, i) => ({
+          id: crypto.randomUUID(),
+          name,
+          done_month: i === 0 ? 3 : null,
+        })),
+      }),
+    ]);
+    renderPage();
+
+    const card = screen.getByRole('article', { name: 'Holiday' });
+    expect(within(card).getByText('1 of 4')).toBeVisible();
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText(/0 of 1 goals reached/)).toBeVisible();
+  });
+
+  it('ticks a goal with one step off on its card', () => {
+    const goal = createStepsGoalMock({
+      name: 'Marathon',
+      steps: [{ id: crypto.randomUUID(), name: 'Run it', done_month: null }],
+    });
+    mockGoals([goal]);
+    renderPage();
+
+    expect(screen.getByText('Not done')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Tick off Marathon' }));
+
+    expect(changeStep.mutate).toHaveBeenCalledWith({
+      id: goal.id,
+      stepId: goal.steps?.[0].id,
+      done: true,
     });
   });
 });

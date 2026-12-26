@@ -56,6 +56,16 @@ export interface GoalFormValues {
   startingAmount: string;
   type?: YearGoal['type'];
   format?: GoalFormat;
+  /** The steps of a new goal made of steps, one per line. */
+  steps?: string;
+}
+
+/** The step names typed one per line, without the blank lines. */
+export function stepNames(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 export type GoalFormErrors = Partial<Record<keyof GoalFormValues, string>>;
@@ -64,6 +74,12 @@ export type GoalFormErrors = Partial<Record<keyof GoalFormValues, string>>;
 export function validateGoalForm(values: GoalFormValues): GoalFormErrors {
   const errors: GoalFormErrors = {};
   if (!values.name.trim()) errors.name = 'Name is required';
+  if (values.type === 'steps') {
+    if (values.steps !== undefined && stepNames(values.steps).length === 0) {
+      errors.steps = 'Add at least one step';
+    }
+    return errors;
+  }
   const format = values.type === 'average' ? (values.format ?? 'number') : null;
   if (values.target.trim() === '') {
     errors.target = 'Target is required';
@@ -183,6 +199,10 @@ export function formatAmount(goal: YearGoal, amount: number): string {
 /** The target in words: "30 films", "12 a month", "at most 1h a day". */
 export function targetText(goal: YearGoal): string {
   const unit = goal.unit ? ` ${goal.unit}` : '';
+  if (goal.type === 'steps') {
+    const total = goal.steps_total ?? goal.steps?.length ?? 0;
+    return total === 1 ? 'one step' : `${total} steps`;
+  }
   if (goal.type === 'counter') return `${goal.target}${unit}`;
   if (goal.type === 'monthly') return `${goal.target}${unit} a month`;
   const direction = goal.direction === 'at_least' ? 'at least' : 'at most';

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-GoalType = Literal["counter", "monthly", "average"]
+GoalType = Literal["counter", "monthly", "average", "steps"]
 Direction = Literal["at_least", "at_most"]
 ValueFormat = Literal["number", "duration", "time"]
 
@@ -40,6 +40,8 @@ def fit_rules(
     goal_type: GoalType, target: float, direction: Direction | None, value_format: ValueFormat | None
 ) -> GoalRules:
     """The rules of a goal of this type, without the fields the type doesn't use. ValueError when they don't fit it."""
+    if goal_type == "steps":
+        return GoalRules(goal_type, 0)
     if goal_type != "average":
         rules = GoalRules(goal_type, target)
     elif direction is None:
@@ -75,3 +77,8 @@ def has_starting_amount(goal_type: GoalType) -> bool:
 def takes_plus_one(goal_type: GoalType) -> bool:
     """An average takes a typed value, not +1."""
     return goal_type != "average"
+
+
+def has_months(goal_type: GoalType) -> bool:
+    """Steps are ticked off, never filled in per month."""
+    return goal_type != "steps"

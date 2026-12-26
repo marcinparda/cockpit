@@ -63,3 +63,25 @@ export function createAverageGoalMock(
     ...overrides,
   });
 }
+
+/** A goal made of steps: "1 of 4" on its card. A one-off goal is a list with one step. */
+export function createStepsGoalMock(
+  overrides: Partial<YearGoal> = {},
+): YearGoal {
+  const steps = overrides.steps ?? [
+    { id: crypto.randomUUID(), name: 'Book a trip', done_month: null },
+    { id: crypto.randomUUID(), name: 'Pack', done_month: null },
+  ];
+  const done = steps.filter((step) => step.done_month != null).length;
+  return createGoalMock({
+    name: 'Holiday',
+    type: 'steps',
+    target: 0,
+    total: null,
+    steps,
+    steps_done: done,
+    steps_total: steps.length,
+    achieved: steps.length > 0 && done === steps.length,
+    ...overrides,
+  });
+}
