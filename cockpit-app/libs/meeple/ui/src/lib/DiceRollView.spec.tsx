@@ -25,16 +25,21 @@ vi.mock('./dice3d/DiceTable3D', () => ({
   default: ({
     onUnavailable,
     roll,
+    style,
   }: {
+    style: string;
     onUnavailable: () => void;
     roll: unknown;
-  }) => (
-    <div data-testid="table3d" data-has-roll={String(!!roll)}>
-      <button type="button" onClick={onUnavailable}>
-        no webgl
-      </button>
-    </div>
-  ),
+  }) => {
+    if (style === 'explode') throw new Error('chunk failed');
+    return (
+      <div data-testid="table3d" data-has-roll={String(!!roll)}>
+        <button type="button" onClick={onUnavailable}>
+          no webgl
+        </button>
+      </div>
+    );
+  },
 }));
 
 describe('DiceRollView in 3D', () => {
@@ -83,6 +88,24 @@ describe('DiceRollView in 3D', () => {
       expect(screen.getByRole('img', { name: 'Yellow die 3' })).toBeVisible(),
     );
     expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('falls back to the flat dice when the 3D code fails to load', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const onSettled = vi.fn();
+    renderView({
+      ...three,
+      onSettled,
+      current: last,
+      style: 'explode' as never,
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Yellow die 3' })).toBeVisible(),
+    );
+    expect(onSettled).toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('draws the flat dice when 3D is off', () => {

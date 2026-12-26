@@ -13,15 +13,19 @@ vi.mock('../../../ui/src/lib/dice3d/DiceTable3D', () => ({
   default: ({
     roll,
     style,
-    throwId,
+    throwing,
     onSettled,
   }: {
     roll: { yellow: number; red: number } | null;
     style: string;
-    throwId: number;
+    throwing: boolean;
     onSettled: () => void;
   }) => (
-    <div data-testid="table3d" data-style={style} data-throw={throwId}>
+    <div
+      data-testid="table3d"
+      data-style={style}
+      data-throwing={String(throwing)}
+    >
       {roll ? `${roll.yellow}+${roll.red}` : 'empty'}
       <button type="button" onClick={onSettled}>
         stop
@@ -187,7 +191,10 @@ describe('DicePage', () => {
         'data-style',
         'ink',
       );
-      expect(screen.getByTestId('table3d')).toHaveAttribute('data-throw', '1');
+      expect(screen.getByTestId('table3d')).toHaveAttribute(
+        'data-throwing',
+        'false',
+      );
       expect(
         screen.getAllByRole('listitem', { name: /^Sum 2: / }),
       ).toHaveLength(1);

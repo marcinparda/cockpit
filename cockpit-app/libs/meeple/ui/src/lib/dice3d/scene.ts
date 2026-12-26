@@ -36,6 +36,13 @@ import {
 } from './orientation';
 
 const S = 1.2;
+/** Corner radius of a die: the yellow one is square-cornered and the red one round, like the flat dice. */
+const radiusOf = (kind: DieKind, style: DieStyle) =>
+  kind === 'yellow'
+    ? RADIUS[style] * 0.5
+    : kind === 'red'
+      ? Math.min(0.3, RADIUS[style] * 2.2)
+      : RADIUS[style];
 const RADIUS: Record<DieStyle, number> = { wood: 0.13, resin: 0.06, ink: 0.09 };
 const DURATION: Record<DieStyle, number> = {
   wood: 1.55,
@@ -212,7 +219,7 @@ export class DiceScene {
       return new MeshBasicMaterial({ map });
     });
     const group = new Group();
-    const body = new Mesh(roundedBox(RADIUS[style]), mats);
+    const body = new Mesh(roundedBox(radiusOf(kind, style)), mats);
     body.castShadow = true;
     group.add(body);
     if (style === 'ink') {
@@ -224,19 +231,19 @@ export class DiceScene {
       group.add(outline);
     }
     this.resources.push(...mats);
+    group.userData['radius'] = radiusOf(kind, style);
     group.scale.setScalar(S);
     this.meshes.set(key, group);
     return group;
   }
 
   /** Height of the die's centre so that its lowest corner touches the floor. */
-  private support(q: Quaternion) {
+  private support(q: Quaternion, r: number) {
     // Sum of the absolute y components of the three local axes.
     const x = new Vector3(1, 0, 0).applyQuaternion(q).y;
     const y = new Vector3(0, 1, 0).applyQuaternion(q).y;
     const z = new Vector3(0, 0, 1).applyQuaternion(q).y;
     const s = Math.abs(x) + Math.abs(y) + Math.abs(z);
-    const r = RADIUS[this.style];
     return S * ((0.5 - r) * s + r);
   }
 
@@ -384,7 +391,8 @@ export class DiceScene {
                 : 0;
         }
         d.m.quaternion.copy(extra).multiply(d.q);
-        let y = this.support(d.m.quaternion) + lift;
+        let y =
+          this.support(d.m.quaternion, d.m.userData['radius'] as number) + lift;
         if (style === 'ink' && d.sq) {
           // Squash along the local axis that points up.
           const up = new Vector3(0, 1, 0).applyQuaternion(

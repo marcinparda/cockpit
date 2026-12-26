@@ -1,12 +1,34 @@
-import { lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import { PaperSheet, TableTab } from './table/PaperSheet';
 import { WoodButton } from './table/WoodButton';
 import { DieFace, EventDieFace } from './DiceFaces';
 import { DiceStyleButton } from './DiceStyleButton';
-import { sumOf, type DiceRoll, type DieStyle } from './diceShared';
+import {
+  DEFAULT_DIE_STYLE,
+  sumOf,
+  type DiceRoll,
+  type DieStyle,
+} from './diceShared';
 
 // Its own chunk: the 3D code is downloaded only when this screen needs it.
 const DiceTable3D = lazy(() => import('./dice3d/DiceTable3D'));
+
+/** Catches the 3D code failing to load (offline with an evicted cache, a stale build) so the flat dice take over. */
+class LoadBoundary extends Component<
+  { onError: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface DiceRollViewProps {
   /** The roll shown large; null before the first roll. */
@@ -22,8 +44,6 @@ interface DiceRollViewProps {
   rolling: boolean;
   /** The roll being thrown in 3D; null when none. With 3D, `current` keeps the last result until it stops. */
   incoming?: DiceRoll | null;
-  /** Counts the throws, so a new roll throws the 3D dice and a new style only redraws them. */
-  throwId?: number;
   /** Throw the dice in 3D; false draws them flat. */
   use3d?: boolean;
   style?: DieStyle;
@@ -73,9 +93,8 @@ export function DiceRollView({
   fair,
   rolling,
   incoming = null,
-  throwId = 0,
   use3d = false,
-  style = 'wood',
+  style = DEFAULT_DIE_STYLE,
   onStyleChange,
   onSettled,
   onRoll,
@@ -84,6 +103,10 @@ export function DiceRollView({
   // The 3D table gave up (no WebGL after all, or its code did not load): the flat dice show.
   const [failed3d, setFailed3d] = useState(false);
   const flat = !use3d || failed3d;
+  const giveUp3d = () => {
+    setFailed3d(true);
+    onSettled?.();
+  };
   const table = incoming ?? current;
   const sum = current ? sumOf(current) : null;
   return (
@@ -101,21 +124,22 @@ export function DiceRollView({
         >
           {!flat ? (
             <>
-              <Suspense
-                fallback={<span className="text-2xl font-bold">Loading…</span>}
-              >
-                <DiceTable3D
-                  roll={table}
-                  style={style}
-                  throwId={throwId}
-                  onSettled={() => onSettled?.()}
-                  onUnavailable={() => {
-                    setFailed3d(true);
-                    onSettled?.();
-                  }}
-                  className={`h-48 w-full ${table ? '' : 'hidden'}`}
-                />
-              </Suspense>
+              <LoadBoundary onError={giveUp3d}>
+                <Suspense
+                  fallback={
+                    <span className="text-2xl font-bold">Loading…</span>
+                  }
+                >
+                  <DiceTable3D
+                    roll={table}
+                    style={style}
+                    throwing={incoming !== null}
+                    onSettled={() => onSettled?.()}
+                    onUnavailable={giveUp3d}
+                    className={`h-48 w-full ${table ? '' : 'hidden'}`}
+                  />
+                </Suspense>
+              </LoadBoundary>
               {rolling ? (
                 <span className="text-2xl font-bold">Rolling…</span>
               ) : current ? (

@@ -18,7 +18,6 @@ export const ROLL_3D_FALLBACK_MS = 3000;
 export function DicePage() {
   const [use3d] = useState(canUse3D);
   const [incoming, setIncoming] = useState<DiceRoll | null>(null);
-  const [throwId, setThrowId] = useState(0);
   const [stored, setStored] = useState<StoredDice>(readDice);
   // What is shown: the stored game's last roll appears only once the dice stopped.
   const [shown, setShown] = useState<DiceGame | null>(stored.game);
@@ -42,7 +41,6 @@ export function DicePage() {
     setRolling(true);
     if (use3d) {
       setIncoming(next.history[0] ?? null);
-      setThrowId((n) => n + 1);
     }
     timer.current = setTimeout(
       () => settle(next),
@@ -80,7 +78,6 @@ export function DicePage() {
       fair={shown.setup.fair}
       rolling={rolling}
       incoming={incoming}
-      throwId={throwId}
       use3d={use3d}
       style={stored.style}
       // A new style only redraws the last roll: the game is not touched.

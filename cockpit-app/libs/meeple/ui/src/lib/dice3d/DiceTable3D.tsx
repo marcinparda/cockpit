@@ -6,8 +6,8 @@ interface DiceTable3DProps {
   /** The dice on the table: the roll being thrown, or the last one at rest. */
   roll: DiceRoll | null;
   style: DieStyle;
-  /** Counts the throws: a new number throws the dice to `roll`, the same one only redraws them. */
-  throwId: number;
+  /** The dice are thrown to `roll`; otherwise they are only drawn at rest. */
+  throwing: boolean;
   /** The dice stopped on `roll`. */
   onSettled: () => void;
   /** This device could not draw the table: the 2D dice take over. */
@@ -19,7 +19,7 @@ interface DiceTable3DProps {
 export default function DiceTable3D({
   roll,
   style,
-  throwId,
+  throwing,
   onSettled,
   onUnavailable,
   className = '',
@@ -27,7 +27,6 @@ export default function DiceTable3D({
   const slot = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<DiceScene | null>(null);
-  const thrown = useRef(throwId);
   const callbacks = useRef({ onSettled, onUnavailable });
   callbacks.current = { onSettled, onUnavailable };
 
@@ -52,14 +51,14 @@ export default function DiceTable3D({
 
   useEffect(() => {
     if (!roll || !scene.current) return;
-    const animate = throwId !== thrown.current;
-    thrown.current = throwId;
     const el = slot.current as HTMLDivElement;
     scene.current.resize(el.clientWidth, el.clientHeight);
-    scene.current.show(roll, style, animate, () =>
+    scene.current.show(roll, style, throwing, () =>
       callbacks.current.onSettled(),
     );
-  }, [roll, style, throwId]);
+    // `throwing` is left out: it turns off when the dice stop, and they must not be redrawn then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roll, style]);
 
   return (
     <div ref={slot} className={className}>
