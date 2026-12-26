@@ -18,6 +18,7 @@ vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
 
 const changeProgress = { mutate: vi.fn() };
 const changeStep = { mutate: vi.fn() };
+const takeBackGoal = { mutate: vi.fn() };
 
 function mockGoals(goals: dataAccess.YearGoal[], isLoading = false) {
   vi.mocked(dataAccess.useYearGoals).mockReturnValue({
@@ -42,6 +43,7 @@ describe('YearPage', () => {
     vi.mocked(dataAccess.useYearGoalMutations).mockReturnValue({
       changeProgress,
       changeStep,
+      takeBackGoal,
     } as never);
   });
 
@@ -134,6 +136,61 @@ describe('YearPage', () => {
       id: goal.id,
       delta: -1,
     });
+  });
+
+  it('says how far behind the plan a counter is and what is enough a month', () => {
+    mockGoals([
+      createGoalMock({
+        name: 'Films',
+        pace: { expected: 3, difference: -3, needed_per_month: 3 },
+      }),
+    ]);
+    renderPage();
+
+    expect(
+      screen.getByText(
+        '3 behind the plan. 3 a month is enough to finish in time',
+      ),
+    ).toBeVisible();
+  });
+
+  it('marks goals without progress with a skull', () => {
+    mockGoals([
+      createGoalMock({ name: 'Films', no_progress: true }),
+      createGoalMock({ name: 'Run' }),
+    ]);
+    renderPage();
+
+    expect(screen.getAllByRole('img', { name: 'No progress' })).toHaveLength(1);
+  });
+
+  it('shows a past goal as not achieved, without Pace', () => {
+    mockGoals([createGoalMock({ name: 'Films', not_achieved: true })]);
+    renderPage();
+
+    expect(screen.getByText('Not achieved')).toBeVisible();
+  });
+
+  it('lists dropped goals apart from the active ones, without a card, and takes one back', () => {
+    const dropped = createGoalMock({
+      name: 'Films',
+      dropped: true,
+      drop_reason: 'No time',
+      pace: null,
+    });
+    mockGoals([dropped, createGoalMock({ name: 'Run' })]);
+    renderPage();
+
+    expect(screen.queryByRole('article', { name: 'Films' })).toBeNull();
+    expect(screen.getByRole('article', { name: 'Run' })).toBeVisible();
+    const section = screen.getByRole('region', { name: 'Dropped goals' });
+    expect(within(section).getByText('Films')).toBeVisible();
+    expect(within(section).getByText('No time')).toBeVisible();
+    expect(screen.getByText(/0 of 1 goals reached/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take back Films' }));
+
+    expect(takeBackGoal.mutate).toHaveBeenCalledWith(dropped.id);
   });
 
   it('shows a loading state while the goals load', () => {

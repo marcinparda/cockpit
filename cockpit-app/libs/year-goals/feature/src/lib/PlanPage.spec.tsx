@@ -24,6 +24,8 @@ vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
 const createGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
 const updateGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
 const deleteGoal = { mutateAsync: vi.fn(), mutate: vi.fn() };
+const dropGoal = { mutate: vi.fn() };
+const takeBackGoal = { mutate: vi.fn() };
 const createCategory = { mutateAsync: vi.fn() };
 
 function mockData(goals: dataAccess.YearGoal[] = []) {
@@ -54,6 +56,8 @@ describe('PlanPage', () => {
       createGoal,
       updateGoal,
       deleteGoal,
+      dropGoal,
+      takeBackGoal,
     } as never);
     mockData();
   });
@@ -264,5 +268,42 @@ describe('PlanPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(deleteGoal.mutate).toHaveBeenCalledWith(goal.id);
+  });
+
+  it('drops a goal with a reason after confirming', () => {
+    const goal = createGoalMock({ name: 'Films' });
+    mockData([goal]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Drop Films' }));
+    fireEvent.change(screen.getByLabelText('Reason (optional)'), {
+      target: { value: 'No time' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Drop' }));
+
+    expect(dropGoal.mutate).toHaveBeenCalledWith({
+      id: goal.id,
+      reason: 'No time',
+    });
+  });
+
+  it('changes nothing when dropping is cancelled', () => {
+    mockData([createGoalMock({ name: 'Films' })]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Drop Films' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(dropGoal.mutate).not.toHaveBeenCalled();
+  });
+
+  it('takes a dropped goal back', () => {
+    const goal = createGoalMock({ name: 'Films', dropped: true });
+    mockData([goal]);
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take back Films' }));
+
+    expect(takeBackGoal.mutate).toHaveBeenCalledWith(goal.id);
   });
 });

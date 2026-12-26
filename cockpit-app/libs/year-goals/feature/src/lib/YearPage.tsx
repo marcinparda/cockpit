@@ -7,6 +7,7 @@ import {
 import {
   EmptyState,
   GoalCard,
+  LINK_TAP,
   PeriodicGoalCard,
   StepsGoalCard,
 } from '@cockpit-app/year-goals-ui';
@@ -23,17 +24,19 @@ export function YearPage() {
   const today = new Date();
   const year = today.getFullYear();
   const { data: goals = [], isLoading } = useYearGoals(year);
-  const { changeProgress, changeStep } = useYearGoalMutations();
+  const { changeProgress, changeStep, takeBackGoal } = useYearGoalMutations();
 
   if (isLoading) return <LoadingFallback />;
 
   const month = progressMonth(year, today);
   // Monthly goals and averages are never reached as a whole: they count months.
-  const counters = goals.filter(
+  const active = goals.filter((g) => !g.dropped);
+  const dropped = goals.filter((g) => g.dropped);
+  const counters = active.filter(
     (g) => g.type === 'counter' || g.type === 'steps',
   );
   const reached = counters.filter((g) => g.achieved).length;
-  const colors = new Map(goals.map((g, i) => [g.id, goalColor(i)]));
+  const colors = new Map(active.map((g, i) => [g.id, goalColor(i)]));
 
   return (
     <div className="container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
@@ -58,7 +61,7 @@ export function YearPage() {
           }
         />
       ) : (
-        groupByCategory(goals).map(({ category, goals: group }) => (
+        groupByCategory(active).map(({ category, goals: group }) => (
           <section
             key={category ?? ''}
             aria-label={category ?? 'Other goals'}
@@ -80,6 +83,8 @@ export function YearPage() {
                     achieved={goal.achieved}
                     color={colors.get(goal.id) ?? goalColor(0)}
                     detailTo={`/goal/${goal.id}`}
+                    noProgress={goal.no_progress}
+                    notAchieved={goal.not_achieved}
                     {...(goal.steps?.length === 1 && {
                       onToggle: () =>
                         changeStep.mutate({
@@ -99,6 +104,16 @@ export function YearPage() {
                     achieved={goal.achieved}
                     color={colors.get(goal.id) ?? goalColor(0)}
                     detailTo={`/goal/${goal.id}`}
+                    noProgress={goal.no_progress}
+                    notAchieved={goal.not_achieved}
+                    pace={
+                      goal.pace
+                        ? {
+                            difference: goal.pace.difference,
+                            neededPerMonth: goal.pace.needed_per_month,
+                          }
+                        : null
+                    }
                     canUndo={amountInMonth(goal, month) > 0}
                     onPlusOne={() =>
                       changeProgress.mutate({ id: goal.id, delta: 1 })
@@ -121,6 +136,7 @@ export function YearPage() {
                     monthsTotal={goal.months_total ?? 12}
                     color={colors.get(goal.id) ?? goalColor(0)}
                     detailTo={`/goal/${goal.id}`}
+                    noProgress={goal.no_progress}
                     {...(goal.type === 'monthly' && {
                       canUndo: amountInMonth(goal, month) > 0,
                       onPlusOne: () =>
@@ -134,6 +150,43 @@ export function YearPage() {
             </div>
           </section>
         ))
+      )}
+      {dropped.length > 0 && (
+        <section aria-label="Dropped goals" className="flex flex-col gap-2">
+          <h2 className="text-muted-foreground text-sm font-semibold">
+            Dropped goals
+          </h2>
+          <ul className="divide-y">
+            {dropped.map((goal) => (
+              <li
+                key={goal.id}
+                className="flex items-center justify-between gap-2 py-3"
+              >
+                <span>
+                  <Link
+                    to={`/goal/${goal.id}`}
+                    className={`${LINK_TAP} font-medium hover:underline`}
+                  >
+                    {goal.name}
+                  </Link>
+                  {goal.drop_reason && (
+                    <span className="text-muted-foreground block text-sm">
+                      {goal.drop_reason}
+                    </span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Take back ${goal.name}`}
+                  onClick={() => takeBackGoal.mutate(goal.id)}
+                  className="bg-background hover:bg-accent focus-visible:ring-ring h-11 rounded-lg border px-3 font-medium focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  Take back
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

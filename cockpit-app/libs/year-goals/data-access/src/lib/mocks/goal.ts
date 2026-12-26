@@ -20,6 +20,11 @@ export function createGoalMock(overrides: Partial<YearGoal> = {}): YearGoal {
     successful_months: null,
     missed_months: null,
     months_total: null,
+    pace: null,
+    dropped: false,
+    drop_reason: null,
+    no_progress: false,
+    not_achieved: false,
     ...overrides,
   };
 }

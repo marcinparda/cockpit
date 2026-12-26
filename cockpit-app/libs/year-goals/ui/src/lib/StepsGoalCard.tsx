@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { NoProgressMark } from './NoProgressMark';
 import { LINK_TAP } from './touch';
 
 interface StepsGoalCardProps {
@@ -10,6 +11,10 @@ interface StepsGoalCardProps {
   /** The accent colour: any CSS colour. */
   color: string;
   detailTo?: string;
+  /** A 💀 for a goal without any progress. */
+  noProgress?: boolean;
+  /** A goal of a past year that was neither achieved nor dropped. */
+  notAchieved?: boolean;
   /** Ticks the only step off, or unticks it. Given for a goal with one step only. */
   onToggle?: () => void;
 }
@@ -25,6 +30,8 @@ export function StepsGoalCard({
   achieved,
   color,
   detailTo,
+  noProgress = false,
+  notAchieved = false,
   onToggle,
 }: StepsGoalCardProps) {
   const single = total === 1;
@@ -42,6 +49,7 @@ export function StepsGoalCard({
         ) : (
           name
         )}
+        {noProgress && <NoProgressMark />}
       </h3>
       <p className="text-center text-3xl leading-none font-bold">
         {single ? (achieved ? 'Done' : 'Not done') : `${done} of ${total}`}
@@ -53,7 +61,7 @@ export function StepsGoalCard({
             : 'text-muted-foreground text-center text-sm'
         }
       >
-        {achieved ? 'Achieved' : 'Steps'}
+        {achieved ? 'Achieved' : notAchieved ? 'Not achieved' : 'Steps'}
       </p>
       {single && onToggle && (
         <button

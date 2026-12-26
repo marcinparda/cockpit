@@ -53,4 +53,12 @@ describe('PeriodicGoalCard', () => {
     expect(onPlusOne).toHaveBeenCalledOnce();
     expect(onUndo).toHaveBeenCalledOnce();
   });
+
+  it('marks a goal without progress', () => {
+    setup({ noProgress: true });
+
+    expect(
+      screen.getByRole('img', { name: 'No progress' }),
+    ).toBeInTheDocument();
+  });
 });

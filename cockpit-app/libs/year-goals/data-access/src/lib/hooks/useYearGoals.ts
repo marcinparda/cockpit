@@ -96,6 +96,36 @@ export function useYearGoalMutations() {
     onSuccess: refresh,
   });
 
+  const sendStep = (
+    method: string,
+    url: string,
+    body?: Record<string, unknown>,
+  ) =>
+    fetcher({
+      url: `${environments.apiUrl}${url}`,
+      responseDataSchema: YearGoalSchema,
+      options: {
+        method,
+        headers: JSON_HEADERS,
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      },
+    });
+
+  /** Drops a goal, with an optional reason. Its history stays. */
+  const dropGoal = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      sendStep('POST', YEAR_GOALS_ENDPOINTS.DROP(id), {
+        reason: reason?.trim() || null,
+      }),
+    onSuccess: refresh,
+  });
+
+  const takeBackGoal = useMutation({
+    mutationFn: (id: string) =>
+      sendStep('DELETE', YEAR_GOALS_ENDPOINTS.DROP(id)),
+    onSuccess: refresh,
+  });
+
   /** +1 adds one to the current month; -1 takes a wrong tap back. */
   const changeProgress = useMutation({
     mutationFn: ({ id, delta }: { id: string; delta: 1 | -1 }) =>
@@ -129,21 +159,6 @@ export function useYearGoalMutations() {
       }),
     onSuccess: refresh,
   });
-
-  const sendStep = (
-    method: string,
-    url: string,
-    body?: Record<string, unknown>,
-  ) =>
-    fetcher({
-      url: `${environments.apiUrl}${url}`,
-      responseDataSchema: YearGoalSchema,
-      options: {
-        method,
-        headers: JSON_HEADERS,
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      },
-    });
 
   const addStep = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
@@ -181,6 +196,8 @@ export function useYearGoalMutations() {
     createGoal,
     updateGoal,
     deleteGoal,
+    dropGoal,
+    takeBackGoal,
     changeProgress,
     setMonth,
     addStep,

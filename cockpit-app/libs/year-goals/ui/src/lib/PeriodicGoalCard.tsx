@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { NoProgressMark } from './NoProgressMark';
 import { LINK_TAP } from './touch';
 
 interface PeriodicGoalCardProps {
@@ -14,6 +15,8 @@ interface PeriodicGoalCardProps {
   /** The accent colour: any CSS colour. */
   color: string;
   detailTo?: string;
+  /** A 💀 for a goal without any progress. */
+  noProgress?: boolean;
   /** +1 and its undo, for a monthly goal; left out for an average. */
   onPlusOne?: () => void;
   onUndo?: () => void;
@@ -32,6 +35,7 @@ export function PeriodicGoalCard({
   monthsTotal,
   color,
   detailTo,
+  noProgress = false,
   onPlusOne,
   onUndo,
   canUndo = false,
@@ -50,6 +54,7 @@ export function PeriodicGoalCard({
         ) : (
           name
         )}
+        {noProgress && <NoProgressMark />}
       </h3>
       <p className="text-center">
         <span

@@ -53,4 +53,47 @@ describe('GoalCard', () => {
       screen.getByRole('button', { name: 'Undo +1 Films' }),
     ).toBeDisabled();
   });
+
+  it('says how far ahead of the plan the goal is', () => {
+    setup({ pace: { difference: 2 } });
+
+    expect(screen.getByText('2 films ahead of the plan')).toBeInTheDocument();
+  });
+
+  it('says when the goal is right on the plan', () => {
+    setup({ pace: { difference: 0 } });
+
+    expect(screen.getByText('Right on the plan')).toBeInTheDocument();
+  });
+
+  it('says how far behind and how many a month are enough, gently', () => {
+    setup({ pace: { difference: -3, neededPerMonth: 4.5 }, unit: 'films' });
+
+    expect(
+      screen.getByText(
+        '3 films behind the plan. 4.5 films a month is enough to finish in time',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no Pace when none is given', () => {
+    setup();
+
+    expect(screen.queryByText(/the plan/)).not.toBeInTheDocument();
+  });
+
+  it('marks a goal without progress for screen readers', () => {
+    setup({ noProgress: true });
+
+    expect(
+      screen.getByRole('img', { name: 'No progress' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a past goal as not achieved, without Pace', () => {
+    setup({ notAchieved: true, pace: { difference: -3 } });
+
+    expect(screen.getByText('Not achieved')).toBeInTheDocument();
+    expect(screen.queryByText(/the plan/)).not.toBeInTheDocument();
+  });
 });

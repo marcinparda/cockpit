@@ -43,4 +43,13 @@ describe('StepsGoalCard', () => {
       screen.getByRole('button', { name: 'Untick Holiday' }),
     ).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('marks a goal without progress and a past goal not achieved', () => {
+    setup({ noProgress: true, notAchieved: true });
+
+    expect(
+      screen.getByRole('img', { name: 'No progress' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Not achieved')).toBeInTheDocument();
+  });
 });
