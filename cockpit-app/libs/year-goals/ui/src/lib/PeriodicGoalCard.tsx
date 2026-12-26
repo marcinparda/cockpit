@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NoProgressMark } from './NoProgressMark';
+import { ProgressPop } from './ProgressPop';
 import { LINK_TAP } from './touch';
 
 interface PeriodicGoalCardProps {
@@ -9,6 +10,8 @@ interface PeriodicGoalCardProps {
   value: string | null;
   /** The target in words, such as "at most 1h". */
   target: string;
+  /** This month's amount as a number; the value pops when it goes up. */
+  progress?: number;
   successful: number;
   /** The months the goal spans, which "successful" is counted against. */
   monthsTotal: number;
@@ -31,6 +34,7 @@ export function PeriodicGoalCard({
   name,
   value,
   target,
+  progress = 0,
   successful,
   monthsTotal,
   color,
@@ -57,18 +61,22 @@ export function PeriodicGoalCard({
         {noProgress && <NoProgressMark />}
       </h3>
       <p className="text-center">
-        <span
-          className="text-3xl leading-none font-bold"
-          aria-label={`This month: ${value ?? 'no record'}`}
-        >
-          {value ?? '–'}
-        </span>
+        <ProgressPop value={progress}>
+          <span
+            className="text-3xl leading-none font-bold"
+            aria-label={`This month: ${value ?? 'no record'}`}
+          >
+            {value ?? '–'}
+          </span>
+        </ProgressPop>
         <span className="text-muted-foreground block text-sm">
           this month, target {target}
         </span>
       </p>
       <p className="text-muted-foreground text-center text-sm">
-        {successful} of {monthsTotal} months
+        <ProgressPop value={successful}>
+          {successful} of {monthsTotal} months
+        </ProgressPop>
       </p>
       {onPlusOne && onUndo && (
         <div className="flex gap-2">

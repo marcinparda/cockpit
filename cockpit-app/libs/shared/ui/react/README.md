@@ -38,21 +38,24 @@ import { Button, Input, Label, Card } from '@cockpit-app/shared-react-ui';
 
 ## Existing components
 
-| Component       | Radix dep                 | Notes                                                                                              |
-| --------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| Button          | `@radix-ui/react-slot`    | CVA variants: default, destructive, outline, secondary, ghost, link                                |
-| Input           | —                         | Standard input with shadcn styling                                                                 |
-| Textarea        | —                         | Multi-line input, same styling as Input                                                            |
-| TabBar          | —                         | TabBar + TabPanel: underline tabs (`TabBarItem<T>`), arrow/Home/End keys, panel linked by `idBase` |
-| Label           | `@radix-ui/react-label`   | Form label                                                                                         |
-| Card            | —                         | Card, CardHeader, CardContent, CardFooter, CardTitle, CardDescription, CardAction                  |
-| Badge           | —                         | Inline badge/tag                                                                                   |
-| Separator       | —                         | Divider                                                                                            |
-| Skeleton        | —                         | Loading placeholder                                                                                |
-| Tooltip         | `@radix-ui/react-tooltip` | Tooltip with provider                                                                              |
-| TypographyH1    | —                         | Heading                                                                                            |
-| TypographyP     | —                         | Paragraph                                                                                          |
-| TypographySmall | —                         | Small text                                                                                         |
+| Component         | Radix dep                 | Notes                                                                                              |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| Button            | `@radix-ui/react-slot`    | CVA variants: default, destructive, outline, secondary, ghost, link                                |
+| Input             | —                         | Standard input with shadcn styling                                                                 |
+| Textarea          | —                         | Multi-line input, same styling as Input                                                            |
+| TabBar            | —                         | TabBar + TabPanel: underline tabs (`TabBarItem<T>`), arrow/Home/End keys, panel linked by `idBase` |
+| Label             | `@radix-ui/react-label`   | Form label                                                                                         |
+| Card              | —                         | Card, CardHeader, CardContent, CardFooter, CardTitle, CardDescription, CardAction                  |
+| Badge             | —                         | Inline badge/tag                                                                                   |
+| Separator         | —                         | Divider                                                                                            |
+| Skeleton          | —                         | Loading placeholder                                                                                |
+| Tooltip           | `@radix-ui/react-tooltip` | Tooltip with provider                                                                              |
+| TypographyH1      | —                         | Heading                                                                                            |
+| TypographyP       | —                         | Paragraph                                                                                          |
+| TypographySmall   | —                         | Small text                                                                                         |
+| ConfettiAnimation | —                         | Confetti over the screen for 2s; nothing with reduced motion (still calls `onDone`)                |
+
+`usePrefersReducedMotion()` (hook) tells whether the User asked for less motion.
 
 ## Using page-level blocks
 

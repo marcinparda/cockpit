@@ -11,7 +11,6 @@ Presentational Habits components plus the icon/colour sets (`HABIT_ICONS`, `HABI
 | `ColorSwatchPicker`                                                    | Row of colour swatches, `size` sm/md/lg                                                                                          |
 | `SortableHabitRow`, `SortableCategoryGroup`                            | Drag-to-reorder habit list, generic over `SortableHabit`                                                                         |
 | `StreakBadge`                                                          | Inline "🔥 N" streak pill                                                                                                        |
-| `ConfettiAnimation`                                                    | All-done celebration                                                                                                             |
 | `PageHeader`                                                           | Page `<h1>` with description, leading and actions slots                                                                          |
 | `SectionHeading`                                                       | `<h2>`/`<h3>` below the page title, variants `section`/`subsection`/`group`                                                      |
 | `SegmentedControl`                                                     | Pressed-button option group                                                                                                      |

@@ -52,7 +52,6 @@ export default defineConfig(() => ({
         'src/index.ts',
         // dnd-kit sensors and drop callbacks need a full drag simulator.
         'src/lib/SortableCategoryGroup.tsx',
-        'src/lib/ConfettiAnimation.tsx',
       ],
       reporter: ['text-summary', 'lcov'],
     },
