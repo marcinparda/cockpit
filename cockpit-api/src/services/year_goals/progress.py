@@ -30,15 +30,6 @@ def is_future_month(year: int, month: int, today: date) -> bool:
     return (year, month) > (today.year, today.month)
 
 
-def best_month(months: list[tuple[int, float]]) -> int | None:
-    """The month with the largest amount; the earlier one wins a tie. None when no month has progress."""
-    best: tuple[int, float] | None = None
-    for month, amount in sorted(months):
-        if amount > 0 and (best is None or amount > best[1]):
-            best = (month, amount)
-    return best[0] if best else None
-
-
 def successful_months(rules: GoalRules, months: list[tuple[int, float]]) -> int:
     return sum(1 for _, value in months if rules.month_succeeds(value))
 
@@ -56,12 +47,17 @@ def missed_months(rules: GoalRules, months: list[tuple[int, float]], year: int, 
     )
 
 
-def best_average_month(rules: GoalRules, months: list[tuple[int, float]]) -> int | None:
-    """The month closest to the best side of the target: the lowest for "at most", the highest for "at least"."""
+def best_month(rules: GoalRules, months: list[tuple[int, float]]) -> int | None:
+    """The month furthest to the good side of the target; the earlier one wins a tie. None when there is none.
+
+    That is the lowest value for "at most", the largest otherwise. Except in an average, a month at 0 has no progress.
+    """
     best: tuple[int, float] | None = None
     for month, value in sorted(months):
+        if rules.type != "average" and value <= 0:
+            continue
         gap = rules.deviation(value)
-        score = gap if rules.direction == "at_least" else -gap
+        score = -gap if rules.direction == "at_most" else gap
         if best is None or score > best[1]:
             best = (month, score)
     return best[0] if best else None

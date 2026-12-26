@@ -80,6 +80,7 @@ describe('GoalPage', () => {
       'data-clock-target',
       '0',
     );
+    expect(screen.getByText(/The line is the target, 0:00/)).toBeVisible();
     cleanup();
 
     renderPage(createAverageGoalMock({ months }));

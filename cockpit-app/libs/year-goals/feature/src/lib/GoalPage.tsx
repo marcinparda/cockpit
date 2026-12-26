@@ -46,6 +46,7 @@ export function GoalPage() {
   }
 
   const rows = monthRows(goal, progressMonth(year, today));
+  const isClock = goalFormat(goal) === 'time';
   const hasRecords = rows.some((r) => r.amount !== null);
   const unit = goal.unit ? ` ${goal.unit}` : '';
   const best = rows.find((r) => r.month === goal.best_month);
@@ -101,12 +102,16 @@ export function GoalPage() {
               bestIndex={rows.findIndex((r) => r.month === goal.best_month)}
               color={goalColor(index)}
               fit={goal.type === 'average'}
-              clockTarget={
-                goalFormat(goal) === 'time' ? goal.target : undefined
-              }
+              clockTarget={isClock ? goal.target : undefined}
               format={(value) => formatAmount(goal, value)}
             />
           </div>
+          {isClock && (
+            <p className="text-muted-foreground text-center text-xs">
+              The line is the target, {formatAmount(goal, goal.target)}. Later
+              times go up, earlier ones down.
+            </p>
+          )}
           <table className="w-full text-sm">
             <caption className="sr-only">{goal.name} by month</caption>
             <thead>

@@ -27,6 +27,7 @@ interface GoalMonthsChartProps {
   /**
    * The target of an average time of day, in minutes since midnight. Bars then
    * show how far each month is from it on the clock face: later up, earlier down.
+   * It sets the axis, so `fit` has no effect.
    */
   clockTarget?: number;
   /** How a value is written in the labels; the plain number by default. */
@@ -64,47 +65,36 @@ export function GoalMonthsChart({
         : `${i === bestIndex ? '★ ' : ''}${format(p.amount)}`,
   }));
   return (
-    <>
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart
-          data={data}
-          margin={{ top: 20, right: 4, left: 4, bottom: 0 }}
+    <ResponsiveContainer width="100%" height={220}>
+      <BarChart data={data} margin={{ top: 20, right: 4, left: 4, bottom: 0 }}>
+        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
+        <YAxis
+          hide
+          domain={
+            fit || isClock
+              ? [low, high]
+              : [0, (max: number) => Math.max(max, 1)]
+          }
+        />
+        {isClock && <ReferenceLine y={0} stroke="currentColor" />}
+        <Bar
+          dataKey="value"
+          minPointSize={3}
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={false}
         >
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
-          <YAxis
-            hide
-            domain={
-              fit || isClock
-                ? [low, high]
-                : [0, (max: number) => Math.max(max, 1)]
-            }
-          />
-          {isClock && <ReferenceLine y={0} stroke="currentColor" />}
-          <Bar
-            dataKey="value"
-            minPointSize={3}
-            radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
-          >
-            {data.map((d) => (
-              <Cell
-                key={d.label}
-                fill={color}
-                fillOpacity={d.best ? 1 : d.amount === null ? 0.25 : 0.6}
-                stroke={d.best ? 'currentColor' : 'none'}
-                strokeWidth={d.best ? 2 : 0}
-              />
-            ))}
-            <LabelList dataKey="text" position="top" fontSize={11} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-      {isClock && (
-        <p className="text-muted-foreground text-center text-xs">
-          The line is the target, {format(clockTarget)}. Later times go up,
-          earlier ones down.
-        </p>
-      )}
-    </>
+          {data.map((d) => (
+            <Cell
+              key={d.label}
+              fill={color}
+              fillOpacity={d.best ? 1 : d.amount === null ? 0.25 : 0.6}
+              stroke={d.best ? 'currentColor' : 'none'}
+              strokeWidth={d.best ? 2 : 0}
+            />
+          ))}
+          <LabelList dataKey="text" position="top" fontSize={11} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
   );
 }

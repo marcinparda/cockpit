@@ -93,6 +93,5 @@ describe('GoalMonthsChart of an average', () => {
       { value: 26, text: '26 min' },
       { value: 0, text: '–' },
     ]);
-    expect(screen.getByText(/line is the target, 0 min/)).toBeInTheDocument();
   });
 });

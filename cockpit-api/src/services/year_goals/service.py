@@ -41,6 +41,7 @@ def _to_response(goal: YearGoal) -> YearGoalResponse:
         achieved=False,
     )
     months = [(m.month, m.amount) for m in goal.months]
+    response.best_month = progress.best_month(_rules(goal), months)
     if goal.type == "counter":
         _add_counter_results(response, goal, months)
     else:
@@ -52,7 +53,6 @@ def _add_counter_results(response: YearGoalResponse, goal: YearGoal, months: lis
     total = progress.total(goal.starting_amount, [amount for _, amount in months])
     response.total = total
     response.achieved = progress.is_achieved(total, goal.target)
-    response.best_month = progress.best_month(months)
 
 
 def _add_periodic_results(response: YearGoalResponse, goal: YearGoal, months: list[tuple[int, float]]) -> None:
@@ -61,9 +61,6 @@ def _add_periodic_results(response: YearGoalResponse, goal: YearGoal, months: li
     rules = _rules(goal)
     # Records before the start month (a corrected past month) are no part of "7 of 12".
     counted = [(month, value) for month, value in months if month >= goal.start_month]
-    response.best_month = (
-        progress.best_month(months) if goal.type == "monthly" else progress.best_average_month(rules, months)
-    )
     response.current_value = dict(months).get(progress.progress_month(goal.year, today))
     response.successful_months = progress.successful_months(rules, counted)
     response.missed_months = progress.missed_months(rules, months, goal.year, goal.start_month, today)
@@ -158,7 +155,7 @@ async def delete_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
 async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta: int) -> YearGoalResponse:
     """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero."""
     goal = await _require_goal(db, goal_id, user_id)
-    if goal.type == "average":
+    if not goal_types.takes_plus_one(goal.type):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not +1")
     month = progress.progress_month(goal.year, clock.today())
     return _to_response(await repository.add_to_month(db, goal, month, delta))
@@ -171,13 +168,10 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
         )
-    if goal.type == "average" and data.amount is None and data.note is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average needs a value")
-    if data.amount is not None:
-        try:
-            goal_types.check_value(_rules(goal), data.amount)
-        except ValueError as error:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+    try:
+        goal_types.check_month(_rules(goal), data.amount, data.note)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
     if data.amount is None and data.note is None:
         return _to_response(await repository.clear_month(db, goal, month))
     return _to_response(await repository.set_month(db, goal, month, data.amount or 0, data.note))

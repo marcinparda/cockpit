@@ -47,18 +47,31 @@ def fit_rules(
     else:
         rules = GoalRules(goal_type, target, direction, value_format or "number")
     if rules.format == "time":
-        check_value(rules, target)
+        _check_time_of_day(target)
     elif target <= 0:
         raise ValueError("Target must be more than 0")
     return rules
 
 
-def check_value(rules: GoalRules, value: float) -> None:
-    """A time of day is stored as minutes since midnight, so it must be on the clock. ValueError when it isn't."""
-    if rules.format == "time" and not 0 <= value < MINUTES_PER_DAY:
+def check_month(rules: GoalRules, value: float | None, note: str | None) -> None:
+    """ValueError when a goal's month can't hold this: an average needs a value, a note alone isn't enough."""
+    if rules.type == "average" and value is None and note is not None:
+        raise ValueError("An average needs a value")
+    if rules.format == "time" and value is not None:
+        _check_time_of_day(value)
+
+
+def _check_time_of_day(minutes: float) -> None:
+    """A time of day is stored as minutes since midnight, so it must be on the clock."""
+    if not 0 <= minutes < MINUTES_PER_DAY:
         raise ValueError("A time of day must be between 0:00 and 23:59")
 
 
 def has_starting_amount(goal_type: GoalType) -> bool:
     """Only a yearly counter adds up from a Starting amount."""
     return goal_type == "counter"
+
+
+def takes_plus_one(goal_type: GoalType) -> bool:
+    """An average takes a typed value, not +1."""
+    return goal_type != "average"
