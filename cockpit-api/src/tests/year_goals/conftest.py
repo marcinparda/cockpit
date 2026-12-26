@@ -104,6 +104,14 @@ class FakeStore:
             monkeypatch.setattr(repository, fake.__name__, fake)
 
 
+@pytest.fixture(autouse=True)
+def no_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The route tests send more requests a minute than the general limit allows."""
+    from src.common.middleware.rate_limit import RateLimitMiddleware
+
+    monkeypatch.setattr(RateLimitMiddleware, "_get_rate_limit_rule", lambda self, request: None)
+
+
 @pytest.fixture
 def store(monkeypatch: pytest.MonkeyPatch) -> FakeStore:
     fake = FakeStore()

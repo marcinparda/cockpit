@@ -12,6 +12,15 @@ const GoalStepSchema = z.object({
   done_month: z.number().int().nullable().optional(),
 });
 
+const PaceSchema = z.object({
+  /** Where the goal should be by the end of this month. */
+  expected: z.number(),
+  /** Ahead of the plan when positive, behind when negative. */
+  difference: z.number(),
+  /** What is enough a month to finish in time; only when behind. */
+  needed_per_month: z.number().nullable().optional(),
+});
+
 export const YearGoalSchema = z.object({
   id: z.string().uuid(),
   year: z.number().int(),
@@ -46,6 +55,14 @@ export const YearGoalSchema = z.object({
   missed_months: z.number().int().nullable().optional(),
   /** The months of the year from the goal's start month. */
   months_total: z.number().int().nullable().optional(),
+  /** A yearly counter of the current year that isn't achieved or dropped. */
+  pace: PaceSchema.nullable().optional(),
+  dropped: z.boolean().optional(),
+  drop_reason: z.string().nullable().optional(),
+  /** Nothing done in the goal's year yet: shown with a 💀. */
+  no_progress: z.boolean().optional(),
+  /** A goal of a past year that is neither achieved nor dropped. */
+  not_achieved: z.boolean().optional(),
 });
 
 export type GoalCategory = z.infer<typeof GoalCategorySchema>;

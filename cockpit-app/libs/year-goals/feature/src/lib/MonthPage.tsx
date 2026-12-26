@@ -33,7 +33,7 @@ export function MonthPage() {
   const currentMonth = progressMonth(year, today);
   const { data: allGoals = [], isLoading } = useYearGoals(year);
   // Steps are ticked off on the goal's own page, not filled in per month.
-  const goals = allGoals.filter((g) => g.type !== 'steps');
+  const goals = allGoals.filter((g) => g.type !== 'steps' && !g.dropped);
   const { setMonth } = useYearGoalMutations();
 
   const [month, setMonthNumber] = useState(currentMonth);

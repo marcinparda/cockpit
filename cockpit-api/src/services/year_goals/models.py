@@ -1,8 +1,9 @@
 """ORM models for the year goals service."""
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, Integer, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -66,6 +67,9 @@ class YearGoal(BaseModel):
     type: Mapped[GoalType] = mapped_column(String(10), nullable=False, default="counter", server_default="counter")
     direction: Mapped[Direction | None] = mapped_column(String(10), nullable=True, default=None)
     format: Mapped[ValueFormat | None] = mapped_column(String(10), nullable=True, default=None)
+
+    dropped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    drop_reason: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
     category: Mapped[GoalCategory | None] = relationship("GoalCategory", lazy="joined", init=False)
     steps: Mapped[list["GoalStep"]] = relationship(

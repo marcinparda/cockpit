@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,9 +25,11 @@ export function PlanPage() {
   const [year, setYear] = useState(thisYear);
   const [editing, setEditing] = useState<YearGoal | null>(null);
   const [deleting, setDeleting] = useState<YearGoal | null>(null);
+  const [dropping, setDropping] = useState<YearGoal | null>(null);
+  const [reason, setReason] = useState('');
   const [added, setAdded] = useState(0);
   const { data: goals = [] } = useYearGoals(year);
-  const { deleteGoal } = useYearGoalMutations();
+  const { deleteGoal, dropGoal, takeBackGoal } = useYearGoalMutations();
 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
@@ -77,6 +79,8 @@ export function PlanPage() {
                   <span>
                     <span className="font-medium">{goal.name}</span>
                     <span className="text-muted-foreground block text-sm">
+                      {goal.dropped ? 'Dropped · ' : ''}
+                      {goal.not_achieved ? 'Not achieved · ' : ''}
                       {targetText(goal)}
                       {goal.category_name ? ` · ${goal.category_name}` : ''}
                     </span>
@@ -91,6 +95,30 @@ export function PlanPage() {
                     >
                       <Pencil aria-hidden="true" />
                     </Button>
+                    {goal.dropped ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Take back ${goal.name}`}
+                        onClick={() => takeBackGoal.mutate(goal.id)}
+                      >
+                        <ArchiveRestore aria-hidden="true" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Drop ${goal.name}`}
+                        onClick={() => {
+                          setReason('');
+                          setDropping(goal);
+                        }}
+                      >
+                        <Archive aria-hidden="true" />
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"
@@ -118,6 +146,43 @@ export function PlanPage() {
           onDone={() => setAdded((n) => n + 1)}
         />
       </section>
+
+      <AlertDialog
+        open={dropping !== null}
+        onOpenChange={(open) => !open && setDropping(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Drop {dropping?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The goal keeps its history and moves apart from the active ones.
+              You can take it back at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="drop-reason" className="text-sm font-medium">
+              Reason (optional)
+            </label>
+            <input
+              id="drop-reason"
+              value={reason}
+              maxLength={500}
+              onChange={(event) => setReason(event.target.value)}
+              className="bg-background h-11 rounded-md border px-3"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                dropping && dropGoal.mutate({ id: dropping.id, reason })
+              }
+            >
+              Drop
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={deleting !== null}

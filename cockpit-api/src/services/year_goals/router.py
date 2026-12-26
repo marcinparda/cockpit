@@ -11,6 +11,7 @@ from src.services.authorization.permissions.enums import Actions, Features
 from src.services.users.models import User
 from src.services.year_goals import service
 from src.services.year_goals.schemas import (
+    DropGoal,
     GoalCategoryCreate,
     GoalCategoryResponse,
     MonthChange,
@@ -86,6 +87,27 @@ async def delete_goal(
 ) -> None:
     """Delete a goal and its months."""
     await service.delete_goal(db, goal_id, UUID(str(current_user.id)))
+
+
+@router.post("/year-goals/{goal_id}/drop", response_model=YearGoalResponse)
+async def drop_goal(
+    goal_id: UUID,
+    data: DropGoal,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Drop a goal, with an optional reason. It keeps its history and has no Pace."""
+    return await service.drop_goal(db, goal_id, UUID(str(current_user.id)), data)
+
+
+@router.delete("/year-goals/{goal_id}/drop", response_model=YearGoalResponse)
+async def take_back_goal(
+    goal_id: UUID,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Take a dropped goal back."""
+    return await service.take_back_goal(db, goal_id, UUID(str(current_user.id)))
 
 
 @router.post("/year-goals/{goal_id}/progress", response_model=YearGoalResponse)

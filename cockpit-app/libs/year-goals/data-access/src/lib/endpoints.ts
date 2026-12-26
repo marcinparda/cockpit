@@ -9,6 +9,7 @@ export const YEAR_GOALS_ENDPOINTS = {
   STEP: (id: string, stepId: string) =>
     `/api/v1/year-goals/${id}/steps/${stepId}`,
   STEPS_ORDER: (id: string) => `/api/v1/year-goals/${id}/steps/order`,
+  DROP: (id: string) => `/api/v1/year-goals/${id}/drop`,
   PROGRESS: (id: string) => `/api/v1/year-goals/${id}/progress`,
 } as const;
 
