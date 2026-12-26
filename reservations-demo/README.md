@@ -6,7 +6,9 @@ A small ticket reservation system built as a few services, to show how they are 
 
 ## See it
 
-[Recording of the three scenarios](media/recording.webm) (about 15 seconds, no sound): payment accepted, payment declined, hold expired. Download it or open the file page on GitHub.
+![Recording of the three scenarios: payment accepted, payment declined, hold expired](media/recording.gif)
+
+About 15 seconds, no sound: payment accepted, payment declined, hold expired. The same recording as a [WebM video](media/recording.webm).
 
 | Events and the user's reservations | A seat held for the user |
 | --- | --- |
@@ -31,7 +33,7 @@ make demo-dlq       # list dead-lettered messages; make demo-dlq-requeue sends t
 make check-reservations-demo   # lint, typecheck, API and journey tests against a booted stack
 ```
 
-`make demo-record` needs Docker and Node, and writes `media/recording.webm` and `media/*.png` (the files shown above). Run it again after a UI change and commit the new files.
+`make demo-record` needs Docker, Node and ffmpeg, and writes `media/recording.webm`, `media/recording.gif` and `media/*.png` (the files shown above). Run it again after a UI change and commit the new files.
 
 ## How it is built
 

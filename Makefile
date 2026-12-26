@@ -155,7 +155,7 @@ demo-logs:
 	cd reservations-demo && docker compose logs --follow
 
 # Boots the stack, records the three scenarios (payment accepted, payment declined, hold expired) and
-# writes reservations-demo/media/recording.webm and the screenshots next to it, then tears the stack down.
+# writes reservations-demo/media/recording.webm, recording.gif (needs ffmpeg) and the screenshots next to it, then tears the stack down.
 demo-record:
 	@reservations-demo/record.sh
 
