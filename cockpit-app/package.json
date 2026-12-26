@@ -24,6 +24,8 @@
     "@dnd-kit/utilities": "3.2.2",
     "@fontsource-variable/comfortaa": "5.0.17",
     "@fontsource-variable/raleway": "5.0.16",
+    "@fontsource/alegreya-sans": "6.0.0",
+    "@fontsource/almendra": "6.0.0",
     "@monaco-editor/react": "4.7.0",
     "@radix-ui/react-alert-dialog": "1.1.15",
     "@radix-ui/react-dialog": "1.1.15",

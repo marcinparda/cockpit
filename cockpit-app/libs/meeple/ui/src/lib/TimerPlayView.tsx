@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Ban, Pause, Play, RotateCcw, Square } from 'lucide-react';
+import { Pause, Play, RotateCcw, SkipForward, Square } from 'lucide-react';
 import { cn } from '@cockpit-app/shared-utils';
 import { formatTime, type TimerPlayer } from './timerShared';
 
@@ -72,9 +72,9 @@ function seatPlayers(count: number): Seat[] {
 
 const SIDE_CLASS: Record<Side, string> = {
   0: 'max-w-64 justify-self-center w-full',
-  1: '[writing-mode:vertical-rl] max-h-56 self-center',
+  1: '[writing-mode:vertical-rl] h-full max-h-56 self-center',
   2: 'max-w-64 justify-self-center w-full rotate-180',
-  3: '[writing-mode:vertical-rl] max-h-56 self-center rotate-180',
+  3: '[writing-mode:vertical-rl] h-full max-h-56 self-center rotate-180',
 };
 
 /**
@@ -127,7 +127,7 @@ export function TimerPlayView({
               key={i}
               aria-current={isActive ? 'true' : undefined}
               className={cn(
-                'flex flex-col items-center justify-center rounded-xl leading-tight transition-shadow motion-reduce:transition-none',
+                'flex flex-col items-center justify-center rounded-xl p-2 leading-tight transition-shadow motion-reduce:transition-none',
                 SIDE_CLASS[seats[i].side],
                 isActive
                   ? 'shadow-[0_0_0_4px_#f3ead7,0_8px_16px_#0007]'
@@ -140,7 +140,9 @@ export function TimerPlayView({
                   : `color-mix(in srgb, ${card.color} 45%, #0c2d30)`,
               }}
             >
-              <span className="max-w-full truncate">{card.name}</span>
+              <span className="truncate [max-inline-size:100%]">
+                {card.name}
+              </span>
               <b className="text-2xl tabular-nums">
                 {formatTime(card.totalMs)}
               </b>
@@ -179,7 +181,9 @@ export function TimerPlayView({
             className="transition-transform duration-300 motion-reduce:transition-none"
             style={{ transform: `rotate(${turn}deg)` }}
           >
-            <span className="block">{paused ? 'Paused' : 'Turn'}</span>
+            <span className="mx-auto block max-w-36 truncate">
+              {paused ? 'Paused' : cards[active]?.name}
+            </span>
             <b className="block font-serif text-5xl leading-none tabular-nums">
               {formatTime(turnMs)}
             </b>
@@ -206,7 +210,7 @@ export function TimerPlayView({
             <RotateCcw aria-hidden />
           </button>
           <button type="button" aria-label="Skip" onClick={onSkip}>
-            <Ban aria-hidden />
+            <SkipForward aria-hidden />
           </button>
           <button type="button" aria-label="End game" onClick={onEnd}>
             <Square aria-hidden />

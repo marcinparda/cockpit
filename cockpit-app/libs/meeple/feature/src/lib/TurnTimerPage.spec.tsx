@@ -13,7 +13,10 @@ function advance(ms: number) {
 }
 
 function card(name: string) {
-  return screen.getByText(name).closest('li') as HTMLElement;
+  // The medal names the active player too: look only among the seats.
+  return within(screen.getByRole('list'))
+    .getByText(name)
+    .closest('li') as HTMLElement;
 }
 
 function startWith(players: number, limitSeconds?: string) {

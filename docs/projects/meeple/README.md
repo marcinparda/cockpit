@@ -18,6 +18,8 @@ Reusable parts in `libs/meeple/ui/src/lib/table/`, for the helpers to come (Dice
 - `WoodButton`, `WoodLink`, `WoodAnchor` (and `woodClass`): the wooden buttons.
 - `art.tsx`: the objects' flat vector art (`HourglassArt`, `MeepleArt`) and the hexagons printed on the mat.
 
+The fonts are the prototype's: Almendra for titles and the medal's time, Alegreya Sans for the rest. They come from `@fontsource` and are part of the build, so they work offline.
+
 Everything fits a 360 × 640 screen (a long form such as the setup with 8 players scrolls on the mat), and the medal's turning is switched off for reduced motion.
 
 ## Home screen and helpers
@@ -26,7 +28,7 @@ Everything fits a 360 × 640 screen (a long form such as the setup with 8 player
 
 ## Turn timer
 
-Route `/timer`, the first Helper. Setup is a paper sheet with a wooden Start button. It asks for 2 to 8 players (4 by default, named Player 1, Player 2, ...), with editable names, colours (tap the swatch), order (up and down) and the starting player; the optional limit per turn, in seconds, is off by default. Playing seats the players around the edge of the screen (2 to 8, clockwise from the bottom, up to three on the left and right edges), each clock turned to face its player. A round wooden medal in the middle shows the active turn's time (and the limit, when set), points at the active player and turns to face them; the active player's seat has a thick light outline and the words "Your turn" (not colour alone). The medal's ring turns red once the limit has run out. The summary is a paper sheet.
+Route `/timer`, the first Helper. Setup is a paper sheet with a wooden Start button. It asks for 2 to 8 players (4 by default, named Player 1, Player 2, ...), with editable names, colours (tap the swatch), order (up and down) and the starting player; the optional limit per turn, in seconds, is off by default. Playing seats the players around the edge of the screen (2 to 8, clockwise from the bottom, up to three on the left and right edges), each clock turned to face its player. A round wooden medal in the middle shows the active player's name (or "Paused") and the active turn's time (and the limit, when set), points at the active player and turns to face them; the active player's seat has a thick light outline and the words "Your turn" (not colour alone). The medal's ring turns red once the limit has run out. The summary is a paper sheet.
 
 - A tap anywhere outside the controls ends the turn and starts the next clock. Controls: Pause and Resume (taps are ignored while paused), Undo (takes back the last tap and restores the times as they were just before it; it can be repeated), Skip (passes the active player's turn without counting it as a turn; the time spent still counts), End game.
 - When the limit runs out, the phone rings once (a short beep, silent when Settings has sound off) and the clock keeps counting.

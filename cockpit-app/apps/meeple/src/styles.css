@@ -80,6 +80,8 @@
 }
 
 @theme inline {
+  --font-sans: 'Alegreya Sans', system-ui, sans-serif;
+  --font-serif: 'Almendra', Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

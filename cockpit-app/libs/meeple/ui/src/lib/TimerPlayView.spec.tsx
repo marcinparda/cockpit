@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TimerPlayView } from './TimerPlayView';
 
@@ -98,6 +104,15 @@ describe('TimerPlayView', () => {
     expect(medal.querySelector('div')).toHaveStyle({
       transform: 'rotate(180deg)',
     });
+  });
+
+  it('names the active player on the medal, and says when the game is paused', () => {
+    renderView({ active: 1 });
+    expect(within(screen.getByRole('timer')).getByText('Bob')).toBeVisible();
+    cleanup();
+
+    renderView({ active: 1, paused: true });
+    expect(within(screen.getByRole('timer')).getByText('Paused')).toBeVisible();
   });
 
   it('marks the active player in words, not only by colour', () => {
