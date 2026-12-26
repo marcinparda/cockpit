@@ -18,11 +18,12 @@ Same model as REST (ADR 0002): a check at the door plus a Feature/Action check o
 | `vikunja_*` | `vikunja` | list/get → `read`; create → `create`; update, assign, remove assignee → `update`; delete → `delete` |
 | `get_cv_base_preset`, `preview_cv_preset`, `search_company` | `cv` | `read` |
 | `save_cv_preset` | `cv` | `create` |
+| `year_goals_*` | `year_goals` | list/get → `read`; add to month, set month, set step → `update` |
 | `brain_*` tools, `brain://` resources | `brain` | read tools and resources → `read`; `brain_create_note` → `create`; `brain_update_note`, `brain_patch_note`, `brain_append_to_section` → `update`; `brain_delete_note` → `delete` |
 
 `brain_batch` declares `update` and additionally requires `create` when the batch has a `create` op and `delete` when it has a `delete` op, so it needs the strictest action its operations can perform.
 
-Tools registered in `src/services/mcp/tools/`: `budget`, `tasks`, `cv`, `brain`.
+Tools registered in `src/services/mcp/tools/`: `budget`, `tasks`, `cv`, `year_goals`, `brain`.
 Resources registered in `src/services/mcp/resources/`: `brain`.
 
 When adding MCP tools: add a `register_*_tools(mcp)` call in `src/services/mcp/server.py`, and declare the tool's permission (see Permissions). Tool descriptions are graded by the tool-selection Eval (`make eval`, [`EVALS.md`](EVALS.md)); it picks up new and changed tools with no extra step.
@@ -70,6 +71,20 @@ Known gap: a code reuse that races the first exchange can revoke the grant befor
 - **`actual_update_transaction` `payee_name`:** Actual treats `payee_name` as create-only, so the tool resolves the name to a payee ID through `services/actual/service.resolve_payee_id` (case-insensitive match over `/payees`, skipping transfer payees, i.e. those with `transfer_acct`, else `POST /payees`) and sends `payee` in the PATCH.
 - **Every tool declares a permission** with `@requires` (see Permissions).
 - Tests drive the server through an in-memory MCP client session (`src/tests/mcp/conftest.py` runs them as an Admin; edit `mcp_grants` to test denials): `src/tests/mcp/test_brain_tools.py`, `src/tests/mcp/test_integration_tools.py` (Actual HTTP faked with `respx`).
+
+## Year goals tools
+
+Tools in `tools/year_goals.py`, on top of the same `year_goals` service as the REST API, so totals, state, Pace and successful months match the App. Each call acts as the OAuth token's user and reaches only that user's goals (another user's goal is `not_found`). Service errors come back as `isError` results `{error: {code, message}}` with code `not_found`, `conflict` or `invalid_input` (e.g. a future month, an average that is "added to", a month without amount or note).
+
+| Tool | Use for |
+|---|---|
+| `year_goals_list` | A year's goals with `total`, `achieved`, `pace`, `successful_months`, state flags; no month details |
+| `year_goals_get` | One goal, with its `months` (`{month, amount, note}`) and steps |
+| `year_goals_add_to_month` | **Adds** an amount to a month (counters, monthly goals); not idempotent |
+| `year_goals_set_month` | **Sets** a month's amount and/or note (omitted keeps, empty note clears); idempotent; the way to give an average its value |
+| `year_goals_set_step` | Ticks a step off or unticks it (`done`); idempotent |
+
+Planning, copying, dropping and deleting goals are not tools. Tests: `src/tests/mcp/test_year_goals_tools.py` (over the fake store of the Year goals route tests).
 
 ## Brain tools
 
