@@ -43,20 +43,18 @@ test.describe('Roll for Catan', () => {
           .getByRole('listitem'),
       ).toHaveCount(i);
     }
-    const history = await meeple
+    const rolls = meeple
       .getByRole('region', { name: 'Last rolls' })
-      .innerText();
-    const counts = await meeple
+      .getByRole('listitem');
+    const counts = meeple
       .getByRole('list', { name: 'Count of every sum' })
-      .innerText();
+      .getByRole('listitem');
+    const history = await rolls.allTextContents();
+    const countTexts = await counts.allTextContents();
 
     await meeple.reload();
 
-    await expect(meeple.getByRole('region', { name: 'Last rolls' })).toHaveText(
-      history,
-    );
-    await expect(
-      meeple.getByRole('list', { name: 'Count of every sum' }),
-    ).toHaveText(counts);
+    await expect(rolls).toHaveText(history);
+    await expect(counts).toHaveText(countTexts);
   });
 });
