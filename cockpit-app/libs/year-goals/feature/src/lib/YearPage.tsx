@@ -3,10 +3,12 @@ import { LoadingFallback } from '@cockpit-app/shared-react-ui';
 import {
   useYearGoalMutations,
   useYearGoals,
+  type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
 import {
   EmptyState,
   GoalCard,
+  GoalReached,
   LINK_TAP,
   PeriodicGoalCard,
   StepsGoalCard,
@@ -19,12 +21,17 @@ import {
   progressMonth,
   targetText,
 } from './goals';
+import { useReachedGoal } from './useReachedGoal';
 import { useSelectedYear, YearSwitcher, yearQuery } from './selectedYear';
+
+const NONE: YearGoal[] = [];
 
 export function YearPage() {
   const today = new Date();
   const [year, selectYear] = useSelectedYear();
-  const { data: goals = [], isLoading } = useYearGoals(year);
+  const { data, isLoading } = useYearGoals(year);
+  const goals = data ?? NONE;
+  const [reachedMessage, clearReached] = useReachedGoal(data, year);
   const { changeProgress, changeStep, takeBackGoal } = useYearGoalMutations();
 
   if (isLoading) return <LoadingFallback />;
@@ -43,6 +50,9 @@ export function YearPage() {
 
   return (
     <div className="container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      {reachedMessage && (
+        <GoalReached message={reachedMessage} onDone={clearReached} />
+      )}
       <header>
         <h1 className="text-2xl font-bold">Year</h1>
         <YearSwitcher year={year} onChange={selectYear} />
@@ -136,6 +146,7 @@ export function YearPage() {
                         : formatAmount(goal, goal.current_value)
                     }
                     target={targetText(goal)}
+                    progress={amountInMonth(goal, month)}
                     successful={goal.successful_months ?? 0}
                     monthsTotal={goal.months_total ?? 12}
                     color={colors.get(goal.id) ?? goalColor(0)}

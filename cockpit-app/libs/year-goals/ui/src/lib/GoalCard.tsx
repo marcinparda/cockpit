@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NoProgressMark } from './NoProgressMark';
 import { LINK_TAP } from './touch';
+import { ProgressPop } from './ProgressPop';
 import { ProgressRing } from './ProgressRing';
 
 interface CardPace {
@@ -74,7 +75,9 @@ export function GoalCard({
         color={color}
         label={`${total} of ${target}`}
       >
-        <span className="text-3xl leading-none font-bold">{total}</span>
+        <ProgressPop value={total}>
+          <span className="text-3xl leading-none font-bold">{total}</span>
+        </ProgressPop>
         <span className="text-muted-foreground text-sm">of {target}</span>
       </ProgressRing>
       <h3 className="text-center font-semibold">

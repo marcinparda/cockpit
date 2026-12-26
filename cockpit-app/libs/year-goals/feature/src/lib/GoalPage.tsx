@@ -1,9 +1,14 @@
 import { Link, useParams } from 'react-router-dom';
 import { LoadingFallback } from '@cockpit-app/shared-react-ui';
-import { useYearGoals } from '@cockpit-app/year-goals-data-access';
+import {
+  useYearGoals,
+  type YearGoal,
+} from '@cockpit-app/year-goals-data-access';
 import {
   EmptyState,
+  GoalReached,
   LazyGoalMonthsChart,
+  ProgressPop,
   LINK_TAP,
 } from '@cockpit-app/year-goals-ui';
 import { StepsSection } from './StepsSection';
@@ -16,14 +21,19 @@ import {
   progressMonth,
   targetText,
 } from './goals';
+import { useReachedGoal } from './useReachedGoal';
 import { useSelectedYear, yearQuery } from './selectedYear';
+
+const NONE: YearGoal[] = [];
 
 /** A goal's history: a chart of its months, the best month and the notes. */
 export function GoalPage() {
   const { id } = useParams();
   const today = new Date();
   const [year] = useSelectedYear();
-  const { data: goals = [], isLoading } = useYearGoals(year);
+  const { data, isLoading } = useYearGoals(year);
+  const goals = data ?? NONE;
+  const [reachedMessage, clearReached] = useReachedGoal(data, year);
 
   if (isLoading) return <LoadingFallback />;
 
@@ -59,14 +69,19 @@ export function GoalPage() {
 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      {reachedMessage && (
+        <GoalReached message={reachedMessage} onDone={clearReached} />
+      )}
       <header className="flex flex-col gap-1">
         {BACK}
         <h1 className="text-2xl font-bold">{goal.name}</h1>
         {goal.type === 'steps' ? (
           <p className="text-muted-foreground text-sm">
-            {goal.steps_done ?? 0} of {goal.steps_total ?? 0} steps done in{' '}
-            {goal.year}
-            {goal.achieved ? '. Achieved.' : '.'}
+            <ProgressPop value={goal.steps_done ?? 0}>
+              {goal.steps_done ?? 0} of {goal.steps_total ?? 0} steps done in{' '}
+              {goal.year}
+              {goal.achieved ? '. Achieved.' : '.'}
+            </ProgressPop>
           </p>
         ) : goal.type === 'counter' ? (
           <p className="text-muted-foreground text-sm">

@@ -6,7 +6,11 @@ import {
   useYearGoals,
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
-import { EmptyState } from '@cockpit-app/year-goals-ui';
+import {
+  EmptyState,
+  GoalReached,
+  ProgressPop,
+} from '@cockpit-app/year-goals-ui';
 import {
   MONTH_NAMES,
   amountTextInMonth,
@@ -17,11 +21,13 @@ import {
   progressMonth,
   targetText,
 } from './goals';
+import { useReachedGoal } from './useReachedGoal';
 import { useSelectedYear, YearSwitcher, yearQuery } from './selectedYear';
 
 /** Phone tap targets: 44px below `md`, the usual size from `md` up. */
 const TAP = 'size-11 md:size-9';
 const FIELD = 'h-11 md:h-9';
+const NONE: YearGoal[] = [];
 
 interface Draft {
   amount: string;
@@ -32,7 +38,9 @@ export function MonthPage() {
   const today = new Date();
   const [year, selectYear] = useSelectedYear();
   const currentMonth = progressMonth(year, today);
-  const { data: allGoals = [], isLoading } = useYearGoals(year);
+  const { data, isLoading } = useYearGoals(year);
+  const allGoals = data ?? NONE;
+  const [reachedMessage, clearReached] = useReachedGoal(data, year);
   // Steps are ticked off on the goal's own page, not filled in per month.
   const goals = allGoals.filter((g) => g.type !== 'steps' && !g.dropped);
   const { setMonth } = useYearGoalMutations();
@@ -112,6 +120,9 @@ export function MonthPage() {
 
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      {reachedMessage && (
+        <GoalReached message={reachedMessage} onDone={clearReached} />
+      )}
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Month</h1>
         <YearSwitcher
@@ -173,9 +184,17 @@ export function MonthPage() {
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="font-semibold">{goal.name}</h2>
                   <p className="text-muted-foreground text-sm">
-                    {goal.type === 'counter'
-                      ? `${goal.total ?? 0} of ${targetText(goal)}`
-                      : targetText(goal)}
+                    <ProgressPop
+                      value={
+                        goal.type === 'counter'
+                          ? (goal.total ?? 0)
+                          : (goal.successful_months ?? 0)
+                      }
+                    >
+                      {goal.type === 'counter'
+                        ? `${goal.total ?? 0} of ${targetText(goal)}`
+                        : targetText(goal)}
+                    </ProgressPop>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
