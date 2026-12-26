@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createGoalMock } from '@cockpit-app/year-goals-data-access/testing';
+import {
+  createAverageGoalMock,
+  createGoalMock,
+} from '@cockpit-app/year-goals-data-access/testing';
 import {
   amountInMonth,
+  draftProblem,
+  formatValue,
+  parseValue,
+  targetText,
   goalColor,
   groupByCategory,
   progressMonth,
@@ -84,5 +91,119 @@ describe('validateGoalForm', () => {
     expect(
       validateGoalForm({ ...valid, startingAmount: '-1' }).startingAmount,
     ).toBe('Starting amount can not be below 0');
+  });
+});
+
+describe('parseValue', () => {
+  it.each([
+    ['1h', 60],
+    ['1h 30m', 90],
+    ['1h30', 90],
+    ['50m', 50],
+    ['50', 50],
+    ['1:30', 90],
+  ])('reads the duration %s', (text, minutes) => {
+    expect(parseValue(text, 'duration')).toBe(minutes);
+  });
+
+  it.each(['abc', '1x', 'h', '-5', '1h 2h'])(
+    'does not read %s as a duration',
+    (text) => {
+      expect(parseValue(text, 'duration')).toBeUndefined();
+    },
+  );
+
+  it('reads a time of day as minutes since midnight', () => {
+    expect(parseValue('8:30', 'time')).toBe(510);
+    expect(parseValue('0:00', 'time')).toBe(0);
+    expect(parseValue('23:50', 'time')).toBe(1430);
+  });
+
+  it.each(['24:00', '8', '8:60', 'late'])(
+    'does not read %s as a time of day',
+    (text) => {
+      expect(parseValue(text, 'time')).toBeUndefined();
+    },
+  );
+
+  it('reads a number, and an empty field as cleared', () => {
+    expect(parseValue('2.5', 'number')).toBe(2.5);
+    expect(parseValue('-1', 'number')).toBeUndefined();
+    expect(parseValue('  ', 'duration')).toBeNull();
+  });
+});
+
+describe('formatValue', () => {
+  it('writes durations and times the way they are typed', () => {
+    expect(formatValue(60, 'duration')).toBe('1h');
+    expect(formatValue(90, 'duration')).toBe('1h 30m');
+    expect(formatValue(50, 'duration')).toBe('50m');
+    expect(formatValue(510, 'time')).toBe('8:30');
+    expect(formatValue(0, 'time')).toBe('0:00');
+    expect(formatValue(7.5, 'number')).toBe('7.5');
+  });
+});
+
+describe('targetText', () => {
+  it('says the target with its direction', () => {
+    expect(targetText(createAverageGoalMock())).toBe('at most 1h');
+    expect(
+      targetText(
+        createAverageGoalMock({
+          direction: 'at_least',
+          format: 'time',
+          target: 510,
+        }),
+      ),
+    ).toBe('at least 8:30');
+  });
+});
+
+describe('draftProblem', () => {
+  it('says what format is expected for an average', () => {
+    const average = createAverageGoalMock();
+
+    expect(draftProblem(average, 'a lot', '')).toBe(
+      'Enter a duration such as 1h 30m or 50m',
+    );
+    expect(draftProblem(average, '50m', '')).toBeNull();
+    expect(draftProblem(average, '', '')).toBeNull();
+  });
+
+  it('wants a value before a note on an average', () => {
+    expect(draftProblem(createAverageGoalMock(), '', 'hm')).toMatch(
+      /Add a value first/,
+    );
+  });
+});
+
+describe('validateGoalForm of an average', () => {
+  const base = { name: 'Sleep', unit: '', startingAmount: '' };
+
+  it('accepts a time of day of 0:00 and a duration, and says what is expected otherwise', () => {
+    expect(
+      validateGoalForm({
+        ...base,
+        type: 'average',
+        format: 'time',
+        target: '0:00',
+      }),
+    ).toEqual({});
+    expect(
+      validateGoalForm({
+        ...base,
+        type: 'average',
+        format: 'duration',
+        target: '1h',
+      }),
+    ).toEqual({});
+    expect(
+      validateGoalForm({
+        ...base,
+        type: 'average',
+        format: 'duration',
+        target: 'x',
+      }).target,
+    ).toMatch(/duration/);
   });
 });

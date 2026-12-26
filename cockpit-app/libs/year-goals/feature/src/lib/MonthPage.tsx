@@ -10,9 +10,11 @@ import { EmptyState } from '@cockpit-app/year-goals-ui';
 import {
   MONTH_NAMES,
   amountTextInMonth,
+  draftProblem,
   noteInMonth,
-  parseAmount,
+  parseValue,
   progressMonth,
+  targetText,
 } from './goals';
 
 /** Phone tap targets: 44px below `md`, the usual size from `md` up. */
@@ -35,7 +37,7 @@ export function MonthPage() {
   // What the User typed and didn't save yet, by goal. Kept when saving fails.
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [failed, setFailed] = useState(false);
-  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [invalid, setInvalid] = useState<Map<string, string>>(new Map());
 
   if (isLoading) return <LoadingFallback />;
 
@@ -54,7 +56,7 @@ export function MonthPage() {
   };
 
   const step = (goal: YearGoal, by: 1 | -1) => {
-    const value = parseAmount(draftOf(goal).amount) ?? 0;
+    const value = parseValue(draftOf(goal).amount, 'number') ?? 0;
     const next = Math.max(0, value + by);
     change(goal, { amount: next === 0 ? '' : String(next) });
   };
@@ -62,27 +64,28 @@ export function MonthPage() {
   const goTo = (target: number) => {
     setMonthNumber(target);
     setDrafts({});
-    setInvalid(new Set());
+    setInvalid(new Map());
     setFailed(false);
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const entries = Object.entries(drafts);
-    const bad = new Set(
-      entries
-        .filter(([, d]) => parseAmount(d.amount) === undefined)
-        .map(([id]) => id),
-    );
-    setInvalid(bad);
-    if (bad.size > 0) return;
+    const problems = new Map<string, string>();
+    for (const [id, d] of entries) {
+      const goal = goals.find((g) => g.id === id);
+      const problem = goal && draftProblem(goal, d.amount, d.note);
+      if (problem) problems.set(id, problem);
+    }
+    setInvalid(problems);
+    if (problems.size > 0) return;
 
     const results = await Promise.allSettled(
       entries.map(([id, d]) =>
         setMonth.mutateAsync({
           id,
           month,
-          amount: parseAmount(d.amount) ?? null,
+          amount: parseValue(d.amount, formatOf(goals, id)) ?? null,
           note: d.note.trim() || null,
         }),
       ),
@@ -155,43 +158,52 @@ export function MonthPage() {
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="font-semibold">{goal.name}</h2>
                   <p className="text-muted-foreground text-sm">
-                    {goal.total} of {goal.target}
-                    {goal.unit ? ` ${goal.unit}` : ''}
+                    {goal.type === 'counter'
+                      ? `${goal.total ?? 0} of ${targetText(goal)}`
+                      : targetText(goal)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={TAP}
-                    aria-label={`Lower ${goal.name}`}
-                    disabled={(parseAmount(draft.amount) ?? 0) <= 0}
-                    onClick={() => step(goal, -1)}
-                  >
-                    −
-                  </Button>
+                  {goal.type !== 'average' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={TAP}
+                      aria-label={`Lower ${goal.name}`}
+                      disabled={(parseValue(draft.amount, 'number') ?? 0) <= 0}
+                      onClick={() => step(goal, -1)}
+                    >
+                      −
+                    </Button>
+                  )}
                   <Input
                     className={FIELD}
-                    inputMode="decimal"
-                    aria-label={`Amount ${goal.name}`}
+                    inputMode={
+                      goal.type === 'average' && goal.format !== 'number'
+                        ? 'text'
+                        : 'decimal'
+                    }
+                    aria-label={`${goal.type === 'average' ? 'Value' : 'Amount'} ${goal.name}`}
                     aria-invalid={invalid.has(goal.id)}
-                    placeholder="0"
+                    placeholder={placeholderOf(goal)}
                     value={draft.amount}
                     onChange={(e) => change(goal, { amount: e.target.value })}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={TAP}
-                    aria-label={`Raise ${goal.name}`}
-                    onClick={() => step(goal, 1)}
-                  >
-                    +
-                  </Button>
+                  {goal.type !== 'average' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={TAP}
+                      aria-label={`Raise ${goal.name}`}
+                      onClick={() => step(goal, 1)}
+                    >
+                      +
+                    </Button>
+                  )}
                 </div>
                 {invalid.has(goal.id) && (
                   <p role="alert" className="text-destructive text-sm">
-                    Amount must be a number, 0 or more
+                    {invalid.get(goal.id)}
                   </p>
                 )}
                 <Input
@@ -223,6 +235,14 @@ export function MonthPage() {
   );
 }
 
-function amountInDraft(draft: Draft): number {
-  return parseAmount(draft.amount) ?? 0;
+/** The format an amount field of a goal is typed in. */
+function formatOf(goals: YearGoal[], id: string) {
+  const goal = goals.find((g) => g.id === id);
+  return goal?.type === 'average' ? (goal.format ?? 'number') : 'number';
+}
+
+function placeholderOf(goal: YearGoal): string {
+  if (goal.type !== 'average') return '0';
+  if (goal.format === 'duration') return '1h 30m';
+  return goal.format === 'time' ? '8:30' : '0';
 }

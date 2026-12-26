@@ -18,6 +18,7 @@ import {
 } from '@cockpit-app/year-goals-data-access';
 import { EmptyState } from '@cockpit-app/year-goals-ui';
 import { GoalForm } from './GoalForm';
+import { targetText } from './goals';
 
 export function PlanPage() {
   const thisYear = new Date().getFullYear();
@@ -76,8 +77,7 @@ export function PlanPage() {
                   <span>
                     <span className="font-medium">{goal.name}</span>
                     <span className="text-muted-foreground block text-sm">
-                      {goal.target}
-                      {goal.unit ? ` ${goal.unit}` : ''}
+                      {targetText(goal)}
                       {goal.category_name ? ` · ${goal.category_name}` : ''}
                     </span>
                   </span>

@@ -4,12 +4,18 @@ import {
   useYearGoalMutations,
   useYearGoals,
 } from '@cockpit-app/year-goals-data-access';
-import { EmptyState, GoalCard } from '@cockpit-app/year-goals-ui';
+import {
+  EmptyState,
+  GoalCard,
+  PeriodicGoalCard,
+} from '@cockpit-app/year-goals-ui';
 import {
   amountInMonth,
+  formatAmount,
   goalColor,
   groupByCategory,
   progressMonth,
+  targetText,
 } from './goals';
 
 export function YearPage() {
@@ -21,7 +27,9 @@ export function YearPage() {
   if (isLoading) return <LoadingFallback />;
 
   const month = progressMonth(year, today);
-  const reached = goals.filter((g) => g.achieved).length;
+  // Monthly goals and averages are never reached as a whole: they count months.
+  const counters = goals.filter((g) => g.type === 'counter');
+  const reached = counters.filter((g) => g.achieved).length;
   const colors = new Map(goals.map((g, i) => [g.id, goalColor(i)]));
 
   return (
@@ -30,7 +38,9 @@ export function YearPage() {
         <h1 className="text-2xl font-bold">Year</h1>
         {goals.length > 0 && (
           <p className="text-muted-foreground text-sm">
-            {year}. {reached} of {goals.length} goals reached.
+            {year}.{' '}
+            {counters.length > 0 &&
+              `${reached} of ${counters.length} goals reached.`}
           </p>
         )}
       </header>
@@ -57,25 +67,49 @@ export function YearPage() {
               </h2>
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {group.map((goal) => (
-                <GoalCard
-                  key={goal.id}
-                  name={goal.name}
-                  total={goal.total}
-                  target={goal.target}
-                  unit={goal.unit}
-                  achieved={goal.achieved}
-                  color={colors.get(goal.id) ?? goalColor(0)}
-                  detailTo={`/goal/${goal.id}`}
-                  canUndo={amountInMonth(goal, month) > 0}
-                  onPlusOne={() =>
-                    changeProgress.mutate({ id: goal.id, delta: 1 })
-                  }
-                  onUndo={() =>
-                    changeProgress.mutate({ id: goal.id, delta: -1 })
-                  }
-                />
-              ))}
+              {group.map((goal) =>
+                goal.type === 'counter' ? (
+                  <GoalCard
+                    key={goal.id}
+                    name={goal.name}
+                    total={goal.total ?? 0}
+                    target={goal.target}
+                    unit={goal.unit}
+                    achieved={goal.achieved}
+                    color={colors.get(goal.id) ?? goalColor(0)}
+                    detailTo={`/goal/${goal.id}`}
+                    canUndo={amountInMonth(goal, month) > 0}
+                    onPlusOne={() =>
+                      changeProgress.mutate({ id: goal.id, delta: 1 })
+                    }
+                    onUndo={() =>
+                      changeProgress.mutate({ id: goal.id, delta: -1 })
+                    }
+                  />
+                ) : (
+                  <PeriodicGoalCard
+                    key={goal.id}
+                    name={goal.name}
+                    value={
+                      goal.current_value == null
+                        ? null
+                        : formatAmount(goal, goal.current_value)
+                    }
+                    target={targetText(goal)}
+                    successful={goal.successful_months ?? 0}
+                    monthsTotal={goal.months_total ?? 12}
+                    color={colors.get(goal.id) ?? goalColor(0)}
+                    detailTo={`/goal/${goal.id}`}
+                    {...(goal.type === 'monthly' && {
+                      canUndo: amountInMonth(goal, month) > 0,
+                      onPlusOne: () =>
+                        changeProgress.mutate({ id: goal.id, delta: 1 }),
+                      onUndo: () =>
+                        changeProgress.mutate({ id: goal.id, delta: -1 }),
+                    })}
+                  />
+                ),
+              )}
             </div>
           </section>
         ))

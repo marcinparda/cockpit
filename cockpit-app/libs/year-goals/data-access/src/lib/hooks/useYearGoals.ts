@@ -4,11 +4,20 @@ import { fetcher } from '@cockpit-app/common-shared-data-access';
 import { queryKeys } from '@cockpit-app/shared-react-data-access';
 import { environments } from '@cockpit-app/shared-utils';
 import { YEAR_GOALS_ENDPOINTS } from '../endpoints';
-import { YearGoal, YearGoalSchema } from '../schemas';
+import {
+  GoalDirection,
+  GoalFormat,
+  GoalType,
+  YearGoal,
+  YearGoalSchema,
+} from '../schemas';
 
 export interface GoalPayload {
   name: string;
+  type?: GoalType;
   target: number;
+  direction?: GoalDirection | null;
+  format?: GoalFormat | null;
   unit?: string | null;
   category_id?: string | null;
   starting_amount?: number;

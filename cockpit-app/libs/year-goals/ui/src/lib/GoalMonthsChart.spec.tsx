@@ -58,3 +58,18 @@ describe('GoalMonthsChart', () => {
     expect(await screen.findByText('1')).toBeInTheDocument();
   });
 });
+
+describe('GoalMonthsChart of an average', () => {
+  it('writes the labels with the given format', () => {
+    render(
+      <GoalMonthsChart
+        points={[{ label: 'Jan', amount: 50 }]}
+        color="#3b82f6"
+        fit
+        format={(v) => `${v}m`}
+      />,
+    );
+
+    expect(screen.getByText('50m')).toBeInTheDocument();
+  });
+});

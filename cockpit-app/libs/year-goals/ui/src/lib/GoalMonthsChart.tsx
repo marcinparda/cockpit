@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { fitAxis } from './axis';
 
 interface MonthPoint {
   /** Short month name for the axis. */
@@ -20,6 +21,10 @@ interface GoalMonthsChartProps {
   /** Index in `points` of the best month. */
   bestIndex?: number;
   color: string;
+  /** Fit the axis to the values (an average) instead of starting it at zero. */
+  fit?: boolean;
+  /** How a value is written in the labels; the plain number by default. */
+  format?: (value: number) => string;
 }
 
 /**
@@ -30,19 +35,29 @@ export function GoalMonthsChart({
   points,
   bestIndex,
   color,
+  fit = false,
+  format = String,
 }: GoalMonthsChartProps) {
+  const recorded = points.flatMap((p) => (p.amount === null ? [] : [p.amount]));
+  const [low, high] = fit ? fitAxis(recorded) : [0, 0];
   const data = points.map((p, i) => ({
     ...p,
-    // recharts skips null bars; the label still needs a position, so draw a 0-high bar.
-    value: p.amount ?? 0,
+    // recharts skips null bars; the label still needs a position, so draw an empty bar.
+    value: p.amount ?? low,
     best: i === bestIndex,
-    text: p.amount === null ? '–' : `${i === bestIndex ? '★ ' : ''}${p.amount}`,
+    text:
+      p.amount === null
+        ? '–'
+        : `${i === bestIndex ? '★ ' : ''}${format(p.amount)}`,
   }));
   return (
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={data} margin={{ top: 20, right: 4, left: 4, bottom: 0 }}>
         <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
-        <YAxis hide domain={[0, (max: number) => Math.max(max, 1)]} />
+        <YAxis
+          hide
+          domain={fit ? [low, high] : [0, (max: number) => Math.max(max, 1)]}
+        />
         <Bar
           dataKey="value"
           minPointSize={3}
