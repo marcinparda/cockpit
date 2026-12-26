@@ -45,6 +45,7 @@ class TestEveryToolDeclaresAPermission:
             "actual_": Features.ACTUAL,
             "vikunja_": Features.VIKUNJA,
             "brain_": Features.BRAIN,
+            "year_goals_": Features.YEAR_GOALS,
             "brain://": Features.BRAIN,
         }
         cv = {"get_cv_base_preset", "preview_cv_preset", "save_cv_preset", "search_company"}
@@ -69,6 +70,7 @@ class TestEveryToolDeclaresAPermission:
                 Features.ACTUAL,
                 Features.VIKUNJA,
                 Features.CV,
+                Features.YEAR_GOALS,
             )
 
     def test_specific_actions(self):
