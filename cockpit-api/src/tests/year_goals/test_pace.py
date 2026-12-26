@@ -86,6 +86,16 @@ class TestPace:
         assert (await add(api.client, **body))["pace"] is None
 
 
+class TestRounding:
+    async def test_a_tiny_gap_is_on_the_pace_not_behind(self, api):
+        goal = await add(api.client, target=30.04)  # 3.004 expected: 0.004 short of 3
+
+        on_pace = await put_month(api.client, goal, 3, 3)
+
+        assert on_pace["pace"]["difference"] == 0
+        assert on_pace["pace"]["needed_per_month"] is None
+
+
 class TestDrop:
     async def test_drops_a_goal_with_a_reason_and_takes_it_back(self, api):
         goal = await add(api.client)

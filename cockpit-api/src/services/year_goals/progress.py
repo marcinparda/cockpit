@@ -92,11 +92,11 @@ def pace(
         return None
     total_months = 13 - start
     expected = (target - starting_amount) * (today.month - start + 1) / total_months
-    difference = progress_made - expected
+    difference = round(progress_made - expected, 1)
     needed = None
     if difference < 0:
         needed = _tenths_up(max(0.0, target - starting_amount - progress_made) / (13 - today.month))
-    return Pace(expected=round(expected, 1), difference=round(difference, 1), needed_per_month=needed)
+    return Pace(expected=round(expected, 1), difference=difference, needed_per_month=needed)
 
 
 def has_progress(month_amounts: list[tuple[int, float]], steps_done: int, average: bool) -> bool:

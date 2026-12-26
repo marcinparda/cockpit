@@ -306,4 +306,11 @@ describe('PlanPage', () => {
 
     expect(takeBackGoal.mutate).toHaveBeenCalledWith(goal.id);
   });
+
+  it('says when a goal of a past year was not achieved', () => {
+    mockData([createGoalMock({ name: 'Films', not_achieved: true })]);
+    render(<PlanPage />);
+
+    expect(screen.getByText(/Not achieved/)).toBeInTheDocument();
+  });
 });

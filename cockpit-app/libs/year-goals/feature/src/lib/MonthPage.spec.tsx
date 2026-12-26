@@ -50,6 +50,17 @@ describe('MonthPage', () => {
     expect(screen.getByText('Nothing to fill in')).toBeInTheDocument();
   });
 
+  it('leaves out dropped goals', () => {
+    mockGoals([
+      createGoalMock({ name: 'Films' }),
+      createGoalMock({ name: 'Run', dropped: true }),
+    ]);
+    renderPage();
+
+    expect(screen.getByLabelText('Amount Films')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Amount Run')).toBeNull();
+  });
+
   it('opens on the current month and never moves to a future one', () => {
     mockGoals([createGoalMock()]);
     renderPage();

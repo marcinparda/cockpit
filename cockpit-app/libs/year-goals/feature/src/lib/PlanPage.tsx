@@ -80,6 +80,7 @@ export function PlanPage() {
                     <span className="font-medium">{goal.name}</span>
                     <span className="text-muted-foreground block text-sm">
                       {goal.dropped ? 'Dropped · ' : ''}
+                      {goal.not_achieved ? 'Not achieved · ' : ''}
                       {targetText(goal)}
                       {goal.category_name ? ` · ${goal.category_name}` : ''}
                     </span>
