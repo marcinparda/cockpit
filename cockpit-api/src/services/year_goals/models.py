@@ -36,7 +36,7 @@ class YearGoal(BaseModel):
     __table_args__ = (
         CheckConstraint("start_month BETWEEN 1 AND 12", name="ck_year_goals_start_month"),
         CheckConstraint("target >= 0", name="ck_year_goals_target_positive"),
-        CheckConstraint("type IN ('counter', 'monthly', 'average')", name="ck_year_goals_type"),
+        CheckConstraint("type IN ('counter', 'monthly', 'average', 'steps')", name="ck_year_goals_type"),
         CheckConstraint("direction IN ('at_least', 'at_most')", name="ck_year_goals_direction"),
         CheckConstraint("format IN ('number', 'duration', 'time')", name="ck_year_goals_format"),
         CheckConstraint("starting_amount >= 0", name="ck_year_goals_starting_amount"),
@@ -68,6 +68,14 @@ class YearGoal(BaseModel):
     format: Mapped[ValueFormat | None] = mapped_column(String(10), nullable=True, default=None)
 
     category: Mapped[GoalCategory | None] = relationship("GoalCategory", lazy="joined", init=False)
+    steps: Mapped[list["GoalStep"]] = relationship(
+        "GoalStep",
+        back_populates="goal",
+        cascade="all, delete-orphan",
+        order_by="GoalStep.position",
+        lazy="selectin",
+        init=False,
+    )
     months: Mapped[list["GoalMonth"]] = relationship(
         "GoalMonth",
         back_populates="goal",
@@ -106,3 +114,29 @@ class GoalMonth(BaseModel):
     note: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
     goal: Mapped[YearGoal] = relationship("YearGoal", back_populates="months", init=False)
+
+
+class GoalStep(BaseModel):
+    """A named step of a steps goal. Done in a month once ticked off; a one-off goal is a goal with one step."""
+
+    __tablename__ = "year_goal_steps"
+    __table_args__ = (CheckConstraint("done_month BETWEEN 1 AND 12", name="ck_year_goal_steps_done_month"),)
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("uuid_generate_v4()"),
+        init=False,
+    )
+    goal_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("year_goals.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        init=False,
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    done_month: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+
+    goal: Mapped[YearGoal] = relationship("YearGoal", back_populates="steps", init=False)

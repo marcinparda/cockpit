@@ -8,11 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.year_goals import clock, goal_types, progress, repository
 from src.services.year_goals.goal_types import GoalRules
-from src.services.year_goals.models import GoalCategory, YearGoal
+from src.services.year_goals.models import GoalCategory, GoalStep, YearGoal
 from src.services.year_goals.schemas import (
     GoalCategoryCreate,
     MonthAmount,
     MonthChange,
+    StepChange,
+    StepCreate,
+    StepOrder,
+    StepResponse,
     YearGoalCreate,
     YearGoalResponse,
     YearGoalUpdate,
@@ -40,6 +44,9 @@ def _to_response(goal: YearGoal) -> YearGoalResponse:
         months=[MonthAmount.model_validate(m) for m in goal.months],
         achieved=False,
     )
+    if goal.type == "steps":
+        _add_step_results(response, goal)
+        return response
     months = [(m.month, m.amount) for m in goal.months]
     response.best_month = progress.best_month(_rules(goal), months)
     if goal.type == "counter":
@@ -47,6 +54,14 @@ def _to_response(goal: YearGoal) -> YearGoalResponse:
     else:
         _add_periodic_results(response, goal, months)
     return response
+
+
+def _add_step_results(response: YearGoalResponse, goal: YearGoal) -> None:
+    """A goal made of steps is achieved when every step is done."""
+    response.steps = [StepResponse.model_validate(step) for step in goal.steps]
+    response.steps_total = len(goal.steps)
+    response.steps_done = sum(1 for step in goal.steps if step.done_month is not None)
+    response.achieved = progress.all_steps_done([step.done_month for step in goal.steps])
 
 
 def _add_counter_results(response: YearGoalResponse, goal: YearGoal, months: list[tuple[int, float]]) -> None:
@@ -109,6 +124,7 @@ async def create_goal(db: AsyncSession, user_id: UUID, data: YearGoalCreate) -> 
         starting_amount=data.starting_amount,
         category_id=data.category_id,
     )
+    goal.steps.extend(GoalStep(name=name, position=index) for index, name in enumerate(data.steps))
     return _to_response(await repository.create_goal(db, goal))
 
 
@@ -129,6 +145,10 @@ async def update_goal(db: AsyncSession, goal_id: UUID, user_id: UUID, data: Year
 def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
     """The type and the format of a goal with results are fixed; the fields of the final type must fit."""
     final_type = changes.get("type", goal.type)
+    if (final_type == "steps") != (goal.type == "steps"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A goal can't become, or stop being, steps")
+    if final_type == "steps":
+        changes.pop("target", None)
     if goal.months and (final_type != goal.type or ("format" in changes and changes["format"] != goal.format)):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="The type of a goal can't change once it has results"
@@ -148,6 +168,13 @@ def _apply_type_rules(goal: YearGoal, changes: dict) -> None:
         changes["starting_amount"] = 0
 
 
+def _require_months(goal: YearGoal) -> None:
+    if not goal_types.has_months(goal.type):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A goal made of steps is ticked off step by step"
+        )
+
+
 async def delete_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
     await repository.delete_goal(db, await _require_goal(db, goal_id, user_id))
 
@@ -155,6 +182,7 @@ async def delete_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
 async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta: int) -> YearGoalResponse:
     """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero."""
     goal = await _require_goal(db, goal_id, user_id)
+    _require_months(goal)
     if not goal_types.takes_plus_one(goal.type):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An average takes a value, not +1")
     month = progress.progress_month(goal.year, clock.today())
@@ -164,6 +192,7 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
 async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, data: MonthChange) -> YearGoalResponse:
     """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
     goal = await _require_goal(db, goal_id, user_id)
+    _require_months(goal)
     if progress.is_future_month(goal.year, month, clock.today()):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
@@ -175,3 +204,75 @@ async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, 
     if data.amount is None and data.note is None:
         return _to_response(await repository.clear_month(db, goal, month))
     return _to_response(await repository.set_month(db, goal, month, data.amount or 0, data.note))
+
+
+async def _require_steps_goal(db: AsyncSession, goal_id: UUID, user_id: UUID) -> YearGoal:
+    goal = await _require_goal(db, goal_id, user_id)
+    if goal.type != "steps":
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="This goal has no steps")
+    return goal
+
+
+def _require_step(goal: YearGoal, step_id: UUID) -> GoalStep:
+    step = next((s for s in goal.steps if s.id == step_id), None)
+    if step is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Step not found")
+    return step
+
+
+async def add_step(db: AsyncSession, goal_id: UUID, user_id: UUID, data: StepCreate) -> YearGoalResponse:
+    """Append a step at any time of the year; a goal that was achieved stops being achieved."""
+    goal = await _require_steps_goal(db, goal_id, user_id)
+    goal.steps.append(GoalStep(name=data.name, position=len(goal.steps)))
+    return _to_response(await repository.update_goal(db, goal))
+
+
+async def change_step(
+    db: AsyncSession, goal_id: UUID, step_id: UUID, user_id: UUID, data: StepChange
+) -> YearGoalResponse:
+    """Rename a step, tick it off (remembering the month), untick it or correct its month."""
+    goal = await _require_steps_goal(db, goal_id, user_id)
+    step = _require_step(goal, step_id)
+    if data.done_month is not None and progress.is_future_month(goal.year, data.done_month, clock.today()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A step can't be done in a future month"
+        )
+    if data.name is not None:
+        step.name = data.name
+    if data.done is False:
+        step.done_month = None
+    elif data.done_month is not None:
+        step.done_month = data.done_month
+    elif data.done and step.done_month is None:
+        step.done_month = progress.progress_month(goal.year, clock.today())
+    return _to_response(await repository.update_goal(db, goal))
+
+
+async def remove_step(db: AsyncSession, goal_id: UUID, step_id: UUID, user_id: UUID) -> YearGoalResponse:
+    """Remove a step; the last one stays, since a goal made of steps needs at least one."""
+    goal = await _require_steps_goal(db, goal_id, user_id)
+    step = _require_step(goal, step_id)
+    if len(goal.steps) == 1:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A goal made of steps needs at least one step"
+        )
+    goal.steps.remove(step)
+    _renumber(goal)
+    return _to_response(await repository.update_goal(db, goal))
+
+
+async def reorder_steps(db: AsyncSession, goal_id: UUID, user_id: UUID, data: StepOrder) -> YearGoalResponse:
+    goal = await _require_steps_goal(db, goal_id, user_id)
+    by_id = {step.id: step for step in goal.steps}
+    if len(data.step_ids) != len(by_id) or set(data.step_ids) != set(by_id):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The order must list every step of the goal once"
+        )
+    goal.steps[:] = [by_id[step_id] for step_id in data.step_ids]
+    _renumber(goal)
+    return _to_response(await repository.update_goal(db, goal))
+
+
+def _renumber(goal: YearGoal) -> None:
+    for position, step in enumerate(goal.steps):
+        step.position = position

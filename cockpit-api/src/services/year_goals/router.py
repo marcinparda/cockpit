@@ -15,6 +15,9 @@ from src.services.year_goals.schemas import (
     GoalCategoryResponse,
     MonthChange,
     ProgressChange,
+    StepChange,
+    StepCreate,
+    StepOrder,
     YearGoalCreate,
     YearGoalResponse,
     YearGoalUpdate,
@@ -106,3 +109,48 @@ async def set_month(
 ) -> YearGoalResponse:
     """Set a month's amount and note (any past month; a future one is refused). No amount and no note clears it."""
     return await service.set_month(db, goal_id, UUID(str(current_user.id)), month, data)
+
+
+@router.post("/year-goals/{goal_id}/steps", response_model=YearGoalResponse, status_code=status.HTTP_201_CREATED)
+async def add_step(
+    goal_id: UUID,
+    data: StepCreate,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Add a step to a goal made of steps, at any time of the year."""
+    return await service.add_step(db, goal_id, UUID(str(current_user.id)), data)
+
+
+@router.put("/year-goals/{goal_id}/steps/order", response_model=YearGoalResponse)
+async def reorder_steps(
+    goal_id: UUID,
+    data: StepOrder,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Put the steps in a new order: the body lists every step id once."""
+    return await service.reorder_steps(db, goal_id, UUID(str(current_user.id)), data)
+
+
+@router.patch("/year-goals/{goal_id}/steps/{step_id}", response_model=YearGoalResponse)
+async def change_step(
+    goal_id: UUID,
+    step_id: UUID,
+    data: StepChange,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Rename a step, tick it off (done), untick it (done false) or correct the month it was done in."""
+    return await service.change_step(db, goal_id, step_id, UUID(str(current_user.id)), data)
+
+
+@router.delete("/year-goals/{goal_id}/steps/{step_id}", response_model=YearGoalResponse)
+async def remove_step(
+    goal_id: UUID,
+    step_id: UUID,
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Remove a step. The last step of a goal can't be removed."""
+    return await service.remove_step(db, goal_id, step_id, UUID(str(current_user.id)))
