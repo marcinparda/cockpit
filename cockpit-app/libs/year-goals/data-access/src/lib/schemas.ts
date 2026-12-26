@@ -16,7 +16,13 @@ export const YearGoalSchema = z.object({
   category_name: z.string().nullable().optional(),
   starting_amount: z.number(),
   start_month: z.number().int(),
-  months: z.array(z.object({ month: z.number().int(), amount: z.number() })),
+  months: z.array(
+    z.object({
+      month: z.number().int(),
+      amount: z.number(),
+      note: z.string().nullable().optional(),
+    }),
+  ),
   total: z.number(),
   achieved: z.boolean(),
 });

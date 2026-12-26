@@ -14,6 +14,12 @@ export interface GoalPayload {
   starting_amount?: number;
 }
 
+export interface MonthPayload {
+  /** Null clears the amount. */
+  amount: number | null;
+  note: string | null;
+}
+
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export function useYearGoals(year: number) {
@@ -87,5 +93,24 @@ export function useYearGoalMutations() {
     onSuccess: refresh,
   });
 
-  return { createGoal, updateGoal, deleteGoal, changeProgress };
+  /** Replaces what a month holds: its amount (null clears it) and its note. */
+  const setMonth = useMutation({
+    mutationFn: ({
+      id,
+      month,
+      ...body
+    }: MonthPayload & { id: string; month: number }) =>
+      fetcher({
+        url: `${environments.apiUrl}${YEAR_GOALS_ENDPOINTS.MONTH(id, month)}`,
+        responseDataSchema: YearGoalSchema,
+        options: {
+          method: 'PUT',
+          headers: JSON_HEADERS,
+          body: JSON.stringify(body),
+        },
+      }),
+    onSuccess: refresh,
+  });
+
+  return { createGoal, updateGoal, deleteGoal, changeProgress, setMonth };
 }

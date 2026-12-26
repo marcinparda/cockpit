@@ -21,3 +21,8 @@ def total(starting_amount: float, month_amounts: list[float]) -> float:
 
 def is_achieved(total_amount: float, target: float) -> bool:
     return total_amount >= target
+
+
+def is_future_month(year: int, month: int, today: date) -> bool:
+    """A month that hasn't begun yet: no results can be recorded for it."""
+    return (year, month) > (today.year, today.month)

@@ -11,6 +11,7 @@ from src.services.year_goals.models import GoalCategory, YearGoal
 from src.services.year_goals.schemas import (
     GoalCategoryCreate,
     MonthAmount,
+    MonthChange,
     YearGoalCreate,
     YearGoalResponse,
     YearGoalUpdate,
@@ -100,3 +101,15 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
     goal = await _require_goal(db, goal_id, user_id)
     month = progress.progress_month(goal.year, clock.today())
     return _to_response(await repository.add_to_month(db, goal, month, delta))
+
+
+async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, data: MonthChange) -> YearGoalResponse:
+    """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
+    goal = await _require_goal(db, goal_id, user_id)
+    if progress.is_future_month(goal.year, month, clock.today()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A future month can't be filled in"
+        )
+    if data.amount is None and data.note is None:
+        return _to_response(await repository.clear_month(db, goal, month))
+    return _to_response(await repository.set_month(db, goal, month, data.amount or 0, data.note))

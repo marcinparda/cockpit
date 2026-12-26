@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_db
@@ -13,6 +13,7 @@ from src.services.year_goals import service
 from src.services.year_goals.schemas import (
     GoalCategoryCreate,
     GoalCategoryResponse,
+    MonthChange,
     ProgressChange,
     YearGoalCreate,
     YearGoalResponse,
@@ -93,3 +94,15 @@ async def change_progress(
 ) -> YearGoalResponse:
     """Add one to the current month's amount (delta 1), or take it back (delta -1)."""
     return await service.change_progress(db, goal_id, UUID(str(current_user.id)), data.delta)
+
+
+@router.put("/year-goals/{goal_id}/months/{month}", response_model=YearGoalResponse)
+async def set_month(
+    goal_id: UUID,
+    data: MonthChange,
+    month: int = Path(..., ge=1, le=12),
+    current_user: User = Depends(require_permission(Features.YEAR_GOALS, Actions.UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> YearGoalResponse:
+    """Set a month's amount and note (any past month; a future one is refused). No amount and no note clears it."""
+    return await service.set_month(db, goal_id, UUID(str(current_user.id)), month, data)
