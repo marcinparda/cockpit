@@ -1,0 +1,125 @@
+import { Link, useParams } from 'react-router-dom';
+import { LoadingFallback } from '@cockpit-app/shared-react-ui';
+import { useYearGoals } from '@cockpit-app/year-goals-data-access';
+import { EmptyState, LazyGoalMonthsChart } from '@cockpit-app/year-goals-ui';
+import { goalColor, MONTH_NAMES, monthRows, progressMonth } from './goals';
+
+const BACK = (
+  <Link to="/" className="text-sm underline">
+    Back to the year
+  </Link>
+);
+
+/** A goal's history: a chart of its months, the best month and the notes. */
+export function GoalPage() {
+  const { id } = useParams();
+  const today = new Date();
+  const year = today.getFullYear();
+  const { data: goals = [], isLoading } = useYearGoals(year);
+
+  if (isLoading) return <LoadingFallback />;
+
+  const index = goals.findIndex((g) => g.id === id);
+  const goal = goals[index];
+  if (!goal) {
+    return (
+      <main className="container mx-auto max-w-md px-4 py-6">
+        <EmptyState
+          title="Goal not found"
+          description="This goal doesn't exist in this year."
+          action={BACK}
+        />
+      </main>
+    );
+  }
+
+  const rows = monthRows(goal, progressMonth(year, today));
+  const hasRecords = rows.some((r) => r.amount !== null);
+  const unit = goal.unit ? ` ${goal.unit}` : '';
+  const best = rows.find((r) => r.month === goal.best_month);
+  const notes = rows.filter((r) => r.note);
+
+  return (
+    <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      <header className="flex flex-col gap-1">
+        {BACK}
+        <h1 className="text-2xl font-bold">{goal.name}</h1>
+        <p className="text-muted-foreground text-sm">
+          {goal.total} of {goal.target}
+          {unit} in {goal.year}
+          {goal.achieved ? '. Achieved.' : '.'}
+        </p>
+        {goal.starting_amount > 0 && (
+          <p className="text-muted-foreground text-sm">
+            Starting amount: {goal.starting_amount}
+            {unit}, not part of any month.
+          </p>
+        )}
+      </header>
+      {!hasRecords ? (
+        <EmptyState
+          title="No months recorded yet"
+          description="Add progress with +1 or fill in a month, and its history shows here."
+          action={
+            <Link to="/month" className="text-sm underline">
+              Fill in a month
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <p className="font-medium">
+            {best
+              ? `Best month: ${MONTH_NAMES[best.month - 1]} with ${best.amount}${unit}`
+              : 'No best month yet'}
+          </p>
+          <div role="img" aria-label={`Chart of ${goal.name} by month`}>
+            <LazyGoalMonthsChart
+              points={rows.map((r) => ({
+                label: MONTH_NAMES[r.month - 1].slice(0, 3),
+                amount: r.amount,
+              }))}
+              bestIndex={rows.findIndex((r) => r.month === goal.best_month)}
+              color={goalColor(index)}
+            />
+          </div>
+          <table className="w-full text-sm">
+            <caption className="sr-only">{goal.name} by month</caption>
+            <thead>
+              <tr className="text-muted-foreground text-left">
+                <th className="py-1 font-medium">Month</th>
+                <th className="py-1 font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.month} className="border-t">
+                  <td className="py-1">{MONTH_NAMES[r.month - 1]}</td>
+                  <td className="py-1">
+                    {r.amount === null ? 'No record' : `${r.amount}${unit}`}
+                    {r.month === goal.best_month && ' (best)'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {notes.length > 0 && (
+            <section aria-label="Notes" className="flex flex-col gap-1">
+              <h2 className="font-semibold">Notes</h2>
+              <ul className="flex flex-col gap-1 text-sm">
+                {notes.map((r) => (
+                  <li key={r.month}>
+                    <span className="font-medium">
+                      {MONTH_NAMES[r.month - 1]}:
+                    </span>{' '}
+                    {r.note}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

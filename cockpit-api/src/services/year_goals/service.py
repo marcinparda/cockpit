@@ -34,6 +34,7 @@ def _to_response(goal: YearGoal) -> YearGoalResponse:
         months=[MonthAmount.model_validate(m) for m in goal.months],
         total=total,
         achieved=progress.is_achieved(total, goal.target),
+        best_month=progress.best_month([(m.month, m.amount) for m in goal.months]),
     )
 
 

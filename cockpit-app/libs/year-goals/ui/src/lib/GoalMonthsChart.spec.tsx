@@ -1,0 +1,60 @@
+import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { GoalMonthsChart } from './GoalMonthsChart';
+import { LazyGoalMonthsChart } from './LazyGoalMonthsChart';
+
+let chartData: unknown[] = [];
+
+// recharts needs a real layout; the mock draws each bar's label the way the chart would.
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  BarChart: ({ data, children }: { data: unknown[]; children: ReactNode }) => {
+    chartData = data;
+    return <svg>{children}</svg>;
+  },
+  Bar: ({ children }: { children: ReactNode }) => <g>{children}</g>,
+  Cell: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  LabelList: ({ content }: { content: (props: unknown) => ReactNode }) => (
+    <>
+      {chartData.map((_, index) => (
+        <g key={index}>{content({ x: 0, y: 10, width: 10, index })}</g>
+      ))}
+    </>
+  ),
+}));
+
+describe('GoalMonthsChart', () => {
+  it('labels a missing month with a dash, a zero month with 0 and the best month with a star', () => {
+    render(
+      <GoalMonthsChart
+        points={[
+          { label: 'Jan', amount: 4 },
+          { label: 'Feb', amount: null },
+          { label: 'Mar', amount: 0 },
+        ]}
+        bestIndex={0}
+        color="#3b82f6"
+      />,
+    );
+
+    expect(screen.getByText('★ 4')).toBeInTheDocument();
+    expect(screen.getByText('–')).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
+  it('loads on demand behind a loading state', async () => {
+    render(
+      <LazyGoalMonthsChart
+        points={[{ label: 'Jan', amount: 1 }]}
+        color="#3b82f6"
+      />,
+    );
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+  });
+});

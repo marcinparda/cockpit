@@ -82,6 +82,7 @@ class YearGoalResponse(BaseModel):
     months: list[MonthAmount]
     total: float
     achieved: bool
+    best_month: int | None = None
 
 
 class ProgressChange(BaseModel):

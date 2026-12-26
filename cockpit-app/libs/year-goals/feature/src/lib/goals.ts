@@ -107,3 +107,22 @@ export function parseAmount(text: string): number | null | undefined {
   const value = Number(text);
   return Number.isFinite(value) && value >= 0 ? value : undefined;
 }
+
+export interface MonthRow {
+  month: number;
+  /** Null: no record for the month, which is not the same as 0. */
+  amount: number | null;
+  note: string | null;
+}
+
+/** Every month from January to `lastMonth`, with what was recorded in it. */
+export function monthRows(goal: YearGoal, lastMonth: number): MonthRow[] {
+  return Array.from({ length: lastMonth }, (_, i) => {
+    const record = goal.months.find((m) => m.month === i + 1);
+    return {
+      month: i + 1,
+      amount: record?.amount ?? null,
+      note: record?.note ?? null,
+    };
+  });
+}

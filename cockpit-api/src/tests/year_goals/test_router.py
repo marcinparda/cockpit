@@ -79,6 +79,39 @@ class TestListGoals:
         assert [g["name"] for g in listed] == ["This year"]
 
 
+class TestBestMonth:
+    async def put(self, api, goal, month, amount):
+        return (await api.client.put(f"{GOALS}/{goal['id']}/months/{month}", json={"amount": amount})).json()
+
+    async def test_is_the_month_with_the_largest_amount(self, api):
+        goal = (await add_goal(api.client)).json()
+        await self.put(api, goal, 1, 2)
+        await self.put(api, goal, 2, 7)
+        after = await self.put(api, goal, 3, 4)
+
+        assert after["best_month"] == 2
+
+    async def test_an_earlier_month_wins_a_tie(self, api):
+        goal = (await add_goal(api.client)).json()
+        await self.put(api, goal, 1, 5)
+        after = await self.put(api, goal, 3, 5)
+
+        assert after["best_month"] == 1
+
+    async def test_is_none_without_progress(self, api):
+        goal = (await add_goal(api.client, starting_amount=10)).json()
+        assert goal["best_month"] is None
+
+        after = await self.put(api, goal, 2, 0)
+        assert after["best_month"] is None
+
+    async def test_ignores_the_starting_amount(self, api):
+        goal = (await add_goal(api.client, starting_amount=50)).json()
+        after = await self.put(api, goal, 2, 3)
+
+        assert after["best_month"] == 2
+
+
 class TestProgress:
     async def test_plus_one_adds_to_the_current_month(self, api):
         goal = (await add_goal(api.client)).json()
