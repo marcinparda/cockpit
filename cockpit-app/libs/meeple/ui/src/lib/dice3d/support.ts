@@ -1,5 +1,5 @@
 /** Whether the system asks for less motion. */
-export const prefersReducedMotion = () =>
+const prefersReducedMotion = () =>
   typeof matchMedia === 'function' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 

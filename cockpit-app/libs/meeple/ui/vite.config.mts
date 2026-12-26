@@ -48,7 +48,13 @@ export default defineConfig(() => ({
       provider: 'v8' as const,
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/index.ts'],
+      // The WebGL drawing needs a GPU: the Roll in 3D journey covers it.
+      exclude: [
+        'src/index.ts',
+        'src/lib/dice3d/scene.ts',
+        'src/lib/dice3d/faces.ts',
+        'src/lib/dice3d/DiceTable3D.tsx',
+      ],
       reporter: ['text-summary', 'lcov'],
     },
     setupFiles: './setupTests.ts',

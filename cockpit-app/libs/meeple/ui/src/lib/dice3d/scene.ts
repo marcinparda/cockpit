@@ -35,9 +35,6 @@ import {
   sidesOfEvent,
 } from './orientation';
 
-/** The longest a throw takes, in seconds, delays included. */
-export const MAX_THROW_SECONDS = 2;
-
 const S = 1.2;
 const RADIUS: Record<DieStyle, number> = { wood: 0.13, resin: 0.06, ink: 0.09 };
 const DURATION: Record<DieStyle, number> = {
