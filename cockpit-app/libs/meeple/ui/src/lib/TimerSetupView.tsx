@@ -112,7 +112,7 @@ export function TimerSetupView({ onStart }: TimerSetupViewProps) {
               />
               <button
                 type="button"
-                className="size-9 shrink-0 rounded-full border"
+                className="size-11 shrink-0 rounded-full border"
                 style={{ backgroundColor: player.color }}
                 aria-label={`Change colour of player ${i + 1}`}
                 onClick={() => edit(i, { color: nextColor(player.color) })}

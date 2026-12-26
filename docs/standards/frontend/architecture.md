@@ -35,7 +35,7 @@ Enforced by: audit | script (scripts/standards-checks/frontend-workspace)
 
 | Library | Tags | Holds |
 |---------|------|-------|
-| Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside (nav items optional: one-page Apps pass none) |
+| Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside (nav items optional: one-page Apps pass none), except Meeple, which draws its own "On the table" frame ([Meeple](../../projects/meeple/README.md#look-on-the-table)) |
 | Shared feature (`shared-react-feature`) | `scope:shared`, `type:feature` | Data-connected components used by two or more Apps: `PermissionGuard`, `RequireUser`, `UserMenu` |
 | App util (`libs/<app>/util`) | `scope:<app>`, `type:util` | Types and pure helpers that both the App's data-access and UI need (they can't import each other); then the `createXMock` factories live in its test-only `/testing` entry point |
 | App data-access (`libs/<app>/data-access`) | `scope:<app>`, `type:data-access` | One App's API layer: zod schemas, endpoints, TanStack Query hooks; `createXMock` factories in a test-only `/testing` entry point when the App has no util lib |
@@ -117,7 +117,7 @@ cockpit-app/
     ├── year-goals/data-access/        # Year Goals API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
-    ├── meeple/ui/                     # Meeple App UI (helper grid, settings view; pure)
+    ├── meeple/ui/                     # Meeple App UI (table parts, helper table, settings view, timer views; pure)
     ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry
     ├── year-goals/ui/                 # Year Goals App UI (empty state; pure)
     ├── year-goals/feature/            # Year Goals access gate (Permission check) and the Year, Month and Plan pages
