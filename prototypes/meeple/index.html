@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meeple look prototype</title>
+<meta name="claude:search" content="Clickable phone-size prototype of Meeple, an app with helpers for board game nights: a turn timer, 3D dice, the Spy party game and a narrator for recordings. A person taps through every screen and switches between three looks of the app and three styles of rolling 3D dice. Made-up data, nothing is saved.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Figtree:wght@400;600;800&family=Almendra:wght@700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- PROTOTYPE for issue #463. Throwaway: three looks of Meeple and three 3D dice, switchable from the bottom bar. -->
+<div id="stage"><div id="app"></div></div>
+<div id="bar" role="toolbar" aria-label="Prototype switcher">
+  <div class="sw"><button data-sw="look" data-by="-1" aria-label="Previous look">‹</button><span id="lookname"></span><button data-sw="look" data-by="1" aria-label="Next look">›</button></div>
+  <div class="sw"><button data-sw="die" data-by="-1" aria-label="Previous dice">‹</button><span id="diename"></span><button data-sw="die" data-by="1" aria-label="Next dice">›</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="dice.js"></script>
+<script src="core.js"></script>
+<script src="looks.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
