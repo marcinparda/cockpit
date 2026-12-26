@@ -99,5 +99,4 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
     """Add `delta` (+1, or -1 to undo) to the current month's amount; an amount never goes below zero."""
     goal = await _require_goal(db, goal_id, user_id)
     month = progress.progress_month(goal.year, clock.today())
-    current = next((m.amount for m in goal.months if m.month == month), 0.0)
-    return _to_response(await repository.set_month_amount(db, goal, month, max(0.0, current + delta)))
+    return _to_response(await repository.add_to_month(db, goal, month, delta))

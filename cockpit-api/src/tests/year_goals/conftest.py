@@ -55,14 +55,14 @@ class FakeStore:
         async def delete_goal(db, goal):
             self.goals.remove(goal)
 
-        async def set_month_amount(db, goal, month, amount):
+        async def add_to_month(db, goal, month, delta):
             from src.services.year_goals.models import GoalMonth
 
             record = next((m for m in goal.months if m.month == month), None)
             if record is None:
-                goal.months.append(GoalMonth(month=month, amount=amount))
+                goal.months.append(GoalMonth(month=month, amount=max(0, delta)))
             else:
-                record.amount = amount
+                record.amount = max(0, record.amount + delta)
             return goal
 
         for fake in (
@@ -75,7 +75,7 @@ class FakeStore:
             create_goal,
             update_goal,
             delete_goal,
-            set_month_amount,
+            add_to_month,
         ):
             monkeypatch.setattr(repository, fake.__name__, fake)
 
