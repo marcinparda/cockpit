@@ -20,6 +20,7 @@ PAYMENT_REQUESTS_QUEUE = "payments.payment-requests"
 PAYMENT_REQUESTS_KEY = "payment.requested"
 REFUND_REQUESTS_QUEUE = "payments.refund-requests"
 REFUND_REQUESTS_KEY = "payment.refund_requested"
+QUEUES = [PAYMENT_REQUESTS_QUEUE, REFUND_REQUESTS_QUEUE]
 
 
 def parse(envelope: Envelope) -> PaymentRequestedV1:

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, consumers, messaging
 from app.db import Base, Payment, engine, session_maker
+from app.logs import RequestContextMiddleware, configure_logging
 
 
 @asynccontextmanager
@@ -32,7 +33,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+configure_logging("payments")
 app = FastAPI(title="Payments", lifespan=lifespan)
+app.add_middleware(RequestContextMiddleware)
 
 
 async def db_session() -> AsyncIterator[AsyncSession]:

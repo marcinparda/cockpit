@@ -11,11 +11,11 @@ EVENTS = [
     ("Indie Night", "The Cellar"),
 ]
 ROWS = "ABC"
-SEATS_PER_ROW = 6
+SEATS_PER_ROW = 8
 
 
 async def seed(session: AsyncSession) -> None:
-    """Three events with 18 seats each, a few of them already held or reserved. Runs on an empty database only."""
+    """Three events with 24 seats each, a few of them already held or reserved. Runs on an empty database only."""
     if await session.scalar(select(func.count()).select_from(Event)):
         return
     today = datetime.now(UTC).replace(hour=19, minute=0, second=0, microsecond=0)

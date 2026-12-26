@@ -9,6 +9,7 @@ PAYMENT_EVENTS_QUEUE = "reservations.payment-events"
 PAYMENT_EVENTS_KEY = "payment.succeeded"
 PAYMENT_FAILURES_QUEUE = "reservations.payment-failures"
 PAYMENT_FAILURES_KEY = "payment.failed"
+QUEUES = [PAYMENT_EVENTS_QUEUE, PAYMENT_FAILURES_QUEUE]
 
 
 def parse(envelope: Envelope) -> PaymentSucceededV1:

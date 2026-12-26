@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, tokens
 from app.db import Base, User, engine, session_maker
+from app.logs import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging, current_request_id
 
 
 @asynccontextmanager
@@ -34,13 +35,17 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 logger = logging.getLogger(__name__)
 
+configure_logging("gateway")
 app = FastAPI(title="Reservations demo gateway", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[config.FRONTEND_ORIGIN],
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
+    expose_headers=[REQUEST_ID_HEADER],
 )
+# Outermost, so even a 401 or a 502 carries the identifier.
+app.add_middleware(RequestContextMiddleware, mint=True)
 
 
 async def db_session() -> AsyncIterator[AsyncSession]:
@@ -134,7 +139,13 @@ async def _forward(
     """Send the request to a service and pass its status and body through; 502 when it can't be reached."""
     client: httpx.AsyncClient = getattr(request.app.state, service)
     try:
-        upstream = await client.request(method, path, params=params, json=body)
+        upstream = await client.request(
+            method,
+            path,
+            params=params,
+            json=body,
+            headers={REQUEST_ID_HEADER: current_request_id.get() or ""} if current_request_id.get() else None,
+        )
     except httpx.HTTPError as error:
         logger.exception("Request to %s failed: %s", service, path)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{service.capitalize()} is unavailable") from error
