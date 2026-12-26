@@ -33,6 +33,13 @@ class PaymentFailedV1(BaseModel):
     reason: str = Field(min_length=1)
 
 
+class PaymentRefundRequestedV1(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    payment_id: uuid.UUID
+    reservation_id: uuid.UUID
+
+
 def payment_succeeded(data: PaymentSucceededV1) -> OutboxEvent:
     return OutboxEvent(type="payment.succeeded", version=1, payload=data.model_dump(mode="json"))
 
