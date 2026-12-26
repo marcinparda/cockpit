@@ -4,7 +4,7 @@ description: "Take a GitHub issue from branch to reviewed PR: branch, /tdd build
 disable-model-invocation: true
 ---
 
-Implement GitHub issue `$ARGUMENTS` end to end, ending on an open PR carrying its own review. The issue closes itself when the PR merges.
+Implement GitHub issue `$ARGUMENTS` end to end, ending on an open PR carrying its own review, with green checks. The issue closes itself when the PR merges.
 
 Tracker operations use the `gh` CLI (`docs/agents/issue-tracker.md`). Where a GitHub MCP server is connected, its issue and PR tools do the same job; `gh` is the default.
 
@@ -83,6 +83,14 @@ Run /pr-evidence on the PR. When it stops on a missing tool or a failing journey
 
 Done when `gh pr view <pr> --comments` shows the Journeys comment, or /pr-evidence reported why it posted none.
 
-## 9. Report
+## 9. Wait for the checks and fix what fails with /fixing-failed-checks
 
-Give the user the PR link. The skill ends here. Merging, approving and declining are theirs.
+The review and the evidence took most of the checks' time, so wait now. Run /fixing-failed-checks on the PR with at most two rounds of fixes, and at most 45 minutes of waiting in all (the wait runs in the foreground: `timeout`, never a background command). A fix that changes the code is pushed, so it needs no new review round; what it fixed goes into a short comment on the PR.
+
+When the checks stay red or the time runs out, leave the PR open, don't hand the issue back and don't label it: the repair workflow (`docs/agents/repair-checks.md`) takes over. Name each red check and why it was not fixed in the report.
+
+Done when every check is green, or the report names the red checks and why they were not fixed.
+
+## 10. Report
+
+Give the user the PR link, and the state of its checks. The skill ends here. Merging, approving and declining are theirs.

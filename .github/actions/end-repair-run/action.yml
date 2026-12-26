@@ -1,0 +1,46 @@
+name: End a repair run
+description: Records a repair attempt on the PR (pushed or failed), hands the PR to a human with ready-for-human after two failed attempts, comments once on a failure outside the PR, or on release leaves the PR unchanged and writes the reason to the job summary (end-repair-run.sh). Needs actions/checkout first.
+
+inputs:
+  token:
+    description: Token the PR is edited with.
+    required: true
+  pr:
+    description: Number of the PR.
+    required: true
+  outcome:
+    description: pushed, failed, exhausted, outside-cause or release.
+    required: true
+  reason:
+    description: Why the run ended this way; goes into the comment, or the job summary on a release.
+    required: false
+    default: ''
+  run-url:
+    description: Link to the Actions run, put in the comment.
+    required: true
+  bot-login:
+    description: Login of the bot whose comments hold the attempt count.
+    required: true
+  body-file:
+    description: Optional file with what failed and what was tried, put in the comment.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: End the run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_URL: ${{ inputs.run-url }}
+        BOT_LOGIN: ${{ inputs.bot-login }}
+        PR: ${{ inputs.pr }}
+        OUTCOME: ${{ inputs.outcome }}
+        REASON: ${{ inputs.reason }}
+        BODY_FILE: ${{ inputs.body-file }}
+      run: |
+        args=()
+        if [ -n "$BODY_FILE" ]; then args+=(--body-file "$BODY_FILE"); fi
+        bash "$GITHUB_ACTION_PATH/end-repair-run.sh" "$PR" "$OUTCOME" "$REASON" "${args[@]}"
