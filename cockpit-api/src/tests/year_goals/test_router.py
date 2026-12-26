@@ -85,7 +85,7 @@ class TestProgress:
 
         after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
 
-        assert after["months"] == [{"month": 3, "amount": 1}]
+        assert after["months"] == [{"month": 3, "amount": 1, "note": None}]
         assert (after["total"], after["achieved"]) == (1, False)
 
     async def test_a_wrong_tap_can_be_undone(self, api):
@@ -116,7 +116,7 @@ class TestProgress:
         after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
 
         assert after["total"] == 11
-        assert after["months"] == [{"month": 3, "amount": 1}]
+        assert after["months"] == [{"month": 3, "amount": 1, "note": None}]
 
     async def test_a_new_month_adds_a_new_record(self, api):
         goal = (await add_goal(api.client)).json()
@@ -125,7 +125,7 @@ class TestProgress:
 
         after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
 
-        assert after["months"] == [{"month": 3, "amount": 1}, {"month": 4, "amount": 1}]
+        assert after["months"] == [{"month": 3, "amount": 1, "note": None}, {"month": 4, "amount": 1, "note": None}]
         assert after["total"] == 2
 
     async def test_a_past_year_changes_december(self, api):
@@ -133,12 +133,93 @@ class TestProgress:
 
         after = (await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 1})).json()
 
-        assert after["months"] == [{"month": 12, "amount": 1}]
+        assert after["months"] == [{"month": 12, "amount": 1, "note": None}]
 
     async def test_only_plus_or_minus_one_is_accepted(self, api):
         goal = (await add_goal(api.client)).json()
         response = await api.client.post(f"{GOALS}/{goal['id']}/progress", json={"delta": 5})
         assert response.status_code == 422
+
+
+class TestMonth:
+    def url(self, goal, month):
+        return f"{GOALS}/{goal['id']}/months/{month}"
+
+    async def test_fills_in_a_past_month_and_the_total_follows(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        after = (await api.client.put(self.url(goal, 2), json={"amount": 4, "note": "A good month"})).json()
+
+        assert after["months"] == [{"month": 2, "amount": 4, "note": "A good month"}]
+        assert after["total"] == 4
+
+    async def test_a_month_can_be_raised_and_lowered_in_place(self, api):
+        goal = (await add_goal(api.client)).json()
+        await api.client.put(self.url(goal, 2), json={"amount": 4})
+
+        raised = (await api.client.put(self.url(goal, 2), json={"amount": 6})).json()
+        lowered = (await api.client.put(self.url(goal, 2), json={"amount": 1})).json()
+
+        assert raised["total"] == 6
+        assert lowered["months"] == [{"month": 2, "amount": 1, "note": None}]
+
+    async def test_clearing_a_month_removes_it(self, api):
+        goal = (await add_goal(api.client)).json()
+        await api.client.put(self.url(goal, 2), json={"amount": 4})
+
+        after = (await api.client.put(self.url(goal, 2), json={"amount": None, "note": None})).json()
+
+        assert after["months"] == []
+        assert after["total"] == 0
+
+    async def test_a_note_alone_keeps_the_month_with_no_amount(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        after = (await api.client.put(self.url(goal, 2), json={"amount": None, "note": "Was ill"})).json()
+
+        assert after["months"] == [{"month": 2, "amount": 0, "note": "Was ill"}]
+
+    async def test_a_blank_note_is_no_note(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        after = (await api.client.put(self.url(goal, 2), json={"amount": 2, "note": "   "})).json()
+
+        assert after["months"][0]["note"] is None
+
+    async def test_the_current_month_can_be_filled_in(self, api):
+        goal = (await add_goal(api.client)).json()
+        response = await api.client.put(self.url(goal, 3), json={"amount": 2})
+        assert response.status_code == 200
+
+    async def test_a_future_month_is_refused(self, api):
+        goal = (await add_goal(api.client)).json()
+
+        response = await api.client.put(self.url(goal, 4), json={"amount": 2})
+
+        assert response.status_code == 422
+        assert api.store.goals[0].months == []
+
+    async def test_every_month_of_a_future_year_is_refused(self, api):
+        goal = (await add_goal(api.client, year=2027)).json()
+        response = await api.client.put(self.url(goal, 1), json={"amount": 2})
+        assert response.status_code == 422
+
+    async def test_every_month_of_a_past_year_can_be_filled_in(self, api):
+        goal = (await add_goal(api.client, year=2025)).json()
+        response = await api.client.put(self.url(goal, 12), json={"amount": 2})
+        assert response.status_code == 200
+
+    @pytest.mark.parametrize("path,body", [("0", {"amount": 1}), ("13", {"amount": 1}), ("2", {"amount": -1})])
+    async def test_rejects_a_bad_month_or_amount(self, api, path, body):
+        goal = (await add_goal(api.client)).json()
+        response = await api.client.put(f"{GOALS}/{goal['id']}/months/{path}", json=body)
+        assert response.status_code == 422
+
+    async def test_another_users_goal_is_a_404(self, api):
+        goal = (await add_goal(api.client)).json()
+        other = api.as_user()
+        response = await other.put(self.url(goal, 2), json={"amount": 2})
+        assert response.status_code == 404
 
 
 class TestEditAndDelete:

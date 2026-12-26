@@ -75,3 +75,29 @@ export function validateGoalForm(values: GoalFormValues): GoalFormErrors {
   }
   return errors;
 }
+
+export const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export function noteInMonth(goal: YearGoal, month: number): string {
+  return goal.months.find((m) => m.month === month)?.note ?? '';
+}
+
+/** What an amount field holds: empty is cleared (null), a number below 0 or not a number is invalid (undefined). */
+export function parseAmount(text: string): number | null | undefined {
+  if (text.trim() === '') return null;
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
+}

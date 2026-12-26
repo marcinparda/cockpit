@@ -6,7 +6,7 @@ No business logic — pure DB query layer.
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,6 +80,29 @@ async def add_to_month(db: AsyncSession, goal: YearGoal, month: int, delta: int)
             set_={"amount": func.greatest(0, GoalMonth.amount + delta), "updated_at": func.now()},
         )
     )
+    await db.commit()
+    await db.refresh(goal)
+    return goal
+
+
+async def set_month(db: AsyncSession, goal: YearGoal, month: int, amount: float, note: str | None) -> YearGoal:
+    """Set the month's amount and note in place, creating the month's record when missing."""
+    await db.execute(
+        insert(GoalMonth)
+        .values(goal_id=goal.id, month=month, amount=amount, note=note)
+        .on_conflict_do_update(
+            index_elements=["goal_id", "month"],
+            set_={"amount": amount, "note": note, "updated_at": func.now()},
+        )
+    )
+    await db.commit()
+    await db.refresh(goal)
+    return goal
+
+
+async def clear_month(db: AsyncSession, goal: YearGoal, month: int) -> YearGoal:
+    """Remove the month's record."""
+    await db.execute(delete(GoalMonth).where(GoalMonth.goal_id == goal.id, GoalMonth.month == month))
     await db.commit()
     await db.refresh(goal)
     return goal

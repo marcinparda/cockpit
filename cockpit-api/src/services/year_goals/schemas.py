@@ -63,6 +63,7 @@ class YearGoalUpdate(BaseModel):
 class MonthAmount(BaseModel):
     month: int
     amount: float
+    note: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -87,3 +88,17 @@ class ProgressChange(BaseModel):
     """+1 adds one to the month's amount; -1 takes it back."""
 
     delta: Literal[1, -1]
+
+
+class MonthChange(BaseModel):
+    """What a month holds after saving: an amount (null clears it) and an optional note."""
+
+    amount: float | None = Field(default=None, ge=0)
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def _blank_is_no_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None

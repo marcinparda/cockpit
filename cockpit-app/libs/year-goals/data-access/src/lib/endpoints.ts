@@ -3,6 +3,8 @@ export const YEAR_GOALS_ENDPOINTS = {
   CREATE: '/api/v1/year-goals',
   UPDATE: (id: string) => `/api/v1/year-goals/${id}`,
   DELETE: (id: string) => `/api/v1/year-goals/${id}`,
+  MONTH: (id: string, month: number) =>
+    `/api/v1/year-goals/${id}/months/${month}`,
   PROGRESS: (id: string) => `/api/v1/year-goals/${id}/progress`,
 } as const;
 

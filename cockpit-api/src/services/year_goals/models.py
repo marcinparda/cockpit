@@ -96,5 +96,6 @@ class GoalMonth(BaseModel):
     )
     month: Mapped[int] = mapped_column(Integer, nullable=False)
     amount: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
     goal: Mapped[YearGoal] = relationship("YearGoal", back_populates="months", init=False)
