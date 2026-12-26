@@ -17,6 +17,7 @@ import {
   progressMonth,
   targetText,
 } from './goals';
+import { useSelectedYear, YearSwitcher, yearQuery } from './selectedYear';
 
 /** Phone tap targets: 44px below `md`, the usual size from `md` up. */
 const TAP = 'size-11 md:size-9';
@@ -29,7 +30,7 @@ interface Draft {
 
 export function MonthPage() {
   const today = new Date();
-  const year = today.getFullYear();
+  const [year, selectYear] = useSelectedYear();
   const currentMonth = progressMonth(year, today);
   const { data: allGoals = [], isLoading } = useYearGoals(year);
   // Steps are ticked off on the goal's own page, not filled in per month.
@@ -113,6 +114,16 @@ export function MonthPage() {
     <div className="container mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Month</h1>
+        <YearSwitcher
+          year={year}
+          onChange={(next) => {
+            selectYear(next);
+            setMonthNumber(progressMonth(next, today));
+            setDrafts({});
+            setInvalid(new Map());
+            setFailed(false);
+          }}
+        />
         <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
@@ -144,7 +155,7 @@ export function MonthPage() {
           title="Nothing to fill in"
           description="Once the year has goals, you can record a whole month here."
           action={
-            <Link to="/plan" className="text-sm underline">
+            <Link to={`/plan${yearQuery(year)}`} className="text-sm underline">
               Plan the year
             </Link>
           }

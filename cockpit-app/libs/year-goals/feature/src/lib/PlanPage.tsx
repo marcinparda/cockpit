@@ -12,11 +12,13 @@ import {
   Button,
 } from '@cockpit-app/shared-react-ui';
 import {
+  useGoalYears,
   useYearGoalMutations,
   useYearGoals,
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
 import { EmptyState } from '@cockpit-app/year-goals-ui';
+import { CopyGoals } from './CopyGoals';
 import { GoalForm } from './GoalForm';
 import { targetText } from './goals';
 
@@ -29,6 +31,8 @@ export function PlanPage() {
   const [reason, setReason] = useState('');
   const [added, setAdded] = useState(0);
   const { data: goals = [] } = useYearGoals(year);
+  const { data: yearsWithGoals = [] } = useGoalYears();
+  const hasEarlier = yearsWithGoals.some((y) => y < year);
   const { deleteGoal, dropGoal, takeBackGoal } = useYearGoalMutations();
 
   return (
@@ -58,7 +62,11 @@ export function PlanPage() {
         {goals.length === 0 ? (
           <EmptyState
             title="No goals planned"
-            description="Goals you write down for the year will be listed here."
+            description={
+              hasEarlier
+                ? 'Goals you write down or copy for the year will be listed here.'
+                : 'Add your first goal below. Goals you write down for the year will be listed here.'
+            }
           />
         ) : (
           <ul className="divide-y">
@@ -135,6 +143,8 @@ export function PlanPage() {
           </ul>
         )}
       </section>
+
+      <CopyGoals year={year} existing={goals} />
 
       <section aria-label="Add a goal" className="flex flex-col gap-2">
         <h2 className="text-muted-foreground text-sm font-semibold">

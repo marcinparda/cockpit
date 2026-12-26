@@ -16,21 +16,25 @@ import {
   progressMonth,
   targetText,
 } from './goals';
-
-const BACK = (
-  <Link to="/" className={`${LINK_TAP} text-sm underline`}>
-    Back to the year
-  </Link>
-);
+import { useSelectedYear, yearQuery } from './selectedYear';
 
 /** A goal's history: a chart of its months, the best month and the notes. */
 export function GoalPage() {
   const { id } = useParams();
   const today = new Date();
-  const year = today.getFullYear();
+  const [year] = useSelectedYear();
   const { data: goals = [], isLoading } = useYearGoals(year);
 
   if (isLoading) return <LoadingFallback />;
+
+  const BACK = (
+    <Link
+      to={`/${yearQuery(year)}`}
+      className={`${LINK_TAP} text-sm underline`}
+    >
+      Back to the year
+    </Link>
+  );
 
   const index = goals.findIndex((g) => g.id === id);
   const goal = goals[index];
@@ -90,7 +94,10 @@ export function GoalPage() {
           title="No months recorded yet"
           description="Add progress with +1 or fill in a month, and its history shows here."
           action={
-            <Link to="/month" className={`${LINK_TAP} text-sm underline`}>
+            <Link
+              to={`/month${yearQuery(year)}`}
+              className={`${LINK_TAP} text-sm underline`}
+            >
               Fill in a month
             </Link>
           }

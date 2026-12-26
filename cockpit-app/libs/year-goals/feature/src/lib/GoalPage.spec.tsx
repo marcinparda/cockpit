@@ -12,6 +12,7 @@ import { GoalPage } from './GoalPage';
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: vi.fn(),
+  useGoalYears: vi.fn(() => ({ data: [] })),
   useYearGoalMutations: vi.fn(() => ({})),
 }));
 
@@ -177,5 +178,25 @@ describe('GoalPage', () => {
     expect(
       screen.queryByText('No months recorded yet'),
     ).not.toBeInTheDocument();
+  });
+
+  it('opens a goal of an earlier year and goes back to that year', () => {
+    const goal = createGoalMock({ year: 2025, name: 'Old goal' });
+    vi.mocked(dataAccess.useYearGoals).mockReturnValue({
+      data: [goal],
+      isLoading: false,
+    } as never);
+    render(
+      <MemoryRouter initialEntries={[`/goal/${goal.id}?year=2025`]}>
+        <Routes>
+          <Route path="/goal/:id" element={<GoalPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(dataAccess.useYearGoals).toHaveBeenCalledWith(2025);
+    expect(
+      screen.getByRole('link', { name: 'Back to the year' }),
+    ).toHaveAttribute('href', '/?year=2025');
   });
 });

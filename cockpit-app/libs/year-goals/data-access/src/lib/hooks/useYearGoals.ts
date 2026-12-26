@@ -51,6 +51,25 @@ export function useYearGoals(year: number) {
   });
 }
 
+/** The years in which the User has goals, latest first. */
+export function useGoalYears() {
+  return useQuery<number[]>({
+    queryKey: queryKeys.yearGoals.years(),
+    queryFn: () =>
+      fetcher({
+        url: `${environments.apiUrl}${YEAR_GOALS_ENDPOINTS.YEARS}`,
+        responseDataSchema: z.number().int().array(),
+      }),
+  });
+}
+
+export interface CopyPayload {
+  from_year: number;
+  to_year: number;
+  /** Each chosen goal, with the target it gets in the new year. */
+  goals: { goal_id: string; target?: number }[];
+}
+
 export function useYearGoalMutations() {
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -63,6 +82,21 @@ export function useYearGoalMutations() {
       fetcher({
         url: `${environments.apiUrl}${YEAR_GOALS_ENDPOINTS.CREATE}`,
         responseDataSchema: YearGoalSchema,
+        options: {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify(payload),
+        },
+      }),
+    onSuccess: refresh,
+  });
+
+  /** Copies chosen goals of an earlier year, without results, notes, ticks or the Starting amount. */
+  const copyGoals = useMutation({
+    mutationFn: (payload: CopyPayload) =>
+      fetcher({
+        url: `${environments.apiUrl}${YEAR_GOALS_ENDPOINTS.COPY}`,
+        responseDataSchema: YearGoalSchema.array(),
         options: {
           method: 'POST',
           headers: JSON_HEADERS,
@@ -194,6 +228,7 @@ export function useYearGoalMutations() {
 
   return {
     createGoal,
+    copyGoals,
     updateGoal,
     deleteGoal,
     dropGoal,

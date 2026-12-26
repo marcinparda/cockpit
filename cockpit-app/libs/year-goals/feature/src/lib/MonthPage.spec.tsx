@@ -11,6 +11,7 @@ import { MonthPage } from './MonthPage';
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: vi.fn(),
+  useGoalYears: vi.fn(() => ({ data: [] })),
   useYearGoalMutations: vi.fn(),
 }));
 
@@ -23,9 +24,9 @@ function mockGoals(goals: dataAccess.YearGoal[]) {
   } as never);
 }
 
-function renderPage() {
+function renderPage(entry = '/') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <MonthPage />
     </MemoryRouter>,
   );
@@ -232,5 +233,17 @@ describe('MonthPage', () => {
 
       expect(screen.getByLabelText('Value YouTube')).toHaveValue('1h 30m');
     });
+  });
+
+  it('corrects the months of an earlier year, up to December', () => {
+    mockGoals([createGoalMock({ year: 2025 })]);
+    renderPage('/?year=2025');
+
+    expect(dataAccess.useYearGoals).toHaveBeenCalledWith(2025);
+    expect(screen.getByText('December 2025')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Previous month' }),
+    ).toBeEnabled();
   });
 });

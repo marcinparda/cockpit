@@ -13,6 +13,7 @@ vi.mock('@cockpit-app/common-shared-data-access', () => ({
 vi.mock('@cockpit-app/year-goals-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useYearGoals: () => ({ data: [], isLoading: false }),
+  useGoalYears: () => ({ data: [] }),
   useYearGoalMutations: () => ({ changeProgress: { mutate: vi.fn() } }),
 }));
 vi.mock('@cockpit-app/shared-react-data-access', () => ({
