@@ -1,7 +1,7 @@
 import { PaperSheet, TableTab } from './table/PaperSheet';
 import { WoodButton } from './table/WoodButton';
 import { DieFace, EventDieFace } from './DiceFaces';
-import { sumOf, type DiceRoll } from './diceShared';
+import { EVENT_LABELS, sumOf, type DiceRoll } from './diceShared';
 
 interface DiceRollViewProps {
   /** The roll shown large; null before the first roll. */

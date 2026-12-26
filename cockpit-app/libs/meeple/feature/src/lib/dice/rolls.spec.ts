@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { sumOf } from '@cockpit-app/meeple-ui';
 import {
   DEFAULT_SETUP,
   hasEventDie,
   roll,
   startDice,
-  sum,
   type DiceGame,
 } from './rolls';
 
@@ -50,7 +50,7 @@ describe('fair dice', () => {
     expect(game.counts.reduce((a, b) => a + b, 0)).toBe(12);
     expect(game.history).toHaveLength(10);
     expect(game.history[0]).toEqual(rolls[11]);
-    const twos = rolls.filter((r) => sum(r) === 2).length;
+    const twos = rolls.filter((r) => sumOf(r) === 2).length;
     expect(game.counts[0]).toBe(twos);
   });
 });
@@ -73,14 +73,16 @@ describe('event die', () => {
     expect(rollMany(startDice(setup), 8).game.eventBag).toHaveLength(12);
   });
 
-  it('holds three ships and one gate in each colour, twice: 6 ships in 12 draws', () => {
-    const { rolls } = rollMany(startDice(setup), 8);
-    const faces = rolls.map((r) => r.event);
-    // 8 draws from a bag of 6 ships and 2 of each gate never exceed those counts.
-    expect(faces.filter((f) => f === 'ship').length).toBeLessThanOrEqual(6);
-    for (const gate of ['yellow', 'blue', 'green']) {
-      expect(faces.filter((f) => f === gate).length).toBeLessThanOrEqual(2);
-    }
+  it('holds three ships and one gate in each colour, twice: one bag of 12 draws is 6 ships and 2 of each gate', () => {
+    const faces = rollMany(startDice(setup), 12).rolls.map((r) => r.event);
+    const count = (face: string) => faces.filter((f) => f === face).length;
+    // 8 draws, a reset at 4 left, then 4 of the new bag: the first 8 hold at most 6 ships and 2 gates of each colour.
+    expect(
+      faces.slice(0, 8).filter((f) => f === 'ship').length,
+    ).toBeLessThanOrEqual(6);
+    expect(
+      count('ship') + count('yellow') + count('blue') + count('green'),
+    ).toBe(12);
   });
 
   it('draws a controlled face: 0 is a ship, 0.99 a green gate', () => {

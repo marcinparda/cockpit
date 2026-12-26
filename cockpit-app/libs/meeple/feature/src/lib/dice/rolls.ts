@@ -1,4 +1,9 @@
-import type { DiceRoll, DiceSetup, EventFace } from '@cockpit-app/meeple-ui';
+import {
+  sumOf,
+  type DiceRoll,
+  type DiceSetup,
+  type EventFace,
+} from '@cockpit-app/meeple-ui';
 
 /**
  * The Dice helper's rolls, as plain data. Fair dice draw from a bag of the 36 ordered
@@ -23,9 +28,11 @@ export const DEFAULT_SETUP: DiceSetup = {
   fair: true,
 };
 
-const BAG_SIZE = 36;
+/** The sums 2 to 12. */
+export const SUM_COUNT = 11;
+export const BAG_SIZE = 36;
 const BAG_RESET_AT = 12;
-const EVENT_BAG_SIZE = 12;
+export const EVENT_BAG_SIZE = 12;
 const EVENT_BAG_RESET_AT = 4;
 const HISTORY_SIZE = 10;
 const EVENT_FACES: EventFace[] = [
@@ -49,12 +56,8 @@ export function startDice(setup: DiceSetup): DiceGame {
     bag: fullBag(BAG_SIZE),
     eventBag: fullBag(EVENT_BAG_SIZE),
     history: [],
-    counts: Array(11).fill(0),
+    counts: Array(SUM_COUNT).fill(0),
   };
-}
-
-export function sum(roll: DiceRoll): number {
-  return roll.yellow + roll.red;
 }
 
 /** Takes one entry out of a bag; refills it when `resetAt` are left. */
@@ -103,6 +106,6 @@ export function roll(game: DiceGame, random: () => number): DiceGame {
     bag,
     eventBag,
     history: [result, ...game.history].slice(0, HISTORY_SIZE),
-    counts: game.counts.map((c, i) => (i === yellow + red - 2 ? c + 1 : c)),
+    counts: game.counts.map((c, i) => (i === sumOf(result) - 2 ? c + 1 : c)),
   };
 }

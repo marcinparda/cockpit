@@ -1,5 +1,15 @@
-import type { DiceSetup } from '@cockpit-app/meeple-ui';
-import { DEFAULT_SETUP, type DiceGame } from './rolls';
+import {
+  EVENT_LABELS,
+  type DiceRoll,
+  type DiceSetup,
+} from '@cockpit-app/meeple-ui';
+import {
+  BAG_SIZE,
+  DEFAULT_SETUP,
+  EVENT_BAG_SIZE,
+  SUM_COUNT,
+  type DiceGame,
+} from './rolls';
 
 const KEY = 'meeple.dice';
 
@@ -15,6 +25,19 @@ const isBag = (v: unknown, size: number): v is number[] =>
   v.length <= size &&
   v.every((n) => Number.isInteger(n) && n >= 0 && n < size);
 
+const isDie = (n: unknown) =>
+  Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
+
+function isRoll(v: unknown): v is DiceRoll {
+  const r = (v ?? {}) as Partial<DiceRoll>;
+  return (
+    isDie(r.yellow) &&
+    isDie(r.red) &&
+    (r.event === null ||
+      (typeof r.event === 'string' && r.event in EVENT_LABELS))
+  );
+}
+
 function parseSetup(v: unknown): DiceSetup {
   const s = (v ?? {}) as Partial<DiceSetup>;
   return {
@@ -28,11 +51,13 @@ function parseGame(v: unknown): DiceGame | null {
   if (!v || typeof v !== 'object') return null;
   const g = v as Partial<DiceGame>;
   if (
-    !isBag(g.bag, 36) ||
-    !isBag(g.eventBag, 12) ||
+    !isBag(g.bag, BAG_SIZE) ||
+    !isBag(g.eventBag, EVENT_BAG_SIZE) ||
     !Array.isArray(g.history) ||
+    !g.history.every(isRoll) ||
     !Array.isArray(g.counts) ||
-    g.counts.length !== 11
+    g.counts.length !== SUM_COUNT ||
+    !g.counts.every((n) => Number.isInteger(n) && n >= 0)
   )
     return null;
   return {
