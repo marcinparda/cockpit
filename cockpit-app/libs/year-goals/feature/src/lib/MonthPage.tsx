@@ -155,7 +155,7 @@ export function MonthPage() {
           title="Nothing to fill in"
           description="Once the year has goals, you can record a whole month here."
           action={
-            <Link to={`/plan${yearQuery(year)}`} className="text-sm underline">
+            <Link to="/plan" className="text-sm underline">
               Plan the year
             </Link>
           }

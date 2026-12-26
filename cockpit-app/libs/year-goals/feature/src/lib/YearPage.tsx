@@ -57,7 +57,7 @@ export function YearPage() {
           title="No goals yet"
           description="The goals of the year will show here as cards with their progress."
           action={
-            <Link to={`/plan${yearQuery(year)}`} className="text-sm underline">
+            <Link to="/plan" className="text-sm underline">
               Plan the year
             </Link>
           }
