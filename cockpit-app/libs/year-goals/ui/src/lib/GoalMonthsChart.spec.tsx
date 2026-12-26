@@ -19,10 +19,10 @@ vi.mock('recharts', () => ({
   Cell: () => null,
   XAxis: () => null,
   YAxis: () => null,
-  LabelList: ({ content }: { content: (props: unknown) => ReactNode }) => (
+  LabelList: () => (
     <>
-      {chartData.map((_, index) => (
-        <g key={index}>{content({ x: 0, y: 10, width: 10, index })}</g>
+      {chartData.map((d, index) => (
+        <text key={index}>{(d as { text: string }).text}</text>
       ))}
     </>
   ),
