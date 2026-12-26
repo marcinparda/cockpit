@@ -94,6 +94,27 @@ class YearGoalUpdate(BaseModel):
         return value
 
 
+class CopyGoal(BaseModel):
+    """A goal to copy, with the target it should get in the new year (the old one when missing)."""
+
+    goal_id: UUID
+    target: float | None = None
+
+
+class GoalsCopy(BaseModel):
+    """Copy chosen goals of an earlier year into another year."""
+
+    from_year: int = Field(ge=2000, le=2200)
+    to_year: int = Field(ge=2000, le=2200)
+    goals: list[CopyGoal] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _into_another_year(self) -> "GoalsCopy":
+        if self.from_year == self.to_year:
+            raise ValueError("Goals are copied into another year")
+        return self
+
+
 class MonthAmount(BaseModel):
     month: int
     amount: float

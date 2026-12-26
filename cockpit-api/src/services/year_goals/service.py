@@ -13,6 +13,7 @@ from src.services.year_goals.models import GoalCategory, GoalStep, YearGoal
 from src.services.year_goals.schemas import (
     DropGoal,
     GoalCategoryCreate,
+    GoalsCopy,
     MonthAmount,
     MonthChange,
     PaceResponse,
@@ -152,6 +153,49 @@ async def create_goal(db: AsyncSession, user_id: UUID, data: YearGoalCreate) -> 
     )
     goal.steps.extend(GoalStep(name=name, position=index) for index, name in enumerate(data.steps))
     return _to_response(await repository.create_goal(db, goal))
+
+
+async def list_years(db: AsyncSession, user_id: UUID) -> list[int]:
+    """The years in which the User has goals, latest first."""
+    return list(await repository.list_years(db, user_id))
+
+
+async def copy_goals(db: AsyncSession, user_id: UUID, data: GoalsCopy) -> list[YearGoalResponse]:
+    """Copy chosen goals of an earlier year into another year, adding to the goals it already has.
+
+    Name, type, target, direction, format, unit, category and the names of steps are copied. Results, notes, ticks, the
+    dropped state and the Starting amount are not. Nothing is saved when any goal can't be copied.
+    """
+    sources = {g.id: g for g in await repository.list_goals(db, user_id, data.from_year)}
+    copies = []
+    for chosen in data.goals:
+        source = sources.get(chosen.goal_id)
+        if source is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Goal not found")
+        try:
+            rules = goal_types.fit_rules(
+                source.type,
+                source.target if chosen.target is None else chosen.target,
+                source.direction,
+                source.format,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        goal = YearGoal(
+            user_id=user_id,
+            year=data.to_year,
+            name=source.name,
+            target=rules.target,
+            type=source.type,
+            direction=rules.direction,
+            format=rules.format,
+            start_month=progress.start_month(data.to_year, clock.today()),
+            unit=source.unit,
+            category_id=source.category_id,
+        )
+        goal.steps.extend(GoalStep(name=step.name, position=step.position) for step in source.steps)
+        copies.append(goal)
+    return [_to_response(g) for g in await repository.create_goals(db, copies)]
 
 
 async def update_goal(db: AsyncSession, goal_id: UUID, user_id: UUID, data: YearGoalUpdate) -> YearGoalResponse:

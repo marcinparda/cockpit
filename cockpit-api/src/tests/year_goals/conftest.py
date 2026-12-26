@@ -39,6 +39,12 @@ class FakeStore:
         async def list_goals(db, user_id, year):
             return [g for g in self.goals if g.user_id == user_id and g.year == year]
 
+        async def list_years(db, user_id):
+            return sorted({g.year for g in self.goals if g.user_id == user_id}, reverse=True)
+
+        async def create_goals(db, goals):
+            return [await create_goal(db, goal) for goal in goals]
+
         async def get_goal(db, goal_id, user_id):
             return next((g for g in self.goals if g.id == goal_id and g.user_id == user_id), None)
 
@@ -93,8 +99,10 @@ class FakeStore:
             get_category_by_name,
             create_category,
             list_goals,
+            list_years,
             get_goal,
             create_goal,
+            create_goals,
             update_goal,
             delete_goal,
             add_to_month,
