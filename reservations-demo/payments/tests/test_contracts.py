@@ -68,3 +68,18 @@ def test_it_refuses_a_version_of_payment_requested_it_has_no_contract_for() -> N
 
     with pytest.raises(messaging.UnknownContract):
         consumers.parse(messaging.decode(json.dumps(golden).encode()))
+
+
+def test_it_understands_the_payment_refund_requested_message_of_its_contract() -> None:
+    golden = example("payment.refund_requested.v1")
+
+    request = consumers.parse_refund(messaging.decode(json.dumps(golden).encode()))
+
+    assert golden["data"] == json.loads(request.model_dump_json())
+
+
+def test_it_refuses_a_version_of_payment_refund_requested_it_has_no_contract_for() -> None:
+    golden = {**example("payment.refund_requested.v1"), "version": 2}
+
+    with pytest.raises(messaging.UnknownContract):
+        consumers.parse_refund(messaging.decode(json.dumps(golden).encode()))

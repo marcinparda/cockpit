@@ -1,0 +1,35 @@
+name: Pick the conflicting PRs
+description: Waits for GitHub's mergeability of every open PR to the default branch and outputs the numbers of those that conflict, as a JSON array (pick_conflicting_prs.py). Skips fork PRs and PRs labelled ready-for-human. Checks out and runs nothing from any PR. Needs the action's own files checked out (sparse checkout of .github/actions/pick-conflicting-prs).
+
+inputs:
+  token:
+    description: Token the PR listing is read with.
+    required: true
+  base:
+    description: The branch PRs are merged into.
+    required: true
+  skip-label:
+    description: PRs carrying this label are skipped.
+    required: true
+
+outputs:
+  prs:
+    description: JSON array of PR numbers, [] when none conflicts.
+    value: ${{ steps.pick.outputs.prs }}
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the conflicting PRs
+      id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        BASE: ${{ inputs.base }}
+        SKIP_LABEL: ${{ inputs.skip-label }}
+      run: |
+        set -euo pipefail
+        prs=$(python3 "$GITHUB_ACTION_PATH/pick_conflicting_prs.py" --base "$BASE" --skip-label "$SKIP_LABEL")
+        echo "prs=$prs" >> "$GITHUB_OUTPUT"
+        echo "Conflicting PRs: $prs"

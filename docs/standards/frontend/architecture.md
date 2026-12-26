@@ -132,6 +132,7 @@ cockpit-app/
     ├── shared/data-access/react/      # React-specific hooks (useUser, QueryClient)
     ├── shared/ui/react/               # Primitive React components (Radix UI / shadcn-style)
     ├── shared/feature/react/          # Shared feature libs (scope:shared, type:feature)
+    ├── shared/e2e-login/              # Test-only: the journey tests' shared login steps (scope:shared, type:util)
     └── shared/utils/                  # environments, cn(), logger, predicates
 ```
 

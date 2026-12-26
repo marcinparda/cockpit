@@ -63,6 +63,7 @@
       ],
       "@cockpit-app/habits-feature": ["libs/habits/feature/src/index.ts"],
       "@cockpit-app/habits-ui": ["libs/habits/ui/src/index.ts"],
+      "@cockpit-app/shared-e2e-login": ["libs/shared/e2e-login/src/index.ts"],
       "@cockpit-app/shared-react-data-access": [
         "libs/shared/data-access/react/src/index.ts"
       ],

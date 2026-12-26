@@ -29,10 +29,16 @@ export interface Reservation {
   id: string;
   event_name: string;
   seat_label: string;
-  status: "held" | "payment_pending" | "confirmed" | "failed";
+  status: "held" | "payment_pending" | "confirmed" | "failed" | "expired";
   failure_reason: string | null;
   hold_expires_at: string;
   seconds_left: number;
+}
+
+export interface Payment {
+  id: string;
+  reservation_id: string;
+  status: "succeeded" | "declined" | "refunded";
 }
 
 /** The seat was taken by someone else first. */
@@ -81,6 +87,8 @@ export const holdSeat = (token: string, seatId: string) =>
   );
 
 export const listReservations = (token: string) => request<Reservation[]>("/api/v1/reservations", {}, token);
+
+export const listPayments = (token: string) => request<Payment[]>("/api/v1/payments", {}, token);
 
 export type PaymentMethod = "accepted_card" | "declined_card";
 
