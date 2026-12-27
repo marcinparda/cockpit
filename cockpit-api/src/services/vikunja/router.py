@@ -15,27 +15,19 @@ router = APIRouter(tags=["vikunja"])
 VikunjaJson = Any
 
 
-async def _get_token() -> str:
-    try:
-        return await client.get_vikunja_token()
-    except httpx.HTTPStatusError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
-        )
-    except httpx.RequestError:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Vikunja unreachable")
-
-
 @router.get("/projects")
 async def list_projects(
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
 ) -> VikunjaJson:
-    token = await _get_token()
     try:
-        async with client.make_vikunja_client(token) as c:
+        async with client.make_vikunja_client() as c:
             resp = await c.get("/projects")
             resp.raise_for_status()
             return resp.json()
+    except client.VikunjaLoginError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
+        )
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
@@ -47,12 +39,15 @@ async def list_tasks(
     project_id: int,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.READ)),
 ) -> VikunjaJson:
-    token = await _get_token()
     try:
-        async with client.make_vikunja_client(token) as c:
+        async with client.make_vikunja_client() as c:
             resp = await c.get(f"/projects/{project_id}/tasks")
             resp.raise_for_status()
             return resp.json()
+    except client.VikunjaLoginError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
+        )
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
@@ -64,12 +59,15 @@ async def create_task(
     body: CreateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.CREATE)),
 ) -> VikunjaJson:
-    token = await _get_token()
     try:
-        async with client.make_vikunja_client(token) as c:
+        async with client.make_vikunja_client() as c:
             resp = await c.put(f"/projects/{body.project_id}/tasks", json=body.model_dump(exclude_none=True))
             resp.raise_for_status()
             return resp.json()
+    except client.VikunjaLoginError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
+        )
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:
@@ -82,12 +80,15 @@ async def update_task(
     body: UpdateTaskRequest,
     _: User = Depends(require_permission(Features.VIKUNJA, Actions.UPDATE)),
 ) -> VikunjaJson:
-    token = await _get_token()
     try:
-        async with client.make_vikunja_client(token) as c:
+        async with client.make_vikunja_client() as c:
             resp = await c.post(f"/tasks/{task_id}", json=body.model_dump(exclude_none=True))
             resp.raise_for_status()
             return resp.json()
+    except client.VikunjaLoginError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Vikunja auth failed: {e.response.status_code}"
+        )
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="Vikunja request failed")
     except httpx.RequestError:

@@ -88,7 +88,7 @@ Auth: `x-api-key` header. All budget endpoints prefixed `/v1/budgets/{budgetSync
 
 ## Vikunja API — 126 paths
 
-Auth: JWT Bearer token (obtain via `POST /api/v1/login`).
+Auth: JWT Bearer token (obtain via `POST /api/v1/login`). Since Vikunja 2.x the login token is short-lived, so `services/vikunja/client.py` caches it in Redis only until shortly before its `exp` and, on a 401 with a cached token, logs in again and retries once.
 
 | Method | Path | Summary |
 |--------|------|---------|
