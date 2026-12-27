@@ -18,7 +18,7 @@ API context excludes tests, caches, local data dirs and docs. `cockpit-app` cont
 ### Pin Base Image Versions
 Enforced by: script (containers)
 
-Use a pinned minor tag, never `:latest` or bare major: `python:3.12-slim`, `nginx:1.30-alpine`, `postgres:15.20-alpine`, `redis:8.12-alpine`. Exempt for now: `deploy-extras.sh` services and dev-only `pgadmin`. Source: `cockpit-api/Dockerfile`, `deployment-scripts/deploy-api.sh`.
+Use a pinned minor tag, never `:latest` or bare major: `python:3.12-slim`, `nginx:1.30-alpine`, `postgres:15.20-alpine`, `redis:8.12-alpine`, `grafana/alloy:v1.5.1`. Exempt for now: `deploy-extras.sh` services and dev-only `pgadmin`. Source: `cockpit-api/Dockerfile`, `deployment-scripts/deploy-api.sh`, `deployment-scripts/deploy-observability.sh`, `observability/docker-compose.yml`.
 
 ### Redis Is Plain `redis` (JSON in Core)
 Enforced by: script (containers)
