@@ -7,6 +7,7 @@ import time
 from opentelemetry.sdk.trace import TracerProvider
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from src.core import metrics
 from src.core.logging import current_request_id
 
 REQUEST_ID_HEADER = "X-Request-ID"
@@ -59,13 +60,16 @@ class RequestContextMiddleware:
                     raise
                 await _send_generic_error(send_with_id)
             finally:
+                duration_s = time.perf_counter() - started
+                route = _route_template(scope)
+                metrics.record_request(scope["method"], route, status, duration_s)
                 logger.info(
                     "request",
                     extra={
                         "method": scope["method"],
-                        "route": _route_template(scope),
+                        "route": route,
                         "status": status,
-                        "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                        "duration_ms": round(duration_s * 1000, 1),
                     },
                 )
 
