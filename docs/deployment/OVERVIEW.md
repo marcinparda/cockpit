@@ -180,7 +180,7 @@ Deploys the full API stack. Steps:
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
     - The image runs as its non-root app user ([`containers.md`](../standards/global/containers.md)), so `$BRAIN_NOTES_PATH` must be owned by that user's UID/GID. If any folder or Note the Brain writes isn't writable, startup fails with `vault_not_writable` (listing the paths in `docker logs`) and the health check below fails the deploy.
-    - `$MEEPLE_RECORDINGS_PATH` (the Meeple Narrator's audio files; optional, default `~/meeple/recordings`). The script creates the folder and chowns it to the app user, so the recordings survive a redeploy. Backed up by `backup.sh`.
+    - `$MEEPLE_RECORDINGS_PATH` (the Meeple Narrator's audio files; optional, default `~/meeple/recordings`; the workflows do not pass it). The script creates the folder and chowns it to the app user, so the recordings survive a redeploy. Backed up by `backup.sh`.
 11. Connects `cockpit_api_prod` to `vikunja_default` and `actual_network` (cross-network service discovery)
 12. Polls `http://localhost:8000/health` up to 30 times (3s intervals)
 13. Verifies all three containers are running
