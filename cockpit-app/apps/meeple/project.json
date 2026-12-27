@@ -5,7 +5,7 @@
   "projectType": "application",
   "tags": ["scope:meeple", "type:app"],
   "metadata": {
-    "apiPaths": []
+    "apiPaths": ["cockpit-api/src/services/meeple"]
   },
   "// targets": "to see all targets run: nx show project meeple --web",
   "targets": {}
