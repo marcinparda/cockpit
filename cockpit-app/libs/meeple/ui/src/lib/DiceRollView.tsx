@@ -1,7 +1,34 @@
+import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import { PaperSheet, TableTab } from './table/PaperSheet';
 import { WoodButton } from './table/WoodButton';
 import { DieFace, EventDieFace } from './DiceFaces';
-import { EVENT_LABELS, sumOf, type DiceRoll } from './diceShared';
+import { DiceStyleButton } from './DiceStyleButton';
+import {
+  DEFAULT_DIE_STYLE,
+  sumOf,
+  type DiceRoll,
+  type DieStyle,
+} from './diceShared';
+
+// Its own chunk: the 3D code is downloaded only when this screen needs it.
+const DiceTable3D = lazy(() => import('./dice3d/DiceTable3D'));
+
+/** Catches the 3D code failing to load (offline with an evicted cache, a stale build) so the flat dice take over. */
+class LoadBoundary extends Component<
+  { onError: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface DiceRollViewProps {
   /** The roll shown large; null before the first roll. */
@@ -15,6 +42,14 @@ interface DiceRollViewProps {
   fair: boolean;
   /** The dice are tumbling: taps do nothing. */
   rolling: boolean;
+  /** The roll being thrown in 3D; null when none. With 3D, `current` keeps the last result until it stops. */
+  incoming?: DiceRoll | null;
+  /** Throw the dice in 3D; false draws them flat. */
+  use3d?: boolean;
+  style?: DieStyle;
+  onStyleChange?: (style: DieStyle) => void;
+  /** The 3D dice stopped. */
+  onSettled?: () => void;
   onRoll: () => void;
   onNewGame: () => void;
 }
@@ -57,9 +92,22 @@ export function DiceRollView({
   withEvent,
   fair,
   rolling,
+  incoming = null,
+  use3d = false,
+  style = DEFAULT_DIE_STYLE,
+  onStyleChange,
+  onSettled,
   onRoll,
   onNewGame,
 }: DiceRollViewProps) {
+  // The 3D table gave up (no WebGL after all, or its code did not load): the flat dice show.
+  const [failed3d, setFailed3d] = useState(false);
+  const flat = !use3d || failed3d;
+  const giveUp3d = () => {
+    setFailed3d(true);
+    onSettled?.();
+  };
+  const table = incoming ?? current;
   const sum = current ? sumOf(current) : null;
   return (
     <>
@@ -74,7 +122,45 @@ export function DiceRollView({
           }}
           className={`flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#b7a98c] p-3 outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130] ${rolling ? 'animate-pulse motion-reduce:animate-none' : ''}`}
         >
-          {rolling ? (
+          {!flat ? (
+            <>
+              <LoadBoundary onError={giveUp3d}>
+                <Suspense
+                  fallback={
+                    <span className="text-2xl font-bold">Loading…</span>
+                  }
+                >
+                  <DiceTable3D
+                    roll={table}
+                    style={style}
+                    throwing={incoming !== null}
+                    onSettled={() => onSettled?.()}
+                    onUnavailable={giveUp3d}
+                    className={`h-48 w-full ${table ? '' : 'hidden'}`}
+                  />
+                </Suspense>
+              </LoadBoundary>
+              {rolling ? (
+                <span className="text-2xl font-bold">Rolling…</span>
+              ) : current ? (
+                <output
+                  aria-label="Sum"
+                  className={`font-serif text-7xl leading-none font-bold ${sum === 7 ? 'rounded-xl bg-[#6d2130] px-4 text-[#f6efdf]' : ''}`}
+                >
+                  {sum}
+                  {sum === 7 && <span className="sr-only"> (seven)</span>}
+                </output>
+              ) : (
+                <span className="text-2xl font-bold">Tap to roll</span>
+              )}
+              {current && !rolling && (
+                <span className="sr-only">
+                  Yellow die {current.yellow}, red die {current.red}
+                  {withEvent && current.event && `, event die ${current.event}`}
+                </span>
+              )}
+            </>
+          ) : rolling ? (
             <span className="text-2xl font-bold">Rolling…</span>
           ) : current ? (
             <>
@@ -101,6 +187,14 @@ export function DiceRollView({
             <span className="text-2xl font-bold">Tap to roll</span>
           )}
         </button>
+        {!flat && onStyleChange && (
+          <DiceStyleButton
+            value={style}
+            onChange={(next) => {
+              if (!rolling) onStyleChange(next);
+            }}
+          />
+        )}
         <p className="-mt-2 text-center text-sm">
           {fair ? 'Fair dice' : 'Ordinary dice'}
         </p>
