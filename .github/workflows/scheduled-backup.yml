@@ -39,7 +39,6 @@ jobs:
             export VIKUNJA_DB_PASSWORD='${{ secrets.VIKUNJA_DB_PASSWORD }}'
             export VIKUNJA_DB_NAME='${{ secrets.VIKUNJA_DB_NAME }}'
             export BRAIN_NOTES_PATH='${{ secrets.BRAIN_NOTES_PATH }}'
-            export MEEPLE_RECORDINGS_PATH='${{ secrets.MEEPLE_RECORDINGS_PATH }}'
             ~/deployment-scripts/backup.sh
           "
         shell: bash
