@@ -14,8 +14,18 @@ const catan: NarratorGame = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Catan',
   recordings: [
-    { id: 'r1', name: 'Rules', size_bytes: 1, content_type: 'audio/wav' },
-    { id: 'r2', name: 'Night', size_bytes: 1, content_type: 'audio/wav' },
+    {
+      id: '21111111-1111-4111-8111-111111111111',
+      name: 'Rules',
+      size_bytes: 1,
+      content_type: 'audio/wav',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222222',
+      name: 'Night',
+      size_bytes: 1,
+      content_type: 'audio/wav',
+    },
   ],
 };
 
@@ -183,7 +193,10 @@ describe('NarratorPage', () => {
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingIds: ['r2', 'r1'],
+        recordingIds: [
+          '22222222-2222-4222-8222-222222222222',
+          '21111111-1111-4111-8111-111111111111',
+        ],
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rename Rules' }));
@@ -194,7 +207,7 @@ describe('NarratorPage', () => {
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingId: 'r1',
+        recordingId: '21111111-1111-4111-8111-111111111111',
         name: 'How to play',
       }),
     );
@@ -202,7 +215,7 @@ describe('NarratorPage', () => {
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingId: 'r2',
+        recordingId: '22222222-2222-4222-8222-222222222222',
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rename game' }));

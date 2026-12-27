@@ -7,10 +7,9 @@ export async function fetchRecordingAudio(
   recordingId: string,
 ): Promise<Response> {
   // eslint-disable-next-line @nx/workspace-no-raw-fetch -- audio is a binary body, which the JSON fetcher can't read.
-  const response = await fetch(
-    `${environments.apiUrl}${NARRATOR_ENDPOINTS.AUDIO(gameId, recordingId)}`,
-    { credentials: 'include' },
-  );
+  const response = await fetch(recordingAudioUrl(gameId, recordingId), {
+    credentials: 'include',
+  });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response;
 }

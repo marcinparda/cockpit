@@ -39,7 +39,7 @@ async def get_audio(
 ) -> FileResponse:
     """The audio of one recording. Any logged-in User."""
     path, content_type = await service.recording_file(db, game_id, recording_id)
-    return FileResponse(path, media_type=content_type)
+    return FileResponse(path, media_type=content_type, headers={"Cache-Control": "private"})
 
 
 @router.post("/meeple/narrator/games", response_model=GameResponse, status_code=status.HTTP_201_CREATED)

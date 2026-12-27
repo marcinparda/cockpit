@@ -1,4 +1,5 @@
 import {
+  NarratorGameSchema,
   recordingAudioUrl,
   type NarratorGame,
   type NarratorRecording,
@@ -19,8 +20,10 @@ export function canDownload(): boolean {
 /** The games saved on this phone. Storage can be unavailable or hold nonsense: then there are none. */
 export function readDownloaded(): NarratorGame[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(GAMES_KEY) ?? '[]');
-    return Array.isArray(stored) ? (stored as NarratorGame[]) : [];
+    const stored = NarratorGameSchema.array().safeParse(
+      JSON.parse(localStorage.getItem(GAMES_KEY) ?? '[]'),
+    );
+    return stored.success ? stored.data : [];
   } catch {
     return [];
   }

@@ -12,8 +12,18 @@ const game: NarratorGame = {
   id: '11111111-1111-4111-8111-111111111111',
   name: 'Catan',
   recordings: [
-    { id: 'r1', name: 'Rules', size_bytes: 1, content_type: 'audio/wav' },
-    { id: 'r2', name: 'Night', size_bytes: 1, content_type: 'audio/wav' },
+    {
+      id: '21111111-1111-4111-8111-111111111111',
+      name: 'Rules',
+      size_bytes: 1,
+      content_type: 'audio/wav',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222222',
+      name: 'Night',
+      size_bytes: 1,
+      content_type: 'audio/wav',
+    },
   ],
 };
 
