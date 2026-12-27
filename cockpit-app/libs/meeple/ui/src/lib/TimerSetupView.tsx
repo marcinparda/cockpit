@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Minus, Play, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Minus, Plus } from 'lucide-react';
 import { Button, Input } from '@cockpit-app/shared-react-ui';
+import { PaperSheet, TableTab } from './table/PaperSheet';
+import { WoodButton } from './table/WoodButton';
 import {
   COLORS,
   MAX_PLAYERS,
@@ -67,96 +69,97 @@ export function TimerSetupView({ onStart }: TimerSetupViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Turn timer</h1>
-
-      <div className="flex items-center justify-between gap-3">
-        <span id="count-label">Number of players</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Fewer players"
-            disabled={players.length <= MIN_PLAYERS}
-            onClick={() => setCount(players.length - 1)}
-          >
-            <Minus />
-          </Button>
-          <output aria-labelledby="count-label" className="w-6 text-center">
-            {players.length}
-          </output>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="More players"
-            disabled={players.length >= MAX_PLAYERS}
-            onClick={() => setCount(players.length + 1)}
-          >
-            <Plus />
-          </Button>
+    <>
+      <TableTab />
+      <PaperSheet title="Turn timer">
+        <div className="flex items-center justify-between gap-3">
+          <span id="count-label">Number of players</span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Fewer players"
+              disabled={players.length <= MIN_PLAYERS}
+              onClick={() => setCount(players.length - 1)}
+            >
+              <Minus />
+            </Button>
+            <output aria-labelledby="count-label" className="w-6 text-center">
+              {players.length}
+            </output>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="More players"
+              disabled={players.length >= MAX_PLAYERS}
+              onClick={() => setCount(players.length + 1)}
+            >
+              <Plus />
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <ul className="flex flex-col gap-2">
-        {players.map((player, i) => (
-          <li key={i} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="starting"
-              className="size-5"
-              aria-label={`Player ${i + 1} starts`}
-              checked={starting === i}
-              onChange={() => setStarting(i)}
-            />
-            <button
-              type="button"
-              className="size-9 shrink-0 rounded-full border"
-              style={{ backgroundColor: player.color }}
-              aria-label={`Change colour of player ${i + 1}`}
-              onClick={() => edit(i, { color: nextColor(player.color) })}
-            />
-            <Input
-              aria-label={`Name of player ${i + 1}`}
-              value={player.name}
-              onChange={(e) => edit(i, { name: e.target.value })}
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Move player ${i + 1} up`}
-              disabled={i === 0}
-              onClick={() => move(i, -1)}
-            >
-              <ArrowUp />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Move player ${i + 1} down`}
-              disabled={i === players.length - 1}
-              onClick={() => move(i, 1)}
-            >
-              <ArrowDown />
-            </Button>
-          </li>
-        ))}
-      </ul>
+        <ul className="flex flex-col gap-2">
+          {players.map((player, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="starting"
+                className="size-5"
+                aria-label={`Player ${i + 1} starts`}
+                checked={starting === i}
+                onChange={() => setStarting(i)}
+              />
+              <button
+                type="button"
+                className="size-11 shrink-0 rounded-full border"
+                style={{ backgroundColor: player.color }}
+                aria-label={`Change colour of player ${i + 1}`}
+                onClick={() => edit(i, { color: nextColor(player.color) })}
+              />
+              <Input
+                aria-label={`Name of player ${i + 1}`}
+                value={player.name}
+                onChange={(e) => edit(i, { name: e.target.value })}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Move player ${i + 1} up`}
+                disabled={i === 0}
+                onClick={() => move(i, -1)}
+              >
+                <ArrowUp />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Move player ${i + 1} down`}
+                disabled={i === players.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                <ArrowDown />
+              </Button>
+            </li>
+          ))}
+        </ul>
 
-      <label className="flex items-center justify-between gap-3">
-        <span>Limit per turn, in seconds (empty: no limit)</span>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          className="w-24"
-          value={limit}
-          onChange={(e) => setLimit(e.target.value)}
-        />
-      </label>
+        <label className="flex items-center justify-between gap-3">
+          <span>Limit per turn, in seconds (empty: no limit)</span>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            className="w-24"
+            value={limit}
+            onChange={(e) => setLimit(e.target.value)}
+          />
+        </label>
 
-      <Button size="lg" onClick={start}>
-        <Play /> Start
-      </Button>
-    </div>
+        <WoodButton className="min-h-14 text-xl" onClick={start}>
+          Start
+        </WoodButton>
+      </PaperSheet>
+    </>
   );
 }

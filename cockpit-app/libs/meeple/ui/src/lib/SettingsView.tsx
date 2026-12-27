@@ -1,4 +1,7 @@
 import { Switch } from '@cockpit-app/shared-react-ui';
+import { environments } from '@cockpit-app/shared-utils';
+import { PaperSheet, TableTab } from './table/PaperSheet';
+import { WoodAnchor } from './table/WoodButton';
 
 interface SettingsViewProps {
   soundOn: boolean;
@@ -6,23 +9,27 @@ interface SettingsViewProps {
   version: string;
 }
 
+/** A paper sheet with the sound switch, the version and the way back to Cockpit. */
 export function SettingsView({
   soundOn,
   onSoundChange,
   version,
 }: SettingsViewProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Settings</h1>
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <span id="sound-label">Sound</span>
-        <Switch
-          checked={soundOn}
-          aria-labelledby="sound-label"
-          onCheckedChange={onSoundChange}
-        />
-      </div>
-      <p className="text-muted-foreground text-sm">Version {version}</p>
-    </div>
+    <>
+      <TableTab />
+      <PaperSheet title="Settings">
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-[#b7a98c] pb-3">
+          <span id="sound-label">Sound</span>
+          <Switch
+            checked={soundOn}
+            aria-labelledby="sound-label"
+            onCheckedChange={onSoundChange}
+          />
+        </div>
+        <p className="text-sm">Version {version}</p>
+        <WoodAnchor href={environments.cockpitUrl}>Cockpit</WoodAnchor>
+      </PaperSheet>
+    </>
   );
 }

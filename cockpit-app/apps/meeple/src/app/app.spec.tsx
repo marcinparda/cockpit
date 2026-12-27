@@ -15,7 +15,7 @@ vi.mock('@cockpit-app/shared-react-data-access', () => ({
 describe('Meeple App', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('opens on the home screen for a logged-in User, without any Permission', () => {
+  it('opens on the home screen for a logged-in User, without any Permission or User menu', async () => {
     vi.mocked(useUser).mockReturnValue({
       isLoading: false,
       data: { email: 'me@example.com' },
@@ -25,7 +25,8 @@ describe('Meeple App', () => {
 
     render(<App />);
 
-    expect(screen.getByText('me@example.com')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Settings/ })[0]).toBeVisible();
+    expect(screen.queryByText('me@example.com')).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Settings' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Turn timer' })).toBeVisible();
   });
 });

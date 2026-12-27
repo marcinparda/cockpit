@@ -19,7 +19,7 @@ OrderBy = Literal["asc", "desc"]
 def register_task_tools(mcp: FastMCP) -> None:
     import httpx
 
-    from src.services.vikunja.client import get_vikunja_token, make_vikunja_client
+    from src.services.vikunja.client import make_vikunja_client
 
     def _get_redis() -> Redis:
         from src.services.mcp import server
@@ -31,8 +31,7 @@ def register_task_tools(mcp: FastMCP) -> None:
     @requires(Features.VIKUNJA, Actions.READ)
     async def vikunja_list_projects() -> Any:
         """List all Vikunja projects. Call to get project IDs for task operations."""
-        token = await get_vikunja_token(_get_redis())
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.get("/projects")
             resp.raise_for_status()
             return resp.json()
@@ -65,7 +64,6 @@ def register_task_tools(mcp: FastMCP) -> None:
             page: Page number (per project when project_id is omitted)
             per_page: Results per page, max 500 (per project when project_id is omitted)
         """
-        token = await get_vikunja_token(_get_redis())
         params: dict[str, Any] = {}
         for key, val in [
             ("filter", filter),
@@ -78,7 +76,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             if val is not None:
                 params[key] = val
 
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             if project_id is not None:
                 resp = await c.get(f"/projects/{project_id}/tasks", params=params)
                 resp.raise_for_status()
@@ -139,7 +137,6 @@ def register_task_tools(mcp: FastMCP) -> None:
             priority: 0=none, 1=low, 2=medium, 3=high, 4=urgent, 5=critical
             assignees: List of user IDs from vikunja_list_users
         """
-        token = await get_vikunja_token(_get_redis())
         task: dict[str, Any] = {"title": title}
         if description:
             task["description"] = description
@@ -150,7 +147,7 @@ def register_task_tools(mcp: FastMCP) -> None:
         if assignees:
             task["assignees"] = [{"id": uid} for uid in assignees]
 
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.put(f"/projects/{project_id}/tasks", json=task)
             resp.raise_for_status()
             return resp.json()
@@ -175,7 +172,6 @@ def register_task_tools(mcp: FastMCP) -> None:
             due_date: New due date ISO 8601
             priority: 0-5
         """
-        token = await get_vikunja_token(_get_redis())
         task: dict[str, Any] = {}
         for key, val in [
             ("title", title),
@@ -187,7 +183,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             if val is not None:
                 task[key] = val
 
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.post(f"/tasks/{task_id}", json=task)
             resp.raise_for_status()
             return resp.json()
@@ -200,8 +196,7 @@ def register_task_tools(mcp: FastMCP) -> None:
         Args:
             task_id: Task ID to delete
         """
-        token = await get_vikunja_token(_get_redis())
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.delete(f"/tasks/{task_id}")
             resp.raise_for_status()
             return {"success": True, "task_id": task_id}
@@ -214,11 +209,10 @@ def register_task_tools(mcp: FastMCP) -> None:
         Args:
             s: Search query. Omit to list all.
         """
-        token = await get_vikunja_token(_get_redis())
         params: dict[str, Any] = {}
         if s:
             params["s"] = s
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.get("/users", params=params)
             resp.raise_for_status()
             return resp.json()
@@ -232,8 +226,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             task_id: Task ID
             user_id: User ID from vikunja_list_users
         """
-        token = await get_vikunja_token(_get_redis())
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.put(f"/tasks/{task_id}/assignees", json={"user_id": user_id})
             resp.raise_for_status()
             return resp.json()
@@ -247,8 +240,7 @@ def register_task_tools(mcp: FastMCP) -> None:
             task_id: Task ID
             user_id: User ID to remove
         """
-        token = await get_vikunja_token(_get_redis())
-        async with make_vikunja_client(token) as c:
+        async with make_vikunja_client(_get_redis()) as c:
             resp = await c.delete(f"/tasks/{task_id}/assignees/{user_id}")
             resp.raise_for_status()
             return {"success": True, "task_id": task_id, "user_id": user_id}

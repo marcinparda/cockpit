@@ -16,7 +16,7 @@ Layer 4 — apps          (can import: anything)     → type:app
 | Layer | Nx tag | Libs |
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` (shared), `@cockpit-app/cv-util` (App util, `libs/<app>/util`) |
-| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
+| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/year-goals-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
 | ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/meeple-ui`, `@cockpit-app/year-goals-ui`, `@cockpit-app/store-ui`, `@cockpit-app/parda-me-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
 | feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/meeple-feature`, `@cockpit-app/year-goals-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
@@ -35,7 +35,7 @@ Enforced by: audit | script (scripts/standards-checks/frontend-workspace)
 
 | Library | Tags | Holds |
 |---------|------|-------|
-| Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside (nav items optional: one-page Apps pass none) |
+| Shared UI (`shared-react-ui`) | `scope:shared`, `type:ui` | Generic components used by two or more Apps, incl. the `AppShell` every App renders inside (nav items optional: one-page Apps pass none), except Meeple, which draws its own "On the table" frame ([Meeple](../../projects/meeple/README.md#look-on-the-table)) |
 | Shared feature (`shared-react-feature`) | `scope:shared`, `type:feature` | Data-connected components used by two or more Apps: `PermissionGuard`, `RequireUser`, `UserMenu` |
 | App util (`libs/<app>/util`) | `scope:<app>`, `type:util` | Types and pure helpers that both the App's data-access and UI need (they can't import each other); then the `createXMock` factories live in its test-only `/testing` entry point |
 | App data-access (`libs/<app>/data-access`) | `scope:<app>`, `type:data-access` | One App's API layer: zod schemas, endpoints, TanStack Query hooks; `createXMock` factories in a test-only `/testing` entry point when the App has no util lib |
@@ -114,9 +114,10 @@ cockpit-app/
     ├── cv/ui/                         # CV App UI (presentational, pure)
     ├── cv/feature/                    # CVEditor
     ├── habits/data-access/            # Habits API hooks, schemas, endpoints (+ /testing mock factories)
+    ├── year-goals/data-access/        # Year Goals API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
-    ├── meeple/ui/                     # Meeple App UI (helper grid, settings view; pure)
+    ├── meeple/ui/                     # Meeple App UI (table parts, helper table, settings view, timer views; pure)
     ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry
     ├── year-goals/ui/                 # Year Goals App UI (empty state; pure)
     ├── year-goals/feature/            # Year Goals access gate (Permission check) and the Year, Month and Plan pages
@@ -131,6 +132,7 @@ cockpit-app/
     ├── shared/data-access/react/      # React-specific hooks (useUser, QueryClient)
     ├── shared/ui/react/               # Primitive React components (Radix UI / shadcn-style)
     ├── shared/feature/react/          # Shared feature libs (scope:shared, type:feature)
+    ├── shared/e2e-login/              # Test-only: the journey tests' shared login steps (scope:shared, type:util)
     └── shared/utils/                  # environments, cn(), logger, predicates
 ```
 

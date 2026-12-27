@@ -22,10 +22,13 @@ env:
   OWNER_LOGIN: marcinparda
   SKIP_LABEL: ready-for-human
 
-# Its own queue, apart from the pickup run's. One run at a time: GitHub keeps one pending run and
-# cancels the one it replaces. That loses no PR, because every run lists all conflicting PRs again.
+# Shares its queue with the repair-checks workflow, so two runs never change the same PR at once. Only
+# the dispatched runs, which do the work, wait in the queue; every other event gets a group of its
+# own, so a detection never displaces a pending run. GitHub keeps one pending run per group and
+# cancels the one it replaces. That loses no PR for good: every run lists all conflicting PRs again,
+# and the next check (a push to master, an opened PR, the sweep) finds what was dropped.
 concurrency:
-  group: resolve-conflicts
+  group: ${{ github.event_name == 'workflow_dispatch' && 'open-pr-work' || format('resolve-detect-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

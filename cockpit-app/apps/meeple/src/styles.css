@@ -80,6 +80,8 @@
 }
 
 @theme inline {
+  --font-sans: 'Alegreya Sans', system-ui, sans-serif;
+  --font-serif: 'Almendra', Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -122,8 +124,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* One fixed set of colours, the same in light and dark mode: the play mat. */
   body {
-    @apply bg-background text-foreground;
+    background: #113b3f;
+    color: #f3ead7;
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {

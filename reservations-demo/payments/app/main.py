@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, consumers, messaging
 from app.db import Base, Payment, engine, session_maker
+from app.logs import RequestContextMiddleware, configure_logging
 
 
 @asynccontextmanager
@@ -22,6 +23,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await messaging.start_consumer(
         broker, consumers.PAYMENT_REQUESTS_QUEUE, consumers.PAYMENT_REQUESTS_KEY, consumers.handle_payment_request
     )
+    await messaging.start_consumer(
+        broker, consumers.REFUND_REQUESTS_QUEUE, consumers.REFUND_REQUESTS_KEY, consumers.handle_refund_request
+    )
     relay = asyncio.create_task(messaging.relay_outbox(broker, session_maker))
     yield
     relay.cancel()
@@ -29,7 +33,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+configure_logging("payments")
 app = FastAPI(title="Payments", lifespan=lifespan)
+app.add_middleware(RequestContextMiddleware)
 
 
 async def db_session() -> AsyncIterator[AsyncSession]:

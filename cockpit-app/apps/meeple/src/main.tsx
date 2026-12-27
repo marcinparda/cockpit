@@ -2,6 +2,11 @@ import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { tanstackQueryClient } from '@cockpit-app/shared-react-data-access';
+// The mat's fonts, part of the build so they work offline.
+import '@fontsource/almendra/700.css';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/700.css';
+import '@fontsource/alegreya-sans/800.css';
 import App from './app/app';
 import './styles.css';
 

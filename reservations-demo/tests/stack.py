@@ -70,7 +70,7 @@ def outbox_message(service: str, event_type: str, reservation_id: str) -> tuple[
     row = sql(
         service,
         "SELECT json_build_object('message_id', id, 'type', type, 'version', version, "
-        "'occurred_at', created_at, 'data', payload) FROM outbox "
+        "'occurred_at', created_at, 'data', payload, 'request_id', request_id) FROM outbox "
         f"WHERE type = '{event_type}' AND payload->>'reservation_id' = '{reservation_id}'",
     )
     envelope = json.loads(row)

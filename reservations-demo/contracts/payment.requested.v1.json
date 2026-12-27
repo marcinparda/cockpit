@@ -9,5 +9,6 @@
     "amount_cents": 2500,
     "currency": "PLN",
     "payment_method": "accepted_card"
-  }
+  },
+  "request_id": "3f9c2d7a1b8e4c5d9a6f0e1d2c3b4a59"
 }

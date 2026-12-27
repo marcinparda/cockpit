@@ -21,6 +21,7 @@ GitHub won't let a PR's author approve it. So agents work under a separate **bot
 | Type-drift workflow | as the bot (`CI_BOT_PAT`), `chore/update-api-types` only | as the bot (`CI_BOT_PAT`) | no | no |
 | [Pickup run](pickup-run.md) | as the bot (`PICKUP_RUN_PAT`), branches only | as the bot (`PICKUP_RUN_PAT`) | no | no |
 | [Resolve-conflicts run](resolve-conflicts.md) | as the bot (`PICKUP_RUN_PAT`), merge commits onto open PR branches only, never forced | as the bot (`PICKUP_RUN_PAT`) | no | no |
+| [Repair-checks run](repair-checks.md) | as the bot (`PICKUP_RUN_PAT`), fix commits onto open PR branches only, never forced | as the bot (`PICKUP_RUN_PAT`) | no | no |
 
 The bot authors the PRs, so marcinparda can approve them. The bot has no admin role, so it can't bypass the ruleset. Its approval never counts, because it isn't a code owner.
 

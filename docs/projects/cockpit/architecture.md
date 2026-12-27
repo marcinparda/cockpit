@@ -18,7 +18,7 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   router.py  →  service.py  →  repository.py
   (HTTP)        (business)      (DB queries)
   ```
-- **Services**: `actual`, `authentication`, `authorization`, `brain`, `dashboard`, `habits`, `health`, `mcp`, `oauth`, `redis_store`, `users`, `vikunja`
+- **Services**: `actual`, `authentication`, `authorization`, `brain`, `dashboard`, `habits`, `health`, `mcp`, `oauth`, `redis_store`, `users`, `vikunja`, `year_goals`
 - **Core Modules**: `core/config.py`, `core/database.py`, `core/scheduler.py`, `core/logging.py`
 - **Common**: `common/models/` (shared Pydantic schemas), `common/middleware/` (JWT, rate limiting)
 - **Key Files**: `src/main.py` (app entry), `alembic/` (migrations), `pyproject.toml`

@@ -1,14 +1,15 @@
 from pydantic import ValidationError
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.db import Reservation, Seat, session_maker
-from app.events import PaymentFailedV1, PaymentSucceededV1
+from app.events import PaymentFailedV1, PaymentRefundRequestedV1, PaymentSucceededV1, payment_refund_requested
 from app.messaging import Envelope, UnknownContract, first_time
 
 PAYMENT_EVENTS_QUEUE = "reservations.payment-events"
 PAYMENT_EVENTS_KEY = "payment.succeeded"
 PAYMENT_FAILURES_QUEUE = "reservations.payment-failures"
 PAYMENT_FAILURES_KEY = "payment.failed"
+QUEUES = [PAYMENT_EVENTS_QUEUE, PAYMENT_FAILURES_QUEUE]
 
 
 def parse(envelope: Envelope) -> PaymentSucceededV1:
@@ -23,7 +24,9 @@ def parse(envelope: Envelope) -> PaymentSucceededV1:
 
 async def handle_payment_event(envelope: Envelope) -> None:
     """Confirm the reservation and its seat. Delivered twice, it confirms once: the message is recorded in the same
-    transaction as the confirmation, and the update only touches a reservation still waiting for its payment."""
+    transaction as the confirmation, and the update only touches a reservation still waiting for its payment. A
+    payment that arrives after the hold expired confirms nothing and is refunded: the refund request is stored in the
+    same transaction, so a payment is either confirmed or refunded, never both (the two updates lock the same row)."""
     event = parse(envelope)
     async with session_maker() as session:
         if not await first_time(session, envelope.message_id):
@@ -36,6 +39,14 @@ async def handle_payment_event(envelope: Envelope) -> None:
         )
         if seat_id is not None:
             await session.execute(update(Seat).where(Seat.id == seat_id).values(status="reserved"))
+        elif (
+            await session.scalar(select(Reservation.status).where(Reservation.id == event.reservation_id)) == "expired"
+        ):
+            session.add(
+                payment_refund_requested(
+                    PaymentRefundRequestedV1(payment_id=event.payment_id, reservation_id=event.reservation_id)
+                )
+            )
         await session.commit()
 
 

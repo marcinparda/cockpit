@@ -76,7 +76,7 @@ export function MeepleGate({ children }: MeepleGateProps) {
   if (isLoading || mustLogIn) return null;
   if (email) return <>{children({ email })}</>;
   return (
-    <p className="text-muted-foreground p-6">
+    <p className="p-6">
       You are offline. Open Meeple once with a network to use it offline.
     </p>
   );

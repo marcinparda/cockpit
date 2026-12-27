@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePrefersReducedMotion } from '../usePrefersReducedMotion/usePrefersReducedMotion';
 
 const CONFETTI_COLORS = [
   '#ff6b6b',
@@ -30,12 +31,14 @@ function generatePieces(count: number): ConfettiPiece[] {
 }
 
 interface ConfettiAnimationProps {
+  /** Called when the confetti is over (also when reduced motion keeps it from showing). */
   onDone?: () => void;
 }
 
 export function ConfettiAnimation({ onDone }: ConfettiAnimationProps) {
   const [pieces] = useState(() => generatePieces(40));
   const [visible, setVisible] = useState(true);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -45,7 +48,7 @@ export function ConfettiAnimation({ onDone }: ConfettiAnimationProps) {
     return () => clearTimeout(timer);
   }, [onDone]);
 
-  if (!visible) return null;
+  if (!visible || reducedMotion) return null;
 
   return (
     <div

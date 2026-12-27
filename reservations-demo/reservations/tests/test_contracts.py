@@ -25,6 +25,7 @@ def test_the_payment_requested_event_it_publishes_matches_its_contract() -> None
     )
     row.id = uuid.UUID(str(golden["message_id"]))
     row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
+    row.request_id = str(golden["request_id"])
 
     assert messaging.envelope(row) == golden
 
@@ -61,3 +62,20 @@ def test_it_refuses_a_version_of_payment_failed_it_has_no_contract_for() -> None
 
     with pytest.raises(messaging.UnknownContract):
         consumers.parse_failure(messaging.decode(json.dumps(golden).encode()))
+
+
+def test_the_refund_request_event_it_publishes_matches_its_contract() -> None:
+    golden = example("payment.refund_requested.v1")
+    data = golden["data"]
+    assert isinstance(data, dict)
+
+    row = events.payment_refund_requested(
+        events.PaymentRefundRequestedV1(
+            payment_id=uuid.UUID(data["payment_id"]), reservation_id=uuid.UUID(data["reservation_id"])
+        )
+    )
+    row.id = uuid.UUID(str(golden["message_id"]))
+    row.created_at = datetime.fromisoformat(str(golden["occurred_at"]))
+    row.request_id = str(golden["request_id"])
+
+    assert messaging.envelope(row) == golden

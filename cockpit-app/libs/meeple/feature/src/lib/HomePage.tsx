@@ -1,14 +1,20 @@
-import { Settings } from 'lucide-react';
-import { HelperGrid, type HelperCard } from '@cockpit-app/meeple-ui';
+import {
+  HelperTable,
+  MeepleArt,
+  type HelperObject,
+} from '@cockpit-app/meeple-ui';
 import { helpers } from './helpers';
 
-const settingsCard: HelperCard = {
+const settingsObject: HelperObject = {
   to: '/settings',
   title: 'Settings',
-  description: 'Sound and version',
-  icon: <Settings className="h-6 w-6" aria-hidden />,
+  art: <MeepleArt />,
+  x: 70,
+  y: 86,
+  size: 5,
+  turn: -14,
 };
 
 export function HomePage() {
-  return <HelperGrid helpers={[...helpers, settingsCard]} />;
+  return <HelperTable helpers={[...helpers, settingsObject]} />;
 }

@@ -6,11 +6,12 @@ const dashboardUrl = 'http://localhost:4203';
 const ci = !!process.env['CI'];
 
 /**
- * Only the `e2e` tier (docs/standards/testing/test-writing.md#test-tiers); it needs the API's
- * docker stack (`make e2e-stack`).
+ * Two tiers, told apart by file suffix (docs/standards/testing/test-writing.md#test-tiers).
+ * Both need the API's docker stack (`make e2e-stack`): `mocked-e2e` fakes only the one response
+ * the stack can't produce. Select one with `--project=e2e` or `--project=mocked-e2e`.
  * CI settings: docs/standards/testing/test-writing.md#running-journey-tests.
  *
- * Both tests sign in as the same seeded admin, so they run on one worker.
+ * Every test signs in as the same seeded admin, so they run on one worker.
  */
 export default defineConfig({
   testDir: './src',
@@ -28,6 +29,11 @@ export default defineConfig({
     {
       name: 'e2e',
       testMatch: '**/*.e2e.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mocked-e2e',
+      testMatch: '**/*.mocked-e2e.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
   ],

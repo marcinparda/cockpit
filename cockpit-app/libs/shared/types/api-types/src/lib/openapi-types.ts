@@ -1072,6 +1072,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/year-goals/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Categories
+         * @description List the User's goal categories.
+         */
+        get: operations["list_categories_api_v1_year_goals_categories_get"];
+        put?: never;
+        /**
+         * Create Category
+         * @description Create a goal category.
+         */
+        post: operations["create_category_api_v1_year_goals_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Goals
+         * @description The User's goals of a year, with totals and achieved state.
+         */
+        get: operations["list_goals_api_v1_year_goals_get"];
+        put?: never;
+        /**
+         * Create Goal
+         * @description Add a yearly counter.
+         */
+        post: operations["create_goal_api_v1_year_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Years
+         * @description The years in which the User has goals, latest first.
+         */
+        get: operations["list_years_api_v1_year_goals_years_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Goals
+         * @description Copy chosen goals of an earlier year into another year, each with an optional new target.
+         */
+        post: operations["copy_goals_api_v1_year_goals_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Goal
+         * @description Delete a goal and its months.
+         */
+        delete: operations["delete_goal_api_v1_year_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Goal
+         * @description Edit a goal.
+         */
+        patch: operations["update_goal_api_v1_year_goals__goal_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Goal
+         * @description Drop a goal, with an optional reason. It keeps its history and has no Pace.
+         */
+        post: operations["drop_goal_api_v1_year_goals__goal_id__drop_post"];
+        /**
+         * Take Back Goal
+         * @description Take a dropped goal back.
+         */
+        delete: operations["take_back_goal_api_v1_year_goals__goal_id__drop_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Progress
+         * @description Add one to the current month's amount (delta 1), or take it back (delta -1).
+         */
+        post: operations["change_progress_api_v1_year_goals__goal_id__progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Month
+         * @description Set a month's amount and note (any past month; a future one is refused). No amount and no note clears it.
+         */
+        put: operations["set_month_api_v1_year_goals__goal_id__months__month__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Step
+         * @description Add a step to a goal made of steps, at any time of the year.
+         */
+        post: operations["add_step_api_v1_year_goals__goal_id__steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/steps/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Steps
+         * @description Put the steps in a new order: the body lists every step id once.
+         */
+        put: operations["reorder_steps_api_v1_year_goals__goal_id__steps_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/year-goals/{goal_id}/steps/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Step
+         * @description Remove a step. The last step of a goal can't be removed.
+         */
+        delete: operations["remove_step_api_v1_year_goals__goal_id__steps__step_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Step
+         * @description Rename a step, tick it off (done), untick it (done false) or correct the month it was done in.
+         */
+        patch: operations["change_step_api_v1_year_goals__goal_id__steps__step_id__patch"];
+        trace?: never;
+    };
     "/api/v1/dashboard/tiles": {
         parameters: {
             query?: never;
@@ -1260,6 +1500,19 @@ export interface components {
             /** Batch Size */
             batch_size: number;
         };
+        /**
+         * CopyGoal
+         * @description A goal to copy, with the target it should get in the new year (the old one when missing).
+         */
+        CopyGoal: {
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Target */
+            target?: number | null;
+        };
         /** CreateTaskRequest */
         CreateTaskRequest: {
             /** Title */
@@ -1273,6 +1526,14 @@ export interface components {
             description: string;
             /** Due Date */
             due_date?: string | null;
+        };
+        /**
+         * DropGoal
+         * @description Drop a goal, with an optional reason.
+         */
+        DropGoal: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * Feature
@@ -1291,6 +1552,33 @@ export interface components {
         FolderTree: {
             /** Folders */
             folders: string[];
+        };
+        /** GoalCategoryCreate */
+        GoalCategoryCreate: {
+            /** Name */
+            name: string;
+        };
+        /** GoalCategoryResponse */
+        GoalCategoryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * GoalsCopy
+         * @description Copy chosen goals of an earlier year into another year.
+         */
+        GoalsCopy: {
+            /** From Year */
+            from_year: number;
+            /** To Year */
+            to_year: number;
+            /** Goals */
+            goals: components["schemas"]["CopyGoal"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1676,6 +1964,25 @@ export interface components {
              */
             request_id: string;
         };
+        /** MonthAmount */
+        MonthAmount: {
+            /** Month */
+            month: number;
+            /** Amount */
+            amount: number;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * MonthChange
+         * @description What a month holds after saving: an amount (null clears it) and an optional note.
+         */
+        MonthChange: {
+            /** Amount */
+            amount?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * Note
          * @description Full note: metadata, body and the extra frontmatter properties.
@@ -1913,6 +2220,18 @@ export interface components {
             token_endpoint_auth_methods_supported: string[];
         };
         /**
+         * PaceResponse
+         * @description Where a yearly counter should be by the end of this month; `difference` is negative when behind.
+         */
+        PaceResponse: {
+            /** Expected */
+            expected: number;
+            /** Difference */
+            difference: number;
+            /** Needed Per Month */
+            needed_per_month?: number | null;
+        };
+        /**
          * PasswordChangeRequest
          * @description Schema for password change request.
          */
@@ -1978,6 +2297,17 @@ export interface components {
             default_target_unit?: string | null;
             /** Sort Order */
             sort_order: number;
+        };
+        /**
+         * ProgressChange
+         * @description +1 adds one to the month's amount; -1 takes it back.
+         */
+        ProgressChange: {
+            /**
+             * Delta
+             * @enum {integer}
+             */
+            delta: 1 | -1;
         };
         /** ProtectedResourceMetadata */
         ProtectedResourceMetadata: {
@@ -2129,6 +2459,45 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * StepChange
+         * @description Rename a step, tick it off (`done`, in the current month unless `done_month` says otherwise) or untick it.
+         *
+         *     `done_month` alone corrects the month of a step that is done.
+         */
+        StepChange: {
+            /** Name */
+            name?: string | null;
+            /** Done */
+            done?: boolean | null;
+            /** Done Month */
+            done_month?: number | null;
+        };
+        /** StepCreate */
+        StepCreate: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * StepOrder
+         * @description Every step of the goal, in the new order.
+         */
+        StepOrder: {
+            /** Step Ids */
+            step_ids: string[];
+        };
+        /** StepResponse */
+        StepResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Done Month */
+            done_month?: number | null;
         };
         /** StoreEnvelope */
         StoreEnvelope: {
@@ -2455,6 +2824,129 @@ export interface components {
         VapidPublicKeyResponse: {
             /** Public Key */
             public_key: string;
+        };
+        /** YearGoalCreate */
+        YearGoalCreate: {
+            /** Year */
+            year: number;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default counter
+             * @enum {string}
+             */
+            type: "counter" | "monthly" | "average" | "steps";
+            /** Target */
+            target?: number | null;
+            /** Direction */
+            direction?: ("at_least" | "at_most") | null;
+            /** Format */
+            format?: ("number" | "duration" | "time") | null;
+            /** Unit */
+            unit?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Starting Amount
+             * @default 0
+             */
+            starting_amount: number;
+            /** Steps */
+            steps?: string[];
+        };
+        /** YearGoalResponse */
+        YearGoalResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Year */
+            year: number;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default counter
+             * @enum {string}
+             */
+            type: "counter" | "monthly" | "average" | "steps";
+            /** Target */
+            target: number;
+            /** Direction */
+            direction?: ("at_least" | "at_most") | null;
+            /** Format */
+            format?: ("number" | "duration" | "time") | null;
+            /** Unit */
+            unit?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Category Name */
+            category_name?: string | null;
+            /** Starting Amount */
+            starting_amount: number;
+            /** Start Month */
+            start_month: number;
+            /** Months */
+            months: components["schemas"]["MonthAmount"][];
+            /** Steps */
+            steps?: components["schemas"]["StepResponse"][];
+            /** Steps Done */
+            steps_done?: number | null;
+            /** Steps Total */
+            steps_total?: number | null;
+            /** Total */
+            total?: number | null;
+            /** Achieved */
+            achieved: boolean;
+            /** Best Month */
+            best_month?: number | null;
+            /** Current Value */
+            current_value?: number | null;
+            /** Successful Months */
+            successful_months?: number | null;
+            /** Missed Months */
+            missed_months?: number | null;
+            /** Months Total */
+            months_total?: number | null;
+            pace?: components["schemas"]["PaceResponse"] | null;
+            /**
+             * Dropped
+             * @default false
+             */
+            dropped: boolean;
+            /** Drop Reason */
+            drop_reason?: string | null;
+            /**
+             * No Progress
+             * @default false
+             */
+            no_progress: boolean;
+            /**
+             * Not Achieved
+             * @default false
+             */
+            not_achieved: boolean;
+        };
+        /** YearGoalUpdate */
+        YearGoalUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Type */
+            type?: ("counter" | "monthly" | "average" | "steps") | null;
+            /** Target */
+            target?: number | null;
+            /** Direction */
+            direction?: ("at_least" | "at_most") | null;
+            /** Format */
+            format?: ("number" | "duration" | "time") | null;
+            /** Unit */
+            unit?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Starting Amount */
+            starting_amount?: number | null;
         };
     };
     responses: never;
@@ -4843,6 +5335,565 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StreakResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_api_v1_year_goals_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalCategoryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_api_v1_year_goals_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalCategoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_goals_api_v1_year_goals_get: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_goal_api_v1_year_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearGoalCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_years_api_v1_year_goals_years_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_goals_api_v1_year_goals_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalsCopy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_api_v1_year_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_v1_year_goals__goal_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YearGoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_goal_api_v1_year_goals__goal_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DropGoal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_goal_api_v1_year_goals__goal_id__drop_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_progress_api_v1_year_goals__goal_id__progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_month_api_v1_year_goals__goal_id__months__month__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+                month: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_step_api_v1_year_goals__goal_id__steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_steps_api_v1_year_goals__goal_id__steps_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_step_api_v1_year_goals__goal_id__steps__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+                step_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_step_api_v1_year_goals__goal_id__steps__step_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+                step_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearGoalResponse"];
                 };
             };
             /** @description Validation Error */

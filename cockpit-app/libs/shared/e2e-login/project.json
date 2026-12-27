@@ -1,0 +1,9 @@
+{
+  "name": "shared-e2e-login",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/e2e-login/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util"],
+  "// targets": "test code only: the journey tests of every App import it, no App ships it",
+  "targets": {}
+}
