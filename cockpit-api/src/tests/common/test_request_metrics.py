@@ -43,7 +43,7 @@ async def client(reader):
 
 def points(reader: InMemoryMetricReader, name: str) -> list:
     data = reader.get_metrics_data()
-    found = []
+    found: list = []
     for resource in data.resource_metrics if data else []:
         for scope in resource.scope_metrics:
             for metric in scope.metrics:

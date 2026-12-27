@@ -13,6 +13,7 @@ from opentelemetry.metrics import Counter, Histogram
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import MetricReader, PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
+from opentelemetry.util.types import Attributes
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,6 @@ def record_request(method: str, route: str, status: int, duration_s: float) -> N
     """Count one request and record its duration. `route` is a template, never a raw path."""
     if _requests is None or _duration is None:
         return
-    attributes = {"http.request.method": method, "http.route": route, "http.response.status_code": status}
+    attributes: Attributes = {"http.request.method": method, "http.route": route, "http.response.status_code": status}
     _requests.add(1, attributes)
     _duration.record(duration_s, attributes)
