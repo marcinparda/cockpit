@@ -15,7 +15,9 @@ GRAFANA_IMAGE="grafana/grafana:11.4.0"
 CONFIG_DIR="${OBSERVABILITY_CONFIG_DIR:-${HOME}/observability}"
 NETWORK="observability_default"
 
-if [[ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]]; then
+password_chars="${GRAFANA_ADMIN_PASSWORD:-}"
+# A password of only spaces counts as unset.
+if [[ -z "${password_chars//[[:space:]]/}" ]]; then
     echo -e "${RED}Error: Required environment variable GRAFANA_ADMIN_PASSWORD is not set${NC}" >&2
     exit 1
 fi

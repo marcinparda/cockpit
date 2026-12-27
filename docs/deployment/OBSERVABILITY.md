@@ -8,7 +8,7 @@ Logs of every production container, read and filtered in Grafana, no SSH. Why th
 | `loki`    | 256m   | `grafana/loki:3.3.2`     | `observability_default` Docker network only        |
 | `alloy`   | 256m   | `grafana/alloy:v1.5.1`   | `observability_default` Docker network only        |
 
-All three restart always. Data is in the named volumes `observability_grafana_data`, `observability_loki_data` and `observability_alloy_data`, so a redeploy keeps it. Loki deletes logs older than 14 days (`retention_period` in `loki-config.yml`).
+All three restart always. Data is in the named volumes `observability_grafana_data`, `observability_loki_data` and `observability_alloy_data`, so a redeploy keeps it. Loki deletes logs older than 14 days (`retention_period` in `loki-config.yml`). It also rejects lines older than 7 days when they arrive (Loki's default `reject_old_samples_max_age: 168h`, not set in the file).
 
 ## Files
 

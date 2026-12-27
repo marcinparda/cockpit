@@ -24,6 +24,11 @@ class DeployObservabilityTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("GRAFANA_ADMIN_PASSWORD is not set", result.stderr)
 
+    def test_whitespace_only_password_fails_the_deploy(self) -> None:
+        result = self.run_script(GRAFANA_ADMIN_PASSWORD=" \t ")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("GRAFANA_ADMIN_PASSWORD is not set", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

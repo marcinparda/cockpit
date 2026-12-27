@@ -6,12 +6,11 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-export COMPOSE_PROJECT_NAME=cockpit-observability-smoke
 export GRAFANA_PORT="${GRAFANA_PORT:-3300}"
 GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)
 export GRAFANA_ADMIN_PASSWORD
 writer=observability-smoke-writer
-compose=(docker compose -f "$root/observability/docker-compose.yml")
+compose=(docker compose -p cockpit-observability-smoke -f "$root/observability/docker-compose.yml")
 
 # shellcheck disable=SC2329  # runs through the EXIT trap
 cleanup() {
@@ -31,7 +30,7 @@ trap cleanup EXIT
 docker rm -f "$writer" >/dev/null 2>&1 || true
 api_line='{"time": "2026-01-01T00:00:00.000+00:00", "level": "INFO", "logger": "smoke", "message": "mcp_tool_call {\"tool\": \"smoke_tool\", \"outcome\": \"ok\"}"}'
 mention_line='"GET /smoke/ERROR HTTP/1.1" 404'
-docker run -d --name "$writer" -e API_LINE="$api_line" -e MENTION_LINE="$mention_line" alpine:3.21 sh -c \
+docker run -d --name "$writer" -e API_LINE="$api_line" -e MENTION_LINE="$mention_line" alpine:3.21.10 sh -c \
   'while true; do printf "%s\n" "$MENTION_LINE" "$API_LINE"; sleep 2; done' >/dev/null
 
 query='{container="'"$writer"'", level="INFO"} |= "mcp_tool_call" | json | line_format "{{.message}}" | regexp "mcp_tool_call (?P<payload>\\{.*\\})" | line_format "{{.payload}}" | json | tool="smoke_tool"'

@@ -1,6 +1,6 @@
 # The stack for local use and the smoke test. Production runs the same images and files with
 # `docker run` (deployment-scripts/deploy-observability.sh). Start: `make observability-up`.
-name: ${COMPOSE_PROJECT_NAME:-cockpit-observability}
+name: cockpit-observability
 
 services:
   loki:

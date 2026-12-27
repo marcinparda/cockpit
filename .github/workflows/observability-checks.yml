@@ -9,6 +9,7 @@ on:
       - 'observability/**'
       - 'scripts/observability-smoke-test.sh'
       - '.github/workflows/observability-checks.yml'
+      - 'deployment-scripts/deploy-observability.sh'
 
 permissions:
   contents: read
