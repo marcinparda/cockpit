@@ -25,3 +25,7 @@ What the maintainer sets before the first deploy (the API fails listing Tiles wh
 1. `TILE_URLS` must hold `"year-goals":"https://year-goals.parda.me"`. It is in `deployment-scripts/deploy-api.sh`, so it ships with the deploy.
 2. `CORS_ORIGINS` (GitHub secret) must include `https://year-goals.parda.me`.
 3. A Cloudflare Tunnel public hostname `year-goals.parda.me` → `http://localhost:4210`, and a DNS record for it (see [production stack](../../deployment/PRODUCTION_STACK.md)).
+4. Deploy the API: its container runs `alembic upgrade head` on start (`cockpit-api/entrypoint.sh`), which adds the tables, the `year_goals` Feature and the Tile. Then deploy the Apps: `deploy-apps.sh` starts `year-goals` on port 4210 with the others.
+5. Check on a phone: the Tile on the Dashboard opens `year-goals.parda.me`, logging in returns to Year Goals, and +1, the Month page and Plan the year work.
+
+Nothing else in the repo needs changing: the image build (`app-deploy.yml`), the container (`deploy-apps.sh`), the App's production URL (`environments.ts`) and the login redirect (any `https` subdomain of `parda.me`) already cover `year-goals`.
