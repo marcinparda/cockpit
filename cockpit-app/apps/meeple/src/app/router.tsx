@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import {
   DicePage,
   HomePage,
+  NarratorPage,
   SettingsPage,
   SpyPage,
   TurnTimerPage,
@@ -16,6 +17,7 @@ export default function Router() {
         <Route path="/timer" element={<TurnTimerPage />} />
         <Route path="/dice" element={<DicePage />} />
         <Route path="/spy" element={<SpyPage />} />
+        <Route path="/narrator" element={<NarratorPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
     </Routes>

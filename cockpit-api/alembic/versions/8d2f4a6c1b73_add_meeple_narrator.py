@@ -1,8 +1,9 @@
 """Add the Meeple Narrator: games, recordings and the Meeple managing Permissions
 
 The `meeple` feature has create, update and delete Permissions (managing the Narrator's games and
-recordings). Listening needs no Permission, only a session. Admins pass every check; nobody else is
-granted them here.
+recordings). Listening needs no Permission, only a session. Every Admin user is granted the three
+(admins pass every API check, but the App reads the granted Permissions to show the managing controls);
+nobody else is granted them here.
 
 Revision ID: 8d2f4a6c1b73
 Revises: e7a3c5d9b2f4
@@ -30,6 +31,12 @@ ACTIONS = ["create", "update", "delete"]
 
 def _seed_permissions(connection: sa.engine.Connection) -> None:
     now = datetime.now()
+    admin_ids = [
+        row[0]
+        for row in connection.execute(
+            sa.text("SELECT u.id FROM users u JOIN user_roles ur ON u.role_id = ur.id WHERE ur.name = 'Admin'")
+        ).fetchall()
+    ]
     feature_id = str(uuid4())
     connection.execute(
         sa.text("INSERT INTO features (id, name, created_at, updated_at) VALUES (:id, :name, :ca, :ua)"),
@@ -41,13 +48,22 @@ def _seed_permissions(connection: sa.engine.Connection) -> None:
         ).fetchone()
         if action_row is None:
             continue
+        permission_id = str(uuid4())
         connection.execute(
             sa.text(
                 "INSERT INTO permissions (id, feature_id, action_id, created_at, updated_at)"
                 " VALUES (:id, :fid, :aid, :ca, :ua)"
             ),
-            {"id": str(uuid4()), "fid": feature_id, "aid": action_row[0], "ca": now, "ua": now},
+            {"id": permission_id, "fid": feature_id, "aid": action_row[0], "ca": now, "ua": now},
         )
+        for admin_id in admin_ids:
+            connection.execute(
+                sa.text(
+                    "INSERT INTO user_permissions (id, user_id, permission_id, created_at, updated_at)"
+                    " VALUES (:id, :uid, :pid, :ca, :ua)"
+                ),
+                {"id": str(uuid4()), "uid": admin_id, "pid": permission_id, "ca": now, "ua": now},
+            )
 
 
 def upgrade() -> None:

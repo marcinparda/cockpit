@@ -1,6 +1,7 @@
 import {
   DiceArt,
   HourglassArt,
+  NarratorArt,
   SpyArt,
   type HelperObject,
 } from '@cockpit-app/meeple-ui';
@@ -37,5 +38,14 @@ export const helpers: HelperObject[] = [
     y: 68,
     size: 11,
     turn: 8,
+  },
+  {
+    to: '/narrator',
+    title: 'Narrator',
+    art: <NarratorArt />,
+    x: 68,
+    y: 24,
+    size: 9,
+    turn: -8,
   },
 ];

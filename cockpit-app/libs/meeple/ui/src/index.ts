@@ -17,3 +17,5 @@ export * from './lib/dice3d/support';
 export * from './lib/spyShared';
 export * from './lib/SpySetupView';
 export * from './lib/SpyPlayViews';
+export * from './lib/NarratorGamesView';
+export * from './lib/NarratorGameView';

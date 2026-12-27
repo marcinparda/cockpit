@@ -141,3 +141,25 @@ export function MatPattern() {
     </svg>
   );
 }
+
+/** The Narrator: an open book with a speech bubble. */
+export function NarratorArt() {
+  return (
+    <svg viewBox="-60 -60 120 120" aria-hidden className="h-full w-full">
+      <ellipse cx="4" cy="18" rx="54" ry="34" fill={shadow} opacity=".45" />
+      <path d="M-52 -4h50v52h-50z" fill="#f6efdf" />
+      <path d="M2 -4h50v52H2z" fill="#eadfc6" />
+      <path d="M-2 -4h4v52h-4z" fill="#a87440" />
+      <rect x="-44" y="6" width="34" height="5" rx="2" fill="#b9a98c" />
+      <rect x="-44" y="18" width="30" height="5" rx="2" fill="#b9a98c" />
+      <rect x="10" y="6" width="34" height="5" rx="2" fill="#b9a98c" />
+      <path
+        d="M-8 -50h50a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H18l-12 12v-12h-14a8 8 0 0 1-8-8v-20a8 8 0 0 1 8-8z"
+        fill="#c69054"
+      />
+      <circle cx="4" cy="-32" r="3.5" fill="#33200c" />
+      <circle cx="18" cy="-32" r="3.5" fill="#33200c" />
+      <circle cx="32" cy="-32" r="3.5" fill="#33200c" />
+    </svg>
+  );
+}

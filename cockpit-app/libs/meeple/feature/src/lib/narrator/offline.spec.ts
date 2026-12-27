@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NarratorGame } from '@cockpit-app/meeple-data-access';
+import {
+  canDownload,
+  downloadGame,
+  loadAudio,
+  readDownloaded,
+  removeDownload,
+} from './offline';
+
+const game: NarratorGame = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Catan',
+  recordings: [
+    { id: 'r1', name: 'Rules', size_bytes: 1, content_type: 'audio/wav' },
+    { id: 'r2', name: 'Night', size_bytes: 1, content_type: 'audio/wav' },
+  ],
+};
+
+function installFakeCaches() {
+  const store = new Map<string, Response>();
+  const cache = {
+    put: async (url: string, response: Response) =>
+      void store.set(url, response),
+    match: async (url: string) => store.get(url),
+    delete: async (url: string) => store.delete(url),
+  };
+  vi.stubGlobal('caches', { open: async () => cache });
+  return store;
+}
+
+const audio = () => Promise.resolve(new Response('sound'));
+
+describe('offline games', () => {
+  let store: Map<string, Response>;
+  beforeEach(() => {
+    localStorage.clear();
+    store = installFakeCaches();
+  });
+
+  it('saves every recording and the game, then plays from the phone', async () => {
+    const fetchAudio = vi.fn(audio);
+
+    const saved = await downloadGame(game, fetchAudio);
+
+    expect(saved).toEqual([game]);
+    expect(readDownloaded()).toEqual([game]);
+    expect(store.size).toBe(2);
+    fetchAudio.mockRejectedValue(new Error('offline'));
+    const blob = await loadAudio(game.id, game.recordings[0], fetchAudio);
+    expect(await blob.text()).toBe('sound');
+  });
+
+  it('keeps nothing when one recording fails', async () => {
+    const fetchAudio = vi
+      .fn<(g: string, r: string) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response('sound'))
+      .mockRejectedValueOnce(new Error('HTTP 500'));
+
+    await expect(downloadGame(game, fetchAudio)).rejects.toThrow('HTTP 500');
+
+    expect(store.size).toBe(0);
+    expect(readDownloaded()).toEqual([]);
+  });
+
+  it('removes a saved game and its audio', async () => {
+    await downloadGame(game, audio);
+
+    const saved = await removeDownload(game);
+
+    expect(saved).toEqual([]);
+    expect(store.size).toBe(0);
+  });
+
+  it('loads from the API when the recording is not saved', async () => {
+    const blob = await loadAudio(game.id, game.recordings[1], audio);
+
+    expect(await blob.text()).toBe('sound');
+  });
+
+  it('works without the Cache API and with broken storage', async () => {
+    vi.stubGlobal('caches', undefined);
+    localStorage.setItem('meeple.narrator.downloaded', '{nonsense');
+
+    expect(canDownload()).toBe(false);
+    expect(readDownloaded()).toEqual([]);
+    expect(
+      await (await loadAudio(game.id, game.recordings[0], audio)).text(),
+    ).toBe('sound');
+    localStorage.setItem('meeple.narrator.downloaded', '"text"');
+    expect(readDownloaded()).toEqual([]);
+  });
+});

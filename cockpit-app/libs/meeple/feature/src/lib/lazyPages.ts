@@ -21,3 +21,6 @@ export const SpyPage = lazy(() =>
 export const DicePage = lazy(() =>
   import('./DicePage').then((m) => ({ default: m.DicePage })),
 );
+export const NarratorPage = lazy(() =>
+  import('./NarratorPage').then((m) => ({ default: m.NarratorPage })),
+);

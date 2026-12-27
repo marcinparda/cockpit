@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import {
+  NarratorGameView,
+  NarratorGamesView,
+  type NarratorGameItem,
+} from '@cockpit-app/meeple-ui';
+import {
+  apiErrorMessage,
+  fetchRecordingAudio,
+  useCanManageNarrator,
+  useNarratorGames,
+  useNarratorMutations,
+  type NarratorGame,
+} from '@cockpit-app/meeple-data-access';
+import {
+  canDownload,
+  downloadGame,
+  loadAudio,
+  readDownloaded,
+  removeDownload,
+} from './narrator/offline';
+import { useNarratorPlayer } from './narrator/useNarratorPlayer';
+
+const OFFLINE_NOTICE =
+  'No connection: these are the games saved on this phone.';
+const DEFAULT_PAUSE_SECONDS = 3;
+
+export function NarratorPage() {
+  const games = useNarratorGames();
+  const canManage = useCanManageNarrator();
+  const [saved, setSaved] = useState(readDownloaded);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const online = !games.isError;
+  const list: NarratorGame[] = games.data ?? (games.isError ? saved : []);
+  const game = list.find((g) => g.id === openId) ?? null;
+
+  if (game) {
+    return (
+      <GameScreen
+        key={game.id}
+        game={game}
+        canManage={canManage && online}
+        isSaved={saved.some((g) => g.id === game.id)}
+        onSavedChange={setSaved}
+        onBack={() => setOpenId(null)}
+      />
+    );
+  }
+  return (
+    <GamesScreen
+      list={list}
+      saved={saved}
+      canManage={canManage}
+      onOpen={setOpenId}
+    />
+  );
+}
+
+interface GamesScreenProps {
+  list: NarratorGame[];
+  saved: NarratorGame[];
+  canManage: boolean;
+  onOpen: (gameId: string) => void;
+}
+
+function GamesScreen({ list, saved, canManage, onOpen }: GamesScreenProps) {
+  const games = useNarratorGames();
+  const { createGame } = useNarratorMutations();
+  const items: NarratorGameItem[] = list.map((g) => ({
+    id: g.id,
+    name: g.name,
+    recordingCount: g.recordings.length,
+    downloaded: saved.some((s) => s.id === g.id),
+  }));
+  return (
+    <NarratorGamesView
+      games={items}
+      loading={games.isLoading}
+      notice={games.isError ? OFFLINE_NOTICE : null}
+      error={createGame.isError ? apiErrorMessage(createGame.error) : null}
+      canManage={canManage && !games.isError}
+      onOpen={onOpen}
+      onCreate={(name) => createGame.mutate(name)}
+    />
+  );
+}
+
+interface GameScreenProps {
+  game: NarratorGame;
+  canManage: boolean;
+  isSaved: boolean;
+  onSavedChange: (games: NarratorGame[]) => void;
+  onBack: () => void;
+}
+
+function GameScreen({
+  game,
+  canManage,
+  isSaved,
+  onSavedChange,
+  onBack,
+}: GameScreenProps) {
+  const mutations = useNarratorMutations();
+  const [playAll, setPlayAll] = useState(false);
+  const [pauseSeconds, setPauseSeconds] = useState(DEFAULT_PAUSE_SECONDS);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const player = useNarratorPlayer({
+    count: game.recordings.length,
+    load: (index) =>
+      loadAudio(game.id, game.recordings[index], fetchRecordingAudio),
+    playAll,
+    pauseSeconds,
+  });
+
+  /** Runs one change, shows its failure and stays disabled meanwhile. */
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      return true;
+    } catch (failure) {
+      setError(apiErrorMessage(failure));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(files: File[]) {
+    await run(async () => {
+      for (const file of files) {
+        try {
+          await mutations.uploadRecording.mutateAsync({
+            gameId: game.id,
+            file,
+          });
+        } catch (failure) {
+          throw new Error(`${file.name}: ${apiErrorMessage(failure)}`);
+        }
+      }
+    });
+  }
+
+  function move(index: number, by: -1 | 1) {
+    const ids = game.recordings.map((r) => r.id);
+    [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+    player.reset();
+    void run(() =>
+      mutations.reorderRecordings.mutateAsync({
+        gameId: game.id,
+        recordingIds: ids,
+      }),
+    );
+  }
+
+  return (
+    <NarratorGameView
+      name={game.name}
+      recordings={game.recordings}
+      current={player.current}
+      playing={player.playing}
+      playAll={playAll}
+      pauseSeconds={pauseSeconds}
+      downloaded={isSaved}
+      canDownload={canDownload()}
+      busy={busy}
+      error={error ?? player.error}
+      canManage={canManage}
+      onBack={onBack}
+      onPlay={player.play}
+      onToggle={player.toggle}
+      onPrevious={player.previous}
+      onNext={player.next}
+      onReplay={player.replay}
+      onPlayAllChange={setPlayAll}
+      onPauseSecondsChange={setPauseSeconds}
+      onDownload={() =>
+        void run(async () =>
+          onSavedChange(await downloadGame(game, fetchRecordingAudio)),
+        )
+      }
+      onRemoveDownload={() =>
+        void run(async () => onSavedChange(await removeDownload(game)))
+      }
+      onUpload={(files) => void upload(files)}
+      onRenameRecording={(index, name) =>
+        void run(() =>
+          mutations.renameRecording.mutateAsync({
+            gameId: game.id,
+            recordingId: game.recordings[index].id,
+            name,
+          }),
+        )
+      }
+      onMoveRecording={move}
+      onDeleteRecording={(index) => {
+        player.reset();
+        void run(() =>
+          mutations.deleteRecording.mutateAsync({
+            gameId: game.id,
+            recordingId: game.recordings[index].id,
+          }),
+        );
+      }}
+      onRenameGame={(name) =>
+        void run(() =>
+          mutations.renameGame.mutateAsync({ gameId: game.id, name }),
+        )
+      }
+      onDeleteGame={() =>
+        void run(async () => {
+          await mutations.deleteGame.mutateAsync(game.id);
+          if (isSaved) onSavedChange(await removeDownload(game));
+          onBack();
+        })
+      }
+    />
+  );
+}
