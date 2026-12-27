@@ -55,3 +55,25 @@ def test_the_managing_permissions_go_to_admins_and_nobody_else():
             )
         ).fetchall()
     assert sorted(granted) == [("admin", "create"), ("admin", "delete"), ("admin", "update")]
+
+
+def test_seeding_twice_changes_nothing():
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as conn:
+        for statement in SCHEMA:
+            conn.execute(sa.text(statement))
+        conn.execute(sa.text("INSERT INTO actions VALUES ('a-create', 'create'), ('a-update', 'update')"))
+        conn.execute(sa.text("INSERT INTO user_roles VALUES ('r-admin', 'Admin')"))
+        conn.execute(sa.text("INSERT INTO users VALUES ('admin', 'r-admin')"))
+        migration = _load_migration()
+
+        migration._seed_permissions(conn)
+        migration._seed_permissions(conn)
+
+        counts = conn.execute(
+            sa.text(
+                "SELECT (SELECT COUNT(*) FROM features), (SELECT COUNT(*) FROM permissions),"
+                " (SELECT COUNT(*) FROM user_permissions)"
+            )
+        ).fetchone()
+    assert tuple(counts or ()) == (1, 2, 2)

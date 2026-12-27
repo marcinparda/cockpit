@@ -30,6 +30,7 @@ ACTIONS = ["create", "update", "delete"]
 
 
 def _seed_permissions(connection: sa.engine.Connection) -> None:
+    """Idempotent: an older migration that seeds every feature of the `Features` enum may have added some."""
     now = datetime.now()
     admin_ids = [
         row[0]
@@ -37,26 +38,45 @@ def _seed_permissions(connection: sa.engine.Connection) -> None:
             sa.text("SELECT u.id FROM users u JOIN user_roles ur ON u.role_id = ur.id WHERE ur.name = 'Admin'")
         ).fetchall()
     ]
-    feature_id = str(uuid4())
-    connection.execute(
-        sa.text("INSERT INTO features (id, name, created_at, updated_at) VALUES (:id, :name, :ca, :ua)"),
-        {"id": feature_id, "name": FEATURE, "ca": now, "ua": now},
-    )
+    feature_row = connection.execute(
+        sa.text("SELECT id FROM features WHERE name = :name"), {"name": FEATURE}
+    ).fetchone()
+    if feature_row:
+        feature_id = str(feature_row[0])
+    else:
+        feature_id = str(uuid4())
+        connection.execute(
+            sa.text("INSERT INTO features (id, name, created_at, updated_at) VALUES (:id, :name, :ca, :ua)"),
+            {"id": feature_id, "name": FEATURE, "ca": now, "ua": now},
+        )
     for action_name in ACTIONS:
         action_row = connection.execute(
             sa.text("SELECT id FROM actions WHERE name = :name"), {"name": action_name}
         ).fetchone()
         if action_row is None:
             continue
-        permission_id = str(uuid4())
-        connection.execute(
-            sa.text(
-                "INSERT INTO permissions (id, feature_id, action_id, created_at, updated_at)"
-                " VALUES (:id, :fid, :aid, :ca, :ua)"
-            ),
-            {"id": permission_id, "fid": feature_id, "aid": action_row[0], "ca": now, "ua": now},
-        )
+        permission_row = connection.execute(
+            sa.text("SELECT id FROM permissions WHERE feature_id = :fid AND action_id = :aid"),
+            {"fid": feature_id, "aid": action_row[0]},
+        ).fetchone()
+        if permission_row:
+            permission_id = str(permission_row[0])
+        else:
+            permission_id = str(uuid4())
+            connection.execute(
+                sa.text(
+                    "INSERT INTO permissions (id, feature_id, action_id, created_at, updated_at)"
+                    " VALUES (:id, :fid, :aid, :ca, :ua)"
+                ),
+                {"id": permission_id, "fid": feature_id, "aid": action_row[0], "ca": now, "ua": now},
+            )
         for admin_id in admin_ids:
+            granted = connection.execute(
+                sa.text("SELECT id FROM user_permissions WHERE user_id = :uid AND permission_id = :pid"),
+                {"uid": admin_id, "pid": permission_id},
+            ).fetchone()
+            if granted:
+                continue
             connection.execute(
                 sa.text(
                     "INSERT INTO user_permissions (id, user_id, permission_id, created_at, updated_at)"
