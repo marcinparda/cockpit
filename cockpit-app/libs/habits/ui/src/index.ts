@@ -3,7 +3,6 @@ export * from './lib/icons';
 export * from './lib/utils/date';
 export * from './lib/utils/schedule';
 export * from './lib/utils/text';
-export * from './lib/ConfettiAnimation';
 export * from './lib/DayStrip';
 export * from './lib/HeatmapCalendar';
 export * from './lib/IconPicker';

@@ -6,3 +6,5 @@ export * from './lib/touch';
 export * from './lib/PeriodicGoalCard';
 export * from './lib/StepsGoalCard';
 export * from './lib/NoProgressMark';
+export * from './lib/ProgressPop';
+export * from './lib/GoalReached';

@@ -29,7 +29,7 @@ function mockGoals(goals: dataAccess.YearGoal[], isLoading = false) {
 }
 
 function renderPage(entry = '/') {
-  render(
+  return render(
     <MemoryRouter initialEntries={[entry]}>
       <YearPage />
     </MemoryRouter>,
@@ -318,5 +318,21 @@ describe('YearPage', () => {
     });
 
     expect(dataAccess.useYearGoals).toHaveBeenLastCalledWith(2024);
+  });
+
+  it('celebrates the goal that was just reached, and not one that was already', () => {
+    const open = createGoalMock({ id: 'f', name: 'Films', total: 29 });
+    mockGoals([open]);
+    const { rerender } = renderPage();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    mockGoals([{ ...open, total: 30, achieved: true }]);
+    rerender(
+      <MemoryRouter initialEntries={['/']}>
+        <YearPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Goal reached: Films');
   });
 });

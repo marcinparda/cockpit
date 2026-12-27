@@ -1,7 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star } from 'lucide-react';
-import { LogRow, type LogRowValue } from '@cockpit-app/shared-react-ui';
+import {
+  ConfettiAnimation,
+  LogRow,
+  type LogRowValue,
+} from '@cockpit-app/shared-react-ui';
 import {
   Habit,
   HabitEntry,
@@ -16,7 +20,6 @@ import { entryStatus } from './entryStatus';
 import { groupByCategory } from './groupByCategory';
 import { formatDay, freezeOn } from './freezes';
 import {
-  ConfettiAnimation,
   DayStrip,
   HABIT_ICONS,
   PageHeader,

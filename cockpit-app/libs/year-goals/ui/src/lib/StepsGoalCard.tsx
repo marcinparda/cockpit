@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NoProgressMark } from './NoProgressMark';
+import { ProgressPop } from './ProgressPop';
 import { LINK_TAP } from './touch';
 
 interface StepsGoalCardProps {
@@ -52,7 +53,9 @@ export function StepsGoalCard({
         {noProgress && <NoProgressMark />}
       </h3>
       <p className="text-center text-3xl leading-none font-bold">
-        {single ? (achieved ? 'Done' : 'Not done') : `${done} of ${total}`}
+        <ProgressPop value={done}>
+          {single ? (achieved ? 'Done' : 'Not done') : `${done} of ${total}`}
+        </ProgressPop>
       </p>
       <p
         className={
