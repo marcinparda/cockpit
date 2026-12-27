@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const NarratorRecordingSchema = z.object({
+const NarratorRecordingSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   size_bytes: z.number().int(),

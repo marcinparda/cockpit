@@ -3,7 +3,7 @@ import { Input, Switch } from '@cockpit-app/shared-react-ui';
 import { PaperSheet } from './table/PaperSheet';
 import { WoodButton } from './table/WoodButton';
 
-export interface NarratorRecordingItem {
+interface NarratorRecordingItem {
   id: string;
   name: string;
 }
