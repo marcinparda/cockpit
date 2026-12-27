@@ -155,8 +155,8 @@ class TestNoProgress:
 
         assert (await put_month(api.client, goal, 3, 1))["no_progress"] is False
 
-    async def test_the_starting_amount_is_no_progress(self, api):
-        assert (await add(api.client, starting_amount=4))["no_progress"] is True
+    async def test_a_starting_amount_is_progress(self, api):
+        assert (await add(api.client, starting_amount=4))["no_progress"] is False
 
     async def test_a_goal_of_a_later_year_is_not_marked(self, api):
         assert (await add(api.client, year=2027))["no_progress"] is False

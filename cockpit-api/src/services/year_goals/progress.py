@@ -99,9 +99,12 @@ def pace(
     return Pace(expected=round(expected, 1), difference=difference, needed_per_month=needed)
 
 
-def has_progress(month_amounts: list[tuple[int, float]], steps_done: int, average: bool) -> bool:
-    """Whether the goal moved in its year. The Starting amount never counts; an average counts any recorded value."""
-    return steps_done > 0 or any(average or amount > 0 for _, amount in month_amounts)
+def has_progress(
+    month_amounts: list[tuple[int, float]], steps_done: int, average: bool, starting_amount: float = 0
+) -> bool:
+    """Whether the goal moved in its year: a Starting amount above 0, a month amount above 0, a step done, or, for an
+    average, any recorded value."""
+    return starting_amount > 0 or steps_done > 0 or any(average or amount > 0 for _, amount in month_amounts)
 
 
 def is_not_achieved(year: int, today: date, achieved: bool, dropped: bool) -> bool:
