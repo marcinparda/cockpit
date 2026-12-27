@@ -14,3 +14,6 @@ export * from './lib/DiceSetupView';
 export * from './lib/DiceRollView';
 export * from './lib/DiceStyleButton';
 export * from './lib/dice3d/support';
+export * from './lib/spyShared';
+export * from './lib/SpySetupView';
+export * from './lib/SpyPlayViews';

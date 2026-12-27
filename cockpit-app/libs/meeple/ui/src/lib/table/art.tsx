@@ -59,6 +59,42 @@ export function DiceArt() {
   );
 }
 
+export function SpyArt() {
+  return (
+    <svg viewBox="-60 -60 120 120" aria-hidden className="h-full w-full">
+      <ellipse cx="6" cy="10" rx="48" ry="42" fill={shadow} opacity=".45" />
+      <rect x="-48" y="-44" width="82" height="100" rx="6" fill="#f6efdf" />
+      <rect x="-38" y="-34" width="62" height="8" rx="3" fill="#b9a98c" />
+      <rect x="-38" y="-18" width="48" height="8" rx="3" fill="#b9a98c" />
+      <circle cx="14" cy="14" r="26" fill="#7fb9b8" opacity=".65" />
+      <circle
+        cx="14"
+        cy="14"
+        r="26"
+        fill="none"
+        stroke="#a87440"
+        strokeWidth="8"
+      />
+      <path
+        d="M33 33l24 24"
+        stroke="#a87440"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <text
+        x="14"
+        y="25"
+        textAnchor="middle"
+        fontSize="32"
+        fontWeight="700"
+        fill="#6d2130"
+      >
+        ?
+      </text>
+    </svg>
+  );
+}
+
 export function MeepleArt() {
   return (
     <svg viewBox="-50 -50 100 100" aria-hidden className="h-full w-full">

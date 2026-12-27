@@ -1,6 +1,7 @@
 import {
   DiceArt,
   HourglassArt,
+  SpyArt,
   type HelperObject,
 } from '@cockpit-app/meeple-ui';
 
@@ -27,5 +28,14 @@ export const helpers: HelperObject[] = [
     y: 52,
     size: 9,
     turn: 14,
+  },
+  {
+    to: '/spy',
+    title: 'Spy',
+    art: <SpyArt />,
+    x: 32,
+    y: 68,
+    size: 11,
+    turn: 8,
   },
 ];
