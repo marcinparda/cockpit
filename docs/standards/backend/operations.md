@@ -17,6 +17,7 @@ Enforced by: review
 | Vikunja MariaDB (`vikunja-db`) | `mysqldump` | `.sql.gz` |
 | Vikunja files (`~/vikunja/files`) | `tar` | `.tar.gz` |
 | Brain notes (`$BRAIN_NOTES_PATH`) | `tar` | `.tar.gz` |
+| Meeple recordings (`$MEEPLE_RECORDINGS_PATH`, default `~/meeple/recordings`) | `tar` | `.tar.gz` |
 
 ### Backup Scripts Are Strict and shellcheck-Clean
 Enforced by: script (scripts/standards-checks/shell.sh)
@@ -35,7 +36,7 @@ Enforced by: review
 Enforced by: review
 
 - Script: `deployment-scripts/restore.sh <service>`
-- Restores one service at a time: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`
+- Restores one service at a time: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`, `meeple-recordings`
 - Always prompts for confirmation before overwriting data
 - Automatically picks the latest backup file from `~/backups/`
 - Requires the same env vars as `backup.sh` (only those relevant to the chosen service)

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Restore a specific service from the latest backup
 # Usage: ./restore.sh <service>
-# Services: postgres, redis, vikunja-db, vikunja-files, brain
+# Services: postgres, redis, vikunja-db, vikunja-files, brain, meeple-recordings
 
 set -euo pipefail
 
@@ -14,7 +14,7 @@ NC='\033[0m'
 
 usage() {
     echo -e "Usage: $0 <service>"
-    echo -e "Services: postgres, redis, vikunja-db, vikunja-files, brain"
+    echo -e "Services: postgres, redis, vikunja-db, vikunja-files, brain, meeple-recordings"
     exit 1
 }
 
@@ -146,6 +146,16 @@ case "$1" in
         read -p "Continue? [y/N] " -r && [[ $REPLY =~ ^[Yy]$ ]] || exit 0
         tar xzf "$FILE" -C "$(dirname "${BRAIN_NOTES_PATH}")"
         echo -e "${GREEN}Brain notes restored${NC}"
+        ;;
+    meeple-recordings)
+        MEEPLE_RECORDINGS_PATH="${MEEPLE_RECORDINGS_PATH:-${HOME}/meeple/recordings}"
+        FILE=$(latest "meeple_recordings_*.tar.gz")
+        [[ -z "$FILE" ]] && { echo -e "${RED}No Meeple recordings backup found${NC}"; exit 1; }
+        echo -e "${YELLOW}Restoring Meeple recordings from: $(basename "$FILE")${NC}"
+        read -p "Continue? [y/N] " -r && [[ $REPLY =~ ^[Yy]$ ]] || exit 0
+        mkdir -p "$(dirname "${MEEPLE_RECORDINGS_PATH}")"
+        tar xzf "$FILE" -C "$(dirname "${MEEPLE_RECORDINGS_PATH}")"
+        echo -e "${GREEN}Meeple recordings restored${NC}"
         ;;
     *)
         usage

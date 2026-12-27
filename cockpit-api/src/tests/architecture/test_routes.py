@@ -27,6 +27,13 @@ AUTH_ROUTES = re.compile(
     r"|^/api/v1/authorization/(roles|user-permissions)/me$"
 )
 
+# Listening to the Meeple Narrator needs only a session (ADR 0002), so these reads take get_current_user
+# instead of a Permission. The managing routes on the same paths still need one.
+SESSION_ONLY_ROUTES = {
+    ("GET", "/api/v1/meeple/narrator/games"),
+    ("GET", "/api/v1/meeple/narrator/games/{game_id}/recordings/{recording_id}/audio"),
+}
+
 LAYER_MODULE = re.compile(r"(^|_)(router|service|repository)$")
 
 # Sessions and auth that a router must take through Depends(), never call itself.
@@ -54,6 +61,10 @@ def _is_guard(call: Callable[..., object]) -> bool:
     return call is require_admin_role or (
         call.__module__ == require_permission.__module__ and call.__qualname__ == PERMISSION_CHECKER
     )
+
+
+def _is_session_only(route: APIRoute) -> bool:
+    return route.methods is not None and all((method, route.path) in SESSION_ONLY_ROUTES for method in route.methods)
 
 
 def _nesting(path: str) -> int:
@@ -98,6 +109,7 @@ def test_business_routes_require_a_permission() -> None:
         for route in _api_routes()
         if not OUTSIDE_API_PREFIX.search(route.path)
         and not AUTH_ROUTES.search(route.path)
+        and not _is_session_only(route)
         and not any(_is_guard(call) for call in _dependency_calls(route.dependant))
     ]
 

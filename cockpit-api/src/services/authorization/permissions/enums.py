@@ -18,6 +18,7 @@ class Features(str, Enum):
     VIKUNJA = "vikunja"
     HABITS = "habits"
     YEAR_GOALS = "year_goals"
+    MEEPLE = "meeple"
     MCP = "mcp"
     ACTUAL = "actual"
     CV = "cv"

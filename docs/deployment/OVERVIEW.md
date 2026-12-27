@@ -180,6 +180,7 @@ Deploys the full API stack. Steps:
 10. Starts API container with all env vars injected (secrets from the env file, plus the non-secret `TILE_URLS` Dashboard Tile URL map (JSON) written in the script itself), mounts:
     - `$BRAIN_NOTES_PATH` (brain notes directory on Pi filesystem)
     - The image runs as its non-root app user ([`containers.md`](../standards/global/containers.md)), so `$BRAIN_NOTES_PATH` must be owned by that user's UID/GID. If any folder or Note the Brain writes isn't writable, startup fails with `vault_not_writable` (listing the paths in `docker logs`) and the health check below fails the deploy.
+    - `$MEEPLE_RECORDINGS_PATH` (the Meeple Narrator's audio files; optional, default `~/meeple/recordings`). The script creates the folder and chowns it to the app user, so the recordings survive a redeploy. Backed up by `backup.sh`.
 11. Connects `cockpit_api_prod` to `vikunja_default` and `actual_network` (cross-network service discovery)
 12. Polls `http://localhost:8000/health` up to 30 times (3s intervals)
 13. Verifies all three containers are running
@@ -235,9 +236,10 @@ Weekly backup of all databases and data. Triggered by `scheduled-backup.yml` (cr
 3. Vikunja MariaDB dump (`mysqldump`) → `~/backups/vikunja_db_<date>.sql.gz`
 4. Vikunja files archive → `~/backups/vikunja_files_<date>.tar.gz`
 5. Brain notes archive → `~/backups/brain_notes_<date>.tar.gz`
-6. Deletes backups older than 28 days
+6. Meeple recordings archive → `~/backups/meeple_recordings_<date>.tar.gz`
+7. Deletes backups older than 28 days
 
-Required env vars: `DB_USER`, `DB_PASSWORD`, `REDIS_PASSWORD`, `VIKUNJA_DB_USER`, `VIKUNJA_DB_PASSWORD`, `VIKUNJA_DB_NAME`, `BRAIN_NOTES_PATH`
+Required env vars: `DB_USER`, `DB_PASSWORD`, `REDIS_PASSWORD`, `VIKUNJA_DB_USER`, `VIKUNJA_DB_PASSWORD`, `VIKUNJA_DB_NAME`, `BRAIN_NOTES_PATH` (optional: `MEEPLE_RECORDINGS_PATH`)
 
 ### `restore.sh`
 
@@ -245,7 +247,7 @@ Restores a single service from its latest backup. Interactive — prompts for co
 
 Usage: `~/deployment-scripts/restore.sh <service>`
 
-Services: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`
+Services: `postgres`, `redis`, `vikunja-db`, `vikunja-files`, `brain`, `meeple-recordings`
 
 Required env vars: same as `backup.sh` (only the vars relevant to the chosen service).
 
@@ -297,6 +299,7 @@ Frontend apps (no network — standalone):
 | Actual server data | Docker volume `actual_data` |
 | Actual HTTP API data | Docker volume `actual_http_api_data` |
 | Brain notes | Bind mount at `$BRAIN_NOTES_PATH` (Pi filesystem path) |
+| Meeple recordings | Bind mount at `$MEEPLE_RECORDINGS_PATH` (default `~/meeple/recordings`) |
 
 ---
 
