@@ -34,7 +34,7 @@ test.describe('Play a round of Spy', () => {
       if (!/spy/i.test(text)) word = text;
       await meeple.mouse.up();
       await expect(role).toBeHidden();
-      await meeple.getByRole('button', { name: 'Hide and pass on' }).click();
+      await meeple.getByRole('button', { name: /^Hide and/ }).click();
     }
 
     await meeple.getByRole('button', { name: 'Reveal' }).click();
