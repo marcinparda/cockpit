@@ -62,7 +62,7 @@ test.describe('Narrate a game', () => {
       .getByRole('switch', { name: 'Play everything in order' })
       .click();
     await meeple.getByLabel(/Pause between recordings/).fill('0');
-    await meeple.getByRole('button', { name: 'Play' }).click();
+    await meeple.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(meeple.getByText('Playing: first')).toBeVisible();
     await expect(meeple.getByText('Playing: second')).toBeVisible();
     await expect(meeple.getByText('Paused: second')).toBeVisible();
