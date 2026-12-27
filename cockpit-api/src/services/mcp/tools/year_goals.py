@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from src.core import database
 from src.services.authorization.permissions.enums import Actions, Features
@@ -12,9 +12,11 @@ from src.services.mcp import permissions
 from src.services.mcp.permissions import requires
 from src.services.mcp.results import error_result
 from src.services.year_goals import service
-from src.services.year_goals.schemas import YearGoalResponse
+from src.services.year_goals.goal_types import Direction, GoalType, ValueFormat
+from src.services.year_goals.schemas import DropGoal, GoalCategoryCreate, YearGoalCreate, YearGoalResponse
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+CREATE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
 DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(
     readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
@@ -34,6 +36,12 @@ def _user_id() -> UUID:
 def _error(exc: HTTPException) -> Any:
     """An `isError` result the Agent can act on: the service's reason, with a code for its HTTP status."""
     return error_result(ERROR_CODES.get(exc.status_code, "invalid_input"), str(exc.detail))
+
+
+def _invalid(exc: ValidationError) -> Any:
+    """An `invalid_input` result naming what is wrong with the goal, e.g. a missing target."""
+    reasons = "; ".join(str(error["msg"]).removeprefix("Value error, ") for error in exc.errors())
+    return error_result("invalid_input", reasons)
 
 
 def _goal(goal: YearGoalResponse) -> dict[str, Any]:
@@ -142,5 +150,80 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
         try:
             async with database.async_session_maker() as db:
                 return _goal(await service.set_step_done(db, goal_id, step_id, _user_id(), done))
+        except HTTPException as exc:
+            return _error(exc)
+
+    @mcp.tool(annotations=CREATE)
+    @requires(Features.YEAR_GOALS, Actions.CREATE)
+    async def year_goals_create(
+        year: Annotated[int, Field(ge=2000, le=2200)],
+        name: str,
+        type: GoalType = "counter",
+        target: float | None = None,
+        direction: Direction | None = None,
+        format: ValueFormat | None = None,
+        unit: str | None = None,
+        category: str | None = None,
+        starting_amount: Annotated[float, Field(ge=0)] = 0,
+        steps: list[str] | None = None,
+    ) -> Any:
+        """Create a new Year goal for one calendar year. Not idempotent: calling it twice makes two goals, so check
+        year_goals_list first. Returns the new goal, as year_goals_get.
+
+        Types: `counter` (a yearly counter, e.g. 30 films; `target` required, `starting_amount` counts towards its
+        total without being shown in any month), `monthly` (a target for every month, e.g. 12 workouts), `average`
+        (a value per month judged against `target` with `direction` at_least or at_most, in `format` number,
+        duration or time; durations and times of day are minutes, e.g. 1h = 60, 8:30 = 510) and `steps` (named
+        `steps` ticked off one by one, no target; a one-off goal is a list with one step). The goal starts in the
+        current month of the current year, in January of any other year.
+
+        Args:
+            year: The calendar year, e.g. 2026
+            name: The goal's name, e.g. "30 films in a year"
+            type: counter, monthly, average or steps
+            target: The number to reach (counter, monthly) or the value to judge months by (average)
+            direction: at_least or at_most, for an average
+            format: number, duration or time, for an average
+            unit: A short unit shown with amounts, e.g. "films"
+            category: The category's name; one of that name is reused, or created when the user has none
+            starting_amount: Progress made before any month, for a yearly counter only
+            steps: The steps' names, in order, for a goal made of steps
+        """
+        try:
+            data = YearGoalCreate(
+                year=year,
+                name=name,
+                type=type,
+                target=target,
+                direction=direction,
+                format=format,
+                unit=unit,
+                starting_amount=starting_amount,
+                steps=steps or [],
+            )
+            category_data = None if category is None else GoalCategoryCreate(name=category)
+        except ValidationError as exc:
+            return _invalid(exc)
+        try:
+            async with database.async_session_maker() as db:
+                if category_data is not None:
+                    data.category_id = (await service.category_named(db, _user_id(), category_data)).id
+                return _goal(await service.create_goal(db, _user_id(), data))
+        except HTTPException as exc:
+            return _error(exc)
+
+    @mcp.tool(annotations=DESTRUCTIVE_IDEMPOTENT)
+    @requires(Features.YEAR_GOALS, Actions.UPDATE)
+    async def year_goals_drop(goal_id: UUID, reason: Annotated[str, Field(max_length=500)] | None = None) -> Any:
+        """Drop a goal the user gave up on, with an optional reason. It keeps its months and steps but no longer asks
+        for attention and has no Pace. Returns the updated goal, as year_goals_get.
+
+        Args:
+            goal_id: Id of the goal, from year_goals_list
+            reason: A few words on why, e.g. "stopped looking" (omit for none)
+        """
+        try:
+            async with database.async_session_maker() as db:
+                return _goal(await service.drop_goal(db, goal_id, _user_id(), DropGoal(reason=reason)))
         except HTTPException as exc:
             return _error(exc)

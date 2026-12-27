@@ -9,7 +9,6 @@ import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 
 import src.main  # noqa: F401  registers every ORM model, so the mappers configure
-from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.server import mcp
 from src.services.year_goals import clock, service
 from src.services.year_goals.schemas import YearGoalCreate
@@ -172,6 +171,86 @@ class TestSteps:
         assert ticked["steps"][0]["done_month"] == 3
 
 
+class TestCreate:
+    async def test_creates_a_yearly_counter_with_a_starting_amount_in_a_new_category(self, store, mcp_grants):
+        result = await call(
+            "year_goals_create",
+            {"year": 2026, "name": "Films", "type": "counter", "target": 30, "starting_amount": 33, "category": "Pop"},
+        )
+
+        assert not result.isError
+        goal = data(result)
+        assert (goal["name"], goal["target"], goal["total"], goal["achieved"]) == ("Films", 30, 33, True)
+        assert goal["category_name"] == "Pop"
+        assert goal["months"] == []
+
+    async def test_reuses_a_category_of_the_same_name(self, store, mcp_grants):
+        first = data(await call("year_goals_create", {"year": 2026, "name": "Films", "target": 30, "category": "Pop"}))
+        second = data(await call("year_goals_create", {"year": 2026, "name": "Books", "target": 12, "category": "Pop"}))
+
+        assert first["category_id"] == second["category_id"]
+        assert len(store.categories) == 1
+
+    async def test_creates_an_average_and_a_goal_made_of_steps(self, store, mcp_grants):
+        wake = data(
+            await call(
+                "year_goals_create",
+                {
+                    "year": 2026,
+                    "name": "Wake",
+                    "type": "average",
+                    "target": 510,
+                    "direction": "at_most",
+                    "format": "time",
+                },
+            )
+        )
+        trip = data(
+            await call("year_goals_create", {"year": 2026, "name": "Trip", "type": "steps", "steps": ["Book", "Go"]})
+        )
+
+        assert (wake["type"], wake["direction"], wake["format"]) == ("average", "at_most", "time")
+        assert [s["name"] for s in trip["steps"]] == ["Book", "Go"]
+
+    async def test_the_goal_belongs_to_the_user(self, store, mcp_grants):
+        await call("year_goals_create", {"year": 2026, "name": "Films", "target": 30})
+        mcp_grants.user_id = uuid.uuid4()
+
+        assert data(await call("year_goals_list", {"year": 2026}))["goals"] == []
+
+    @pytest.mark.parametrize(
+        ("args", "message"),
+        [
+            ({"type": "counter"}, "target is required"),
+            ({"type": "steps"}, "at least one step"),
+            ({"type": "monthly", "target": 12, "starting_amount": 3}, "starting amount"),
+        ],
+    )
+    async def test_wrong_input_gives_an_error_the_agent_can_act_on(self, store, mcp_grants, args, message):
+        result = await call("year_goals_create", {"year": 2026, "name": "Goal", **args})
+
+        assert result.isError
+        assert data(result)["error"]["code"] == "invalid_input"
+        assert message in data(result)["error"]["message"]
+
+
+class TestDrop:
+    async def test_drops_a_goal_with_a_reason(self, store, mcp_grants):
+        goal = await add_goal(mcp_grants)
+
+        result = data(await call("year_goals_drop", {"goal_id": goal["id"], "reason": "Lost interest"}))
+
+        assert (result["dropped"], result["drop_reason"]) == (True, "Lost interest")
+
+    async def test_cannot_drop_another_users_goal(self, store, mcp_grants):
+        goal = await add_goal(mcp_grants)
+        mcp_grants.user_id = uuid.uuid4()
+
+        result = await call("year_goals_drop", {"goal_id": goal["id"]})
+
+        assert data(result)["error"]["code"] == "not_found"
+
+
 class TestPermissions:
     @pytest.mark.parametrize(
         ("tool", "args", "denied"),
@@ -185,11 +264,13 @@ class TestPermissions:
                 {"goal_id": str(uuid.uuid4()), "step_id": str(uuid.uuid4()), "done": True},
                 "year_goals.update",
             ),
+            ("year_goals_create", {"year": 2026, "name": "Films", "target": 30}, "year_goals.create"),
+            ("year_goals_drop", {"goal_id": str(uuid.uuid4())}, "year_goals.update"),
         ],
     )
     async def test_denied_without_the_feature_action(self, store, mcp_grants, tool, args, denied):
         mcp_grants.admin = False
-        mcp_grants.granted = {(Features.YEAR_GOALS, Actions.CREATE)}
+        mcp_grants.granted = set()
 
         result = await call(tool, args)
 

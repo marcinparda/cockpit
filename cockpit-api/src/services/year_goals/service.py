@@ -131,6 +131,14 @@ async def create_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCre
     return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
 
 
+async def category_named(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
+    """The User's category of that name, created when there is none yet."""
+    category = await repository.get_category_by_name(db, user_id, data.name)
+    if category is not None:
+        return category
+    return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
+
+
 async def list_goals(db: AsyncSession, user_id: UUID, year: int) -> list[YearGoalResponse]:
     return [_to_response(g) for g in await repository.list_goals(db, user_id, year)]
 
