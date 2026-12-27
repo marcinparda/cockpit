@@ -133,6 +133,7 @@ docker run -d \
   -e COOKIE_DOMAIN="${COOKIE_DOMAIN}" \
   -e COOKIE_SECURE=True \
   -e ENVIRONMENT=production \
+  -e OTEL_EXPORTER_OTLP_ENDPOINT="http://alloy:4318" \
   -e REDIS_STORE_URL="redis://:${REDIS_PASSWORD}@cockpit_redis_prod:6379" \
   -e VIKUNJA_BASE_URL="http://vikunja:3456/api/v1" \
   -e VIKUNJA_USERNAME="${VIKUNJA_USERNAME}" \
@@ -162,6 +163,8 @@ docker run -d \
 echo -e "${YELLOW}Connecting to external networks...${NC}"
 docker network connect vikunja_default cockpit_api_prod 2>/dev/null || true
 docker network connect actual_network cockpit_api_prod 2>/dev/null || true
+# Alloy takes the API's metrics; without the network the exports fail quietly in the background.
+docker network connect observability_default cockpit_api_prod 2>/dev/null || true
 echo -e "${GREEN}Connected to external networks${NC}"
 
 echo -e "${YELLOW}Waiting for API to be ready...${NC}"

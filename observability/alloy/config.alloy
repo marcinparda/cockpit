@@ -1,5 +1,8 @@
 // Alloy: reads the logs of every container on the host through the Docker socket and
 // sends them to Loki. Labels stay low-cardinality: `container` and `level`.
+// It also collects the metrics: the API pushes its request metrics over OTLP, Alloy reads the Pi
+// (CPU, memory, disk, temperature) and every container (memory use and limit) itself, and all of
+// it goes to Prometheus through remote write.
 
 discovery.docker "containers" {
   host             = "unix:///var/run/docker.sock"
@@ -42,5 +45,161 @@ loki.process "levels" {
 loki.write "loki" {
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ── Metrics ─────────────────────────────────────────────────────────────────
+
+// The API pushes OTLP over HTTP to port 4318; the port is not published on the host.
+otelcol.receiver.otlp "api" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.api.input]
+  }
+}
+
+otelcol.processor.batch "api" {
+  output {
+    metrics = [otelcol.exporter.prometheus.api.input]
+  }
+}
+
+otelcol.exporter.prometheus "api" {
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+// The Pi: CPU, memory, disk and, where the hardware reports it, temperature (node_hwmon_temp_celsius,
+// node_thermal_zone_temp). The host's /proc, /sys and root are mounted under /host.
+prometheus.exporter.unix "pi" {
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/host/root"
+
+  set_collectors = ["cpu", "meminfo", "filesystem", "hwmon", "thermal_zone", "loadavg"]
+}
+
+discovery.relabel "pi" {
+  targets = prometheus.exporter.unix.pi.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "pi"
+  }
+}
+
+prometheus.scrape "pi" {
+  targets         = discovery.relabel.pi.output
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.prometheus.receiver]
+}
+
+// Each container's memory use and limit (container_memory_working_set_bytes,
+// container_spec_memory_limit_bytes). cAdvisor runs on the cgroups, not through its Docker integration, which
+// needs the overlay2 storage driver and finds no containers with the containerd image store. A cgroup is named
+// by the container's id, so `docker_container_info` below maps each id to the container's name.
+prometheus.exporter.cadvisor "containers" {
+  // A Docker host that is not there keeps cAdvisor from using its Docker integration.
+  docker_host = "unix:///var/run/no-docker.sock"
+  docker_only = false
+}
+
+discovery.relabel "cadvisor" {
+  targets = prometheus.exporter.cadvisor.containers.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "containers"
+  }
+}
+
+prometheus.scrape "cadvisor" {
+  targets         = discovery.relabel.cadvisor.output
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.cadvisor.receiver]
+}
+
+// Keep the two memory series of each container's own cgroup (systemd or cgroupfs layout), labelled `container_id`.
+prometheus.relabel "cadvisor" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "container_memory_working_set_bytes|container_spec_memory_limit_bytes"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["id"]
+    regex         = "/(?:system\\.slice/docker-|docker/)([0-9a-f]{64})(?:\\.scope)?"
+    target_label  = "container_id"
+    replacement   = "$1"
+  }
+
+  rule {
+    source_labels = ["container_id"]
+    regex         = ""
+    action        = "drop"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+// One series per container, `docker_container_info{container_id, container} 1`, made by scraping Alloy's own
+// `alloy_build_info` once for each discovered container and renaming it.
+discovery.relabel "container_names" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_id"]
+    target_label  = "container_id"
+  }
+
+  rule {
+    target_label = "__address__"
+    replacement  = "127.0.0.1:12345"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "container-names"
+  }
+}
+
+prometheus.scrape "container_names" {
+  targets         = discovery.relabel.container_names.output
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.container_names.receiver]
+}
+
+prometheus.relabel "container_names" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "alloy_build_info"
+    action        = "keep"
+  }
+
+  rule {
+    target_label = "__name__"
+    replacement  = "docker_container_info"
+  }
+
+  rule {
+    regex  = "branch|goarch|goos|goversion|revision|tags|version"
+    action = "labeldrop"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.remote_write "prometheus" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
   }
 }
