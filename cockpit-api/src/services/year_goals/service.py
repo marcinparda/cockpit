@@ -128,14 +128,16 @@ async def list_categories(db: AsyncSession, user_id: UUID) -> Sequence[GoalCateg
 async def create_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
     if await repository.get_category_by_name(db, user_id, data.name) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Category already exists")
-    return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
+    return await _new_category(db, user_id, data)
 
 
 async def category_named(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
-    """The User's category of that name, created when there is none yet."""
+    """The User's category of exactly that name, created when there is none yet."""
     category = await repository.get_category_by_name(db, user_id, data.name)
-    if category is not None:
-        return category
+    return category if category is not None else await _new_category(db, user_id, data)
+
+
+async def _new_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
     return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
 
 

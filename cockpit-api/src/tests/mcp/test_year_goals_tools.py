@@ -9,6 +9,7 @@ import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 
 import src.main  # noqa: F401  registers every ORM model, so the mappers configure
+from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.server import mcp
 from src.services.year_goals import clock, service
 from src.services.year_goals.schemas import YearGoalCreate
@@ -233,6 +234,20 @@ class TestCreate:
         assert data(result)["error"]["code"] == "invalid_input"
         assert message in data(result)["error"]["message"]
 
+    @pytest.mark.parametrize(
+        ("args", "message"),
+        [
+            ({"unit": "u" * 21}, "unit: String should have at most 20 characters"),
+            ({"category": " "}, "category: Name must not be blank"),
+        ],
+    )
+    async def test_a_wrong_argument_is_named(self, store, mcp_grants, args, message):
+        result = await call("year_goals_create", {"year": 2026, "name": "Goal", "target": 1, **args})
+
+        assert result.isError
+        assert data(result)["error"]["code"] == "invalid_input"
+        assert message in data(result)["error"]["message"]
+
 
 class TestDrop:
     async def test_drops_a_goal_with_a_reason(self, store, mcp_grants):
@@ -269,8 +284,9 @@ class TestPermissions:
         ],
     )
     async def test_denied_without_the_feature_action(self, store, mcp_grants, tool, args, denied):
+        other_action = Actions.READ if denied == "year_goals.create" else Actions.CREATE
         mcp_grants.admin = False
-        mcp_grants.granted = set()
+        mcp_grants.granted = {(Features.YEAR_GOALS, other_action)}
 
         result = await call(tool, args)
 

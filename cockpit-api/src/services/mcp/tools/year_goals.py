@@ -16,7 +16,7 @@ from src.services.year_goals.goal_types import Direction, GoalType, ValueFormat
 from src.services.year_goals.schemas import DropGoal, GoalCategoryCreate, YearGoalCreate, YearGoalResponse
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-CREATE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False)
 DESTRUCTIVE_IDEMPOTENT = ToolAnnotations(
     readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
@@ -38,10 +38,16 @@ def _error(exc: HTTPException) -> Any:
     return error_result(ERROR_CODES.get(exc.status_code, "invalid_input"), str(exc.detail))
 
 
-def _invalid(exc: ValidationError) -> Any:
-    """An `invalid_input` result naming what is wrong with the goal, e.g. a missing target."""
-    reasons = "; ".join(str(error["msg"]).removeprefix("Value error, ") for error in exc.errors())
-    return error_result("invalid_input", reasons)
+def _invalid(exc: ValidationError, field: str | None = None) -> Any:
+    """An `invalid_input` result saying which argument is wrong and why, e.g. `unit: String should have at most 20
+    characters`. Rules across arguments (a missing target) have no argument; `field` names the one argument a whole
+    schema stands for (a category's name is the `category` argument)."""
+    reasons = []
+    for error in exc.errors():
+        message = str(error["msg"]).removeprefix("Value error, ")
+        where = field or ".".join(str(part) for part in error["loc"])
+        reasons.append(f"{where}: {message}" if where else message)
+    return error_result("invalid_input", "; ".join(reasons))
 
 
 def _goal(goal: YearGoalResponse) -> dict[str, Any]:
@@ -153,7 +159,7 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
         except HTTPException as exc:
             return _error(exc)
 
-    @mcp.tool(annotations=CREATE)
+    @mcp.tool(annotations=WRITE)
     @requires(Features.YEAR_GOALS, Actions.CREATE)
     async def year_goals_create(
         year: Annotated[int, Field(ge=2000, le=2200)],
@@ -201,9 +207,12 @@ def register_year_goals_tools(mcp: FastMCP) -> None:
                 starting_amount=starting_amount,
                 steps=steps or [],
             )
-            category_data = None if category is None else GoalCategoryCreate(name=category)
         except ValidationError as exc:
             return _invalid(exc)
+        try:
+            category_data = None if category is None else GoalCategoryCreate(name=category)
+        except ValidationError as exc:
+            return _invalid(exc, field="category")
         try:
             async with database.async_session_maker() as db:
                 if category_data is not None:
