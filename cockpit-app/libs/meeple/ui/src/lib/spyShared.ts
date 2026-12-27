@@ -1,3 +1,5 @@
+import { formatTime } from './timerShared';
+
 export const MIN_SPY_PLAYERS = 3;
 
 /** Spies must stay fewer than half of the players: 3-4 players allow 1, 5-6 allow 2, and so on. */
@@ -25,8 +27,6 @@ export const DEFAULT_SPY_SETUP: Omit<SpySetup, 'categories'> = {
 /** One-based name of a player, as the table says it. */
 export const playerName = (index: number) => `Player ${index + 1}`;
 
-/** The wall-clock time left, as `m:ss`. */
-export function formatLeft(ms: number): string {
-  const seconds = Math.ceil(Math.max(0, ms) / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+/** The time left, as `m:ss`: a countdown rounds up, so it reads 0:00 only when time is up. */
+export const formatLeft = (ms: number) =>
+  formatTime(Math.ceil(Math.max(0, ms) / 1000) * 1000);

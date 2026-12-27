@@ -58,12 +58,15 @@ export function startRound(
   now: number,
 ): { round: SpyRound; used: string[] } {
   const drawn = drawWord(setup.categories, used, random);
-  const seats = Array.from({ length: setup.players }, (_, i) => i);
-  const spies: number[] = [];
-  while (spies.length < setup.spies) {
-    spies.push(...seats.splice(Math.floor(random() * seats.length), 1));
+  // A taken seat moves on to the next free one (spies are fewer than half of the players,
+  // so one is always free); this never builds a list of every seat, whatever their number.
+  const chosen = new Set<number>();
+  while (chosen.size < setup.spies) {
+    let seat = Math.floor(random() * setup.players);
+    while (chosen.has(seat)) seat = (seat + 1) % setup.players;
+    chosen.add(seat);
   }
-  spies.sort((a, b) => a - b);
+  const spies = [...chosen].sort((a, b) => a - b);
   return {
     used: drawn.used,
     round: {

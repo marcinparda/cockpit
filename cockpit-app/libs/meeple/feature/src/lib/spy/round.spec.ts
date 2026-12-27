@@ -84,3 +84,15 @@ describe('drawWord', () => {
     expect(next).toHaveLength(2);
   });
 });
+
+describe('startRound with many players', () => {
+  it('draws the spies at once for a very large table', () => {
+    const { round } = startRound(
+      setup({ players: 5_000_000, spies: 2 }),
+      [],
+      seeded(5),
+      0,
+    );
+    expect(round.spies).toHaveLength(2);
+  });
+});
