@@ -18,7 +18,7 @@ Same model as REST (ADR 0002): a check at the door plus a Feature/Action check o
 | `vikunja_*` | `vikunja` | list/get → `read`; create → `create`; update, assign, remove assignee → `update`; delete → `delete` |
 | `get_cv_base_preset`, `preview_cv_preset`, `search_company` | `cv` | `read` |
 | `save_cv_preset` | `cv` | `create` |
-| `year_goals_*` | `year_goals` | list/get → `read`; add to month, set month, set step → `update` |
+| `year_goals_*` | `year_goals` | list/get → `read`; `year_goals_create` → `create`; add to month, set month, set step, drop → `update` |
 | `brain_*` tools, `brain://` resources | `brain` | read tools and resources → `read`; `brain_create_note` → `create`; `brain_update_note`, `brain_patch_note`, `brain_append_to_section` → `update`; `brain_delete_note` → `delete` |
 
 `brain_batch` declares `update` and additionally requires `create` when the batch has a `create` op and `delete` when it has a `delete` op, so it needs the strictest action its operations can perform.
@@ -74,7 +74,7 @@ Known gap: a code reuse that races the first exchange can revoke the grant befor
 
 ## Year goals tools
 
-Tools in `tools/year_goals.py`, on top of the same `year_goals` service as the REST API, so totals, state, Pace and successful months match the App. Each call acts as the OAuth token's user and reaches only that user's goals (another user's goal is `not_found`). Service errors come back as `isError` results `{error: {code, message}}` with code `not_found`, `conflict` or `invalid_input` (e.g. a future month, an average that is "added to", a month without amount or note).
+Tools in `tools/year_goals.py`, on top of the same `year_goals` service as the REST API, so totals, state, Pace and successful months match the App. Each call acts as the OAuth token's user and reaches only that user's goals (another user's goal is `not_found`). Service errors come back as `isError` results `{error: {code, message}}` with code `not_found`, `conflict` or `invalid_input` (e.g. a future month, an average that is "added to", a month without amount or note, a goal without a target).
 
 | Tool | Use for |
 |---|---|
@@ -83,8 +83,10 @@ Tools in `tools/year_goals.py`, on top of the same `year_goals` service as the R
 | `year_goals_add_to_month` | **Adds** an amount to a month (counters, monthly goals); not idempotent |
 | `year_goals_set_month` | **Sets** a month's amount and/or note (omitted keeps, empty note clears); idempotent; the way to give an average its value |
 | `year_goals_set_step` | Ticks a step off or unticks it (`done`); idempotent |
+| `year_goals_create` | Creates a goal of any type, with its starting amount or steps; `category` is a name, reused or created; not idempotent |
+| `year_goals_drop` | Drops a goal with an optional reason; its history stays |
 
-Planning, copying, dropping and deleting goals are not tools. Tests: `src/tests/mcp/test_year_goals_tools.py` (over the fake store of the Year goals route tests).
+Editing, copying, taking back and deleting goals are not tools. Tests: `src/tests/mcp/test_year_goals_tools.py` (over the fake store of the Year goals route tests).
 
 ## Brain tools
 
