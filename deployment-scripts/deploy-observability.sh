@@ -1,5 +1,5 @@
 #!/bin/bash
-# Deploys Grafana, Loki, Prometheus and Alloy (docs/deployment/OBSERVABILITY.md). Triggered manually by the
+# Deploys Grafana, Loki, Prometheus, Tempo and Alloy (docs/deployment/OBSERVABILITY.md). Triggered manually by the
 # "Deploy Observability" workflow, apart from the API and the Apps. Config files come from
 # ~/observability (copied by the workflow); data lives in named volumes, so a redeploy keeps it.
 set -euo pipefail
@@ -11,6 +11,7 @@ NC='\033[0m'
 
 LOKI_IMAGE="grafana/loki:3.3.2"
 PROMETHEUS_IMAGE="prom/prometheus:v3.1.0"
+TEMPO_IMAGE="grafana/tempo:2.6.1"
 ALLOY_IMAGE="grafana/alloy:v1.5.1"
 GRAFANA_IMAGE="grafana/grafana:11.4.0"
 CONFIG_DIR="${OBSERVABILITY_CONFIG_DIR:-${HOME}/observability}"
@@ -26,16 +27,17 @@ fi
 echo -e "${YELLOW}Pulling images...${NC}"
 docker pull --platform linux/arm64 "${LOKI_IMAGE}"
 docker pull --platform linux/arm64 "${PROMETHEUS_IMAGE}"
+docker pull --platform linux/arm64 "${TEMPO_IMAGE}"
 docker pull --platform linux/arm64 "${ALLOY_IMAGE}"
 docker pull --platform linux/arm64 "${GRAFANA_IMAGE}"
 
 docker network create "${NETWORK}" 2>/dev/null || true
-for volume in observability_loki_data observability_prometheus_data observability_alloy_data observability_grafana_data; do
+for volume in observability_loki_data observability_prometheus_data observability_tempo_data observability_alloy_data observability_grafana_data; do
     docker volume create "${volume}" >/dev/null
 done
 
 echo -e "${YELLOW}Stopping existing containers...${NC}"
-docker rm -f grafana alloy prometheus loki 2>/dev/null || true
+docker rm -f grafana alloy tempo prometheus loki 2>/dev/null || true
 
 # Loki and Alloy publish no port: only containers on the network reach them.
 echo -e "${YELLOW}Starting Loki...${NC}"
@@ -65,6 +67,19 @@ docker run -d \
   --storage.tsdb.path=/prometheus \
   --storage.tsdb.retention.time=30d \
   --web.enable-remote-write-receiver
+
+# Tempo publishes no port: Alloy pushes traces to it and Grafana reads from it, both on the network.
+echo -e "${YELLOW}Starting Tempo...${NC}"
+docker run -d \
+  --name tempo \
+  --platform linux/arm64 \
+  --memory 384m \
+  --network "${NETWORK}" \
+  --restart always \
+  -v "${CONFIG_DIR}/tempo/tempo.yml:/etc/tempo/tempo.yml:ro" \
+  -v observability_tempo_data:/var/tempo \
+  "${TEMPO_IMAGE}" \
+  -config.file=/etc/tempo/tempo.yml
 
 echo -e "${YELLOW}Starting Alloy...${NC}"
 docker run -d \
@@ -106,7 +121,7 @@ docker run -d \
 # A bad config makes a container exit or crash-loop right after the containers start.
 echo -e "${YELLOW}Checking the containers keep running...${NC}"
 sleep 15
-for container in loki prometheus alloy grafana; do
+for container in loki prometheus tempo alloy grafana; do
     if [[ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "${container}")" != "true 0" ]]; then
         echo -e "${RED}Error: ${container} is not running; last log lines:${NC}" >&2
         docker logs --tail 20 "${container}" >&2 || true
@@ -114,4 +129,4 @@ for container in loki prometheus alloy grafana; do
     fi
 done
 
-echo -e "${GREEN}Grafana, Loki, Prometheus and Alloy deployed; Grafana listens on 127.0.0.1:3000${NC}"
+echo -e "${GREEN}Grafana, Loki, Prometheus, Tempo and Alloy deployed; Grafana listens on 127.0.0.1:3000${NC}"

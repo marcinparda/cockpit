@@ -1,6 +1,6 @@
 // Alloy: reads the logs of every container on the host through the Docker socket and
 // sends them to Loki. Labels stay low-cardinality: `container` and `level`.
-// It also collects the metrics: the API pushes its request metrics over OTLP, Alloy reads the Pi
+// It passes the API's traces to Tempo and also collects the metrics: the API pushes its request metrics over OTLP, Alloy reads the Pi
 // (CPU, memory, disk, temperature) and every container (memory use and limit) itself, and all of
 // it goes to Prometheus through remote write.
 
@@ -58,12 +58,25 @@ otelcol.receiver.otlp "api" {
 
   output {
     metrics = [otelcol.processor.batch.api.input]
+    traces  = [otelcol.processor.batch.api.input]
   }
 }
 
 otelcol.processor.batch "api" {
   output {
     metrics = [otelcol.exporter.prometheus.api.input]
+    traces  = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+// Traces: the API's request spans go to Tempo over OTLP gRPC on the Docker network.
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+
+    tls {
+      insecure = true
+    }
   }
 }
 

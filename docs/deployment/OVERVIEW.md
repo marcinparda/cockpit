@@ -86,7 +86,7 @@ Developer pushes to master
 
 ### Pipeline 4: Observability (manual only)
 
-**`deploy-observability.yml`** — `workflow_dispatch` only, deploys Grafana, Loki, Prometheus and Alloy with `deploy-observability.sh`. Details and manual steps: [`OBSERVABILITY.md`](OBSERVABILITY.md).
+**`deploy-observability.yml`** — `workflow_dispatch` only, deploys Grafana, Loki, Prometheus, Tempo and Alloy with `deploy-observability.sh`. Details and manual steps: [`OBSERVABILITY.md`](OBSERVABILITY.md).
 
 ---
 
@@ -316,7 +316,7 @@ Frontend apps (no network — standalone):
 | `deployment-scripts/deploy-api.sh` | Run on Pi: full API stack |
 | `deployment-scripts/deploy-apps.sh` | Run on Pi: all frontend apps |
 | `deployment-scripts/deploy-extras.sh` | Run on Pi: extras orchestrator |
-| `deployment-scripts/deploy-observability.sh` | Run on Pi: Grafana, Loki, Prometheus, Alloy |
+| `deployment-scripts/deploy-observability.sh` | Run on Pi: Grafana, Loki, Prometheus, Tempo, Alloy |
 | `deployment-scripts/deploy-actual-server.sh` | Run on Pi: Actual Budget server |
 | `deployment-scripts/deploy-actual.sh` | Run on Pi: Actual HTTP API |
 | `deployment-scripts/deploy-vikunja.sh` | Run on Pi: Vikunja + MariaDB |

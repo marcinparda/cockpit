@@ -477,3 +477,23 @@ async def test_hanging_langfuse_does_not_slow_the_call(vault):
     assert not result.isError
     assert exported, "the span was never exported, so the test proves nothing"
     assert elapsed < 1.0
+
+
+async def test_api_request_spans_stay_out_of_langfuse_and_tool_spans_out_of_tempo(langfuse_sink):
+    from httpx import ASGITransport, AsyncClient
+
+    from src.core import tracing
+    from src.main import app
+
+    tempo = InMemorySpanExporter()
+    tracing.configure(exporters=[tempo])
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            await c.get("/")
+        telemetry.get_sink().record(make_record(tool="probe_tool"))
+        tracing._provider.force_flush()
+
+        assert {s.name for s in tempo.get_finished_spans()} == {"GET /"}
+        assert [s.name for s in langfuse_sink()] == ["probe_tool"]
+    finally:
+        tracing.shutdown()

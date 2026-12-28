@@ -4,18 +4,15 @@ import json
 import logging
 import time
 
-from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry import trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from src.core import metrics
+from src.core import metrics, tracing
 from src.core.logging import current_request_id
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
 logger = logging.getLogger(__name__)
-
-# A private provider with no exporter: it makes real trace IDs without exporting or touching global OpenTelemetry state.
-_tracer = TracerProvider().get_tracer(__name__)
 
 _GENERIC_ERROR = json.dumps({"detail": "Internal Server Error"}).encode()
 
@@ -41,7 +38,10 @@ class RequestContextMiddleware:
         started = time.perf_counter()
         status = 500
         response_started = False
-        with _tracer.start_as_current_span("request"):
+        failed = False
+        with tracing.tracer().start_as_current_span(
+            tracing.REQUEST_SPAN, kind=trace.SpanKind.SERVER, record_exception=False
+        ):
             request_id = current_request_id() or ""
 
             async def send_with_id(message: Message) -> None:
@@ -55,6 +55,7 @@ class RequestContextMiddleware:
             try:
                 await self.app(scope, receive, send_with_id)
             except Exception:
+                failed = True
                 logger.exception("Unhandled error")
                 if response_started:
                     raise
@@ -63,6 +64,7 @@ class RequestContextMiddleware:
                 duration_s = time.perf_counter() - started
                 route = _route_template(scope)
                 metrics.record_request(scope["method"], route, status, duration_s)
+                tracing.finish_request_span(trace.get_current_span(), scope["method"], route, status, failed)
                 logger.info(
                     "request",
                     extra={
