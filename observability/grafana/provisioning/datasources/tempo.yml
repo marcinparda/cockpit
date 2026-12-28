@@ -13,4 +13,4 @@ datasources:
         datasourceUid: loki
         filterByTraceID: false
         customQuery: true
-        query: '{container=~".+"} |= "${__trace.traceId}"'
+        query: '{container=~".+"} |= "$${__trace.traceId}"'

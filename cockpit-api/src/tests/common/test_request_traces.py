@@ -64,7 +64,7 @@ async def client(exporter, engine):
 
 
 def spans(exporter: InMemorySpanExporter) -> list[ReadableSpan]:
-    tracing._provider.force_flush()
+    tracing.flush()
     return list(exporter.get_finished_spans())
 
 
@@ -124,5 +124,36 @@ async def test_an_unreachable_endpoint_does_not_delay_requests():
             for _ in range(5):
                 assert (await c.get("/")).status_code == 200
             assert time.perf_counter() - started < 1.0
+        # The failing export happens on the background thread; it ends within its timeout and loses the spans.
+        started = time.perf_counter()
+        tracing.flush()
+        assert time.perf_counter() - started < 5.0
     finally:
         tracing.shutdown()
+
+
+async def test_request_bodies_stay_out_of_spans(client, exporter):
+    from src.main import app
+
+    router = APIRouter()
+
+    @router.post("/probe/traces-body")
+    async def body(payload: dict[str, str]) -> dict[str, str]:
+        return {}
+
+    app.include_router(router)
+    await client.post("/probe/traces-body", json={"password": SECRET})
+
+    finished = spans(exporter)
+    assert finished
+    assert all(SECRET not in repr(dict(s.attributes)) for s in finished)
+
+
+async def test_outgoing_calls_carry_no_trace_context(client, exporter):
+    from opentelemetry import propagate
+
+    with tracing.tracer().start_as_current_span(tracing.REQUEST_SPAN):
+        carrier: dict[str, str] = {}
+        propagate.inject(carrier)
+
+    assert carrier == {}

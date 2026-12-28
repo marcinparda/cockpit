@@ -491,7 +491,7 @@ async def test_api_request_spans_stay_out_of_langfuse_and_tool_spans_out_of_temp
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
             await c.get("/")
         telemetry.get_sink().record(make_record(tool="probe_tool"))
-        tracing._provider.force_flush()
+        tracing.flush()
 
         assert {s.name for s in tempo.get_finished_spans()} == {"GET /"}
         assert [s.name for s in langfuse_sink()] == ["probe_tool"]

@@ -14,8 +14,10 @@ import logging
 from collections.abc import Iterable, Sequence
 
 from opentelemetry import context as otel_context
-from opentelemetry import trace
+from opentelemetry import propagate, trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.instrumentor import BaseInstrumentor
+from opentelemetry.propagators.composite import CompositePropagator
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, Span, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
@@ -98,6 +100,7 @@ class SanitizingExporter(SpanExporter):
 
 
 def _sanitized(span: ReadableSpan) -> ReadableSpan:
+    """A copy of the span with only allowlisted attributes, no events or links and no status description."""
     status = span.status
     return ReadableSpan(
         name=span.name,
@@ -118,7 +121,7 @@ def _sanitized(span: ReadableSpan) -> ReadableSpan:
 _resource = Resource.create({"service.name": "cockpit-api"})
 _provider: TracerProvider = TracerProvider(sampler=_RequestsOnly(), resource=_resource)
 _tracer: Tracer = _provider.get_tracer("cockpit-api")
-_instrumentors: list = []
+_instrumentors: list[BaseInstrumentor] = []
 
 
 def tracer() -> Tracer:
@@ -154,7 +157,16 @@ def configure(endpoint: str = "", exporters: Iterable[SpanExporter] = (), engine
     return True
 
 
+def flush() -> None:
+    """Export what is queued now (tests and shutdown; requests never wait for it)."""
+    _provider.force_flush()
+
+
 def _instrument(engine: object | None) -> None:
+    """Trace the database engine, Redis and outgoing httpx calls with the private provider.
+
+    The global propagator is emptied so outgoing calls carry no `traceparent`: the trace ID stays inside the stack.
+    """
     from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
     from opentelemetry.instrumentation.redis import RedisInstrumentor
     from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
@@ -163,6 +175,7 @@ def _instrument(engine: object | None) -> None:
         from src.core.database import engine as app_engine
 
         engine = app_engine
+    propagate.set_global_textmap(CompositePropagator([]))
     sync_engine = getattr(engine, "sync_engine", engine)
     sql = SQLAlchemyInstrumentor()
     sql.instrument(engine=sync_engine, tracer_provider=_provider, enable_commenter=False)
