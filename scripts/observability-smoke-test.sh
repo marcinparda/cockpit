@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Smoke test of the logs stack (docs/deployment/OBSERVABILITY.md): starts observability/docker-compose.yml,
+# Smoke test of the logs and metrics stack (docs/deployment/OBSERVABILITY.md): starts observability/docker-compose.yml,
 # lets a container write an MCP tool-call line in the API's JSON format and a line that only mentions a level,
 # and reads them back through Grafana's Loki data source: the first by container, level and a field, the second
-# without a level. Needs Docker. Leaves nothing running or on disk.
+# without a level. It also sends an OTLP metric to Alloy and reads it, the Pi's memory and a container's memory limit
+# back through Grafana's Prometheus data source. Needs Docker. Leaves nothing running or on disk.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -33,6 +34,19 @@ mention_line='"GET /smoke/ERROR HTTP/1.1" 404'
 docker run -d --name "$writer" -e API_LINE="$api_line" -e MENTION_LINE="$mention_line" alpine:3.21.10 sh -c \
   'while true; do printf "%s\n" "$MENTION_LINE" "$API_LINE"; sleep 2; done' >/dev/null
 
+# An OTLP/JSON counter pushed to Alloy from inside the stack's network, as the API does.
+network=cockpit-observability-smoke_default
+send_metric() {
+  local body
+  body='{"resourceMetrics":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"smoke"}}]},"scopeMetrics":[{"metrics":[{"name":"smoke.metric","sum":{"aggregationTemporality":2,"isMonotonic":true,"dataPoints":[{"asInt":"7","startTimeUnixNano":"1","timeUnixNano":"'"$(date +%s)"'000000000"}]}}]}]}]}'
+  docker run --rm --network "$network" alpine:3.21.10 wget -q -O- --header 'Content-Type: application/json' \
+    --post-data "$body" http://alloy:4318/v1/metrics >/dev/null 2>&1 || true
+}
+prom_url="http://127.0.0.1:${GRAFANA_PORT}/api/datasources/proxy/uid/prometheus/api/v1/query"
+ask_prom() {
+  curl -s --max-time 5 -u "admin:${GRAFANA_ADMIN_PASSWORD}" --get "$prom_url" --data-urlencode "query=$1" || true
+}
+
 query='{container="'"$writer"'", level="INFO"} |= "mcp_tool_call" | json | line_format "{{.message}}" | regexp "mcp_tool_call (?P<payload>\\{.*\\})" | line_format "{{.payload}}" | json | tool="smoke_tool"'
 mention_query='{container="'"$writer"'", level=""} |= "/smoke/ERROR"'
 url="http://127.0.0.1:${GRAFANA_PORT}/api/datasources/proxy/uid/loki/loki/api/v1/query_range"
@@ -43,15 +57,20 @@ ask() {
 }
 
 # Grafana, Loki and Alloy take a while to come up and to pass the first line along.
-for _ in $(seq 1 60); do
+for _ in $(seq 1 80); do
   result=$(ask "$query")
   mention=$(ask "$mention_query")
-  if [[ "$result" == *'"tool":"smoke_tool"'* && "$mention" == *'/smoke/ERROR'* ]]; then
-    echo "Smoke test passed: the tool-call line was found by container, level and field, the other one without a level"
+  send_metric
+  metric=$(ask_prom 'smoke_metric_total{job="smoke"}')
+  pi=$(ask_prom 'node_memory_MemTotal_bytes')
+  limit=$(ask_prom '(container_spec_memory_limit_bytes > 0) * on(container_id) group_left(container) docker_container_info{container=~".*prometheus.*"}')
+  if [[ "$result" == *'"tool":"smoke_tool"'* && "$mention" == *'/smoke/ERROR'* && "$metric" == *'"7"'* \
+    && "$pi" == *'"result":[{'* && "$limit" == *'"result":[{'* ]]; then
+    echo "Smoke test passed: the log lines were found by container, level and field, the pushed metric, the Pi's memory and a container's memory limit through the Prometheus data source"
     exit 0
   fi
   sleep 3
 done
 
-echo "Smoke test failed: the log lines were not found through Grafana's Loki data source. Last answers: ${result:-<none>} ${mention:-<none>}" >&2
+echo "Smoke test failed: the log lines or metrics were not found through Grafana's data sources. Last answers: ${result:-<none>} ${mention:-<none>} ${metric:-<none>} ${pi:-<none>} ${limit:-<none>}" >&2
 exit 1

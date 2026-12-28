@@ -1,0 +1,4 @@
+# Prometheus only stores: Alloy pushes every metric through remote write (the API's OTLP metrics,
+# the Pi and the containers), so there is nothing to scrape.
+global:
+  scrape_interval: 15s
