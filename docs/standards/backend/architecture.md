@@ -31,7 +31,7 @@ from src.services.authentication.sessions.service import login_user
 ### `require_permission` on All Business Endpoints
 Enforced by: test (src/tests/architecture/test_routes.py)
 
-All business endpoints use the `require_permission` dependency injected into the route handler; admin-only endpoints may use `require_admin_role` instead. Only auth, self-service (`.../me`, `passwords/change`), protocol routes outside `/api/v1` and the session-only reads of [ADR 0015](../../adr/0015-listening-needs-only-a-session.md) are exempt: the list is in [`docs/backend/ARCHITECTURE.md`](../../backend/ARCHITECTURE.md#permission-protected-endpoints).
+All business endpoints use the `require_permission` dependency injected into the route handler; admin-only endpoints may use `require_admin_role` instead. Only auth, self-service (`.../me`, `passwords/change`), protocol routes outside `/api/v1` and the session-only reads of [ADR 0016](../../adr/0016-listening-needs-only-a-session.md) are exempt: the list is in [`docs/backend/ARCHITECTURE.md`](../../backend/ARCHITECTURE.md#permission-protected-endpoints).
 
 ```python
 @router.get("/notes")

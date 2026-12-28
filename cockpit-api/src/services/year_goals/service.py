@@ -68,7 +68,7 @@ def _add_standing(response: YearGoalResponse, goal: YearGoal, months: list[tuple
     today = clock.today()
     if goal.year <= today.year:
         response.no_progress = not progress.has_progress(
-            months, response.steps_done or 0, average=goal.type == "average"
+            months, response.steps_done or 0, average=goal.type == "average", starting_amount=goal.starting_amount
         )
     response.not_achieved = goal.type in ("counter", "steps") and progress.is_not_achieved(
         goal.year, today, response.achieved, response.dropped
