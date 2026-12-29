@@ -161,9 +161,7 @@ async def test_outgoing_calls_carry_no_trace_context(client, exporter):
 
 async def test_a_request_with_a_traceparent_joins_the_browsers_trace(client, exporter):
     browser_trace = "0af7651916cd43dd8448eb211c80319c"
-    response = await client.get(
-        "/probe/traces/1", headers={"traceparent": f"00-{browser_trace}-b7ad6b7169203331-01"}
-    )
+    response = await client.get("/probe/traces/1", headers={"traceparent": f"00-{browser_trace}-b7ad6b7169203331-01"})
 
     finished = spans(exporter)
     assert {format(s.context.trace_id, "032x") for s in finished} == {browser_trace}
