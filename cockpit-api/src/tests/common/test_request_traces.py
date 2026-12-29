@@ -167,6 +167,7 @@ async def test_a_request_with_a_traceparent_joins_the_browsers_trace(client, exp
     assert {format(s.context.trace_id, "032x") for s in finished} == {browser_trace}
     assert response.headers["X-Request-ID"] == browser_trace
     request_span = next(s for s in finished if s.name == "GET /probe/traces/{item_id}")
+    assert request_span.parent is not None
     assert format(request_span.parent.span_id, "016x") == "b7ad6b7169203331"
 
 
