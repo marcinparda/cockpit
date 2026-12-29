@@ -1,7 +1,7 @@
 {
   "defaultBase": "master",
   "namedInputs": {
-    "sharedGlobals": [],
+    "sharedGlobals": [{ "env": "VITE_APP_VERSION" }],
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",

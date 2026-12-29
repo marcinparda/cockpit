@@ -9,6 +9,8 @@ export interface Environments {
   meepleUrl: string;
   yearGoalsUrl: string;
   apiUrl: string;
+  /** The Faro receiver the Apps report errors to; empty means no reporting. */
+  faroUrl: string;
   mode: string;
 }
 
@@ -21,6 +23,7 @@ export const developmentEnvironments: Environments = {
   meepleUrl: 'http://localhost:4209',
   yearGoalsUrl: 'http://localhost:4210',
   apiUrl: 'http://localhost:8000',
+  faroUrl: '',
   mode: mode.development,
 };
 
@@ -33,6 +36,7 @@ export const productionEnvironments: Environments = {
   meepleUrl: 'https://meeple.parda.me',
   yearGoalsUrl: 'https://year-goals.parda.me',
   apiUrl: 'https://api.parda.me',
+  faroUrl: 'https://faro.parda.me/collect',
   mode: mode.production,
 };
 

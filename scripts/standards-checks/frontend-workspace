@@ -9,6 +9,7 @@ Fails (exit 1, one line per violation) when:
 - a project tsconfig sets `paths`/`baseUrl`, or a vite config lacks a `tsconfigPaths` call pointing at the base tsconfig
 - a `tailwind.config.*`, `@config` or `.scss` file exists
 - a spec file in a `*-e2e` project lacks a standard suffix
+- parda.me or Storybook code starts error reporting or imports the Faro SDK
 
 Rules: docs/standards/frontend/architecture.md, css.md, typescript.md,
 docs/standards/testing/test-writing.md.
@@ -184,6 +185,22 @@ def check_e2e_suffixes() -> None:
                 fail(spec, "E2E test file must end `.e2e.spec.ts` or `.mocked-e2e.spec.ts`")
 
 
+# parda.me and Storybook never report (docs/deployment/OBSERVABILITY.md); the Apps behind login do.
+NO_REPORTING_DIRS = ("apps/parda-me", "libs/parda-me", "libs/shared/ui/react")
+REPORTING_RE = re.compile(r"startErrorReporting|reactErrorHandlers|@grafana/faro")
+
+
+def check_no_reporting_in_parda_me_and_storybook() -> None:
+    for directory in NO_REPORTING_DIRS:
+        for source in sorted((APP / directory).rglob("*")):
+            if not source.is_file() or source.suffix not in {".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs"}:
+                continue
+            if SKIP_DIRS.intersection(source.relative_to(APP).parts):
+                continue
+            if REPORTING_RE.search(source.read_text()):
+                fail(source, "parda.me and Storybook contain no error reporting code")
+
+
 for check in (
     check_nx_tags,
     check_tailwind_sources,
@@ -191,6 +208,7 @@ for check in (
     check_tsconfig_paths,
     check_no_tailwind_config_or_scss,
     check_e2e_suffixes,
+    check_no_reporting_in_parda_me_and_storybook,
 ):
     check()
 
