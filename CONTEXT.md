@@ -249,8 +249,12 @@ The key-value data kept in Redis and browsed through the Store App.
 _Avoid_: store (bare), cache, KV store
 
 **Langfuse**:
-The observability service that the Claude Code Stop hook logs to, and that the MCP server traces every MCP tool call to; planned to feed Cockpit dashboards.
+The observability service that the Claude Code Stop hook logs to, and that the MCP server traces every MCP tool call to; planned to feed Cockpit dashboards. It holds MCP and Claude Code traces only; the API's request traces go to Tempo.
 _Avoid_: tracing, analytics
+
+**Tempo**:
+The trace store in Grafana's stack on the Pi. The API sends one trace per HTTP request through Alloy; its ID is the request ID in the logs. Not for MCP or Claude Code traces (Langfuse).
+_Avoid_: tracing service
 
 **Hand back**:
 A pickup run returning an issue to the owner: the bot unassigns itself, swaps the pickup label for a triage label and comments why.
@@ -334,3 +338,4 @@ _Avoid_: schema, API
 - Claude Code sessions, local and in pickup runs, are logged to Langfuse by a Stop hook.
 - An Eval runs each Eval case against an Agent several times and reports a pass rate per case; Graders decide each run's pass or fail. Evals report only and never gate a build.
 - Every MCP tool call, from any client, is traced to Langfuse by the MCP server and written as a log line; a failed result carries the trace ID, so a Claude Code session links to the server's trace.
+- Every API HTTP request is one trace in Tempo, with spans for its database, Redis and outgoing HTTP calls; the trace ID is the request ID in the logs, and Grafana links a log line to its trace and back. API spans never go to Langfuse and MCP traces never go to Tempo.

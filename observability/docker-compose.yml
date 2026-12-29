@@ -26,6 +26,16 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
 
+  # No published port: Alloy pushes traces to it over OTLP, Grafana reads from it.
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: -config.file=/etc/tempo/tempo.yml
+    mem_limit: 384m
+    restart: always
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo_data:/var/tempo
+
   alloy:
     image: grafana/alloy:v1.5.1
     command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
@@ -34,6 +44,7 @@ services:
     depends_on:
       - loki
       - prometheus
+      - tempo
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -53,6 +64,7 @@ services:
     depends_on:
       - loki
       - prometheus
+      - tempo
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     environment:
@@ -68,5 +80,6 @@ services:
 volumes:
   loki_data:
   prometheus_data:
+  tempo_data:
   alloy_data:
   grafana_data:
