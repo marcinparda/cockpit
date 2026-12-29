@@ -73,7 +73,7 @@ The SDK loads on demand into its own chunk (`vendor-faro`), so the App's main ch
 
 **Readable stack traces.** The builds emit hidden source maps (`build.sourcemap: 'hidden'`: no `sourceMappingURL` in the bundles) and each App's nginx answers 404 for `*.map`, so they can't be downloaded from the public sites. `deploy-apps.sh` copies each App's maps from its container to `~/sourcemaps/<app>/assets` on the Pi (maps older than 30 days are removed); Alloy mounts `~/sourcemaps` read-only and finds a map by the bundle's file name, which carries a content hash. Alloy never downloads source maps from addresses named in telemetry (`download = false`), because that would let a client make Alloy send requests to any address.
 
-**Reading errors.** In Grafana, **Explore**, data source Loki: `{container="faro"}` for everything the Apps send; `{container="faro"} |= "kind=exception"` for errors (fields `app_name`, `app_version`, `value`, `stacktrace`, `page_url`); add `|= "app_name=habits"` for one App. Their traces are in Tempo with the API's spans in the same trace.
+**Reading errors.** In Grafana, **Explore**, data source Loki: `{container="faro"}` for everything the Apps send; `{container="faro"} |= "kind=exception"` for errors (fields `app_name`, `app_version`, `value`, `stacktrace`, `view_name` for the route); add `|= "app_name=habits"` for one App. Their traces are in Tempo with the API's spans in the same trace.
 
 ## Reading logs
 

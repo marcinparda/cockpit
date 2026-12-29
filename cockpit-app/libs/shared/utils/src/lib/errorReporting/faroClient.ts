@@ -35,7 +35,7 @@ export function startFaro(config: FaroClientConfig): ErrorSink {
       new TracingInstrumentation({
         instrumentationOptions: {
           propagateTraceHeaderCorsUrls: [
-            new RegExp(`^${escape(origin(config.apiUrl))}(/|$)`),
+            new RegExp(`^${escapeRegExp(origin(config.apiUrl))}(/|$)`),
           ],
         },
       }),
@@ -49,7 +49,11 @@ export function startFaro(config: FaroClientConfig): ErrorSink {
       meta: {
         ...scrubDeep(item.meta),
         page: undefined,
-        view: { name: routeOf(window.location.pathname) },
+        view: {
+          name: routeOf(
+            typeof window === 'undefined' ? '/' : window.location.pathname,
+          ),
+        },
       },
     }),
   });
@@ -70,6 +74,6 @@ function origin(url: string): string {
   return new URL(url).origin;
 }
 
-function escape(text: string): string {
+function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
