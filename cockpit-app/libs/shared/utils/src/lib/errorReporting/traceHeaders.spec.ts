@@ -17,7 +17,6 @@ const silentTransport = {
   isBatched: () => false,
 } as unknown as Transport;
 
-/* eslint-disable @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch. */
 describe('trace headers', () => {
   afterEach(() => {
     setErrorSink(null);
@@ -43,8 +42,12 @@ describe('trace headers', () => {
       transports: [silentTransport],
     });
 
+    // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch.
+
     await fetch('https://api.parda.me/api/v1/habits');
+    // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch.
     await fetch('https://example.com/data');
+    // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch.
     await fetch('https://api.parda.me.evil.example/api');
 
     const byUrl = (url: string) => calls.find((c) => c.url === url);
