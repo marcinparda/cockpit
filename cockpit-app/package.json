@@ -134,7 +134,7 @@
   },
   "overrides": {
     "@tailwindcss/oxide": {
-      "tar": "8.1.0"
+      "tar": "8.2.3"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "15.0.0"
