@@ -64,6 +64,10 @@ describe('error reporting', () => {
     const { transport, sent } = fakeTransport();
     await started(transport);
 
+    // The browser would log it as uncaught; the test only needs the SDK to see it.
+    window.addEventListener('error', (event) => event.preventDefault(), {
+      once: true,
+    });
     window.dispatchEvent(
       new ErrorEvent('error', {
         error: new Error('render exploded'),
