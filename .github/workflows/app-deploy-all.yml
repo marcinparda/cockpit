@@ -70,6 +70,8 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
           TARGETS: ${{ matrix.targets }}
+          # The version the Apps report their errors with (docs/deployment/OBSERVABILITY.md).
+          VITE_APP_VERSION: ${{ github.sha }}
         run: npx nx run-many --targets="$TARGETS" --projects="$PROJECT" --parallel=4
 
       - name: Log in to GitHub Container Registry

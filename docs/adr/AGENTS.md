@@ -5,6 +5,7 @@ Architecture Decision Records: hard-to-reverse, surprising-without-context decis
 ## Index
 
 - [`0015-metrics-pushed-to-prometheus-through-alloy.md`](0015-metrics-pushed-to-prometheus-through-alloy.md): the API pushes OTLP metrics to Alloy, which also reads the Pi and the containers and writes to Prometheus (30 days); one provisioned Grafana dashboard.
+- [`0017-web-app-errors-reported-through-faro.md`](0017-web-app-errors-reported-through-faro.md): the web Apps report errors and traces through Faro to a gated Alloy receiver; the browser's trace continues in the API; source maps come from the build and stay private.
 - [`0016-api-traces-in-tempo-linked-to-logs.md`](0016-api-traces-in-tempo-linked-to-logs.md): the API pushes request traces to Alloy and on to Tempo (14 days); the trace ID is the request ID, linked to logs both ways in Grafana; Langfuse stays separate.
 - [`0014-logs-in-grafana-loki-alloy.md`](0014-logs-in-grafana-loki-alloy.md): container logs go through Alloy to Loki (14 days) and are read in Grafana, the only one reachable.
 - [`0013-reservations-demo-is-a-separate-undeployed-project.md`](0013-reservations-demo-is-a-separate-undeployed-project.md): the reservations demo is its own top-level folder with its own login and databases, separate from Cockpit's Login and Permissions, and runs locally only.

@@ -256,6 +256,10 @@ _Avoid_: tracing, analytics
 The trace store in Grafana's stack on the Pi. The API sends one trace per HTTP request through Alloy; its ID is the request ID in the logs. Not for MCP or Claude Code traces (Langfuse).
 _Avoid_: tracing service
 
+**Faro**:
+The Grafana Web SDK the web Apps use to report unhandled errors, errors passed to the shared logger and traces to the Faro receiver in Alloy, behind the Faro gate; they land in Loki and Tempo. Reports carry no personal data. Not for user analytics, and parda.me and Storybook don't report.
+_Avoid_: telemetry, analytics
+
 **Hand back**:
 A pickup run returning an issue to the owner: the bot unassigns itself, swaps the pickup label for a triage label and comments why.
 _Avoid_: release (a release keeps the issue pickable for a later run)
