@@ -43,7 +43,6 @@ describe('trace headers', () => {
     });
 
     // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch.
-
     await fetch('https://api.parda.me/api/v1/habits');
     // eslint-disable-next-line @nx/workspace-no-raw-fetch -- the test watches what the SDK adds to a plain fetch.
     await fetch('https://example.com/data');
