@@ -76,7 +76,10 @@ jobs:
         with:
           base: ${{ env.LAST_SUCCESSFUL_SHA }}
 
+      # The version the Apps report their errors with (docs/deployment/OBSERVABILITY.md).
       - name: Run affected checks and builds
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
         run: npx nx affected --targets=lint,typecheck,build,test --base=$LAST_SUCCESSFUL_SHA --head=HEAD --parallel=4
 
       - name: Log in to GitHub Container Registry

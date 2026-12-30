@@ -157,3 +157,23 @@ async def test_outgoing_calls_carry_no_trace_context(client, exporter):
         propagate.inject(carrier)
 
     assert carrier == {}
+
+
+async def test_a_request_with_a_traceparent_joins_the_browsers_trace(client, exporter):
+    browser_trace = "0af7651916cd43dd8448eb211c80319c"
+    response = await client.get("/probe/traces/1", headers={"traceparent": f"00-{browser_trace}-b7ad6b7169203331-01"})
+
+    finished = spans(exporter)
+    assert {format(s.context.trace_id, "032x") for s in finished} == {browser_trace}
+    assert response.headers["X-Request-ID"] == browser_trace
+    request_span = next(s for s in finished if s.name == "GET /probe/traces/{item_id}")
+    assert request_span.parent is not None
+    assert format(request_span.parent.span_id, "016x") == "b7ad6b7169203331"
+
+
+async def test_a_malformed_traceparent_is_ignored(client, exporter):
+    response = await client.get("/probe/traces/1", headers={"traceparent": "not-a-trace-parent"})
+
+    assert response.status_code == 200
+    assert len(response.headers["X-Request-ID"]) == 32
+    assert next(s for s in spans(exporter) if s.name == "GET /probe/traces/{item_id}").parent is None

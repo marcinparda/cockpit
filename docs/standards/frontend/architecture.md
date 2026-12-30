@@ -65,7 +65,7 @@ No app build may print Vite's "chunks larger than 500 kB" warning, and `chunkSiz
 - **Route pages are lazy.** A module named `<Name>Page` is never a static import or re-export (`@nx/workspace-lazy-route-pages`; parda.me is exempt, React Router splits its route files itself). Export them from the feature lib's barrel as `lazy(() => import('./Page'))` (`habits-feature`'s `lazyPages.ts`), and render the routes inside a `Suspense` with `LoadingFallback` (`@cockpit-app/shared-react-ui`).
 - **Heavy components are lazy.** A component that pulls in a big library only some screens use (recharts, Monaco, print/markdown) gets a `Lazy<Name>` wrapper next to it in the ui lib: `lazy` + `Suspense` + `LoadingFallback`. Consumers import the wrapper, never the heavy component. `@nx/workspace-lazy-heavy-libraries` flags a static import of recharts, Monaco, `react-to-print`, `react-markdown` or `html2pdf.js` in a file with no `Lazy<Name>` sibling, and a static import of a component that has one from anywhere but the wrapper.
 - **Use relative dynamic imports inside the lib.** A dynamic `import('@cockpit-app/<x>-feature')` of a lib's alias is forbidden when anything else imports that lib statically (`@nx/enforce-module-boundaries`), and it pulls the whole barrel into one chunk anyway.
-- **Vendor split.** Each app's `vite.config.mts` sets `build.rollupOptions.output.manualChunks` to `manualChunks` from `cockpit-app/vite.manual-chunks.mts`, so React, Radix, zod and TanStack Query load as separate chunks. Add a package there only when a build still warns.
+- **Vendor split.** Each app's `vite.config.mts` sets `build.rollupOptions.output.manualChunks` to `manualChunks` from `cockpit-app/vite.manual-chunks.mts`, so React, Radix, zod and TanStack Query load as separate chunks. The Faro SDK (`vendor-faro`) is loaded on demand by `startErrorReporting`, never statically. Add a package there only when a build still warns.
 - **Tests** of a lazy component await it (`findBy*`), they don't `getBy*` it.
 
 ### OpenAPI-Generated TypeScript Types
@@ -133,7 +133,7 @@ cockpit-app/
     ├── shared/ui/react/               # Primitive React components (Radix UI / shadcn-style)
     ├── shared/feature/react/          # Shared feature libs (scope:shared, type:feature)
     ├── shared/e2e-login/              # Test-only: the journey tests' shared login steps (scope:shared, type:util)
-    └── shared/utils/                  # environments, cn(), logger, predicates
+    └── shared/utils/                  # environments, cn(), logger, error reporting, predicates
 ```
 
 Note: `store` was migrated from Angular 19 to React 19 (see GitHub issue #81) — all apps are React 19.

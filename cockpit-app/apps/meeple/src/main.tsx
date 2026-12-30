@@ -1,5 +1,9 @@
 import { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
+import {
+  reactErrorHandlers,
+  startErrorReporting,
+} from '@cockpit-app/shared-utils';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { tanstackQueryClient } from '@cockpit-app/shared-react-data-access';
 // The mat's fonts, part of the build so they work offline.
@@ -19,8 +23,12 @@ if (__HAS_SERVICE_WORKER__ && 'serviceWorker' in navigator) {
     .catch((err) => console.error('SW registration failed:', err));
 }
 
+// Unhandled errors, logger errors and React render errors reach Grafana (docs/deployment/OBSERVABILITY.md).
+void startErrorReporting('meeple');
+
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement,
+  reactErrorHandlers,
 );
 
 root.render(

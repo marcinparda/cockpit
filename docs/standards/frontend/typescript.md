@@ -41,3 +41,8 @@ export type UserRole = z.infer<typeof rolesResponseSchema>[number];
 Enforced by: review
 
 Frontend config is bundled into client JS, so it is public. Never put credentials in it and never inject it from a CI secret. Keep one `Environments` interface with a `development` and a `production` object committed in `libs/shared/utils/src/lib/environments/environments.ts`, picked by `import.meta.env.PROD` (Vitest's `MODE=test` falls back to development). The shared type makes key drift a compile error. Projects that compile this file need `"module": "esnext"` for `import.meta`.
+
+### Errors Go Through The Shared Logger
+Enforced by: test (`libs/shared/utils/src/lib/errorReporting/`), script (scripts/standards-checks/frontend-workspace)
+
+Log with `logger` from `@cockpit-app/shared-utils`, never `console` in App code. In development it writes to the console; in production `logger.error` reports to Grafana with the App, version and route (`logger.debug` and `logger.warn` never do). Pass the `Error` itself as an argument: the message and that error are reported, other arguments never are, because they may hold content. Never put a form value, Note, Task or transaction content, token or email address into a message. Every string is scrubbed before sending, but that is the last line of defence, not the first. A new App behind login calls `startErrorReporting('<app>')` first in `main.tsx` and passes `reactErrorHandlers` to `createRoot`; parda.me and Storybook never do. [How reporting works](../../deployment/OBSERVABILITY.md#web-app-errors).

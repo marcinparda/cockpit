@@ -12,6 +12,8 @@ const VENDOR_CHUNKS: Array<[chunk: string, packages: string[]]> = [
   ['vendor-zod', ['zod']],
   ['vendor-radix', ['radix-ui', '@radix-ui', '@floating-ui']],
   ['vendor-query', ['@tanstack']],
+  // Loaded on demand by `startErrorReporting`, never part of the main chunk.
+  ['vendor-faro', ['@grafana', '@opentelemetry', 'web-vitals']],
 ];
 
 export function manualChunks(id: string): string | undefined {

@@ -5,6 +5,8 @@ import logging
 import time
 
 from opentelemetry import trace
+from opentelemetry.context import Context
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.core import metrics, tracing
@@ -13,6 +15,9 @@ from src.core.logging import current_request_id
 REQUEST_ID_HEADER = "X-Request-ID"
 
 logger = logging.getLogger(__name__)
+
+# Not the global propagator: that one is empty on purpose, so outgoing calls carry no trace context.
+_TRACE_CONTEXT = TraceContextTextMapPropagator()
 
 _GENERIC_ERROR = json.dumps({"detail": "Internal Server Error"}).encode()
 
@@ -40,7 +45,10 @@ class RequestContextMiddleware:
         response_started = False
         failed = False
         with tracing.tracer().start_as_current_span(
-            tracing.REQUEST_SPAN, kind=trace.SpanKind.SERVER, record_exception=False
+            tracing.REQUEST_SPAN,
+            context=_incoming_context(scope),
+            kind=trace.SpanKind.SERVER,
+            record_exception=False,
         ):
             request_id = current_request_id() or ""
 
@@ -74,6 +82,13 @@ class RequestContextMiddleware:
                         "duration_ms": round(duration_s * 1000, 1),
                     },
                 )
+
+
+def _incoming_context(scope: Scope) -> Context | None:
+    """The browser's trace, when the request carries a valid `traceparent`; otherwise None, a new trace."""
+    carrier = {key.decode("latin-1"): value.decode("latin-1") for key, value in scope.get("headers", [])}
+    context = _TRACE_CONTEXT.extract(carrier)
+    return context if trace.get_current_span(context).get_span_context().is_valid else None
 
 
 def _id_header(request_id: str) -> tuple[bytes, bytes]:

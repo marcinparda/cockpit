@@ -55,7 +55,21 @@ services:
       - /:/rootfs:ro
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
+      # The Apps' source maps, one folder per App (copied there by deploy-apps.sh)
+      - ${SOURCEMAPS_DIR:-/tmp/cockpit-sourcemaps}:/sourcemaps:ro
       - alloy_data:/var/lib/alloy/data
+
+  # The gate in front of Alloy's Faro receiver, the web Apps' only way in: the Cloudflare Tunnel reaches it on the host's localhost.
+  faro-gate:
+    image: nginx:1.30-alpine
+    mem_limit: 32m
+    restart: always
+    depends_on:
+      - alloy
+    ports:
+      - "127.0.0.1:${FARO_PORT:-12347}:80"
+    volumes:
+      - ./faro-gate/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
   grafana:
     image: grafana/grafana:11.4.0
