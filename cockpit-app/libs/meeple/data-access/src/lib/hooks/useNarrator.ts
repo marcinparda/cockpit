@@ -22,8 +22,8 @@ const json = (method: string, body: unknown): RequestInit => ({
 const NothingSchema = z.undefined();
 
 /**
- * The games, for any logged-in User. Tried even when the browser says it is offline, so a
- * failure (and not a paused query) lets the screen fall back to the downloaded games.
+ * The games, for any logged-in User. Tried even when the browser says it is offline, so the
+ * screen shows that loading failed instead of waiting on a paused query.
  */
 export function useNarratorGames() {
   return useQuery<NarratorGame[]>({

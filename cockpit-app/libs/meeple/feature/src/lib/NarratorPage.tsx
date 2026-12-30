@@ -13,31 +13,17 @@ import {
   useNarratorMutations,
   type NarratorGame,
 } from '@cockpit-app/meeple-data-access';
-import {
-  canDownload,
-  downloadGame,
-  loadAudio,
-  readDownloaded,
-  removeDownload,
-} from './narrator/offline';
 import { measureDuration } from './narrator/duration';
 import { useNarratorPlayer } from './narrator/useNarratorPlayer';
 
-const OFFLINE_NOTICE =
-  'No connection: these are the games saved on this phone.';
-const READ_ONLY: NarratorAccess = {
-  create: false,
-  update: false,
-  delete: false,
-};
+const LOAD_FAILED_NOTICE =
+  'The games could not be loaded. Check the connection and try again.';
 
 export function NarratorPage() {
   const games = useNarratorGames();
   const access = useNarratorAccess();
-  const [saved, setSaved] = useState(readDownloaded);
   const [openId, setOpenId] = useState<string | null>(null);
-  const online = !games.isError;
-  const list: NarratorGame[] = games.data ?? (games.isError ? saved : []);
+  const list: NarratorGame[] = games.data ?? [];
   const game = list.find((g) => g.id === openId) ?? null;
 
   if (game) {
@@ -45,10 +31,7 @@ export function NarratorPage() {
       <GameScreen
         key={game.id}
         game={game}
-        access={online ? access : READ_ONLY}
-        canSave={access.create || access.update || access.delete}
-        isSaved={saved.some((g) => g.id === game.id)}
-        onSavedChange={setSaved}
+        access={access}
         onBack={() => setOpenId(null)}
       />
     );
@@ -56,9 +39,8 @@ export function NarratorPage() {
   return (
     <GamesScreen
       list={list}
-      saved={saved}
       loading={games.isLoading}
-      offline={!online}
+      failed={games.isError}
       canCreate={access.create}
       onOpen={setOpenId}
     />
@@ -67,19 +49,17 @@ export function NarratorPage() {
 
 interface GamesScreenProps {
   list: NarratorGame[];
-  saved: NarratorGame[];
   loading: boolean;
-  /** The games could not be fetched, so the list shows the ones saved on the phone. */
-  offline: boolean;
+  /** The games could not be fetched. */
+  failed: boolean;
   canCreate: boolean;
   onOpen: (gameId: string) => void;
 }
 
 function GamesScreen({
   list,
-  saved,
   loading,
-  offline,
+  failed,
   canCreate,
   onOpen,
 }: GamesScreenProps) {
@@ -88,15 +68,14 @@ function GamesScreen({
     id: g.id,
     name: g.name,
     recordingCount: g.recordings.length,
-    downloaded: saved.some((s) => s.id === g.id),
   }));
   return (
     <NarratorGamesView
       games={items}
       loading={loading}
-      notice={offline ? OFFLINE_NOTICE : null}
+      notice={failed ? LOAD_FAILED_NOTICE : null}
       error={createGame.isError ? apiErrorMessage(createGame.error) : null}
-      canCreate={canCreate && !offline}
+      canCreate={canCreate && !failed}
       onOpen={onOpen}
       onCreate={(name) => createGame.mutate(name)}
     />
@@ -106,28 +85,17 @@ function GamesScreen({
 interface GameScreenProps {
   game: NarratorGame;
   access: NarratorAccess;
-  /** Saving games on the phone is for the Users who manage them. */
-  canSave: boolean;
-  isSaved: boolean;
-  onSavedChange: (games: NarratorGame[]) => void;
   onBack: () => void;
 }
 
-function GameScreen({
-  game,
-  access,
-  canSave,
-  isSaved,
-  onSavedChange,
-  onBack,
-}: GameScreenProps) {
+function GameScreen({ game, access, onBack }: GameScreenProps) {
   const mutations = useNarratorMutations();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const player = useNarratorPlayer({
     count: game.recordings.length,
-    load: (index) =>
-      loadAudio(game.id, game.recordings[index], fetchRecordingAudio),
+    load: async (index) =>
+      (await fetchRecordingAudio(game.id, game.recordings[index].id)).blob(),
   });
 
   /** Runs one change, shows its failure and stays disabled meanwhile. */
@@ -183,8 +151,6 @@ function GameScreen({
       playing={player.playing}
       position={player.position}
       duration={player.duration}
-      downloaded={isSaved}
-      canDownload={canSave && canDownload()}
       busy={busy}
       error={error ?? player.error}
       access={access}
@@ -194,14 +160,6 @@ function GameScreen({
       onPrevious={player.previous}
       onNext={player.next}
       onReplay={player.replay}
-      onDownload={() =>
-        void run(async () =>
-          onSavedChange(await downloadGame(game, fetchRecordingAudio)),
-        )
-      }
-      onRemoveDownload={() =>
-        void run(async () => onSavedChange(await removeDownload(game)))
-      }
       onUpload={(files) => void upload(files)}
       onRenameRecording={(index, name) =>
         void run(() =>
@@ -230,7 +188,6 @@ function GameScreen({
       onDeleteGame={() =>
         void run(async () => {
           await mutations.deleteGame.mutateAsync(game.id);
-          if (isSaved) onSavedChange(await removeDownload(game));
           onBack();
         })
       }

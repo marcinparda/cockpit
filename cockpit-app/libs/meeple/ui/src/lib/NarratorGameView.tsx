@@ -28,10 +28,7 @@ interface NarratorGameViewProps {
   position: number;
   /** Its length as the audio reports it; null until known (the stored length is used then). */
   duration: number | null;
-  downloaded: boolean;
-  /** Whether "Save on this phone" is offered: the browser can save, and the User manages the games. */
-  canDownload: boolean;
-  /** True while a download or a change is under way. */
+  /** True while a change is under way. */
   busy: boolean;
   error: string | null;
   access: NarratorAccess;
@@ -41,8 +38,6 @@ interface NarratorGameViewProps {
   onPrevious: () => void;
   onNext: () => void;
   onReplay: () => void;
-  onDownload: () => void;
-  onRemoveDownload: () => void;
   onUpload: (files: File[]) => void;
   onRenameRecording: (index: number, name: string) => void;
   onReorderRecordings: (ids: string[]) => void;
@@ -63,19 +58,15 @@ export function NarratorGameView({
   playing,
   position,
   duration,
-  downloaded,
-  canDownload,
   busy,
   error,
   access,
   onBack,
   onDeleteGame,
   onDeleteRecording,
-  onDownload,
   onNext,
   onPlay,
   onPrevious,
-  onRemoveDownload,
   onRenameGame,
   onRenameRecording,
   onReorderRecordings,
@@ -170,28 +161,6 @@ export function NarratorGameView({
           />
         )}
 
-        {canDownload && (
-          <Section>
-            <p className="text-sm">
-              {downloaded
-                ? 'This game is saved on this phone and plays without a network.'
-                : 'Save this game on the phone to play it without a network.'}
-            </p>
-            {downloaded ? (
-              <WoodButton disabled={busy} onClick={onRemoveDownload}>
-                Remove from this phone
-              </WoodButton>
-            ) : (
-              <WoodButton
-                disabled={busy || recordings.length === 0}
-                onClick={onDownload}
-              >
-                Save on this phone
-              </WoodButton>
-            )}
-          </Section>
-        )}
-
         {(access.create || access.update || access.delete) && (
           <Section>
             {access.create && (
@@ -257,7 +226,7 @@ interface SectionProps {
   children: ReactNode;
 }
 
-/** A part of the sheet below the list, set off by a dashed line. */
+/** The managing part of the sheet below the list, set off by a dashed line. */
 function Section({ children }: SectionProps) {
   return (
     <div className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3">

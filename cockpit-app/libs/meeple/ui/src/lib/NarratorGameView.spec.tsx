@@ -45,8 +45,6 @@ function renderView(props: Partial<Parameters<typeof NarratorGameView>[0]>) {
     onPrevious: vi.fn(),
     onNext: vi.fn(),
     onReplay: vi.fn(),
-    onDownload: vi.fn(),
-    onRemoveDownload: vi.fn(),
     onUpload: vi.fn(),
     onRenameRecording: vi.fn(),
     onReorderRecordings: vi.fn(),
@@ -62,8 +60,6 @@ function renderView(props: Partial<Parameters<typeof NarratorGameView>[0]>) {
       playing={false}
       position={0}
       duration={null}
-      downloaded={false}
-      canDownload={false}
       busy={false}
       error={null}
       access={NONE}
@@ -138,9 +134,6 @@ describe('NarratorGameView', () => {
     expect(screen.queryByLabelText('Add recordings')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /^(Move|Rename|Delete)/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Save on this phone' }),
     ).not.toBeInTheDocument();
   });
 
@@ -265,22 +258,10 @@ describe('NarratorGameView', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('saves the game on the phone when offered', () => {
-    const h = renderView({ canDownload: true });
+  it('offers no saving on the phone, not even to the owner', () => {
+    renderView({ access: ALL });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save on this phone' }));
-
-    expect(h.onDownload).toHaveBeenCalled();
-  });
-
-  it('says a saved game plays without a network', () => {
-    const h = renderView({ canDownload: true, downloaded: true });
-
-    expect(screen.getByText(/saved on this phone/)).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Remove from this phone' }),
-    );
-    expect(h.onRemoveDownload).toHaveBeenCalled();
+    expect(screen.queryByText(/on this phone/i)).not.toBeInTheDocument();
   });
 
   it('shows an error', () => {

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { NarratorGamesView } from './NarratorGamesView';
 
 const games = [
-  { id: 'g1', name: 'Catan', recordingCount: 2, downloaded: true },
-  { id: 'g2', name: 'Carcassonne', recordingCount: 0, downloaded: false },
+  { id: 'g1', name: 'Catan', recordingCount: 2 },
+  { id: 'g2', name: 'Carcassonne', recordingCount: 1 },
 ];
 
 function renderView(props: Partial<Parameters<typeof NarratorGamesView>[0]>) {
@@ -29,15 +29,15 @@ function renderView(props: Partial<Parameters<typeof NarratorGamesView>[0]>) {
 }
 
 describe('NarratorGamesView', () => {
-  it('lists the games and says which are saved on the phone', () => {
+  it('lists the games with their number of recordings', () => {
     const { onOpen } = renderView({});
 
     expect(screen.getByRole('button', { name: /Catan/ })).toHaveTextContent(
-      'On this phone',
+      '2 recordings',
     );
     expect(
       screen.getByRole('button', { name: /Carcassonne/ }),
-    ).toHaveTextContent('Online');
+    ).toHaveTextContent('1 recording');
     fireEvent.click(screen.getByRole('button', { name: /Catan/ }));
     expect(onOpen).toHaveBeenCalledWith('g1');
   });

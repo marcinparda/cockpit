@@ -7,14 +7,12 @@ export interface NarratorGameItem {
   id: string;
   name: string;
   recordingCount: number;
-  /** Saved on the phone, so it plays without a network. */
-  downloaded: boolean;
 }
 
 interface NarratorGamesViewProps {
   games: NarratorGameItem[];
   loading: boolean;
-  /** Said when the games shown are only those saved on the phone. */
+  /** Said above the list, e.g. when the games could not be loaded. */
   notice: string | null;
   error: string | null;
   /** Whether the User may add games (`meeple:create`). */
@@ -54,8 +52,9 @@ export function NarratorGamesView({
                 >
                   <span>{game.name}</span>
                   <span className="text-sm font-bold">
-                    {game.recordingCount} ·{' '}
-                    {game.downloaded ? 'On this phone' : 'Online'}
+                    {game.recordingCount === 1
+                      ? '1 recording'
+                      : `${game.recordingCount} recordings`}
                   </span>
                 </WoodButton>
               </li>

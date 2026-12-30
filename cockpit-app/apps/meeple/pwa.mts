@@ -15,8 +15,7 @@ const PUBLIC_FILES = [
 /**
  * The service worker: caches every file of the build when it installs, so the App opens
  * offline after one visit. The cache name carries a hash of the file list, so a new build
- * installs next to the old one, takes over at once and deletes the old cache (only the
- * `meeple-` ones: the Narrator's downloaded games live in their own cache).
+ * installs next to the old one, takes over at once and deletes the old `meeple-` caches.
  * Pages (navigations) fall back to the cached shell when the network fails.
  */
 function serviceWorkerSource(files: string[], cacheName: string): string {

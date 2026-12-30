@@ -14,7 +14,7 @@ export async function fetchRecordingAudio(
   return response;
 }
 
-/** The URL a downloaded recording is saved under, so it can be found offline. */
-export function recordingAudioUrl(gameId: string, recordingId: string): string {
+/** Where the API serves a recording's audio. */
+function recordingAudioUrl(gameId: string, recordingId: string): string {
   return `${environments.apiUrl}${NARRATOR_ENDPOINTS.AUDIO(gameId, recordingId)}`;
 }

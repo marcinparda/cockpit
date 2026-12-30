@@ -71,13 +71,11 @@ let reportProgress: (currentTime: number, duration: number) => void = () =>
   undefined;
 
 beforeEach(() => {
-  localStorage.clear();
   played.length = 0;
   mocks.games = { data: [], isError: false, isLoading: false };
   mocks.access = { create: false, update: false, delete: false };
   mocks.fetchAudio.mockImplementation(async () => new Response('sound'));
   mocks.measureDuration.mockResolvedValue(14);
-  vi.stubGlobal('caches', undefined);
   URL.createObjectURL = vi.fn(() => `blob:${played.length}`);
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
@@ -370,55 +368,19 @@ describe('NarratorPage', () => {
     expect(mocks.createGame.mutate).toHaveBeenCalledWith('Azul');
   });
 
-  it('saves a game on the phone and shows it as saved', async () => {
-    const store = new Map<string, Response>();
-    const cache = {
-      put: async (url: string, r: Response) => void store.set(url, r),
-      match: async (url: string) => store.get(url),
-      delete: async (url: string) => store.delete(url),
-    };
-    vi.stubGlobal('caches', { open: async () => cache });
-    const persist = vi.fn(async () => true);
-    vi.stubGlobal('navigator', { ...navigator, storage: { persist } });
-    mocks.access = { create: true, update: false, delete: false };
-    open();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save on this phone' }));
-
-    await screen.findByText(/saved on this phone/);
-    expect(store.size).toBe(2);
-    expect(persist).toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Remove from this phone' }),
-    );
-    await screen.findByRole('button', { name: 'Save on this phone' });
-    expect(store.size).toBe(0);
-  });
-
-  it('offers saving on the phone only to a User who manages the games', () => {
-    vi.stubGlobal('caches', { open: vi.fn() });
-    open();
-
-    expect(
-      screen.queryByRole('button', { name: 'Save on this phone' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('offline, shows the games saved on the phone and no managing controls', () => {
-    localStorage.setItem(
-      'meeple.narrator.downloaded',
-      JSON.stringify([createNarratorGameMock()]),
-    );
+  it('says when the games could not be loaded, and offers no new game', () => {
     mocks.games = { data: undefined, isError: true, isLoading: false };
     mocks.access = { create: true, update: true, delete: true };
     renderPage();
 
-    expect(screen.getByText(/No connection/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Catan/ })).toHaveTextContent(
-      'On this phone',
-    );
+    expect(screen.getByText(/could not be loaded/)).toBeInTheDocument();
     expect(screen.queryByLabelText('New game')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Catan/ }));
-    expect(screen.queryByLabelText('Add recordings')).not.toBeInTheDocument();
+  });
+
+  it('offers no saving on the phone, not even to the owner', () => {
+    mocks.access = { create: true, update: true, delete: true };
+    open();
+
+    expect(screen.queryByText(/on this phone/i)).not.toBeInTheDocument();
   });
 });
