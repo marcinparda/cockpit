@@ -2,12 +2,13 @@ import { useState } from 'react';
 import {
   NarratorGameView,
   NarratorGamesView,
+  type NarratorAccess,
   type NarratorGameItem,
 } from '@cockpit-app/meeple-ui';
 import {
   apiErrorMessage,
   fetchRecordingAudio,
-  useCanManageNarrator,
+  useNarratorAccess,
   useNarratorGames,
   useNarratorMutations,
   type NarratorGame,
@@ -24,10 +25,15 @@ import { useNarratorPlayer } from './narrator/useNarratorPlayer';
 const OFFLINE_NOTICE =
   'No connection: these are the games saved on this phone.';
 const DEFAULT_PAUSE_SECONDS = 3;
+const READ_ONLY: NarratorAccess = {
+  create: false,
+  update: false,
+  delete: false,
+};
 
 export function NarratorPage() {
   const games = useNarratorGames();
-  const canManage = useCanManageNarrator();
+  const access = useNarratorAccess();
   const [saved, setSaved] = useState(readDownloaded);
   const [openId, setOpenId] = useState<string | null>(null);
   const online = !games.isError;
@@ -39,7 +45,7 @@ export function NarratorPage() {
       <GameScreen
         key={game.id}
         game={game}
-        canManage={canManage && online}
+        access={online ? access : READ_ONLY}
         isSaved={saved.some((g) => g.id === game.id)}
         onSavedChange={setSaved}
         onBack={() => setOpenId(null)}
@@ -50,7 +56,7 @@ export function NarratorPage() {
     <GamesScreen
       list={list}
       saved={saved}
-      canManage={canManage}
+      canCreate={access.create}
       onOpen={setOpenId}
     />
   );
@@ -59,11 +65,11 @@ export function NarratorPage() {
 interface GamesScreenProps {
   list: NarratorGame[];
   saved: NarratorGame[];
-  canManage: boolean;
+  canCreate: boolean;
   onOpen: (gameId: string) => void;
 }
 
-function GamesScreen({ list, saved, canManage, onOpen }: GamesScreenProps) {
+function GamesScreen({ list, saved, canCreate, onOpen }: GamesScreenProps) {
   const games = useNarratorGames();
   const { createGame } = useNarratorMutations();
   const items: NarratorGameItem[] = list.map((g) => ({
@@ -78,7 +84,7 @@ function GamesScreen({ list, saved, canManage, onOpen }: GamesScreenProps) {
       loading={games.isLoading}
       notice={games.isError ? OFFLINE_NOTICE : null}
       error={createGame.isError ? apiErrorMessage(createGame.error) : null}
-      canManage={canManage && !games.isError}
+      canCreate={canCreate && !games.isError}
       onOpen={onOpen}
       onCreate={(name) => createGame.mutate(name)}
     />
@@ -87,7 +93,7 @@ function GamesScreen({ list, saved, canManage, onOpen }: GamesScreenProps) {
 
 interface GameScreenProps {
   game: NarratorGame;
-  canManage: boolean;
+  access: NarratorAccess;
   isSaved: boolean;
   onSavedChange: (games: NarratorGame[]) => void;
   onBack: () => void;
@@ -95,7 +101,7 @@ interface GameScreenProps {
 
 function GameScreen({
   game,
-  canManage,
+  access,
   isSaved,
   onSavedChange,
   onBack,
@@ -167,7 +173,7 @@ function GameScreen({
       canDownload={canDownload()}
       busy={busy}
       error={error ?? player.error}
-      canManage={canManage}
+      access={access}
       onBack={onBack}
       onPlay={player.play}
       onToggle={player.toggle}

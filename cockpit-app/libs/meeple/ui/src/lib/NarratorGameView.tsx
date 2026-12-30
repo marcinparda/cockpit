@@ -8,6 +8,13 @@ interface NarratorRecordingItem {
   name: string;
 }
 
+/** What the User may change: each control follows its own action of the `meeple` Permission. */
+export interface NarratorAccess {
+  create: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
 interface NarratorGameViewProps {
   name: string;
   recordings: NarratorRecordingItem[];
@@ -23,7 +30,7 @@ interface NarratorGameViewProps {
   /** True while a download or a change is under way. */
   busy: boolean;
   error: string | null;
-  canManage: boolean;
+  access: NarratorAccess;
   onBack: () => void;
   onPlay: (index: number) => void;
   onToggle: () => void;
@@ -42,6 +49,10 @@ interface NarratorGameViewProps {
   onDeleteGame: () => void;
 }
 
+/** The picker's filter: audio types plus the extensions some phones send untyped. */
+const AUDIO_ACCEPT =
+  'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,.mp4,.3gp';
+
 /** One game: play its recordings in order; the owner also manages them. */
 export function NarratorGameView(props: NarratorGameViewProps) {
   const {
@@ -55,7 +66,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
     canDownload,
     busy,
     error,
-    canManage,
+    access,
   } = props;
   const [editing, setEditing] = useState<number | 'game' | null>(null);
   const [draft, setDraft] = useState('');
@@ -171,7 +182,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                         {index + 1}. {recording.name}
                       </span>
                     </WoodButton>
-                    {canManage && (
+                    {access.update && (
                       <>
                         <SmallButton
                           label={`Move ${recording.name} up`}
@@ -190,16 +201,18 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                           onClick={() => edit(index, recording.name)}
                           text="✎"
                         />
-                        <SmallButton
-                          label={`Delete ${recording.name}`}
-                          disabled={busy}
-                          onClick={() => {
-                            if (window.confirm(`Delete "${recording.name}"?`))
-                              props.onDeleteRecording(index);
-                          }}
-                          text="✕"
-                        />
                       </>
+                    )}
+                    {access.delete && (
+                      <SmallButton
+                        label={`Delete ${recording.name}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm(`Delete "${recording.name}"?`))
+                            props.onDeleteRecording(index);
+                        }}
+                        text="✕"
+                      />
                     )}
                   </>
                 )}
@@ -230,22 +243,24 @@ export function NarratorGameView(props: NarratorGameViewProps) {
           </div>
         )}
 
-        {canManage && (
+        {(access.create || access.update || access.delete) && (
           <div className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3">
-            <label className="flex flex-col gap-1 font-bold">
-              Add recordings
-              <input
-                type="file"
-                multiple
-                accept="audio/*"
-                disabled={busy}
-                onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []);
-                  e.target.value = '';
-                  if (files.length > 0) props.onUpload(files);
-                }}
-              />
-            </label>
+            {access.create && (
+              <label className="flex flex-col gap-1 font-bold">
+                Add recordings
+                <input
+                  type="file"
+                  multiple
+                  accept={AUDIO_ACCEPT}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = '';
+                    if (files.length > 0) props.onUpload(files);
+                  }}
+                />
+              </label>
+            )}
             {editing === 'game' ? (
               <RenameForm
                 label="Game name"
@@ -254,20 +269,26 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                 onSave={save}
               />
             ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <WoodButton onClick={() => edit('game', name)}>
-                  Rename game
-                </WoodButton>
-                <WoodButton
-                  disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`Delete the game "${name}"?`))
-                      props.onDeleteGame();
-                  }}
-                >
-                  Delete game
-                </WoodButton>
-              </div>
+              (access.update || access.delete) && (
+                <div className="grid grid-cols-2 gap-2">
+                  {access.update && (
+                    <WoodButton onClick={() => edit('game', name)}>
+                      Rename game
+                    </WoodButton>
+                  )}
+                  {access.delete && (
+                    <WoodButton
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm(`Delete the game "${name}"?`))
+                          props.onDeleteGame();
+                      }}
+                    >
+                      Delete game
+                    </WoodButton>
+                  )}
+                </div>
+              )
             )}
           </div>
         )}

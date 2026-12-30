@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NarratorGameView } from './NarratorGameView';
 
+const NONE = { create: false, update: false, delete: false };
+const ALL = { create: true, update: true, delete: true };
+
 const recordings = [
   { id: 'r1', name: 'Rules' },
   { id: 'r2', name: 'Night falls' },
@@ -38,7 +41,7 @@ function renderView(props: Partial<Parameters<typeof NarratorGameView>[0]>) {
       canDownload
       busy={false}
       error={null}
-      canManage={false}
+      access={NONE}
       {...handlers}
       {...props}
     />,
@@ -59,12 +62,53 @@ describe('NarratorGameView', () => {
   });
 
   it('shows no managing controls without the permission', () => {
-    renderView({ canManage: false });
+    renderView({ access: NONE });
 
     expect(screen.queryByLabelText('Add recordings')).not.toBeInTheDocument();
     expect(screen.queryByText('Delete game')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /^Delete/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows each managing control only with its own permission', () => {
+    renderView({ access: { create: false, update: true, delete: false } });
+
+    expect(
+      screen.getByRole('button', { name: 'Move Rules down' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Rename Rules' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Rename game' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Add recordings')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Delete/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lets a User who may only add upload, and nothing else', () => {
+    renderView({ access: { create: true, update: false, delete: false } });
+
+    expect(screen.getByLabelText('Add recordings')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Move|^Rename/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lets a User who may only delete remove recordings and the game', () => {
+    renderView({ access: { create: false, update: false, delete: true } });
+
+    expect(
+      screen.getByRole('button', { name: 'Delete Rules' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Delete game' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Move|^Rename/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -94,7 +138,7 @@ describe('NarratorGameView', () => {
 
   it('lets the owner upload, rename, reorder and delete', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const h = renderView({ canManage: true });
+    const h = renderView({ access: ALL });
 
     const file = new File(['x'], 'a.wav', { type: 'audio/wav' });
     fireEvent.change(screen.getByLabelText('Add recordings'), {
@@ -117,7 +161,7 @@ describe('NarratorGameView', () => {
   });
 
   it('renames the game', () => {
-    const h = renderView({ canManage: true });
+    const h = renderView({ access: ALL });
 
     fireEvent.click(screen.getByRole('button', { name: 'Rename game' }));
     fireEvent.change(screen.getByLabelText('Game name'), {

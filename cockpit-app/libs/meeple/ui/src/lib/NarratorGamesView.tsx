@@ -17,8 +17,8 @@ interface NarratorGamesViewProps {
   /** Said when the games shown are only those saved on the phone. */
   notice: string | null;
   error: string | null;
-  /** Whether the User may create games (shows the form). */
-  canManage: boolean;
+  /** Whether the User may add games (`meeple:create`). */
+  canCreate: boolean;
   onOpen: (gameId: string) => void;
   onCreate: (name: string) => void;
 }
@@ -29,7 +29,7 @@ export function NarratorGamesView({
   loading,
   notice,
   error,
-  canManage,
+  canCreate,
   onOpen,
   onCreate,
 }: NarratorGamesViewProps) {
@@ -62,7 +62,7 @@ export function NarratorGamesView({
             ))}
           </ul>
         )}
-        {canManage && (
+        {canCreate && (
           <form
             className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3"
             onSubmit={(event) => {

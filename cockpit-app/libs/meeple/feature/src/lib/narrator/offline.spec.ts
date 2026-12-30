@@ -27,6 +27,16 @@ const game: NarratorGame = {
   ],
 };
 
+/** A blob's text through FileReader: jsdom's Blob has no `text()` on every Node version. */
+function readText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
 function installFakeCaches() {
   const store = new Map<string, Response>();
   const cache = {
@@ -58,7 +68,7 @@ describe('offline games', () => {
     expect(store.size).toBe(2);
     fetchAudio.mockRejectedValue(new Error('offline'));
     const blob = await loadAudio(game.id, game.recordings[0], fetchAudio);
-    expect(await blob.text()).toBe('sound');
+    expect(await readText(blob)).toBe('sound');
   });
 
   it('keeps nothing when one recording fails', async () => {
@@ -85,7 +95,7 @@ describe('offline games', () => {
   it('loads from the API when the recording is not saved', async () => {
     const blob = await loadAudio(game.id, game.recordings[1], audio);
 
-    expect(await blob.text()).toBe('sound');
+    expect(await readText(blob)).toBe('sound');
   });
 
   it('works without the Cache API and with broken storage', async () => {
@@ -95,7 +105,7 @@ describe('offline games', () => {
     expect(canDownload()).toBe(false);
     expect(readDownloaded()).toEqual([]);
     expect(
-      await (await loadAudio(game.id, game.recordings[0], audio)).text(),
+      await readText(await loadAudio(game.id, game.recordings[0], audio)),
     ).toBe('sound');
     localStorage.setItem('meeple.narrator.downloaded', '"text"');
     expect(readDownloaded()).toEqual([]);

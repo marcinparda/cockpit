@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
     isError: boolean;
     isLoading: boolean;
   },
-  canManage: false,
+  access: { create: false, update: false, delete: false },
   createGame: { mutate: vi.fn(), isError: false, error: null },
   uploadRecording: { mutateAsync: vi.fn() },
   other: { mutateAsync: vi.fn() },
@@ -45,7 +45,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cockpit-app/meeple-data-access', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useNarratorGames: () => mocks.games,
-  useCanManageNarrator: () => mocks.canManage,
+  useNarratorAccess: () => mocks.access,
   useNarratorMutations: () => ({
     createGame: mocks.createGame,
     uploadRecording: mocks.uploadRecording,
@@ -65,7 +65,7 @@ beforeEach(() => {
   localStorage.clear();
   played.length = 0;
   mocks.games = { data: [catan], isError: false, isLoading: false };
-  mocks.canManage = false;
+  mocks.access = { create: false, update: false, delete: false };
   mocks.fetchAudio.mockImplementation(async () => new Response('sound'));
   vi.stubGlobal('caches', undefined);
   URL.createObjectURL = vi.fn(() => `blob:${played.length}`);
@@ -167,7 +167,7 @@ describe('NarratorPage', () => {
   });
 
   it('shows the owner an error when an upload is rejected, and adds nothing', async () => {
-    mocks.canManage = true;
+    mocks.access = { create: true, update: true, delete: true };
     mocks.uploadRecording.mutateAsync.mockRejectedValue(
       new Error('HTTP 415: x - {"detail":"Only audio files are accepted"}'),
     );
@@ -184,7 +184,7 @@ describe('NarratorPage', () => {
   });
 
   it('manages a game: rename, reorder, delete a recording, delete the game', async () => {
-    mocks.canManage = true;
+    mocks.access = { create: true, update: true, delete: true };
     mocks.other.mutateAsync.mockResolvedValue(undefined);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     open();
@@ -234,7 +234,7 @@ describe('NarratorPage', () => {
   });
 
   it('uploads files one after another', async () => {
-    mocks.canManage = true;
+    mocks.access = { create: true, update: true, delete: true };
     mocks.uploadRecording.mutateAsync.mockResolvedValue(undefined);
     open();
     const a = new File(['a'], 'a.wav', { type: 'audio/wav' });
@@ -254,7 +254,7 @@ describe('NarratorPage', () => {
   });
 
   it('creates a game', () => {
-    mocks.canManage = true;
+    mocks.access = { create: true, update: true, delete: true };
     render(
       <MemoryRouter>
         <NarratorPage />
@@ -293,7 +293,7 @@ describe('NarratorPage', () => {
   it('offline, shows the games saved on the phone and no managing controls', () => {
     localStorage.setItem('meeple.narrator.downloaded', JSON.stringify([catan]));
     mocks.games = { data: undefined, isError: true, isLoading: false };
-    mocks.canManage = true;
+    mocks.access = { create: true, update: true, delete: true };
     render(
       <MemoryRouter>
         <NarratorPage />

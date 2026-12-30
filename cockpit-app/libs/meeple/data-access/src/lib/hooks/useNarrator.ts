@@ -35,9 +35,13 @@ export function useNarratorGames() {
   });
 }
 
-/** Whether the User may create, change and delete games and recordings. */
-export function useCanManageNarrator() {
-  return useHasPermission('meeple', 'create').hasPermission;
+/** What the User may change, one flag per action of the `meeple` Permission. */
+export function useNarratorAccess() {
+  return {
+    create: useHasPermission('meeple', 'create').hasPermission,
+    update: useHasPermission('meeple', 'update').hasPermission,
+    delete: useHasPermission('meeple', 'delete').hasPermission,
+  };
 }
 
 /** The changes of the games and recordings; each refreshes the list. */

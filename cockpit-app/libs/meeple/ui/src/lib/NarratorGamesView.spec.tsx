@@ -18,7 +18,7 @@ function renderView(props: Partial<Parameters<typeof NarratorGamesView>[0]>) {
         loading={false}
         notice={null}
         error={null}
-        canManage={false}
+        canCreate={false}
         onOpen={onOpen}
         onCreate={onCreate}
         {...props}
@@ -49,7 +49,7 @@ describe('NarratorGamesView', () => {
   });
 
   it('adds a game for the owner', () => {
-    const { onCreate } = renderView({ canManage: true });
+    const { onCreate } = renderView({ canCreate: true });
 
     fireEvent.change(screen.getByLabelText('New game'), {
       target: { value: ' Azul ' },
