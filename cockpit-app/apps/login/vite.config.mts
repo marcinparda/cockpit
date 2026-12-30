@@ -28,6 +28,8 @@ export default defineConfig(() => ({
     outDir: '../../dist/apps/login',
     emptyOutDir: true,
     reportCompressedSize: true,
+    // No `sourceMappingURL` in the bundles; nginx never serves `*.map`. Alloy reads the maps from the deploy.
+    sourcemap: 'hidden' as const,
     rollupOptions: { output: { manualChunks } },
     commonjsOptions: {
       transformMixedEsModules: true,

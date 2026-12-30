@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from src.common.middleware.jwt_validation import JWTValidationMiddleware
 from src.common.middleware.rate_limit import RateLimitMiddleware
 from src.common.middleware.request_context import REQUEST_ID_HEADER, RequestContextMiddleware
-from src.core import metrics
+from src.core import metrics, tracing
 from src.core.config import settings
 from src.core.logging import configure_logging
 from src.core.scheduler import task_scheduler
@@ -46,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting up FastAPI application")
     try:
         metrics.configure(settings.OTEL_EXPORTER_OTLP_ENDPOINT)
+        tracing.configure(settings.OTEL_EXPORTER_OTLP_ENDPOINT)
         telemetry.set_sink(
             telemetry.build_sink(settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY, settings.LANGFUSE_HOST)
         )
@@ -68,6 +69,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await mcp_server.redis_client.aclose()
         await task_scheduler.stop()
         metrics.shutdown()
+        tracing.shutdown()
         logger.info("Application shutdown completed")
     except Exception:
         logger.exception("Error during application shutdown")

@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: str = ""
     LANGFUSE_HOST: str = ""
 
-    # Metrics: pushed over OTLP/HTTP to Alloy, e.g. http://alloy:4318. Empty means nothing is exported.
+    # Metrics and traces: pushed over OTLP/HTTP to Alloy, e.g. http://alloy:4318. Empty means nothing is exported.
     OTEL_EXPORTER_OTLP_ENDPOINT: str = ""
 
     # Vikunja (TwoDo) Settings

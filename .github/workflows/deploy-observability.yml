@@ -23,7 +23,7 @@ jobs:
         run: |
           ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "mkdir -p ~/deployment-scripts ~/observability"
           scp deployment-scripts/deploy-observability.sh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/deployment-scripts/
-          scp -r observability/loki observability/prometheus observability/alloy observability/grafana ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/observability/
+          scp -r observability/loki observability/prometheus observability/tempo observability/alloy observability/faro-gate observability/grafana ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/observability/
           ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod +x ~/deployment-scripts/deploy-observability.sh"
         shell: bash
 
@@ -74,5 +74,5 @@ jobs:
       - name: Generate deployment summary
         run: |
           echo "## Observability Deployment Summary" >> $GITHUB_STEP_SUMMARY
-          echo "**Status:** Successfully deployed Grafana, Loki, Prometheus and Alloy to Raspberry Pi" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** Successfully deployed Grafana, Loki, Prometheus, Tempo, Alloy and the Faro gate to Raspberry Pi" >> $GITHUB_STEP_SUMMARY
           echo "**Deployed at:** \`$(date -u)\`" >> $GITHUB_STEP_SUMMARY

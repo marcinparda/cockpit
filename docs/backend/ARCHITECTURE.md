@@ -94,7 +94,7 @@ Listing needs `dashboard` + `read`; PUT and DELETE need `dashboard` + `update` (
 Every business endpoint depends on `require_permission`; admin-only endpoints (`/api/v1/users/*`, `/api/v1/authorization/roles/`, `/api/v1/authorization/permissions`) use `require_admin_role` instead. `src/tests/architecture/test_routes.py` fails on a route with neither. The test exempts only:
 
 - **auth routes**: sign-in, sign-out, magic link and token refresh under `/api/v1/authentication/`, and the self-service routes on the caller's own account (`sessions/me`, `passwords/change`, `authorization/roles/me`, `authorization/user-permissions/me`);
-- **session-only reads** that [ADR 0016](../adr/0016-listening-needs-only-a-session.md) allows: `GET` of the Meeple Narrator's games and recordings' audio (`SESSION_ONLY_ROUTES` in the test);
+- **session-only reads** that [ADR 0018](../adr/0018-listening-needs-only-a-session.md) allows: `GET` of the Meeple Narrator's games and recordings' audio (`SESSION_ONLY_ROUTES` in the test);
 - **routes outside `/api/v1`**, fixed by their protocol or deployment: `/`, `/health*`, `/oauth/*`, `/.well-known/*`. The docs routes and the `/mcp` mount are not `APIRoute`s, so the test skips them (MCP tools carry their own permission, see [MCP_SERVER.md](MCP_SERVER.md)).
 
 Example usage:

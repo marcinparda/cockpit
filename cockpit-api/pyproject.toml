@@ -32,7 +32,10 @@ dependencies = [
     "ruamel-yaml (>=0.18)",
     "langfuse (>=4.18.0,<5) ; python_version < \"4.0\"",
     "opentelemetry-sdk (>=1.30,<2)",
-    "opentelemetry-exporter-otlp-proto-http (>=1.30,<2)"
+    "opentelemetry-exporter-otlp-proto-http (>=1.30,<2)",
+    "opentelemetry-instrumentation-sqlalchemy (>=0.51b0,<1)",
+    "opentelemetry-instrumentation-redis (>=0.51b0,<1)",
+    "opentelemetry-instrumentation-httpx (>=0.51b0,<1)"
 ]
 
 [tool.poetry]
