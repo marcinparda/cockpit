@@ -110,6 +110,50 @@ async def test_a_file_that_is_not_audio_is_rejected_and_nothing_is_added(api, re
     assert not recordings_dir.exists() or list(recordings_dir.iterdir()) == []
 
 
+async def test_audio_is_recognised_by_its_bytes_not_by_the_type_the_browser_sent(api):
+    game = await make_game(api.client)
+
+    response = await upload(api.client, game["id"], "intro.wav", kind="application/octet-stream")
+
+    assert response.status_code == 201
+    recording = response.json()["recordings"][0]
+    audio = await api.client.get(f"{BASE}/{game['id']}/recordings/{recording['id']}/audio")
+    assert audio.headers["content-type"] == "audio/wav"
+
+
+async def test_a_file_that_claims_to_be_audio_but_is_not_is_rejected(api, recordings_dir: Path):
+    game = await make_game(api.client)
+
+    renamed = await upload(api.client, game["id"], "notes.mp3", b"just some text", "audio/mpeg")
+    mismatched = await upload(api.client, game["id"], "intro.flac", kind="audio/flac")
+
+    assert renamed.status_code == 415
+    assert mismatched.status_code == 415
+    assert (await api.client.get(BASE)).json()[0]["recordings"] == []
+    assert not recordings_dir.exists() or list(recordings_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "head"),
+    [
+        ("a.mp3", b"ID3\x04\x00"),
+        ("a.mp3", b"\xff\xfb\x90\x00"),
+        ("a.aac", b"\xff\xf1\x50\x80"),
+        ("a.m4a", b"\x00\x00\x00\x20ftypM4A "),
+        ("a.ogg", b"OggS\x00\x02"),
+        ("a.opus", b"OggS\x00\x02"),
+        ("a.webm", b"\x1a\x45\xdf\xa3\x01"),
+        ("a.flac", b"fLaC\x00"),
+    ],
+)
+async def test_each_accepted_format_is_recognised(api, filename: str, head: bytes):
+    game = await make_game(api.client)
+
+    response = await upload(api.client, game["id"], filename, head + b"\x00" * 64, "application/octet-stream")
+
+    assert response.status_code == 201
+
+
 async def test_a_file_over_the_size_limit_is_rejected(api, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(storage, "MAX_RECORDING_BYTES", 100)
     game = await make_game(api.client)

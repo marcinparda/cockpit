@@ -5,8 +5,6 @@ from uuid import UUID
 
 from src.core.config import settings
 
-# Accepted audio: the file name's extension and the type the browser sent must both say audio.
-AUDIO_EXTENSIONS = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus", ".webm", ".flac", ".mp4", ".3gp"}
 MAX_RECORDING_BYTES = 25 * 1024 * 1024
 
 

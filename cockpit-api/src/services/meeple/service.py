@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.meeple import repository, storage
+from src.services.meeple import formats, repository, storage
 from src.services.meeple.models import NarratorGame, NarratorRecording
 from src.services.meeple.schemas import GameResponse, NameChange, RecordingOrder, RecordingResponse
 
@@ -59,20 +59,18 @@ async def delete_game(db: AsyncSession, game_id: UUID) -> None:
         storage.remove(recording_id, extension)
 
 
-def _audio_extension(file: UploadFile) -> str:
-    extension = Path(file.filename or "").suffix.lower()
-    content_type = (file.content_type or "").lower()
-    if extension not in storage.AUDIO_EXTENSIONS or not content_type.startswith(("audio/", "video/mp4", "video/webm")):
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only audio files are accepted (mp3, m4a, aac, wav, ogg, opus, webm, flac)",
-        )
-    return extension
+def _not_audio() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+        detail=f"Only audio files are accepted ({', '.join(e.lstrip('.') for e in formats.ACCEPTED)})",
+    )
 
 
 async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile, name: str | None) -> GameResponse:
     game = await _game(db, game_id)
-    extension = _audio_extension(file)
+    extension = Path(file.filename or "").suffix.lower()
+    if extension not in formats.ACCEPTED:
+        raise _not_audio()
     data = await file.read(storage.MAX_RECORDING_BYTES + 1)
     if len(data) > storage.MAX_RECORDING_BYTES:
         raise HTTPException(
@@ -81,13 +79,16 @@ async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile, name:
         )
     if not data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The recording is empty")
+    content_type = formats.audio_type(extension, data)
+    if content_type is None:
+        raise _not_audio()
     title = (name or Path(file.filename or "").stem).strip()[:100] or "Recording"
     recording = NarratorRecording(
         game_id=game.id,
         name=title,
         position=len(game.recordings),
         extension=extension,
-        content_type=(file.content_type or "audio/mpeg")[:100],
+        content_type=content_type,
         size_bytes=len(data),
     )
     await repository.add_recording(db, game, recording)
