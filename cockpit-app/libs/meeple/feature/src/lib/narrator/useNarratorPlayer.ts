@@ -24,30 +24,23 @@ export function useNarratorPlayer({
   const audio = useRef<HTMLAudioElement | null>(null);
   const objectUrl = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Bumped by every start and stop, so a slow load that was replaced never plays. */
+  /** Bumped by every start, pause and stop, so a load or an end that was replaced does nothing. */
   const generation = useRef(0);
+  /** The recording whose audio the element holds; null while none (or a stale one) is loaded. */
+  const loaded = useRef<number | null>(null);
   const latest = useRef({ count, load, playAll, pauseSeconds });
   latest.current = { count, load, playAll, pauseSeconds };
+  /** `start`, for the end handler that `start` itself installs. */
+  const startRef = useRef<((index: number) => Promise<void>) | null>(null);
 
   const clearTimer = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   };
 
-  const start = useCallback(async (index: number) => {
-    const mine = ++generation.current;
-    clearTimer();
-    setCurrent(index);
-    setPlaying(true);
-    setError(null);
-    try {
-      const blob = await latest.current.load(index);
-      if (mine !== generation.current) return;
-      audio.current ??= new Audio();
-      const element = audio.current;
-      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-      objectUrl.current = URL.createObjectURL(blob);
-      element.src = objectUrl.current;
+  /** At the end of recording `index`: the next one in play-all mode, else stop. */
+  const listen = useCallback(
+    (element: HTMLAudioElement, index: number, mine: number) => {
       element.onended = () => {
         if (mine !== generation.current) return;
         const {
@@ -56,20 +49,50 @@ export function useNarratorPlayer({
           pauseSeconds: wait,
         } = latest.current;
         if (all && index + 1 < total) {
-          timer.current = setTimeout(() => void start(index + 1), wait * 1000);
+          timer.current = setTimeout(
+            () => void startRef.current?.(index + 1),
+            wait * 1000,
+          );
         } else {
           setPlaying(false);
         }
       };
-      await element.play();
-    } catch {
-      if (mine !== generation.current) return;
-      setPlaying(false);
-      setError('This recording could not be played.');
-    }
-  }, []);
+    },
+    [],
+  );
 
+  const start = useCallback(
+    async (index: number) => {
+      const mine = ++generation.current;
+      clearTimer();
+      loaded.current = null;
+      setCurrent(index);
+      setPlaying(true);
+      setError(null);
+      try {
+        const blob = await latest.current.load(index);
+        if (mine !== generation.current) return;
+        audio.current ??= new Audio();
+        const element = audio.current;
+        if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+        objectUrl.current = URL.createObjectURL(blob);
+        element.src = objectUrl.current;
+        loaded.current = index;
+        listen(element, index, mine);
+        await element.play();
+      } catch {
+        if (mine !== generation.current) return;
+        setPlaying(false);
+        setError('This recording could not be played.');
+      }
+    },
+    [listen],
+  );
+  startRef.current = start;
+
+  /** Stops playing, and cancels a recording that is still loading. */
   const pause = useCallback(() => {
+    generation.current++;
     clearTimer();
     audio.current?.pause();
     setPlaying(false);
@@ -77,20 +100,38 @@ export function useNarratorPlayer({
 
   /** Stops and forgets the position (a recording was deleted, or another game opened). */
   const reset = useCallback(() => {
-    generation.current++;
     pause();
     setCurrent(null);
     setError(null);
   }, [pause]);
 
+  /** Carries on with the loaded recording; one that never loaded is loaded again. */
+  const resume = useCallback(
+    (index: number) => {
+      const element = audio.current;
+      if (loaded.current !== index || !element) {
+        void start(index);
+        return;
+      }
+      const mine = ++generation.current;
+      listen(element, index, mine);
+      element.play().then(
+        () => {
+          if (mine === generation.current) setPlaying(true);
+        },
+        () => {
+          if (mine === generation.current) setPlaying(false);
+        },
+      );
+    },
+    [listen, start],
+  );
+
   const toggle = useCallback(() => {
     if (current === null) void start(0);
     else if (playing) pause();
-    else {
-      setPlaying(true);
-      void audio.current?.play().catch(() => setPlaying(false));
-    }
-  }, [current, playing, start, pause]);
+    else resume(current);
+  }, [current, playing, start, pause, resume]);
 
   useEffect(
     () => () => {

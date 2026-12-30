@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -7,27 +8,9 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NarratorGame } from '@cockpit-app/meeple-data-access';
+import { createNarratorGameMock } from '@cockpit-app/meeple-data-access/testing';
 import { MemoryRouter } from 'react-router-dom';
 import { NarratorPage } from './NarratorPage';
-
-const catan: NarratorGame = {
-  id: '11111111-1111-4111-8111-111111111111',
-  name: 'Catan',
-  recordings: [
-    {
-      id: '21111111-1111-4111-8111-111111111111',
-      name: 'Rules',
-      size_bytes: 1,
-      content_type: 'audio/wav',
-    },
-    {
-      id: '22222222-2222-4222-8222-222222222222',
-      name: 'Night',
-      size_bytes: 1,
-      content_type: 'audio/wav',
-    },
-  ],
-};
 
 const mocks = vi.hoisted(() => ({
   games: { data: undefined, isError: false, isLoading: false } as {
@@ -64,7 +47,7 @@ let endCurrent: () => void = () => undefined;
 beforeEach(() => {
   localStorage.clear();
   played.length = 0;
-  mocks.games = { data: [catan], isError: false, isLoading: false };
+  mocks.games = { data: [], isError: false, isLoading: false };
   mocks.access = { create: false, update: false, delete: false };
   mocks.fetchAudio.mockImplementation(async () => new Response('sound'));
   vi.stubGlobal('caches', undefined);
@@ -83,17 +66,28 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmount while the audio element is still mocked: the unmount pauses it.
+  cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-function open(name = /Catan/) {
+function renderPage() {
   render(
     <MemoryRouter>
       <NarratorPage />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+/** Lists `game` (Catan: Rules, Night) and opens it. */
+function open(game = createNarratorGameMock()) {
+  mocks.games = { data: [game], isError: false, isLoading: false };
+  renderPage();
+  fireEvent.click(
+    screen.getByRole('button', { name: (name) => name.startsWith(game.name) }),
+  );
+  return game;
 }
 
 describe('NarratorPage', () => {
@@ -111,7 +105,51 @@ describe('NarratorPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(screen.getByText('Paused: Rules')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await screen.findByText('Playing: Rules');
+    expect(played).toHaveLength(5);
+  });
+
+  it('after a pause and resume, still stops at the end of the recording', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await screen.findByText('Playing: Rules');
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await screen.findByText('Playing: Rules');
+
+    act(() => endCurrent());
+
+    expect(screen.getByText('Paused: Rules')).toBeInTheDocument();
+    expect(mocks.fetchAudio).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads a recording again when Play is pressed after it failed to load', async () => {
+    mocks.fetchAudio.mockRejectedValueOnce(new Error('HTTP 500'));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+
+    await waitFor(() => expect(played).toHaveLength(1));
+    expect(mocks.fetchAudio).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Playing: Rules')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('plays nothing when paused while the recording is still loading', async () => {
+    let finishLoad: (response: Response) => void = () => undefined;
+    mocks.fetchAudio.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (finishLoad = resolve)),
+    );
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+
+    await act(async () => finishLoad(new Response('sound')));
+
+    expect(played).toHaveLength(0);
+    expect(screen.getByText('Paused: Rules')).toBeInTheDocument();
   });
 
   it('stops at the end of a recording when it does not play everything', async () => {
@@ -187,16 +225,14 @@ describe('NarratorPage', () => {
     mocks.access = { create: true, update: true, delete: true };
     mocks.other.mutateAsync.mockResolvedValue(undefined);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    open();
+    const catan = open();
+    const [rules, night] = catan.recordings;
 
     fireEvent.click(screen.getByRole('button', { name: 'Move Rules down' }));
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingIds: [
-          '22222222-2222-4222-8222-222222222222',
-          '21111111-1111-4111-8111-111111111111',
-        ],
+        recordingIds: [night.id, rules.id],
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rename Rules' }));
@@ -207,7 +243,7 @@ describe('NarratorPage', () => {
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingId: '21111111-1111-4111-8111-111111111111',
+        recordingId: rules.id,
         name: 'How to play',
       }),
     );
@@ -215,7 +251,7 @@ describe('NarratorPage', () => {
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
-        recordingId: '22222222-2222-4222-8222-222222222222',
+        recordingId: night.id,
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rename game' }));
@@ -236,7 +272,7 @@ describe('NarratorPage', () => {
   it('uploads files one after another', async () => {
     mocks.access = { create: true, update: true, delete: true };
     mocks.uploadRecording.mutateAsync.mockResolvedValue(undefined);
-    open();
+    const catan = open();
     const a = new File(['a'], 'a.wav', { type: 'audio/wav' });
     const b = new File(['b'], 'b.wav', { type: 'audio/wav' });
 
@@ -255,11 +291,7 @@ describe('NarratorPage', () => {
 
   it('creates a game', () => {
     mocks.access = { create: true, update: true, delete: true };
-    render(
-      <MemoryRouter>
-        <NarratorPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     fireEvent.change(screen.getByLabelText('New game'), {
       target: { value: 'Azul' },
@@ -291,14 +323,13 @@ describe('NarratorPage', () => {
   });
 
   it('offline, shows the games saved on the phone and no managing controls', () => {
-    localStorage.setItem('meeple.narrator.downloaded', JSON.stringify([catan]));
+    localStorage.setItem(
+      'meeple.narrator.downloaded',
+      JSON.stringify([createNarratorGameMock()]),
+    );
     mocks.games = { data: undefined, isError: true, isLoading: false };
     mocks.access = { create: true, update: true, delete: true };
-    render(
-      <MemoryRouter>
-        <NarratorPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     expect(screen.getByText(/No connection/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Catan/ })).toHaveTextContent(

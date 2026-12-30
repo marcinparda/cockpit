@@ -1,4 +1,4 @@
-"""Migration 8d2f4a6c1b73 adds the Meeple Permissions and grants them to Admin users only."""
+"""Migration fe9da23b6cc5 adds the Meeple Permissions and grants them to Admin users only."""
 
 import importlib.util
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
-MIGRATION = Path(__file__).parents[3] / "alembic/versions/8d2f4a6c1b73_add_meeple_narrator.py"
+MIGRATION = Path(__file__).parents[3] / "alembic/versions/fe9da23b6cc5_grant_meeple_narrator_permissions.py"
 # SQLite stands in for Postgres: the seeding is plain SQL. Its datetime adapter warns on Python 3.12.
 pytestmark = pytest.mark.filterwarnings("ignore:The default datetime adapter:DeprecationWarning")
 

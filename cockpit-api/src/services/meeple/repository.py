@@ -57,6 +57,4 @@ async def rollback(db: AsyncSession) -> None:
 
 async def delete_recording(db: AsyncSession, game: NarratorGame, recording: NarratorRecording) -> None:
     game.recordings.remove(recording)
-    for position, remaining in enumerate(game.recordings):
-        remaining.position = position
     await db.commit()

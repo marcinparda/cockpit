@@ -1,5 +1,6 @@
 """Business logic for the Meeple Narrator."""
 
+import asyncio
 from collections.abc import Sequence
 from pathlib import Path
 from uuid import UUID
@@ -56,7 +57,7 @@ async def delete_game(db: AsyncSession, game_id: UUID) -> None:
     files = [(r.id, r.extension) for r in game.recordings]
     await repository.delete_game(db, game)
     for recording_id, extension in files:
-        storage.remove(recording_id, extension)
+        await asyncio.to_thread(storage.remove, recording_id, extension)
 
 
 def _not_audio() -> HTTPException:
@@ -66,7 +67,7 @@ def _not_audio() -> HTTPException:
     )
 
 
-async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile, name: str | None) -> GameResponse:
+async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile) -> GameResponse:
     game = await _game(db, game_id)
     extension = Path(file.filename or "").suffix.lower()
     if extension not in formats.ACCEPTED:
@@ -82,7 +83,7 @@ async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile, name:
     content_type = formats.audio_type(extension, data)
     if content_type is None:
         raise _not_audio()
-    title = (name or Path(file.filename or "").stem).strip()[:100] or "Recording"
+    title = Path(file.filename or "").stem.strip()[:100] or "Recording"
     recording = NarratorRecording(
         game_id=game.id,
         name=title,
@@ -93,11 +94,11 @@ async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile, name:
     )
     await repository.add_recording(db, game, recording)
     try:
-        storage.save(recording.id, extension, data)
+        await asyncio.to_thread(storage.save, recording.id, extension, data)
         await repository.commit(db)
     except Exception:
         await repository.rollback(db)
-        storage.remove(recording.id, extension)
+        await asyncio.to_thread(storage.remove, recording.id, extension)
         raise
     return _to_response(game)
 
@@ -125,14 +126,17 @@ async def delete_recording(db: AsyncSession, game_id: UUID, recording_id: UUID) 
     game = await _game(db, game_id)
     recording = _recording(game, recording_id)
     extension = recording.extension
+    remaining = sorted((r for r in game.recordings if r is not recording), key=lambda r: r.position)
+    for position, kept in enumerate(remaining):
+        kept.position = position
     await repository.delete_recording(db, game, recording)
-    storage.remove(recording_id, extension)
+    await asyncio.to_thread(storage.remove, recording_id, extension)
 
 
 async def recording_file(db: AsyncSession, game_id: UUID, recording_id: UUID) -> tuple[Path, str]:
     game = await _game(db, game_id)
     recording = _recording(game, recording_id)
     path = storage.path_of(recording.id, recording.extension)
-    if not path.is_file():
+    if not await asyncio.to_thread(path.is_file):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The recording's file is missing")
     return path, recording.content_type

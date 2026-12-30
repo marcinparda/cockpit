@@ -17,6 +17,7 @@ class FakeStore:
 
     def __init__(self) -> None:
         self.games: list = []
+        self.pending: list = []
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from src.services.meeple import repository
@@ -43,18 +44,19 @@ class FakeStore:
         async def add_recording(db, game, recording):
             recording.id = uuid.uuid4()
             game.recordings.append(recording)
+            self.pending.append((game, recording))
             return recording
 
         async def commit(db):
-            return None
+            self.pending.clear()
 
         async def rollback(db):
-            return None
+            for game, recording in self.pending:
+                game.recordings.remove(recording)
+            self.pending.clear()
 
         async def delete_recording(db, game, recording):
             game.recordings.remove(recording)
-            for position, remaining in enumerate(game.recordings):
-                remaining.position = position
 
         for fake in (
             list_games,

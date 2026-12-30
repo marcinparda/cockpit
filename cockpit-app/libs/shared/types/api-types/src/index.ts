@@ -16,3 +16,7 @@ export type MagicLinkPreviewResponse = ApiTypes['MagicLinkPreviewResponse'];
 export type MagicLinkRedeemBody = ApiTypes['MagicLinkRedeemBody'];
 export type MagicLinkRedeemCodeBody = ApiTypes['MagicLinkRedeemCodeBody'];
 export type MagicLinkRedeemResponse = ApiTypes['MagicLinkRedeemResponse'];
+export type NarratorGameResponse = ApiTypes['GameResponse'];
+export type NarratorRecordingResponse = ApiTypes['RecordingResponse'];
+export type NarratorNameChange = ApiTypes['NameChange'];
+export type NarratorRecordingOrder = ApiTypes['RecordingOrder'];

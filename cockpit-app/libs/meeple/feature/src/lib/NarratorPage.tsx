@@ -56,6 +56,8 @@ export function NarratorPage() {
     <GamesScreen
       list={list}
       saved={saved}
+      loading={games.isLoading}
+      offline={!online}
       canCreate={access.create}
       onOpen={setOpenId}
     />
@@ -65,12 +67,21 @@ export function NarratorPage() {
 interface GamesScreenProps {
   list: NarratorGame[];
   saved: NarratorGame[];
+  loading: boolean;
+  /** The games could not be fetched, so the list shows the ones saved on the phone. */
+  offline: boolean;
   canCreate: boolean;
   onOpen: (gameId: string) => void;
 }
 
-function GamesScreen({ list, saved, canCreate, onOpen }: GamesScreenProps) {
-  const games = useNarratorGames();
+function GamesScreen({
+  list,
+  saved,
+  loading,
+  offline,
+  canCreate,
+  onOpen,
+}: GamesScreenProps) {
   const { createGame } = useNarratorMutations();
   const items: NarratorGameItem[] = list.map((g) => ({
     id: g.id,
@@ -81,10 +92,10 @@ function GamesScreen({ list, saved, canCreate, onOpen }: GamesScreenProps) {
   return (
     <NarratorGamesView
       games={items}
-      loading={games.isLoading}
-      notice={games.isError ? OFFLINE_NOTICE : null}
+      loading={loading}
+      notice={offline ? OFFLINE_NOTICE : null}
       error={createGame.isError ? apiErrorMessage(createGame.error) : null}
-      canCreate={canCreate && !games.isError}
+      canCreate={canCreate && !offline}
       onOpen={onOpen}
       onCreate={(name) => createGame.mutate(name)}
     />

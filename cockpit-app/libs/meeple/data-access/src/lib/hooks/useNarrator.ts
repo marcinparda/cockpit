@@ -6,6 +6,10 @@ import {
   useHasPermission,
 } from '@cockpit-app/shared-react-data-access';
 import { environments } from '@cockpit-app/shared-utils';
+import type {
+  NarratorNameChange,
+  NarratorRecordingOrder,
+} from '@cockpit-app/api-types';
 import { NARRATOR_ENDPOINTS } from '../endpoints';
 import { NarratorGameSchema, type NarratorGame } from '../schemas';
 
@@ -58,7 +62,7 @@ export function useNarratorMutations() {
         fetcher({
           url: url(NARRATOR_ENDPOINTS.GAMES),
           responseDataSchema: NarratorGameSchema,
-          options: json('POST', { name }),
+          options: json('POST', { name } satisfies NarratorNameChange),
           withRedirect: false,
         }),
       onSuccess: refresh,
@@ -68,7 +72,7 @@ export function useNarratorMutations() {
         fetcher({
           url: url(NARRATOR_ENDPOINTS.GAME(gameId)),
           responseDataSchema: NarratorGameSchema,
-          options: json('PATCH', { name }),
+          options: json('PATCH', { name } satisfies NarratorNameChange),
           withRedirect: false,
         }),
       onSuccess: refresh,
@@ -109,7 +113,7 @@ export function useNarratorMutations() {
         fetcher({
           url: url(NARRATOR_ENDPOINTS.RECORDING(gameId, recordingId)),
           responseDataSchema: NarratorGameSchema,
-          options: json('PATCH', { name }),
+          options: json('PATCH', { name } satisfies NarratorNameChange),
           withRedirect: false,
         }),
       onSuccess: refresh,
@@ -125,7 +129,9 @@ export function useNarratorMutations() {
         fetcher({
           url: url(NARRATOR_ENDPOINTS.ORDER(gameId)),
           responseDataSchema: NarratorGameSchema,
-          options: json('PUT', { recording_ids: recordingIds }),
+          options: json('PUT', {
+            recording_ids: recordingIds,
+          } satisfies NarratorRecordingOrder),
           withRedirect: false,
         }),
       onSuccess: refresh,

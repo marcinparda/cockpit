@@ -6,7 +6,7 @@ Listening needs only a session (any logged-in User); managing needs the `meeple`
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -79,12 +79,11 @@ async def delete_game(
 async def add_recording(
     game_id: UUID,
     file: Annotated[UploadFile, File()],
-    name: Annotated[str | None, Form(max_length=100)] = None,
     _: User = Depends(require_permission(Features.MEEPLE, Actions.CREATE)),
     db: AsyncSession = Depends(get_db),
 ) -> GameResponse:
-    """Upload an audio file as the game's last recording."""
-    return await service.add_recording(db, game_id, file, name)
+    """Upload an audio file as the game's last recording, named after the file."""
+    return await service.add_recording(db, game_id, file)
 
 
 @router.put("/meeple/narrator/games/{game_id}/order", response_model=GameResponse)

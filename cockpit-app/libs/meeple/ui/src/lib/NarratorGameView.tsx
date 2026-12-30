@@ -54,20 +54,35 @@ const AUDIO_ACCEPT =
   'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,.mp4,.3gp';
 
 /** One game: play its recordings in order; the owner also manages them. */
-export function NarratorGameView(props: NarratorGameViewProps) {
-  const {
-    name,
-    recordings,
-    current,
-    playing,
-    playAll,
-    pauseSeconds,
-    downloaded,
-    canDownload,
-    busy,
-    error,
-    access,
-  } = props;
+export function NarratorGameView({
+  name,
+  recordings,
+  current,
+  playing,
+  playAll,
+  pauseSeconds,
+  downloaded,
+  canDownload,
+  busy,
+  error,
+  access,
+  onBack,
+  onDeleteGame,
+  onDeleteRecording,
+  onDownload,
+  onMoveRecording,
+  onNext,
+  onPauseSecondsChange,
+  onPlay,
+  onPlayAllChange,
+  onPrevious,
+  onRemoveDownload,
+  onRenameGame,
+  onRenameRecording,
+  onReplay,
+  onToggle,
+  onUpload,
+}: NarratorGameViewProps) {
   const [editing, setEditing] = useState<number | 'game' | null>(null);
   const [draft, setDraft] = useState('');
 
@@ -79,8 +94,8 @@ export function NarratorGameView(props: NarratorGameViewProps) {
   function save() {
     const text = draft.trim();
     if (text) {
-      if (editing === 'game') props.onRenameGame(text);
-      else if (editing !== null) props.onRenameRecording(editing, text);
+      if (editing === 'game') onRenameGame(text);
+      else if (editing !== null) onRenameRecording(editing, text);
     }
     setEditing(null);
   }
@@ -89,7 +104,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
 
   return (
     <>
-      <WoodButtonBack onBack={props.onBack} />
+      <WoodButtonBack onBack={onBack} />
       <PaperSheet title={name}>
         <p aria-live="polite" className="min-h-6 font-bold">
           {playingName
@@ -101,7 +116,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
             className="px-0"
             aria-label="Previous"
             disabled={current === null || current === 0}
-            onClick={props.onPrevious}
+            onClick={onPrevious}
           >
             ⏮
           </WoodButton>
@@ -109,7 +124,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
             className="px-0"
             aria-label={playing ? 'Pause' : 'Play'}
             disabled={recordings.length === 0}
-            onClick={props.onToggle}
+            onClick={onToggle}
           >
             {playing ? '⏸' : '▶'}
           </WoodButton>
@@ -117,7 +132,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
             className="px-0"
             aria-label="Next"
             disabled={current === null || current >= recordings.length - 1}
-            onClick={props.onNext}
+            onClick={onNext}
           >
             ⏭
           </WoodButton>
@@ -125,7 +140,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
             className="px-0"
             aria-label="Replay"
             disabled={current === null}
-            onClick={props.onReplay}
+            onClick={onReplay}
           >
             ↺
           </WoodButton>
@@ -136,7 +151,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
           <Switch
             checked={playAll}
             aria-labelledby="play-all-label"
-            onCheckedChange={props.onPlayAllChange}
+            onCheckedChange={onPlayAllChange}
           />
         </div>
         {playAll && (
@@ -150,7 +165,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
               className="w-24"
               value={pauseSeconds}
               onChange={(e) =>
-                props.onPauseSecondsChange(
+                onPauseSecondsChange(
                   Math.max(0, Math.min(600, Number(e.target.value) || 0)),
                 )
               }
@@ -176,7 +191,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                     <WoodButton
                       className="min-w-0 flex-1 justify-start"
                       aria-current={current === index ? 'true' : undefined}
-                      onClick={() => props.onPlay(index)}
+                      onClick={() => onPlay(index)}
                     >
                       <span className="truncate">
                         {index + 1}. {recording.name}
@@ -187,13 +202,13 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                         <SmallButton
                           label={`Move ${recording.name} up`}
                           disabled={index === 0 || busy}
-                          onClick={() => props.onMoveRecording(index, -1)}
+                          onClick={() => onMoveRecording(index, -1)}
                           text="↑"
                         />
                         <SmallButton
                           label={`Move ${recording.name} down`}
                           disabled={index === recordings.length - 1 || busy}
-                          onClick={() => props.onMoveRecording(index, 1)}
+                          onClick={() => onMoveRecording(index, 1)}
                           text="↓"
                         />
                         <SmallButton
@@ -209,7 +224,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                         disabled={busy}
                         onClick={() => {
                           if (window.confirm(`Delete "${recording.name}"?`))
-                            props.onDeleteRecording(index);
+                            onDeleteRecording(index);
                         }}
                         text="✕"
                       />
@@ -229,13 +244,13 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                 : 'Save this game on the phone to play it without a network.'}
             </p>
             {downloaded ? (
-              <WoodButton disabled={busy} onClick={props.onRemoveDownload}>
+              <WoodButton disabled={busy} onClick={onRemoveDownload}>
                 Remove from this phone
               </WoodButton>
             ) : (
               <WoodButton
                 disabled={busy || recordings.length === 0}
-                onClick={props.onDownload}
+                onClick={onDownload}
               >
                 Save on this phone
               </WoodButton>
@@ -256,7 +271,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                   onChange={(e) => {
                     const files = Array.from(e.target.files ?? []);
                     e.target.value = '';
-                    if (files.length > 0) props.onUpload(files);
+                    if (files.length > 0) onUpload(files);
                   }}
                 />
               </label>
@@ -281,7 +296,7 @@ export function NarratorGameView(props: NarratorGameViewProps) {
                       disabled={busy}
                       onClick={() => {
                         if (window.confirm(`Delete the game "${name}"?`))
-                          props.onDeleteGame();
+                          onDeleteGame();
                       }}
                     >
                       Delete game

@@ -39,8 +39,6 @@ export default defineConfig(() => ({
   test: {
     name: 'meeple-data-access',
     watch: false,
-    // Thin hooks over fetcher, covered via the feature tests; nothing here has a test of its own.
-    passWithNoTests: true,
     globals: true,
     environment: 'jsdom',
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
@@ -52,14 +50,11 @@ export default defineConfig(() => ({
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/index.ts',
+        // Test-only: the mock factories
         'src/testing.ts',
-        // Thin TanStack Query wrappers over fetcher, covered via feature tests
-        'src/lib/hooks/**',
-        'src/lib/endpoints.ts',
+        'src/lib/mocks/**',
         // Thin fetch of a binary body, covered via the journey tests
         'src/lib/audio.ts',
-        'src/lib/schemas.ts',
-        'src/lib/mocks/**',
       ],
       reporter: ['text-summary', 'lcov'],
     },

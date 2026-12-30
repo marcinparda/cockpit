@@ -208,3 +208,76 @@ async def test_a_game_is_renamed_and_an_unknown_one_is_not_found(api):
 
     assert renamed.json()["name"] == "Carcassonne"
     assert missing.status_code == 404
+
+
+GAME = f"{BASE}/00000000-0000-0000-0000-000000000001"
+RECORDING = f"{GAME}/recordings/00000000-0000-0000-0000-000000000002"
+# Each managing route, the action of the `meeple` Permission it needs, and its answer once that is held
+# (unknown ids give 404, which shows the check was passed).
+MANAGING_ROUTES = [
+    ("create", "POST", BASE, 201),
+    ("update", "PATCH", GAME, 404),
+    ("delete", "DELETE", GAME, 404),
+    ("create", "POST", f"{GAME}/recordings", 404),
+    ("update", "PUT", f"{GAME}/order", 404),
+    ("update", "PATCH", RECORDING, 404),
+    ("delete", "DELETE", RECORDING, 404),
+]
+ACTIONS = ["create", "update", "delete"]
+
+
+async def _manage(client: AsyncClient, method: str, path: str):
+    if path.endswith("/recordings"):
+        return await client.post(path, files={"file": ("intro.wav", beep(), "audio/wav")})
+    return await client.request(method, path, json={"name": "x", "recording_ids": []})
+
+
+@pytest.mark.parametrize(("action", "method", "path", "allowed"), MANAGING_ROUTES)
+async def test_each_managing_route_is_open_with_its_own_action(api, action, method, path, allowed):
+    manager = api.as_user(api.make_user(), permissions={("meeple", action)})
+
+    response = await _manage(manager, method, path)
+
+    assert response.status_code == allowed
+
+
+@pytest.mark.parametrize(
+    ("held", "method", "path"),
+    [(held, method, path) for action, method, path, _ in MANAGING_ROUTES for held in ACTIONS if held != action],
+)
+async def test_each_managing_route_is_closed_with_only_another_action(api, held, method, path):
+    manager = api.as_user(api.make_user(), permissions={("meeple", held)})
+
+    response = await _manage(manager, method, path)
+
+    assert response.status_code == 403
+
+
+async def test_deleting_a_recording_closes_the_gap_in_the_order(api):
+    game = await make_game(api.client)
+    for name in ("a.wav", "b.wav", "c.wav"):
+        first = (await upload(api.client, game["id"], name)).json()["recordings"][0]
+
+    await api.client.delete(f"{BASE}/{game['id']}/recordings/{first['id']}")
+
+    remaining = api.store.games[0].recordings
+    assert [(r.name, r.position) for r in remaining] == [("b", 0), ("c", 1)]
+
+
+async def test_a_failed_save_leaves_no_file_and_no_recording(
+    api, recordings_dir: Path, monkeypatch: pytest.MonkeyPatch
+):
+    game = await make_game(api.client)
+
+    def broken_save(recording_id, extension, data) -> None:
+        recordings_dir.mkdir(parents=True, exist_ok=True)
+        storage.path_of(recording_id, extension).write_bytes(data[:10])
+        raise OSError("disk full")
+
+    monkeypatch.setattr(storage, "save", broken_save)
+
+    response = await upload(api.client, game["id"])
+
+    assert response.status_code == 500
+    assert (await api.client.get(BASE)).json()[0]["recordings"] == []
+    assert list(recordings_dir.iterdir()) == []

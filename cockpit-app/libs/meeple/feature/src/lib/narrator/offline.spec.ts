@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NarratorGame } from '@cockpit-app/meeple-data-access';
+import {
+  createNarratorGameMock,
+  createNarratorRecordingMock,
+} from '@cockpit-app/meeple-data-access/testing';
 import {
   canDownload,
   downloadGame,
@@ -7,25 +10,6 @@ import {
   readDownloaded,
   removeDownload,
 } from './offline';
-
-const game: NarratorGame = {
-  id: '11111111-1111-4111-8111-111111111111',
-  name: 'Catan',
-  recordings: [
-    {
-      id: '21111111-1111-4111-8111-111111111111',
-      name: 'Rules',
-      size_bytes: 1,
-      content_type: 'audio/wav',
-    },
-    {
-      id: '22222222-2222-4222-8222-222222222222',
-      name: 'Night',
-      size_bytes: 1,
-      content_type: 'audio/wav',
-    },
-  ],
-};
 
 /** A blob's text through FileReader: jsdom's Blob has no `text()` on every Node version. */
 function readText(blob: Blob): Promise<string> {
@@ -59,6 +43,7 @@ describe('offline games', () => {
   });
 
   it('saves every recording and the game, then plays from the phone', async () => {
+    const game = createNarratorGameMock();
     const fetchAudio = vi.fn(audio);
 
     const saved = await downloadGame(game, fetchAudio);
@@ -72,6 +57,7 @@ describe('offline games', () => {
   });
 
   it('keeps nothing when one recording fails', async () => {
+    const game = createNarratorGameMock();
     const fetchAudio = vi
       .fn<(g: string, r: string) => Promise<Response>>()
       .mockResolvedValueOnce(new Response('sound'))
@@ -84,6 +70,7 @@ describe('offline games', () => {
   });
 
   it('removes a saved game and its audio', async () => {
+    const game = createNarratorGameMock();
     await downloadGame(game, audio);
 
     const saved = await removeDownload(game);
@@ -93,12 +80,20 @@ describe('offline games', () => {
   });
 
   it('loads from the API when the recording is not saved', async () => {
-    const blob = await loadAudio(game.id, game.recordings[1], audio);
+    const game = createNarratorGameMock();
+    await downloadGame(game, audio);
+
+    const blob = await loadAudio(
+      game.id,
+      createNarratorRecordingMock({ name: 'Added later' }),
+      audio,
+    );
 
     expect(await readText(blob)).toBe('sound');
   });
 
   it('works without the Cache API and with broken storage', async () => {
+    const game = createNarratorGameMock();
     vi.stubGlobal('caches', undefined);
     localStorage.setItem('meeple.narrator.downloaded', '{nonsense');
 

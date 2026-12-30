@@ -117,7 +117,7 @@ cockpit-app/
     ├── year-goals/data-access/        # Year Goals API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
-    ├── meeple/data-access/            # Meeple Narrator API, hooks, schemas, endpoints
+    ├── meeple/data-access/            # Meeple Narrator API, hooks, schemas, endpoints (+ /testing mock factories)
     ├── meeple/ui/                     # Meeple App UI (table parts, helper table, settings view, timer, dice, spy and narrator views; pure)
     ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry, helper pages
     ├── year-goals/ui/                 # Year Goals App UI (empty state; pure)

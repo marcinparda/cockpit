@@ -68,6 +68,8 @@ Enforced by: test (src/tests/architecture/test_routes.py), review (private helpe
 
 All three layers are fully async: every public top-level function in a `router`, `service` or `repository` module (or `*_service`/`*_repository`) is `async def`. Private helpers (`_name`) with no I/O may be plain `def`. Pure logic that other modules call lives in its own module next to the layers, e.g. `authentication/passwords/hashing.py`, `authentication/passwords/rules.py`, `authentication/tokens/jwt_codec.py`, `habits/streaks.py`.
 
+Sync file I/O (reading, writing, removing or checking files on disk) runs off the event loop: a service calls it through `await asyncio.to_thread(...)`, e.g. `brain/service.py` and `meeple/service.py` with `meeple/storage.py`.
+
 ### New Feature Database Workflow
 Enforced by: review
 
