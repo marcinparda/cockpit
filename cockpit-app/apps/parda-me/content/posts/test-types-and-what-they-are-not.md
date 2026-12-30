@@ -1,5 +1,5 @@
 ---
-title: Test types, and what they are not
+title: Test types
 pubDate: 2026-11-01
 tags: [testing, architecture]
 ---
