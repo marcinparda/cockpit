@@ -70,12 +70,30 @@ test.describe('Narrate a game', () => {
     ).toHaveAttribute('aria-current', 'true');
     await expect(play).toBeVisible();
 
+    // Each key waits for the drag library's own status message. The library starts listening
+    // for arrows a moment after the pick-up, with nothing on the page to show it, so the arrow
+    // is pressed until the row is over the other one (with two rows, an extra press is a no-op).
+    const status = meeple.getByRole('status');
     const grip = meeple.getByRole('button', { name: 'Move second' });
     await grip.focus();
     await meeple.keyboard.press('Space');
-    await meeple.keyboard.press('ArrowUp');
+    await expect(grip).toHaveAttribute('aria-pressed', 'true');
+    await expect(async () => {
+      await meeple.keyboard.press('ArrowUp');
+      // Over another row now, not over itself.
+      await expect(status).toHaveText(
+        /item (\S+) was moved over droppable area (?!\1\.)\S+\./,
+        { timeout: 500 },
+      );
+    }).toPass();
+    // The new order shows before the API has it, so wait for the save before reloading.
+    const saved = meeple.waitForResponse(
+      (r) => r.url().endsWith('/order') && r.request().method() === 'PUT',
+    );
     await meeple.keyboard.press('Space');
+    await expect(status).toHaveText(/was dropped over droppable area/);
     await expect(rows).toHaveText([/second/, /first/]);
+    expect((await saved).ok()).toBe(true);
     await meeple.reload();
     await meeple.getByRole('button', { name: new RegExp(name) }).click();
     await expect(rows).toHaveText([/second/, /first/]);
