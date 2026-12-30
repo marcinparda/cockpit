@@ -144,6 +144,7 @@ MERGE (:Feature {id: 'feature:brain', name: 'brain', description: 'Brain notes'}
 MERGE (:Feature {id: 'feature:vikunja', name: 'vikunja', description: 'Vikunja task management'});
 MERGE (:Feature {id: 'feature:habits', name: 'habits', description: 'Habit tracking'});
 MERGE (:Feature {id: 'feature:year_goals', name: 'year_goals', description: 'Year Goals App access'});
+MERGE (:Feature {id: 'feature:meeple', name: 'meeple', description: 'Managing the Meeple Narrator (games and recordings); listening needs only a session'});
 MERGE (:Feature {id: 'feature:mcp', name: 'mcp', description: 'MCP server access'});
 MERGE (:Feature {id: 'feature:actual', name: 'actual', description: 'Actual Budget'});
 MERGE (:Feature {id: 'feature:cv', name: 'cv', description: 'CV management'});

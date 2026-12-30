@@ -15,7 +15,7 @@ const PUBLIC_FILES = [
 /**
  * The service worker: caches every file of the build when it installs, so the App opens
  * offline after one visit. The cache name carries a hash of the file list, so a new build
- * installs next to the old one, takes over at once and deletes the old cache.
+ * installs next to the old one, takes over at once and deletes the old `meeple-` caches.
  * Pages (navigations) fall back to the cached shell when the network fails.
  */
 function serviceWorkerSource(files: string[], cacheName: string): string {
@@ -36,7 +36,9 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((names) =>
-        Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n))),
+        Promise.all(names
+            .filter((n) => n.startsWith('meeple-') && n !== CACHE)
+            .map((n) => caches.delete(n))),
       )
       .then(() => self.clients.claim()),
   );

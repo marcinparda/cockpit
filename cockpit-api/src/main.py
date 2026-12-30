@@ -24,6 +24,7 @@ from src.services.habits.router import router as habits_router
 from src.services.health.router import router as health_router
 from src.services.mcp.auth import MCPOAuthMiddleware
 from src.services.mcp.server import mcp_asgi
+from src.services.meeple.router import router as meeple_router
 from src.services.oauth.router import router as oauth_router
 from src.services.redis_store.router import router as redis_store_router
 from src.services.users.router import router as users_router
@@ -113,6 +114,7 @@ app.include_router(health_router, prefix="/health", tags=["health"])
 app.include_router(oauth_router, tags=["oauth"])
 app.include_router(habits_router, prefix="/api/v1")
 app.include_router(year_goals_router, prefix="/api/v1")
+app.include_router(meeple_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["dashboard"])
 
 app.mount("/mcp", MCPOAuthMiddleware(mcp_asgi))

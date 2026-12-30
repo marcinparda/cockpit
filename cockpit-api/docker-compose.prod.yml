@@ -42,6 +42,7 @@ services:
       - REDIS_STORE_URL=redis://:${REDIS_PASSWORD}@cockpit_redis:6379
     volumes:
       - /data/notes:/data/notes
+      - /data/recordings:/data/recordings
     ports:
       - '8000:8000'
     depends_on:

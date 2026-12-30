@@ -63,6 +63,10 @@ export const queryKeys = {
     settings: () => ['settings'] as const,
   },
 
+  meeple: {
+    narratorGames: () => ['meeple', 'narrator', 'games'] as const,
+  },
+
   yearGoals: {
     /** Prefix of every Year Goals key: goal mutations invalidate it. */
     all: () => ['year-goals'] as const,

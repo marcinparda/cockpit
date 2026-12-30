@@ -16,7 +16,7 @@ Layer 4 — apps          (can import: anything)     → type:app
 | Layer | Nx tag | Libs |
 |-------|--------|------|
 | types/utils | `type:util` | `@cockpit-app/api-types`, `@cockpit-app/shared-utils` (shared), `@cockpit-app/cv-util` (App util, `libs/<app>/util`) |
-| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/year-goals-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
+| data-access | `type:data-access` | `@cockpit-app/common-shared-data-access`, `@cockpit-app/shared-react-data-access` (shared), `@cockpit-app/cockpit-data-access`, `@cockpit-app/cv-data-access`, `@cockpit-app/habits-data-access`, `@cockpit-app/meeple-data-access`, `@cockpit-app/year-goals-data-access`, `@cockpit-app/store-data-access`, `@cockpit-app/parda-me-data-access` (build-time Node code) and future `@cockpit-app/<app>-data-access` (App data-access, `libs/<app>/data-access`) |
 | ui | `type:ui` | `@cockpit-app/shared-react-ui` (Shared UI), `@cockpit-app/cockpit-ui`, `@cockpit-app/cv-ui`, `@cockpit-app/habits-ui`, `@cockpit-app/meeple-ui`, `@cockpit-app/year-goals-ui`, `@cockpit-app/store-ui`, `@cockpit-app/parda-me-ui` and future `@cockpit-app/<app>-ui` (App UI, `libs/<app>/ui`) |
 | feature | `type:feature` | `@cockpit-app/shared-react-feature` (shared), `@cockpit-app/cv-feature`, `@cockpit-app/habits-feature`, `@cockpit-app/meeple-feature`, `@cockpit-app/year-goals-feature`, `@cockpit-app/store-feature` and future `@cockpit-app/<app>-feature` (App feature, `libs/<app>/feature`) |
 | apps | `type:app` | `apps/*` |
@@ -117,8 +117,9 @@ cockpit-app/
     ├── year-goals/data-access/        # Year Goals API hooks, schemas, endpoints (+ /testing mock factories)
     ├── habits/ui/                     # Habits App UI (presentational, pure)
     ├── habits/feature/                # Habits pages and data-connected sheets
-    ├── meeple/ui/                     # Meeple App UI (table parts, helper table, settings view, timer views; pure)
-    ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry
+    ├── meeple/data-access/            # Meeple Narrator API, hooks, schemas, endpoints (+ /testing mock factories)
+    ├── meeple/ui/                     # Meeple App UI (table parts, helper table, settings view, timer, dice, spy and narrator views; pure)
+    ├── meeple/feature/                # Meeple session gate, home page, settings page, helper registry, helper pages
     ├── year-goals/ui/                 # Year Goals App UI (empty state; pure)
     ├── year-goals/feature/            # Year Goals access gate (Permission check) and the Year, Month and Plan pages
     ├── store/data-access/             # Store API, hooks, schemas, endpoints (+ /testing mock factories)
@@ -148,7 +149,7 @@ Enforced by: review
 | cv      | TanStack Query for server state                                                |
 | store   | TanStack Query + `useReducer` for tree state                                   |
 | habits  | TanStack Query, service worker registered for push notifications               |
-| meeple  | `localStorage` for settings, a service worker caching the build for offline use |
+| meeple  | `localStorage` for settings, a service worker caching the build for offline use, the Narrator's saved games in the Cache API |
 | year-goals | TanStack Query; `YearGoalsGate` checks the `year_goals` read Permission and shows a no-access message without it |
 | parda-me | None: route loaders run at build time (prerender), pages are static             |
 

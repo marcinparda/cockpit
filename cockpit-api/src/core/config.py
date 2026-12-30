@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     BRAIN_NOTES_PATH: str = "/data/notes"
     BRAIN_GIT_REMOTE: str = ""
 
+    # Meeple Narrator recordings (outside the container: a bind mount, in the backup)
+    MEEPLE_RECORDINGS_PATH: str = "/data/recordings"
+
     # VAPID Settings (Web Push notifications)
     VAPID_PRIVATE_KEY: str = ""
     VAPID_PUBLIC_KEY: str = ""
@@ -186,6 +189,8 @@ ACTUAL_BUDGET_SYNC_ID = getenv("ACTUAL_BUDGET_SYNC_ID", "")
 BRAIN_NOTES_PATH = getenv("BRAIN_NOTES_PATH", "/data/notes")
 BRAIN_GIT_REMOTE = getenv("BRAIN_GIT_REMOTE", "")
 
+MEEPLE_RECORDINGS_PATH = getenv("MEEPLE_RECORDINGS_PATH", "/data/recordings")
+
 settings = Settings(
     POSTGRES_USER=DB_USER,
     POSTGRES_PASSWORD=DB_PASSWORD,
@@ -215,4 +220,5 @@ settings = Settings(
     ACTUAL_BUDGET_SYNC_ID=ACTUAL_BUDGET_SYNC_ID,
     BRAIN_NOTES_PATH=BRAIN_NOTES_PATH,
     BRAIN_GIT_REMOTE=BRAIN_GIT_REMOTE,
+    MEEPLE_RECORDINGS_PATH=MEEPLE_RECORDINGS_PATH,
 )

@@ -6,12 +6,15 @@ interface MatProps {
 
 /**
  * The play mat: the whole screen seen from above. One fixed set of colours, the same in
- * light and dark mode. Everything in Meeple lies on it.
+ * light and dark mode. Everything in Meeple lies on it. The mat fills the screen; what lies on
+ * it stays within 1920px, as wide as the other Apps' header and content (`AppShell`).
  */
 export function Mat({ children }: MatProps) {
   return (
-    <div className="meeple-mat relative flex min-h-dvh flex-col gap-3 overflow-x-hidden bg-[radial-gradient(120%_80%_at_30%_15%,#1f5a5d,#113b3f_75%)] p-3 font-sans text-lg text-[#f3ead7]">
-      {children}
+    <div className="meeple-mat relative flex min-h-dvh flex-col overflow-x-hidden bg-[radial-gradient(120%_80%_at_30%_15%,#1f5a5d,#113b3f_75%)] p-3 font-sans text-lg text-[#f3ead7]">
+      <div className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-3">
+        {children}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Weekly backup script for Cockpit production databases and data
-# Backs up: PostgreSQL, Redis, Vikunja MariaDB, Vikunja files, Brain notes
+# Backs up: PostgreSQL, Redis, Vikunja MariaDB, Vikunja files, Brain notes, Meeple recordings
 
 set -euo pipefail
 
@@ -62,6 +62,19 @@ if [[ -n "${BRAIN_NOTES_PATH:-}" && -d "${BRAIN_NOTES_PATH}" ]]; then
     log "Backing up Brain notes..."
     tar czf "${BACKUP_DIR}/brain_notes_${DATE}.tar.gz" -C "$(dirname "${BRAIN_NOTES_PATH}")" "$(basename "${BRAIN_NOTES_PATH}")"
     log "Brain notes backup complete"
+fi
+
+# --- Meeple recordings ---
+MEEPLE_RECORDINGS_PATH="${MEEPLE_RECORDINGS_PATH:-${HOME}/meeple/recordings}"
+if [[ -d "${MEEPLE_RECORDINGS_PATH}" ]]; then
+    log "Backing up Meeple recordings..."
+    if tar czf "${BACKUP_DIR}/meeple_recordings_${DATE}.tar.gz" -C "$(dirname "${MEEPLE_RECORDINGS_PATH}")" "$(basename "${MEEPLE_RECORDINGS_PATH}")"; then
+        log "Meeple recordings backup complete"
+    else
+        err "Meeple recordings backup FAILED"
+    fi
+else
+    warn "Meeple recordings backup skipped (directory not found)"
 fi
 
 # --- Cleanup old backups ---

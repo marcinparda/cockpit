@@ -51,6 +51,9 @@ for var in "${required_vars[@]}"; do
 done
 echo -e "${GREEN}All environment variables are set${NC}"
 
+# The Meeple Narrator's recordings: outside the container, so a redeploy keeps them, and in the backup.
+MEEPLE_RECORDINGS_PATH="${MEEPLE_RECORDINGS_PATH:-${HOME}/meeple/recordings}"
+
 echo -e "${YELLOW}Logging into GitHub Container Registry...${NC}"
 echo "${GITHUB_TOKEN}" | docker login ${REGISTRY} -u ${GITHUB_ACTOR} --password-stdin
 
@@ -62,6 +65,12 @@ docker tag ${IMAGE_NAME}:latest ${IMAGE_NAME}:previous 2>/dev/null \
 echo -e "${YELLOW}Pulling API image...${NC}"
 docker pull ${IMAGE_NAME}:latest
 echo -e "${GREEN}Image pulled${NC}"
+
+echo -e "${YELLOW}Preparing the Meeple recordings folder (${MEEPLE_RECORDINGS_PATH})...${NC}"
+mkdir -p "${MEEPLE_RECORDINGS_PATH}"
+docker run --rm --user root -v "${MEEPLE_RECORDINGS_PATH}:/recordings" --entrypoint chown \
+  "${IMAGE_NAME}:latest" -R cockpit:cockpit /recordings
+echo -e "${GREEN}Recordings folder ready${NC}"
 
 echo -e "${YELLOW}Stopping existing containers...${NC}"
 for container in cockpit_api_prod cockpit_redis_prod cockpit_db_prod; do
@@ -152,12 +161,14 @@ docker run -d \
   -e SMTP_FROM="${SMTP_FROM:-}" \
   -e BRAIN_NOTES_PATH="${BRAIN_NOTES_PATH}" \
   -e BRAIN_GIT_REMOTE="${BRAIN_GIT_REMOTE}" \
+  -e MEEPLE_RECORDINGS_PATH="${MEEPLE_RECORDINGS_PATH}" \
   -e OAUTH_SERVER_URL="${OAUTH_SERVER_URL}" \
   -e VAPID_PRIVATE_KEY="${VAPID_PRIVATE_KEY}" \
   -e VAPID_PUBLIC_KEY="${VAPID_PUBLIC_KEY}" \
   -e VAPID_CONTACT="${VAPID_CONTACT:-mailto:admin@parda.me}" \
   -e TILE_URLS='{"syncthing":"https://syncthing.parda.me/","twodo":"https://twodo.parda.me","actual-budget":"https://budget.parda.me","cv":"https://cv.parda.me","redis-store":"https://store.parda.me","habits":"https://habits.parda.me","meeple":"https://meeple.parda.me","year-goals":"https://year-goals.parda.me","storybook":"https://storybook.parda.me"}' \
   -v "${BRAIN_NOTES_PATH}:${BRAIN_NOTES_PATH}" \
+  -v "${MEEPLE_RECORDINGS_PATH}:${MEEPLE_RECORDINGS_PATH}" \
   ${IMAGE_NAME}:latest
 
 echo -e "${YELLOW}Connecting to external networks...${NC}"

@@ -23,7 +23,7 @@ logs:
 # (the migrations seed the admin user) and the Store seed script run. Without a .env, writes one
 # from the template with a throwaway Redis password and the CORS origins of every App.
 e2e-stack: e2e-down
-	@mkdir -p .e2e-notes && chmod 777 .e2e-notes  # the API container user must write to the bind mount
+	@mkdir -p .e2e-notes .e2e-recordings && chmod 777 .e2e-notes .e2e-recordings  # the API container user must write to the bind mounts
 	$(DC_E2E) up -d --build --wait cockpit_db cockpit_redis
 	$(DC_E2E) run --rm cockpit_api alembic upgrade head
 	$(DC_E2E) up -d cockpit_api

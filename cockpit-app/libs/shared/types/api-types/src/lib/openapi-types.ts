@@ -1312,6 +1312,138 @@ export interface paths {
         patch: operations["change_step_api_v1_year_goals__goal_id__steps__step_id__patch"];
         trace?: never;
     };
+    "/api/v1/meeple/narrator/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Games
+         * @description Every game with its recordings in play order. Any logged-in User.
+         */
+        get: operations["list_games_api_v1_meeple_narrator_games_get"];
+        put?: never;
+        /**
+         * Create Game
+         * @description Create a game.
+         */
+        post: operations["create_game_api_v1_meeple_narrator_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meeple/narrator/games/{game_id}/recordings/{recording_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Audio
+         * @description The audio of one recording. Any logged-in User.
+         */
+        get: operations["get_audio_api_v1_meeple_narrator_games__game_id__recordings__recording_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meeple/narrator/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Game
+         * @description Delete a game and its recordings, files included.
+         */
+        delete: operations["delete_game_api_v1_meeple_narrator_games__game_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Game
+         * @description Rename a game.
+         */
+        patch: operations["rename_game_api_v1_meeple_narrator_games__game_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/meeple/narrator/games/{game_id}/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Recording
+         * @description Upload an audio file as the game's last recording, named after the file.
+         */
+        post: operations["add_recording_api_v1_meeple_narrator_games__game_id__recordings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meeple/narrator/games/{game_id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Recordings
+         * @description Put the game's recordings in a new order.
+         */
+        put: operations["reorder_recordings_api_v1_meeple_narrator_games__game_id__order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meeple/narrator/games/{game_id}/recordings/{recording_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Recording
+         * @description Delete one recording, its file included.
+         */
+        delete: operations["delete_recording_api_v1_meeple_narrator_games__game_id__recordings__recording_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Recording
+         * @description Rename a recording.
+         */
+        patch: operations["rename_recording_api_v1_meeple_narrator_games__game_id__recordings__recording_id__patch"];
+        trace?: never;
+    };
     "/api/v1/dashboard/tiles": {
         parameters: {
             query?: never;
@@ -1389,6 +1521,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** Body_add_recording_api_v1_meeple_narrator_games__game_id__recordings_post */
+        Body_add_recording_api_v1_meeple_narrator_games__game_id__recordings_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
         };
         /** Body_authorize_post_oauth_authorize_post */
         Body_authorize_post_oauth_authorize_post: {
@@ -1552,6 +1694,18 @@ export interface components {
         FolderTree: {
             /** Folders */
             folders: string[];
+        };
+        /** GameResponse */
+        GameResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Recordings */
+            recordings: components["schemas"]["RecordingResponse"][];
         };
         /** GoalCategoryCreate */
         GoalCategoryCreate: {
@@ -1984,6 +2138,14 @@ export interface components {
             note?: string | null;
         };
         /**
+         * NameChange
+         * @description A new name for a game or a recording.
+         */
+        NameChange: {
+            /** Name */
+            name: string;
+        };
+        /**
          * Note
          * @description Full note: metadata, body and the extra frontmatter properties.
          */
@@ -2322,6 +2484,30 @@ export interface components {
              *     ]
              */
             bearer_methods_supported: string[];
+        };
+        /**
+         * RecordingOrder
+         * @description Every recording id of a game, in the new order.
+         */
+        RecordingOrder: {
+            /** Recording Ids */
+            recording_ids: string[];
+        };
+        /** RecordingResponse */
+        RecordingResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Content Type */
+            content_type: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
         };
         /** ReportHabitRow */
         ReportHabitRow: {
@@ -5894,6 +6080,318 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["YearGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_games_api_v1_meeple_narrator_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_game_api_v1_meeple_narrator_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_audio_api_v1_meeple_narrator_games__game_id__recordings__recording_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                recording_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_game_api_v1_meeple_narrator_games__game_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_game_api_v1_meeple_narrator_games__game_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_recording_api_v1_meeple_narrator_games__game_id__recordings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_recording_api_v1_meeple_narrator_games__game_id__recordings_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_recordings_api_v1_meeple_narrator_games__game_id__order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_recording_api_v1_meeple_narrator_games__game_id__recordings__recording_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                recording_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_recording_api_v1_meeple_narrator_games__game_id__recordings__recording_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                recording_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameResponse"];
                 };
             };
             /** @description Validation Error */
