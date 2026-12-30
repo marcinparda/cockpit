@@ -13,7 +13,7 @@ The maintainer chose this look in #463 (prototype source at commit `79abb50` of 
 
 Reusable parts in `libs/meeple/ui/src/lib/table/`, for the helpers to come (Dice, Spy, Narrator):
 
-- `Mat`: the full-screen teal mat; `AppLayout` renders every route inside it.
+- `Mat`: the full-screen teal mat; `AppLayout` renders every route inside it. The mat fills the whole screen, but what lies on it (the tabs, sheets and helpers) stays within 1920px and is centred, as wide as the other Apps' header and content (`AppShell`).
 - `PaperSheet` (a sheet of paper with a title) and `TableTab` (the wooden "Table" tab back to the home screen): for forms, lists and summaries.
 - `WoodButton`, `WoodLink`, `WoodAnchor` (and `woodClass`): the wooden buttons.
 - `art.tsx`: the objects' flat vector art (`HourglassArt`, `MeepleArt`) and the hexagons printed on the mat.
