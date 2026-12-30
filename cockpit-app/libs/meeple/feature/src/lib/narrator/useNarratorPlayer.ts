@@ -12,6 +12,8 @@ interface PlayerOptions {
 }
 
 /** Plays a game's recordings through one audio element: play, pause, next, previous, replay, play all. */
+const UNPLAYABLE = 'This recording could not be played.';
+
 export function useNarratorPlayer({
   count,
   load,
@@ -83,7 +85,7 @@ export function useNarratorPlayer({
       } catch {
         if (mine !== generation.current) return;
         setPlaying(false);
-        setError('This recording could not be played.');
+        setError(UNPLAYABLE);
       }
     },
     [listen],
@@ -115,12 +117,15 @@ export function useNarratorPlayer({
       }
       const mine = ++generation.current;
       listen(element, index, mine);
+      setError(null);
       element.play().then(
         () => {
           if (mine === generation.current) setPlaying(true);
         },
         () => {
-          if (mine === generation.current) setPlaying(false);
+          if (mine !== generation.current) return;
+          setPlaying(false);
+          setError(UNPLAYABLE);
         },
       );
     },

@@ -137,6 +137,37 @@ describe('NarratorPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('clears the error when Play works after the browser blocked playing', async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
+      new Error('blocked'),
+    );
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+
+    await screen.findByText('Playing: Rules');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says so again when the browser blocks playing a second time', async () => {
+    vi.mocked(HTMLMediaElement.prototype.play)
+      .mockRejectedValueOnce(new Error('blocked'))
+      .mockRejectedValueOnce(new Error('blocked'));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await waitFor(() =>
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'could not be played',
+    );
+  });
+
   it('plays nothing when paused while the recording is still loading', async () => {
     let finishLoad: (response: Response) => void = () => undefined;
     mocks.fetchAudio.mockImplementationOnce(
