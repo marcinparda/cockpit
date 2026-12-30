@@ -79,9 +79,31 @@ test.describe('Reach a goal', () => {
 
     await expect(yearGoals.getByText('Achieved')).toBeVisible();
     await expect(yearGoals.getByTestId('progress-pop')).toHaveCount(0);
-    expect(
-      await yearGoals.evaluate(() => document.getAnimations().length),
-    ).toBe(0);
+    // Nothing moves: no keyframe animation (pop, confetti, banner) and no transition of a
+    // position or of the ring's progress. A colour fade on a pressed button isn't motion, and
+    // on a slow runner it can still be running here. Listed, so a failure says what moved.
+    const moving = await yearGoals.evaluate(() =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            !(a instanceof CSSTransition) ||
+            /transform|translate|scale|rotate|stroke-dashoffset/.test(
+              a.transitionProperty,
+            ),
+        )
+        .map((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          const name =
+            a instanceof CSSTransition
+              ? a.transitionProperty
+              : a instanceof CSSAnimation
+                ? a.animationName
+                : a.id;
+          return `${name} on ${target?.tagName.toLowerCase()}.${target?.className}`;
+        }),
+    );
+    expect(moving).toEqual([]);
 
     await deleteGoal(yearGoals, 'Two books');
   });
