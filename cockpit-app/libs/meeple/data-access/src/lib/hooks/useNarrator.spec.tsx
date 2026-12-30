@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { environments } from '@cockpit-app/shared-utils';
 import { queryKeys } from '@cockpit-app/shared-react-data-access';
-import { createNarratorGameMock } from '../mocks/narrator';
+import {
+  createNarratorGameMock,
+  createNarratorRecordingMock,
+} from '../mocks/narrator';
+import type { NarratorGame } from '../schemas';
 import {
   useNarratorAccess,
   useNarratorGames,
@@ -40,7 +44,7 @@ function setup() {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
   }
-  return { wrapper, invalidate };
+  return { wrapper, invalidate, client };
 }
 
 /** The request the last fetcher call sent: URL, method and parsed JSON body. */
@@ -172,8 +176,75 @@ describe('useNarrator', () => {
     expect(url).toBe(`${GAMES}/g1/recordings`);
     expect(method).toBe('POST');
     expect((body as FormData).get('file')).toBe(file);
+    expect((body as FormData).has('duration_seconds')).toBe(false);
     expect(invalidate).toHaveBeenCalled();
+  });
+
+  it('sends the measured duration with the recording', async () => {
+    mocks.fetcher.mockResolvedValue(undefined);
+    const file = new File(['a'], 'a.wav', { type: 'audio/wav' });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useNarratorMutations(), { wrapper });
+
+    await act(() =>
+      result.current.uploadRecording.mutateAsync({
+        gameId: 'g1',
+        file,
+        durationSeconds: 14.2,
+      }),
+    );
+
+    expect((lastRequest().body as FormData).get('duration_seconds')).toBe(
+      '14.2',
+    );
   });
 });
 
 type Mutations = ReturnType<typeof useNarratorMutations>;
+
+describe('reordering recordings', () => {
+  const rules = createNarratorRecordingMock({ id: 'r1', name: 'Rules' });
+  const night = createNarratorRecordingMock({ id: 'r2', name: 'Night' });
+  const game = createNarratorGameMock({ id: 'g1', recordings: [rules, night] });
+  const names = (games: NarratorGame[] | undefined) =>
+    games?.[0].recordings.map((r) => r.name);
+
+  it('shows the new order before the API answers', async () => {
+    let answer: (value: undefined) => void = () => undefined;
+    mocks.fetcher.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { wrapper, client } = setup();
+    client.setQueryData(queryKeys.meeple.narratorGames(), [game]);
+    const { result } = renderHook(() => useNarratorMutations(), { wrapper });
+
+    act(() => {
+      result.current.reorderRecordings.mutate({
+        gameId: 'g1',
+        recordingIds: ['r2', 'r1'],
+      });
+    });
+
+    await waitFor(() =>
+      expect(
+        names(client.getQueryData(queryKeys.meeple.narratorGames())),
+      ).toEqual(['Night', 'Rules']),
+    );
+    await act(async () => answer(undefined));
+  });
+
+  it('puts the old order back when the API refuses', async () => {
+    mocks.fetcher.mockRejectedValue(new Error('no'));
+    const { wrapper, client } = setup();
+    client.setQueryData(queryKeys.meeple.narratorGames(), [game]);
+    const { result } = renderHook(() => useNarratorMutations(), { wrapper });
+
+    await act(() =>
+      result.current.reorderRecordings
+        .mutateAsync({ gameId: 'g1', recordingIds: ['r2', 'r1'] })
+        .catch(() => undefined),
+    );
+
+    expect(
+      names(client.getQueryData(queryKeys.meeple.narratorGames())),
+    ).toEqual(['Rules', 'Night']);
+  });
+});

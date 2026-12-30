@@ -5,74 +5,49 @@ interface PlayerOptions {
   count: number;
   /** The audio of recording `index`. */
   load: (index: number) => Promise<Blob>;
-  /** Play the next recording after one ends. */
-  playAll: boolean;
-  /** Seconds of silence before the next recording in play-all mode. */
-  pauseSeconds: number;
 }
 
 const UNPLAYABLE = 'This recording could not be played.';
 
-/** Plays a game's recordings through one audio element: play, pause, next, previous, replay, play all. */
-export function useNarratorPlayer({
-  count,
-  load,
-  playAll,
-  pauseSeconds,
-}: PlayerOptions) {
+/** Plays a game's recordings through one audio element: play, pause, next, previous, replay, and how far it got. */
+export function useNarratorPlayer({ count, load }: PlayerOptions) {
   const [current, setCurrent] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Seconds played of the current recording. */
+  const [position, setPosition] = useState(0);
+  /** Length of the current recording as the audio reports it; null until it knows. */
+  const [duration, setDuration] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const objectUrl = useRef<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Bumped by every start, pause and stop, so a load or an end that was replaced does nothing. */
   const generation = useRef(0);
   /** The recording whose audio the element holds; null while none (or a stale one) is loaded. */
   const loaded = useRef<number | null>(null);
-  const latest = useRef({ count, load, playAll, pauseSeconds });
-  latest.current = { count, load, playAll, pauseSeconds };
-  /** `start`, for the end handler that `start` itself installs. */
-  const startRef = useRef<((index: number) => Promise<void>) | null>(null);
+  const latest = useRef(load);
+  latest.current = load;
 
-  const clearTimer = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-
-  /** At the end of recording `index`: the next one in play-all mode, else stop. */
-  const listen = useCallback(
-    (element: HTMLAudioElement, index: number, mine: number) => {
-      element.onended = () => {
-        if (mine !== generation.current) return;
-        const {
-          count: total,
-          playAll: all,
-          pauseSeconds: wait,
-        } = latest.current;
-        if (all && index + 1 < total) {
-          timer.current = setTimeout(
-            () => void startRef.current?.(index + 1),
-            wait * 1000,
-          );
-        } else {
-          setPlaying(false);
-        }
-      };
-    },
-    [],
-  );
+  /** Follows how far the element got, and stops at the end of the recording. */
+  const listen = useCallback((element: HTMLAudioElement, mine: number) => {
+    element.onended = () => {
+      if (mine === generation.current) setPlaying(false);
+    };
+    element.ontimeupdate = () => setPosition(element.currentTime);
+    element.ondurationchange = () =>
+      setDuration(Number.isFinite(element.duration) ? element.duration : null);
+  }, []);
 
   const start = useCallback(
     async (index: number) => {
       const mine = ++generation.current;
-      clearTimer();
       loaded.current = null;
       setCurrent(index);
       setPlaying(true);
       setError(null);
+      setPosition(0);
+      setDuration(null);
       try {
-        const blob = await latest.current.load(index);
+        const blob = await latest.current(index);
         if (mine !== generation.current) return;
         audio.current ??= new Audio();
         const element = audio.current;
@@ -80,7 +55,7 @@ export function useNarratorPlayer({
         objectUrl.current = URL.createObjectURL(blob);
         element.src = objectUrl.current;
         loaded.current = index;
-        listen(element, index, mine);
+        listen(element, mine);
         await element.play();
       } catch {
         if (mine !== generation.current) return;
@@ -90,12 +65,10 @@ export function useNarratorPlayer({
     },
     [listen],
   );
-  startRef.current = start;
 
   /** Stops playing, and cancels a recording that is still loading. */
   const pause = useCallback(() => {
     generation.current++;
-    clearTimer();
     audio.current?.pause();
     setPlaying(false);
   }, []);
@@ -105,6 +78,8 @@ export function useNarratorPlayer({
     pause();
     setCurrent(null);
     setError(null);
+    setPosition(0);
+    setDuration(null);
   }, [pause]);
 
   /** Carries on with the loaded recording; one that never loaded is loaded again. */
@@ -116,7 +91,7 @@ export function useNarratorPlayer({
         return;
       }
       const mine = ++generation.current;
-      listen(element, index, mine);
+      listen(element, mine);
       setError(null);
       element.play().then(
         () => {
@@ -141,7 +116,6 @@ export function useNarratorPlayer({
   useEffect(
     () => () => {
       generation.current++;
-      clearTimer();
       audio.current?.pause();
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
     },
@@ -152,10 +126,12 @@ export function useNarratorPlayer({
     current,
     playing,
     error,
+    position,
+    duration,
     play: (index: number) => void start(index),
     toggle,
-    next: () =>
-      current !== null && void start(Math.min(current + 1, count - 1)),
+    /** Before anything played the first recording counts as current, so next goes to the second. */
+    next: () => void start(Math.min((current ?? 0) + 1, count - 1)),
     previous: () => current !== null && void start(Math.max(current - 1, 0)),
     replay: () => void start(current ?? 0),
     reset,

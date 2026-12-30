@@ -49,6 +49,42 @@ async def test_owner_uploads_two_recordings_and_they_list_in_order(api, recordin
     assert len(list(recordings_dir.iterdir())) == 2
 
 
+async def test_a_recording_keeps_the_duration_the_browser_measured(api):
+    game = await make_game(api.client)
+
+    response = await api.client.post(
+        f"{BASE}/{game['id']}/recordings",
+        files={"file": ("intro.wav", beep(), "audio/wav")},
+        data={"duration_seconds": "14.2"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["recordings"][0]["duration_seconds"] == 14.2
+
+
+async def test_a_recording_without_a_measured_duration_has_none(api):
+    game = await make_game(api.client)
+
+    response = await upload(api.client, game["id"])
+
+    assert response.json()["recordings"][0]["duration_seconds"] is None
+
+
+@pytest.mark.parametrize("duration", ["0", "-3", "21601", "long"])
+async def test_an_impossible_duration_is_rejected_and_nothing_is_added(api, recordings_dir: Path, duration: str):
+    game = await make_game(api.client)
+
+    response = await api.client.post(
+        f"{BASE}/{game['id']}/recordings",
+        files={"file": ("intro.wav", beep(), "audio/wav")},
+        data={"duration_seconds": duration},
+    )
+
+    assert response.status_code == 422
+    assert (await api.client.get(BASE)).json()[0]["recordings"] == []
+    assert not recordings_dir.exists() or list(recordings_dir.iterdir()) == []
+
+
 async def test_a_user_plays_a_recording_without_any_permission(api):
     game = await make_game(api.client)
     recording = (await upload(api.client, game["id"])).json()["recordings"][0]
@@ -280,4 +316,4 @@ async def test_a_failed_save_leaves_no_file_and_no_recording(
 
     assert response.status_code == 500
     assert (await api.client.get(BASE)).json()[0]["recordings"] == []
-    assert list(recordings_dir.iterdir()) == []
+    assert not recordings_dir.exists() or list(recordings_dir.iterdir()) == []

@@ -88,9 +88,21 @@ export function useNarratorMutations() {
       onSuccess: refresh,
     }),
     uploadRecording: useMutation({
-      mutationFn: ({ gameId, file }: { gameId: string; file: File }) => {
+      mutationFn: ({
+        gameId,
+        file,
+        durationSeconds,
+      }: {
+        gameId: string;
+        file: File;
+        /** The length measured in the browser, when it could be. */
+        durationSeconds?: number | null;
+      }) => {
         const body = new FormData();
         body.append('file', file);
+        if (durationSeconds) {
+          body.append('duration_seconds', String(durationSeconds));
+        }
         return fetcher({
           url: url(NARRATOR_ENDPOINTS.RECORDINGS(gameId)),
           responseDataSchema: NarratorGameSchema,
@@ -134,7 +146,29 @@ export function useNarratorMutations() {
           } satisfies NarratorRecordingOrder),
           withRedirect: false,
         }),
-      onSuccess: refresh,
+      /** Shows the new order at once, so a dragged recording stays where it was dropped. */
+      onMutate: async ({ gameId, recordingIds }) => {
+        await queryClient.cancelQueries({
+          queryKey: queryKeys.meeple.narratorGames(),
+        });
+        const before = queryClient.getQueryData<NarratorGame[]>(
+          queryKeys.meeple.narratorGames(),
+        );
+        queryClient.setQueryData<NarratorGame[]>(
+          queryKeys.meeple.narratorGames(),
+          (games) =>
+            games?.map((game) =>
+              game.id === gameId ? reordered(game, recordingIds) : game,
+            ),
+        );
+        return { before };
+      },
+      onError: (_error, _order, context) =>
+        queryClient.setQueryData(
+          queryKeys.meeple.narratorGames(),
+          context?.before,
+        ),
+      onSettled: refresh,
     }),
     deleteRecording: useMutation({
       mutationFn: ({
@@ -152,5 +186,14 @@ export function useNarratorMutations() {
         }),
       onSuccess: refresh,
     }),
+  };
+}
+
+/** The game with its recordings in the given order; ids it does not have are skipped. */
+function reordered(game: NarratorGame, recordingIds: string[]): NarratorGame {
+  const byId = new Map(game.recordings.map((r) => [r.id, r]));
+  return {
+    ...game,
+    recordings: recordingIds.flatMap((id) => byId.get(id) ?? []),
   };
 }

@@ -37,11 +37,24 @@ function writeDownloaded(games: NarratorGame[]): void {
   }
 }
 
+/**
+ * Asks the browser to keep this site's storage until the User clears it, so it does not
+ * evict saved games when the phone runs low on space. A refusal changes nothing else.
+ */
+async function keepForever(): Promise<void> {
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    // The browser decides; the games are saved either way.
+  }
+}
+
 /** Saves every recording of a game and the game itself; nothing stays half saved when one fails. */
 export async function downloadGame(
   game: NarratorGame,
   fetchAudio: FetchAudio,
 ): Promise<NarratorGame[]> {
+  await keepForever();
   const cache = await caches.open(CACHE_NAME);
   try {
     for (const recording of game.recordings) {

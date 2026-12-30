@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import BigInteger, ForeignKey, Integer, String, text
+from sqlalchemy import BigInteger, Float, ForeignKey, Integer, String, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,5 +54,7 @@ class NarratorRecording(BaseModel):
     extension: Mapped[str] = mapped_column(String(10), nullable=False)
     content_type: Mapped[str] = mapped_column(String(100), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    """Length in seconds, as the uploading browser measured it; None when it could not."""
+    duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     game: Mapped[NarratorGame] = relationship("NarratorGame", back_populates="recordings", init=False)

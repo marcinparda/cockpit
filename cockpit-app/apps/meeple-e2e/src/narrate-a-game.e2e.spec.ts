@@ -23,7 +23,7 @@ function silence(seconds: number): Buffer {
 const wav = (name: string) => ({
   name,
   mimeType: 'audio/wav',
-  buffer: silence(0.4),
+  buffer: silence(1),
 });
 
 async function openNarrator(page: Page): Promise<Page> {
@@ -53,19 +53,32 @@ test.describe('Narrate a game', () => {
     await meeple
       .getByLabel('Add recordings')
       .setInputFiles([wav('first.wav'), wav('second.wav')]);
-    await expect(meeple.getByRole('listitem')).toHaveText([
-      /1\. first/,
-      /2\. second/,
-    ]);
+    const rows = meeple.getByRole('listitem');
+    await expect(rows).toHaveText([/first\s*0:01/, /second\s*0:01/]);
 
-    await meeple
-      .getByRole('switch', { name: 'Play everything in order' })
-      .click();
-    await meeple.getByLabel(/Pause between recordings/).fill('0');
-    await meeple.getByRole('button', { name: 'Play', exact: true }).click();
-    await expect(meeple.getByText('Playing: first')).toBeVisible();
-    await expect(meeple.getByText('Playing: second')).toBeVisible();
-    await expect(meeple.getByText('Paused: second')).toBeVisible();
+    const play = meeple.getByRole('button', { name: 'Play', exact: true });
+    const pause = meeple.getByRole('button', { name: 'Pause', exact: true });
+    await play.click();
+    await expect(pause).toBeVisible();
+    await expect(meeple.getByText('Recording 1 of 2')).toBeVisible();
+    await expect(play).toBeVisible();
+
+    await meeple.getByRole('button', { name: /^second/ }).click();
+    await expect(meeple.getByText('Recording 2 of 2')).toBeVisible();
+    await expect(
+      meeple.getByRole('button', { name: /^second/ }),
+    ).toHaveAttribute('aria-current', 'true');
+    await expect(play).toBeVisible();
+
+    const grip = meeple.getByRole('button', { name: 'Move second' });
+    await grip.focus();
+    await meeple.keyboard.press('Space');
+    await meeple.keyboard.press('ArrowUp');
+    await meeple.keyboard.press('Space');
+    await expect(rows).toHaveText([/second/, /first/]);
+    await meeple.reload();
+    await meeple.getByRole('button', { name: new RegExp(name) }).click();
+    await expect(rows).toHaveText([/second/, /first/]);
 
     meeple.once('dialog', (dialog) => void dialog.accept());
     await meeple.getByRole('button', { name: 'Delete game' }).click();

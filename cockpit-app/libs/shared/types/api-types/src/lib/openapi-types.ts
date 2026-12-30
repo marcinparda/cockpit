@@ -1529,6 +1529,8 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
         };
         /** Body_authorize_post_oauth_authorize_post */
         Body_authorize_post_oauth_authorize_post: {
@@ -2504,6 +2506,8 @@ export interface components {
             size_bytes: number;
             /** Content Type */
             content_type: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
         };
         /** ReportHabitRow */
         ReportHabitRow: {

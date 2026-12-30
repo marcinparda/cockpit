@@ -20,11 +20,11 @@ import {
   readDownloaded,
   removeDownload,
 } from './narrator/offline';
+import { measureDuration } from './narrator/duration';
 import { useNarratorPlayer } from './narrator/useNarratorPlayer';
 
 const OFFLINE_NOTICE =
   'No connection: these are the games saved on this phone.';
-const DEFAULT_PAUSE_SECONDS = 3;
 const READ_ONLY: NarratorAccess = {
   create: false,
   update: false,
@@ -46,6 +46,7 @@ export function NarratorPage() {
         key={game.id}
         game={game}
         access={online ? access : READ_ONLY}
+        canSave={access.create || access.update || access.delete}
         isSaved={saved.some((g) => g.id === game.id)}
         onSavedChange={setSaved}
         onBack={() => setOpenId(null)}
@@ -105,6 +106,8 @@ function GamesScreen({
 interface GameScreenProps {
   game: NarratorGame;
   access: NarratorAccess;
+  /** Saving games on the phone is for the Users who manage them. */
+  canSave: boolean;
   isSaved: boolean;
   onSavedChange: (games: NarratorGame[]) => void;
   onBack: () => void;
@@ -113,21 +116,18 @@ interface GameScreenProps {
 function GameScreen({
   game,
   access,
+  canSave,
   isSaved,
   onSavedChange,
   onBack,
 }: GameScreenProps) {
   const mutations = useNarratorMutations();
-  const [playAll, setPlayAll] = useState(false);
-  const [pauseSeconds, setPauseSeconds] = useState(DEFAULT_PAUSE_SECONDS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const player = useNarratorPlayer({
     count: game.recordings.length,
     load: (index) =>
       loadAudio(game.id, game.recordings[index], fetchRecordingAudio),
-    playAll,
-    pauseSeconds,
   });
 
   /** Runs one change, shows its failure and stays disabled meanwhile. */
@@ -152,6 +152,7 @@ function GameScreen({
           await mutations.uploadRecording.mutateAsync({
             gameId: game.id,
             file,
+            durationSeconds: await measureDuration(file),
           });
         } catch (failure) {
           throw new Error(`${file.name}: ${apiErrorMessage(failure)}`);
@@ -160,9 +161,7 @@ function GameScreen({
     });
   }
 
-  function move(index: number, by: -1 | 1) {
-    const ids = game.recordings.map((r) => r.id);
-    [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+  function reorder(ids: string[]) {
     player.reset();
     void run(() =>
       mutations.reorderRecordings.mutateAsync({
@@ -175,13 +174,17 @@ function GameScreen({
   return (
     <NarratorGameView
       name={game.name}
-      recordings={game.recordings}
+      recordings={game.recordings.map((r) => ({
+        id: r.id,
+        name: r.name,
+        durationSeconds: r.duration_seconds,
+      }))}
       current={player.current}
       playing={player.playing}
-      playAll={playAll}
-      pauseSeconds={pauseSeconds}
+      position={player.position}
+      duration={player.duration}
       downloaded={isSaved}
-      canDownload={canDownload()}
+      canDownload={canSave && canDownload()}
       busy={busy}
       error={error ?? player.error}
       access={access}
@@ -191,8 +194,6 @@ function GameScreen({
       onPrevious={player.previous}
       onNext={player.next}
       onReplay={player.replay}
-      onPlayAllChange={setPlayAll}
-      onPauseSecondsChange={setPauseSeconds}
       onDownload={() =>
         void run(async () =>
           onSavedChange(await downloadGame(game, fetchRecordingAudio)),
@@ -211,7 +212,7 @@ function GameScreen({
           }),
         )
       }
-      onMoveRecording={move}
+      onReorderRecordings={reorder}
       onDeleteRecording={(index) => {
         player.reset();
         void run(() =>

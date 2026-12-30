@@ -67,7 +67,9 @@ def _not_audio() -> HTTPException:
     )
 
 
-async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile) -> GameResponse:
+async def add_recording(
+    db: AsyncSession, game_id: UUID, file: UploadFile, duration_seconds: float | None = None
+) -> GameResponse:
     game = await _game(db, game_id)
     extension = Path(file.filename or "").suffix.lower()
     if extension not in formats.ACCEPTED:
@@ -91,6 +93,7 @@ async def add_recording(db: AsyncSession, game_id: UUID, file: UploadFile) -> Ga
         extension=extension,
         content_type=content_type,
         size_bytes=len(data),
+        duration_seconds=duration_seconds,
     )
     await repository.add_recording(db, game, recording)
     try:

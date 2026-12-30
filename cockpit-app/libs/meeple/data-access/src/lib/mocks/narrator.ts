@@ -8,6 +8,7 @@ export function createNarratorRecordingMock(
     name: 'Rules',
     size_bytes: 1,
     content_type: 'audio/wav',
+    duration_seconds: 14,
     ...overrides,
   };
 }

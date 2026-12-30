@@ -1,12 +1,15 @@
-import { useState } from 'react';
-import { Input, Switch } from '@cockpit-app/shared-react-ui';
+import { useState, type ReactNode } from 'react';
+import { ChevronLeft, Upload } from 'lucide-react';
+import { Input } from '@cockpit-app/shared-react-ui';
+import { cn } from '@cockpit-app/shared-utils';
+import { NarratorControls } from './narrator/NarratorControls';
+import {
+  RecordingList,
+  type NarratorRecordingItem,
+} from './narrator/RecordingList';
 import { PaperSheet } from './table/PaperSheet';
 import { WoodButton } from './table/WoodButton';
-
-interface NarratorRecordingItem {
-  id: string;
-  name: string;
-}
+import { woodClass } from './table/woodStyles';
 
 /** What the User may change: each control follows its own action of the `meeple` Permission. */
 export interface NarratorAccess {
@@ -21,11 +24,12 @@ interface NarratorGameViewProps {
   /** Index of the recording playing or paused, or null before the first. */
   current: number | null;
   playing: boolean;
-  playAll: boolean;
-  /** Seconds of silence between recordings in play-all mode. */
-  pauseSeconds: number;
+  /** Seconds played of the current recording. */
+  position: number;
+  /** Its length as the audio reports it; null until known (the stored length is used then). */
+  duration: number | null;
   downloaded: boolean;
-  /** Whether the phone can save games (needs the browser's Cache API). */
+  /** Whether "Save on this phone" is offered: the browser can save, and the User manages the games. */
   canDownload: boolean;
   /** True while a download or a change is under way. */
   busy: boolean;
@@ -37,13 +41,11 @@ interface NarratorGameViewProps {
   onPrevious: () => void;
   onNext: () => void;
   onReplay: () => void;
-  onPlayAllChange: (playAll: boolean) => void;
-  onPauseSecondsChange: (seconds: number) => void;
   onDownload: () => void;
   onRemoveDownload: () => void;
   onUpload: (files: File[]) => void;
   onRenameRecording: (index: number, name: string) => void;
-  onMoveRecording: (index: number, by: -1 | 1) => void;
+  onReorderRecordings: (ids: string[]) => void;
   onDeleteRecording: (index: number) => void;
   onRenameGame: (name: string) => void;
   onDeleteGame: () => void;
@@ -53,14 +55,14 @@ interface NarratorGameViewProps {
 const AUDIO_ACCEPT =
   'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,.mp4,.3gp';
 
-/** One game: play its recordings in order; the owner also manages them. */
+/** One game: play its recordings in order; with the rights, also manage them. */
 export function NarratorGameView({
   name,
   recordings,
   current,
   playing,
-  playAll,
-  pauseSeconds,
+  position,
+  duration,
   downloaded,
   canDownload,
   busy,
@@ -70,15 +72,13 @@ export function NarratorGameView({
   onDeleteGame,
   onDeleteRecording,
   onDownload,
-  onMoveRecording,
   onNext,
-  onPauseSecondsChange,
   onPlay,
-  onPlayAllChange,
   onPrevious,
   onRemoveDownload,
   onRenameGame,
   onRenameRecording,
+  onReorderRecordings,
   onReplay,
   onToggle,
   onUpload,
@@ -100,144 +100,78 @@ export function NarratorGameView({
     setEditing(null);
   }
 
-  const playingName = current === null ? null : recordings[current]?.name;
+  const shown = current ?? 0;
+  const recording = recordings[shown];
+  const renameForm = (
+    <RenameForm
+      label={editing === 'game' ? 'Game name' : 'Recording name'}
+      draft={draft}
+      onDraft={setDraft}
+      onSave={save}
+    />
+  );
 
   return (
     <>
-      <WoodButtonBack onBack={onBack} />
-      <PaperSheet title={name}>
-        <p aria-live="polite" className="min-h-6 font-bold">
-          {playingName
-            ? `${playing ? 'Playing' : 'Paused'}: ${playingName}`
-            : 'Press play to start.'}
-        </p>
-        <div className="grid grid-cols-4 gap-2">
-          <WoodButton
-            className="px-0"
-            aria-label="Previous"
-            disabled={current === null || current === 0}
-            onClick={onPrevious}
-          >
-            ⏮
-          </WoodButton>
-          <WoodButton
-            className="px-0"
-            aria-label={playing ? 'Pause' : 'Play'}
-            disabled={recordings.length === 0}
-            onClick={onToggle}
-          >
-            {playing ? '⏸' : '▶'}
-          </WoodButton>
-          <WoodButton
-            className="px-0"
-            aria-label="Next"
-            disabled={current === null || current >= recordings.length - 1}
-            onClick={onNext}
-          >
-            ⏭
-          </WoodButton>
-          <WoodButton
-            className="px-0"
-            aria-label="Replay"
-            disabled={current === null}
-            onClick={onReplay}
-          >
-            ↺
-          </WoodButton>
-        </div>
+      <WoodButton className="self-start pr-4 pl-2" onClick={onBack}>
+        <ChevronLeft aria-hidden className="size-5" /> Games
+      </WoodButton>
+      <PaperSheet>
+        <header className="flex flex-col gap-1">
+          <h1 className="text-lg leading-tight font-bold">{name}</h1>
+          {recording ? (
+            <>
+              <p>
+                Recording {shown + 1} of {recordings.length}
+              </p>
+              <p className="font-serif text-4xl leading-tight font-bold break-words text-[#6d2130]">
+                {recording.name}
+              </p>
+            </>
+          ) : (
+            <p>No recordings in this game yet.</p>
+          )}
+          <p aria-live="polite" className="sr-only">
+            {current !== null && recording
+              ? `${playing ? 'Playing' : 'Paused'}: ${recording.name}`
+              : ''}
+          </p>
+        </header>
 
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <span id="play-all-label">Play everything in order</span>
-          <Switch
-            checked={playAll}
-            aria-labelledby="play-all-label"
-            onCheckedChange={onPlayAllChange}
+        {recording && (
+          <NarratorControls
+            index={shown}
+            count={recordings.length}
+            started={current !== null}
+            playing={playing}
+            position={current === null ? 0 : position}
+            duration={
+              (current !== null ? duration : null) ?? recording.durationSeconds
+            }
+            onToggle={onToggle}
+            onPrevious={onPrevious}
+            onNext={onNext}
+            onReplay={onReplay}
           />
-        </div>
-        {playAll && (
-          <label className="flex items-center justify-between gap-3">
-            <span>Pause between recordings, in seconds</span>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={600}
-              className="w-24"
-              value={pauseSeconds}
-              onChange={(e) =>
-                onPauseSecondsChange(
-                  Math.max(0, Math.min(600, Number(e.target.value) || 0)),
-                )
-              }
-            />
-          </label>
         )}
 
-        {recordings.length === 0 ? (
-          <p>No recordings in this game yet.</p>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {recordings.map((recording, index) => (
-              <li key={recording.id} className="flex items-center gap-2">
-                {editing === index ? (
-                  <RenameForm
-                    label="Recording name"
-                    draft={draft}
-                    onDraft={setDraft}
-                    onSave={save}
-                  />
-                ) : (
-                  <>
-                    <WoodButton
-                      className="min-w-0 flex-1 justify-start"
-                      aria-current={current === index ? 'true' : undefined}
-                      onClick={() => onPlay(index)}
-                    >
-                      <span className="truncate">
-                        {index + 1}. {recording.name}
-                      </span>
-                    </WoodButton>
-                    {access.update && (
-                      <>
-                        <SmallButton
-                          label={`Move ${recording.name} up`}
-                          disabled={index === 0 || busy}
-                          onClick={() => onMoveRecording(index, -1)}
-                          text="↑"
-                        />
-                        <SmallButton
-                          label={`Move ${recording.name} down`}
-                          disabled={index === recordings.length - 1 || busy}
-                          onClick={() => onMoveRecording(index, 1)}
-                          text="↓"
-                        />
-                        <SmallButton
-                          label={`Rename ${recording.name}`}
-                          onClick={() => edit(index, recording.name)}
-                          text="✎"
-                        />
-                      </>
-                    )}
-                    {access.delete && (
-                      <SmallButton
-                        label={`Delete ${recording.name}`}
-                        disabled={busy}
-                        onClick={() => {
-                          if (window.confirm(`Delete "${recording.name}"?`))
-                            onDeleteRecording(index);
-                        }}
-                        text="✕"
-                      />
-                    )}
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
+        {recordings.length > 0 && (
+          <RecordingList
+            recordings={recordings}
+            current={shown}
+            access={access}
+            busy={busy}
+            renaming={typeof editing === 'number' ? editing : null}
+            renameForm={renameForm}
+            onPlay={onPlay}
+            onRename={(index) => edit(index, recordings[index].name)}
+            onReorder={onReorderRecordings}
+            onDelete={onDeleteRecording}
+          />
         )}
 
         {canDownload && (
-          <div className="flex flex-col gap-1 border-t border-dashed border-[#b7a98c] pt-3">
+          <Section>
             <p className="text-sm">
               {downloaded
                 ? 'This game is saved on this phone and plays without a network.'
@@ -255,19 +189,27 @@ export function NarratorGameView({
                 Save on this phone
               </WoodButton>
             )}
-          </div>
+          </Section>
         )}
 
         {(access.create || access.update || access.delete) && (
-          <div className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3">
+          <Section>
             {access.create && (
-              <label className="flex flex-col gap-1 font-bold">
+              <label
+                className={cn(
+                  woodClass,
+                  'cursor-pointer focus-within:ring-4 focus-within:ring-[#6d2130]/40',
+                  busy && 'pointer-events-none opacity-50',
+                )}
+              >
+                <Upload aria-hidden className="size-5" />
                 Add recordings
                 <input
                   type="file"
                   multiple
                   accept={AUDIO_ACCEPT}
                   disabled={busy}
+                  className="sr-only"
                   onChange={(e) => {
                     const files = Array.from(e.target.files ?? []);
                     e.target.value = '';
@@ -276,36 +218,29 @@ export function NarratorGameView({
                 />
               </label>
             )}
-            {editing === 'game' ? (
-              <RenameForm
-                label="Game name"
-                draft={draft}
-                onDraft={setDraft}
-                onSave={save}
-              />
-            ) : (
-              (access.update || access.delete) && (
-                <div className="grid grid-cols-2 gap-2">
-                  {access.update && (
-                    <WoodButton onClick={() => edit('game', name)}>
-                      Rename game
-                    </WoodButton>
-                  )}
-                  {access.delete && (
-                    <WoodButton
-                      disabled={busy}
-                      onClick={() => {
-                        if (window.confirm(`Delete the game "${name}"?`))
-                          onDeleteGame();
-                      }}
-                    >
-                      Delete game
-                    </WoodButton>
-                  )}
-                </div>
-              )
-            )}
-          </div>
+            {editing === 'game'
+              ? renameForm
+              : (access.update || access.delete) && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {access.update && (
+                      <WoodButton onClick={() => edit('game', name)}>
+                        Rename game
+                      </WoodButton>
+                    )}
+                    {access.delete && (
+                      <WoodButton
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm(`Delete the game "${name}"?`))
+                            onDeleteGame();
+                        }}
+                      >
+                        Delete game
+                      </WoodButton>
+                    )}
+                  </div>
+                )}
+          </Section>
         )}
 
         {error && (
@@ -318,35 +253,16 @@ export function NarratorGameView({
   );
 }
 
-interface WoodButtonBackProps {
-  onBack: () => void;
+interface SectionProps {
+  children: ReactNode;
 }
 
-function WoodButtonBack({ onBack }: WoodButtonBackProps) {
+/** A part of the sheet below the list, set off by a dashed line. */
+function Section({ children }: SectionProps) {
   return (
-    <WoodButton className="self-start pr-4 pl-2" onClick={onBack}>
-      ‹ Games
-    </WoodButton>
-  );
-}
-
-interface SmallButtonProps {
-  label: string;
-  text: string;
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-function SmallButton({ label, text, disabled, onClick }: SmallButtonProps) {
-  return (
-    <WoodButton
-      className="min-h-11 min-w-11 px-0"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {text}
-    </WoodButton>
+    <div className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3">
+      {children}
+    </div>
   );
 }
 

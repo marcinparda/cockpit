@@ -9,6 +9,8 @@ const NarratorRecordingSchema = z.object({
   name: z.string(),
   size_bytes: z.number().int(),
   content_type: z.string(),
+  /** Seconds, as the uploading browser measured them; null when it could not. */
+  duration_seconds: z.number().nullable(),
 }) satisfies z.ZodType<NarratorRecordingResponse>;
 
 export const NarratorGameSchema = z.object({

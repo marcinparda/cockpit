@@ -31,6 +31,7 @@ class RecordingResponse(BaseModel):
     name: str
     size_bytes: int
     content_type: str
+    duration_seconds: float | None
 
     model_config = {"from_attributes": True}
 

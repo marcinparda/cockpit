@@ -6,7 +6,7 @@ Listening needs only a session (any logged-in User); managing needs the `meeple`
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,9 @@ from src.services.authorization.permissions.enums import Actions, Features
 from src.services.meeple import service
 from src.services.meeple.schemas import GameResponse, NameChange, RecordingOrder
 from src.services.users.models import User
+
+#: Longest length a recording may report: six hours.
+MAX_DURATION_SECONDS = 6 * 60 * 60
 
 router = APIRouter()
 
@@ -79,11 +82,15 @@ async def delete_game(
 async def add_recording(
     game_id: UUID,
     file: Annotated[UploadFile, File()],
+    duration_seconds: Annotated[float | None, Form(gt=0, le=MAX_DURATION_SECONDS)] = None,
     _: User = Depends(require_permission(Features.MEEPLE, Actions.CREATE)),
     db: AsyncSession = Depends(get_db),
 ) -> GameResponse:
-    """Upload an audio file as the game's last recording, named after the file."""
-    return await service.add_recording(db, game_id, file)
+    """Upload an audio file as the game's last recording, named after the file.
+
+    `duration_seconds` is the length the browser measured before uploading; it is optional.
+    """
+    return await service.add_recording(db, game_id, file, duration_seconds)
 
 
 @router.put("/meeple/narrator/games/{game_id}/order", response_model=GameResponse)

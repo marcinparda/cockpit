@@ -6,7 +6,9 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DragEndEvent } from '@dnd-kit/core';
 import type { NarratorGame } from '@cockpit-app/meeple-data-access';
 import { createNarratorGameMock } from '@cockpit-app/meeple-data-access/testing';
 import { MemoryRouter } from 'react-router-dom';
@@ -23,6 +25,27 @@ const mocks = vi.hoisted(() => ({
   uploadRecording: { mutateAsync: vi.fn() },
   other: { mutateAsync: vi.fn() },
   fetchAudio: vi.fn(),
+  measureDuration: vi.fn(),
+  dragEnd: (() => undefined) as (event: DragEndEvent) => void,
+}));
+
+vi.mock('./narrator/duration', () => ({
+  measureDuration: mocks.measureDuration,
+}));
+
+// jsdom can't drive a real drag; capture the drag-end handler instead.
+vi.mock('@dnd-kit/core', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  DndContext: ({
+    onDragEnd,
+    children,
+  }: {
+    onDragEnd: (event: DragEndEvent) => void;
+    children: ReactNode;
+  }) => {
+    mocks.dragEnd = onDragEnd;
+    return children;
+  },
 }));
 
 vi.mock('@cockpit-app/meeple-data-access', async (importOriginal) => ({
@@ -43,6 +66,9 @@ vi.mock('@cockpit-app/meeple-data-access', async (importOriginal) => ({
 
 const played: string[] = [];
 let endCurrent: () => void = () => undefined;
+/** Makes the playing element report how far it got, as a browser would while playing. */
+let reportProgress: (currentTime: number, duration: number) => void = () =>
+  undefined;
 
 beforeEach(() => {
   localStorage.clear();
@@ -50,6 +76,7 @@ beforeEach(() => {
   mocks.games = { data: [], isError: false, isLoading: false };
   mocks.access = { create: false, update: false, delete: false };
   mocks.fetchAudio.mockImplementation(async () => new Response('sound'));
+  mocks.measureDuration.mockResolvedValue(14);
   vi.stubGlobal('caches', undefined);
   URL.createObjectURL = vi.fn(() => `blob:${played.length}`);
   URL.revokeObjectURL = vi.fn();
@@ -57,6 +84,12 @@ beforeEach(() => {
     this: HTMLMediaElement,
   ) {
     played.push(this.src);
+    reportProgress = (currentTime, duration) => {
+      Object.defineProperty(this, 'duration', { value: duration });
+      Object.defineProperty(this, 'currentTime', { value: currentTime });
+      this.ondurationchange?.(new Event('durationchange'));
+      this.ontimeupdate?.(new Event('timeupdate'));
+    };
     endCurrent = () => this.onended?.(new Event('ended'));
     return Promise.resolve();
   });
@@ -126,7 +159,7 @@ describe('NarratorPage', () => {
   it('loads a recording again when Play is pressed after it failed to load', async () => {
     mocks.fetchAudio.mockRejectedValueOnce(new Error('HTTP 500'));
     open();
-    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rules/ }));
     await screen.findByRole('alert');
 
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -142,7 +175,7 @@ describe('NarratorPage', () => {
       new Error('blocked'),
     );
     open();
-    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rules/ }));
     await screen.findByRole('alert');
 
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -161,7 +194,7 @@ describe('NarratorPage', () => {
         }),
       );
     open();
-    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rules/ }));
     await screen.findByRole('alert');
 
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -187,7 +220,7 @@ describe('NarratorPage', () => {
     expect(screen.getByText('Paused: Rules')).toBeInTheDocument();
   });
 
-  it('stops at the end of a recording when it does not play everything', async () => {
+  it('stops at the end of a recording and waits for the next press', async () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await screen.findByText('Playing: Rules');
@@ -198,35 +231,30 @@ describe('NarratorPage', () => {
     expect(played).toHaveLength(1);
   });
 
-  it('plays everything in order with the chosen pause', async () => {
+  it('shows how far the playing recording got', async () => {
     open();
-    fireEvent.click(
-      screen.getByRole('switch', { name: 'Play everything in order' }),
-    );
-    fireEvent.change(screen.getByLabelText(/Pause between recordings/), {
-      target: { value: '2' },
-    });
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await screen.findByText('Playing: Rules');
-    vi.useFakeTimers();
 
-    act(() => endCurrent());
-    expect(played).toHaveLength(1);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
-    });
+    act(() => reportProgress(6.4, 14.2));
 
-    expect(played).toHaveLength(2);
-    expect(screen.getByText('Playing: Night')).toBeInTheDocument();
-    act(() => endCurrent());
-    expect(screen.getByText('Paused: Night')).toBeInTheDocument();
+    expect(screen.getByText('0:06 of 0:14')).toBeInTheDocument();
+  });
+
+  it('plays the recording tapped in the list', async () => {
+    open();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Night/ }));
+
+    await screen.findByText('Playing: Night');
+    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument();
   });
 
   it('says so when a recording cannot be played', async () => {
     mocks.fetchAudio.mockRejectedValue(new Error('HTTP 500'));
     open();
 
-    fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rules/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'could not be played',
@@ -263,7 +291,12 @@ describe('NarratorPage', () => {
     const catan = open();
     const [rules, night] = catan.recordings;
 
-    fireEvent.click(screen.getByRole('button', { name: 'Move Rules down' }));
+    act(() =>
+      mocks.dragEnd({
+        active: { id: rules.id },
+        over: { id: night.id },
+      } as DragEndEvent),
+    );
     await waitFor(() =>
       expect(mocks.other.mutateAsync).toHaveBeenCalledWith({
         gameId: catan.id,
@@ -321,6 +354,7 @@ describe('NarratorPage', () => {
     expect(mocks.uploadRecording.mutateAsync).toHaveBeenNthCalledWith(1, {
       gameId: catan.id,
       file: a,
+      durationSeconds: 14,
     });
   });
 
@@ -344,17 +378,30 @@ describe('NarratorPage', () => {
       delete: async (url: string) => store.delete(url),
     };
     vi.stubGlobal('caches', { open: async () => cache });
+    const persist = vi.fn(async () => true);
+    vi.stubGlobal('navigator', { ...navigator, storage: { persist } });
+    mocks.access = { create: true, update: false, delete: false };
     open();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save on this phone' }));
 
     await screen.findByText(/saved on this phone/);
     expect(store.size).toBe(2);
+    expect(persist).toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove from this phone' }),
     );
     await screen.findByRole('button', { name: 'Save on this phone' });
     expect(store.size).toBe(0);
+  });
+
+  it('offers saving on the phone only to a User who manages the games', () => {
+    vi.stubGlobal('caches', { open: vi.fn() });
+    open();
+
+    expect(
+      screen.queryByRole('button', { name: 'Save on this phone' }),
+    ).not.toBeInTheDocument();
   });
 
   it('offline, shows the games saved on the phone and no managing controls', () => {
