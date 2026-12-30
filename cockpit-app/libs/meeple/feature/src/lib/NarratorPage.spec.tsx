@@ -152,20 +152,24 @@ describe('NarratorPage', () => {
   });
 
   it('says so again when the browser blocks playing a second time', async () => {
+    let block: (reason: Error) => void = () => undefined;
     vi.mocked(HTMLMediaElement.prototype.play)
       .mockRejectedValueOnce(new Error('blocked'))
-      .mockRejectedValueOnce(new Error('blocked'));
+      .mockReturnValueOnce(
+        new Promise<void>((_, reject) => {
+          block = reject;
+        }),
+      );
     open();
     fireEvent.click(screen.getByRole('button', { name: '1. Rules' }));
     await screen.findByRole('alert');
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    await waitFor(() =>
-      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2),
-    );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'could not be played',
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(async () => block(new Error('blocked')));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be played');
+    expect(screen.getByText('Paused: Rules')).toBeInTheDocument();
   });
 
   it('plays nothing when paused while the recording is still loading', async () => {

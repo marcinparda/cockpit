@@ -11,9 +11,9 @@ interface PlayerOptions {
   pauseSeconds: number;
 }
 
-/** Plays a game's recordings through one audio element: play, pause, next, previous, replay, play all. */
 const UNPLAYABLE = 'This recording could not be played.';
 
+/** Plays a game's recordings through one audio element: play, pause, next, previous, replay, play all. */
 export function useNarratorPlayer({
   count,
   load,
