@@ -11,8 +11,12 @@ import {
   removeDownload,
 } from './offline';
 
-/** A blob's text through FileReader: jsdom's Blob has no `text()` on every Node version. */
+/**
+ * A blob's text on every Node version: Node 20 hands back its own Blob (with `text()`, which
+ * jsdom's FileReader rejects); Node 24 hands back jsdom's Blob (no `text()`, FileReader works).
+ */
 function readText(blob: Blob): Promise<string> {
+  if (typeof blob.text === 'function') return blob.text();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
