@@ -209,3 +209,32 @@ def test_delivering_the_declined_payment_message_twice_changes_nothing_even_when
         stack.sql("reservations-db", f"SELECT count(*) FROM processed_messages WHERE message_id = '{failure_id}'")
         == "1"
     )
+
+
+def _charges(reservation_id: str) -> int:
+    """How often Payments logged a charge at the provider for a reservation."""
+    logs = stack.compose("logs", "--no-log-prefix", "payments")
+    return sum(1 for line in logs.splitlines() if "Charged the payment provider" in line and reservation_id in line)
+
+
+@pytest.mark.parametrize("method", ["accepted_card", "declined_card"])
+def test_a_payment_request_repeated_under_new_message_ids_charges_once_and_keeps_the_first_result(
+    client: httpx.Client, auth: dict[str, str], method: str
+) -> None:
+    hold = _hold(client, auth)
+    client.post(f"/api/v1/reservations/{hold['id']}/payment", json={"payment_method": method}, headers=auth)
+    stack.wait_until(lambda: _status(client, auth, hold["id"]) != "payment_pending", "the payment result")
+    request_id, request = stack.outbox_message("reservations-db", "payment.requested", hold["id"])
+    first = [(p["status"], p["id"]) for p in client.get("/api/v1/payments", headers=auth).json()]
+
+    # Two copies under new ids, handled at the same time, and one under the first id.
+    stack.deliver_again(str(uuid.uuid4()), "payment.requested", request.replace(request_id, str(uuid.uuid4())))
+    stack.deliver_again(str(uuid.uuid4()), "payment.requested", request.replace(request_id, str(uuid.uuid4())))
+
+    stack.wait_until(stack.queues_are_drained, "the broker to hand out the repeated messages")
+    assert [(p["status"], p["id"]) for p in client.get("/api/v1/payments", headers=auth).json()] == first
+    assert (
+        stack.sql("payments-db", f"SELECT count(*) FROM outbox WHERE payload->>'reservation_id' = '{hold['id']}'")
+        == "1"
+    )
+    assert _charges(hold["id"]) == 1
