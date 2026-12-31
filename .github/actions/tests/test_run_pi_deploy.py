@@ -227,7 +227,7 @@ class RunPiDeployTest(unittest.TestCase):
         script.write_text(SCRIPT.read_text().replace('"$(dirname "${BASH_SOURCE[0]}")/pi-side.sh"', f'"{pi_side}"'))
         (self.pi / "names").write_text("")
         env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_PI": str(self.pi), "PI_HOST": "pi",
-               "PI_SCRIPT": "deployment-scripts/deploy.sh", "PI_POLL_INTERVAL": "1", "TMPDIR": str(self.runner_tmp)}
+               "PI_SCRIPT": "deployment-scripts/deploy.sh", "PI_POLL_INTERVAL": "0.2", "PI_START_GRACE": "2", "TMPDIR": str(self.runner_tmp)}
         result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 1)
         self.assertIn("never started", result.stderr)

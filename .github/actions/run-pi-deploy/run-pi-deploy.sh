@@ -8,6 +8,7 @@
 #                     each name's value is read from this process's own environment
 #   PI_POLL_INTERVAL  seconds between polls (default 10)
 #   PI_TIMEOUT        seconds to wait in all, lock wait included (default 1800)
+#   PI_START_GRACE    seconds the Pi gets to start the deploy before it counts as failed (default 30)
 #
 # On the Pi everything of a run lives in ~/.deploy as <run id>.{env,state,log,exit}; the lock is
 # ~/.deploy/lock. The Pi side runs in the background (nohup), so it outlives a dropped SSH
@@ -20,7 +21,7 @@ interval=${PI_POLL_INTERVAL:-10}
 timeout=${PI_TIMEOUT:-1800}
 run_id="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$-$RANDOM"
 [[ $run_id =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Invalid run id: $run_id" >&2; exit 1; }
-start_grace=30 # seconds the Pi gets to write the run's state file after launch
+start_grace=${PI_START_GRACE:-30} # seconds the Pi gets to write the run's state file after launch
 dir='.deploy' # relative to the Pi user's home
 # A hung tunnel must not block a call past the wait: every ssh and scp gives up on its own.
 ssh_opts=(-o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
