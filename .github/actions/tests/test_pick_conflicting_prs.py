@@ -173,6 +173,12 @@ class PickConflictingPrsTest(unittest.TestCase):
         picked, _ = self.pick([pr(1, "MERGEABLE", fork=True), pr(2, "MERGEABLE", "ready-for-human")])
         self.assertEqual(picked, [])
 
+    def test_a_pr_with_an_unparsable_migration_does_not_stop_the_others(self) -> None:
+        self.add_migration(1, "c", "a")
+        self.api["contents"][f"{VERSIONS}/c_new.py@sha1"] = "revision = (\n"  # type: ignore[index]
+        picked, _ = self.pick([pr(1, "MERGEABLE"), pr(2, "CONFLICTING")])
+        self.assertEqual(picked, [2])
+
     def test_heads_in_counts_the_heads_of_a_local_directory(self) -> None:
         versions = self.dir / "versions"
         versions.mkdir()

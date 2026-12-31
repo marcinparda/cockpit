@@ -123,6 +123,18 @@ class MigrationHeads:
         return merged > 1 and merged > count_heads(base)
 
 
+def second_head_or_none(heads: "MigrationHeads", number: int) -> bool:
+    """MigrationHeads.second_head, but a PR whose migrations can't be read is logged and not due.
+
+    A PR's files are its author's input: one that doesn't parse must not stop the other PRs from being picked.
+    """
+    try:
+        return heads.second_head(number)
+    except (subprocess.CalledProcessError, SyntaxError, ValueError, KeyError) as error:
+        print(f"#{number}: its migrations could not be read ({type(error).__name__}), not checked for a second head.", file=sys.stderr)
+        return False
+
+
 def heads_in(directory: Path) -> int:
     """The number of heads of the migrations in a local directory."""
     graph: dict[str, tuple[str, ...]] = {}
@@ -164,7 +176,7 @@ def main(argv: list[str]) -> int:
                 conflicting.add(number)
             elif pr["mergeable"] == UNKNOWN:
                 undecided_now.add(number)
-            elif pr["mergeable"] == MERGEABLE and heads.second_head(number):
+            elif pr["mergeable"] == MERGEABLE and second_head_or_none(heads, number):
                 print(f"#{number}: merges cleanly but would leave {args.base} with a second migration head.", file=sys.stderr)
                 conflicting.add(number)
             # Otherwise clean with one head: nothing to do.

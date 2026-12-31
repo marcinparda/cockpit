@@ -27,7 +27,7 @@ if [ -z "$issue" ] || [ -z "$label" ] || [ -z "$reason" ] || [ "$reason" = --bod
   echo "$usage" >&2
   exit 2
 fi
-# Other trailing arguments are ignored, as they always were.
+# Other trailing arguments are ignored, so an older prompt's flags never fail a hand-back.
 with_handoff=false
 body_file=""
 shift 3

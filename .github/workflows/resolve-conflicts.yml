@@ -46,7 +46,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/actions/pick-conflicting-prs
 
-      - name: Find the conflicting PRs
+      - name: Find the due PRs
         id: pick
         uses: ./.github/actions/pick-conflicting-prs
         with:
@@ -155,7 +155,7 @@ jobs:
 
       # Starts the merge Claude finishes. A clean merge, or a branch that already holds master, is
       # not a conflict: the merge is dropped and Claude never starts, unless the clean merge would
-      # leave more migration heads than master has and more than one (`heads=true`): then the merge
+      # leave more migration heads than master has and more than one: then the merge
       # stays in progress for Claude to point the PR's migration at master's head.
       - name: Merge master into the branch
         id: merge
@@ -168,14 +168,18 @@ jobs:
           git fetch origin master
           heads_script=.ci/.github/actions/pick-conflicting-prs/pick_conflicting_prs.py
           if git merge --no-ff --no-commit origin/master; then
+            if ! git rev-parse -q --verify MERGE_HEAD > /dev/null; then
+              echo "PR #$PR already holds master: nothing to resolve."
+              echo "conflict=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             merged_heads=$(python3 -I "$heads_script" --heads-in cockpit-api/alembic/versions)
-            mkdir "$RUNNER_TEMP/master-versions"
+            mkdir -p "$RUNNER_TEMP/master-versions"
             git archive origin/master cockpit-api/alembic/versions | tar -x -C "$RUNNER_TEMP/master-versions"
             master_heads=$(python3 -I "$heads_script" --heads-in "$RUNNER_TEMP/master-versions/cockpit-api/alembic/versions")
             if [ "$merged_heads" -gt 1 ] && [ "$merged_heads" -gt "$master_heads" ]; then
               echo "PR #$PR merges cleanly but would leave $merged_heads migration heads (master has $master_heads)."
               echo "conflict=true" >> "$GITHUB_OUTPUT"
-              echo "heads=true" >> "$GITHUB_OUTPUT"
             else
               git merge --abort 2>/dev/null || true
               echo "PR #$PR merges cleanly now: nothing to resolve."
