@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.year_goals.models import GoalCategory, GoalMonth, YearGoal
@@ -31,8 +32,13 @@ async def get_category_by_name(db: AsyncSession, user_id: UUID, name: str) -> Go
 
 
 async def create_category(db: AsyncSession, category: GoalCategory) -> GoalCategory:
+    """Insert a category. A concurrent insert of the same name raises IntegrityError, after a rollback."""
     db.add(category)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise
     await db.refresh(category)
     return category
 

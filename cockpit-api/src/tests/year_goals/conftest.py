@@ -8,7 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.exc import IntegrityError
 
+from src.services.year_goals.models import GoalCategory
 from src.tests.factories import make_admin_user
 
 
@@ -18,9 +20,13 @@ class FakeStore:
     def __init__(self) -> None:
         self.categories: list = []
         self.goals: list = []
+        self.goal_loads = 0
+        self.rival: str | None = None
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from src.services.year_goals import repository
+        from src.services.year_goals import clock, repository
+
+        monkeypatch.setattr(clock, "today", lambda: date(2026, 3, 15))
 
         async def list_categories(db, user_id):
             return sorted((c for c in self.categories if c.user_id == user_id), key=lambda c: c.name)
@@ -32,6 +38,13 @@ class FakeStore:
             return next((c for c in self.categories if c.user_id == user_id and c.name == name), None)
 
         async def create_category(db, category):
+            if self.rival == category.name:
+                # A concurrent request inserted the same name first: the unique constraint reports the conflict.
+                self.rival = None
+                winner = GoalCategory(user_id=category.user_id, name=category.name)
+                winner.id = uuid.uuid4()
+                self.categories.append(winner)
+                raise IntegrityError("INSERT", {}, Exception("duplicate key"))
             category.id = uuid.uuid4()
             self.categories.append(category)
             return category
@@ -46,6 +59,7 @@ class FakeStore:
             return [await create_goal(db, goal) for goal in goals]
 
         async def get_goal(db, goal_id, user_id):
+            self.goal_loads += 1
             return next((g for g in self.goals if g.id == goal_id and g.user_id == user_id), None)
 
         def give_ids(goal):

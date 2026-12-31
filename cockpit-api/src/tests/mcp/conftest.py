@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.services.authorization.permissions.enums import Actions, Features
+from src.tests.year_goals.conftest import store  # noqa: F401  the Year Goals fixture, shared with the route tests
 
 
 @dataclass
