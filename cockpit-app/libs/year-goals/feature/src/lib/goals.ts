@@ -1,4 +1,5 @@
 import type { GoalFormat, YearGoal } from '@cockpit-app/year-goals-data-access';
+import { tidyNumber } from '@cockpit-app/year-goals-ui';
 import { hasTarget } from './goalTypes';
 
 /** Ring colours, one per goal in turn. */
@@ -129,7 +130,7 @@ export function amountTextInMonth(goal: YearGoal, month: number): string {
     return record ? formatValue(record.amount, goalFormat(goal)) : '';
   }
   const amount = amountInMonth(goal, month);
-  return amount > 0 ? String(amount) : '';
+  return amount > 0 ? String(tidyNumber(amount)) : '';
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -152,7 +153,7 @@ export function formatValue(value: number, format: GoalFormat): string {
     if (hours === 0) return `${rest}m`;
     return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
   }
-  return String(value);
+  return String(tidyNumber(value));
 }
 
 /** What is expected in a field of a format, shown when the text doesn't fit. */
@@ -192,7 +193,7 @@ export function parseValue(
 /** A goal's amount as it is read: a duration as "1h 30m", a time as "8:30". */
 export function formatAmount(goal: YearGoal, amount: number): string {
   const unit = goal.unit ? ` ${goal.unit}` : '';
-  if (goal.type !== 'average') return `${amount}${unit}`;
+  if (goal.type !== 'average') return `${tidyNumber(amount)}${unit}`;
   const format = goalFormat(goal);
   return `${formatValue(amount, format)}${format === 'number' ? unit : ''}`;
 }
@@ -204,8 +205,9 @@ export function targetText(goal: YearGoal): string {
     const total = goal.steps_total ?? goal.steps?.length ?? 0;
     return total === 1 ? 'one step' : `${total} steps`;
   }
-  if (goal.type === 'counter') return `${goal.target}${unit}`;
-  if (goal.type === 'monthly') return `${goal.target}${unit} a month`;
+  if (goal.type === 'counter') return `${tidyNumber(goal.target)}${unit}`;
+  if (goal.type === 'monthly')
+    return `${tidyNumber(goal.target)}${unit} a month`;
   const direction = goal.direction === 'at_least' ? 'at least' : 'at most';
   return `${direction} ${formatAmount(goal, goal.target)}`;
 }

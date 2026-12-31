@@ -8,3 +8,4 @@ export * from './lib/StepsGoalCard';
 export * from './lib/NoProgressMark';
 export * from './lib/ProgressPop';
 export * from './lib/GoalReached';
+export * from './lib/tidyNumber';

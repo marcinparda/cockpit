@@ -92,6 +92,22 @@ describe('YearPage', () => {
     expect(screen.getByText(/0 of 2 goals reached/)).toBeVisible();
   });
 
+  it('shows totals without floating-point noise', () => {
+    mockGoals([
+      createGoalMock({
+        name: 'Saved',
+        total: 0.1 + 0.2,
+        target: 1,
+        category_name: 'Money',
+      }),
+    ]);
+    renderPage();
+
+    const money = screen.getByRole('region', { name: 'Money' });
+    expect(within(money).getByRole('img', { name: '0.3 of 1' })).toBeVisible();
+    expect(within(money).getByText('0.7 to go')).toBeVisible();
+  });
+
   it('shows a goal that reached its target as achieved', () => {
     mockGoals([
       createGoalMock({ name: 'Films', total: 30, target: 30, achieved: true }),

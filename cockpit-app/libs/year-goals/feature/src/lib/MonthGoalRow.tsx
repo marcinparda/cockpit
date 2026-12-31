@@ -1,6 +1,6 @@
 import { Button, Input } from '@cockpit-app/shared-react-ui';
 import type { YearGoal } from '@cockpit-app/year-goals-data-access';
-import { ProgressPop } from '@cockpit-app/year-goals-ui';
+import { ProgressPop, tidyNumber } from '@cockpit-app/year-goals-ui';
 import { amountInMonth, parseValue, targetText } from './goals';
 import { takesPlusOne } from './goalTypes';
 import type { Draft } from './useMonthDrafts';
@@ -43,7 +43,7 @@ export function MonthGoalRow({
             }
           >
             {goal.type === 'counter'
-              ? `${goal.total ?? 0} of ${targetText(goal)}`
+              ? `${tidyNumber(goal.total ?? 0)} of ${targetText(goal)}`
               : targetText(goal)}
           </ProgressPop>
         </p>

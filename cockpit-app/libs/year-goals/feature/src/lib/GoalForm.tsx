@@ -9,6 +9,7 @@ import {
   type GoalType,
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
+import { tidyNumber } from '@cockpit-app/year-goals-ui';
 import {
   formatValue,
   stepNames,
@@ -49,7 +50,9 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
   const [steps, setSteps] = useState('');
   const [unit, setUnit] = useState(goal?.unit ?? '');
   const [startingAmount, setStartingAmount] = useState(
-    goal && goal.starting_amount > 0 ? String(goal.starting_amount) : '',
+    goal && goal.starting_amount > 0
+      ? String(tidyNumber(goal.starting_amount))
+      : '',
   );
   const [categoryId, setCategoryId] = useState(
     goal?.category_id ?? NO_CATEGORY,
@@ -79,7 +82,15 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
       let category: string | null = categoryId || null;
       if (categoryId === NEW_CATEGORY) {
         const typed = newCategory.trim();
-        category = typed ? (await createCategory.mutateAsync(typed)).id : null;
+        if (!typed) category = null;
+        else {
+          const existing = categories.find(
+            (c) => c.name.trim().toLowerCase() === typed.toLowerCase(),
+          );
+          category = (existing ?? (await createCategory.mutateAsync(typed))).id;
+          // A retry after a failed goal save uses this category, not a new one.
+          setCategoryId(category);
+        }
       }
       const isSteps = !hasTarget(type);
       const payload = {

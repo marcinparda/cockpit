@@ -5,6 +5,8 @@ import {
 } from '@cockpit-app/year-goals-data-access/testing';
 import {
   amountInMonth,
+  amountTextInMonth,
+  formatAmount,
   draftProblem,
   formatValue,
   parseValue,
@@ -230,5 +232,19 @@ describe('steps of a goal', () => {
 
   it('leaves the steps of an existing goal to its page', () => {
     expect(validateGoalForm({ ...steps, type: 'steps' })).toEqual({});
+  });
+});
+
+describe('amounts without floating-point noise', () => {
+  it('formats amounts, targets and month fields tidily', () => {
+    const goal = createGoalMock({
+      type: 'counter',
+      target: 0.1 + 0.2,
+      unit: 'kg',
+      months: [{ month: 1, amount: 0.1 + 0.2 }],
+    });
+    expect(formatAmount(goal, 0.1 + 0.2)).toBe('0.3 kg');
+    expect(targetText(goal)).toBe('0.3 kg');
+    expect(amountTextInMonth(goal, 1)).toBe('0.3');
   });
 });
