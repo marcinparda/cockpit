@@ -166,10 +166,14 @@ demo-dlq:
 	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq list; done
 
 demo-dlq-requeue:
-	cd reservations-demo && sent=; for service in reservations payments; do \
-		docker compose exec -T $$service python -m app.dlq requeue $(ID) 2>/dev/null && sent=1; \
-	done; \
-	if [ -n "$(ID)" ] && [ -z "$$sent" ]; then echo "No dead-lettered message with id $(ID); nothing was sent back" >&2; exit 1; fi
+	@cd reservations-demo && if [ -z "$(ID)" ]; then \
+		for service in reservations payments; do docker compose exec -T $$service python -m app.dlq requeue || exit 1; done; \
+	else \
+		sent=; for service in reservations payments; do \
+			docker compose exec -T $$service python -m app.dlq requeue "$(ID)" 2>/dev/null && sent=1; \
+		done; \
+		[ -n "$$sent" ] || { echo "No dead-lettered message with id $(ID); nothing was sent back" >&2; exit 1; }; \
+	fi
 
 # ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
 # Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
