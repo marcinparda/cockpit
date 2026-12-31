@@ -2,6 +2,8 @@
 stack (`make demo-up`)."""
 
 import json
+import subprocess
+import uuid
 from collections.abc import Iterator
 
 import httpx
@@ -134,3 +136,42 @@ def test_logs_contain_no_login_tokens(client: httpx.Client, auth: dict[str, str]
         logs = stack.compose("logs", "--no-log-prefix", service)
         assert token not in logs, service
         assert "tampered-token" not in logs, service
+
+
+def _publish_broken(message_id: str, body: str) -> None:
+    stack.deliver_again(message_id, "payment.requested", body)
+
+
+def test_a_message_no_contract_describes_lands_in_the_dead_letter_queue_without_retries_and_can_be_sent_back_alone(
+    client: httpx.Client, auth: dict[str, str], stack_restored: None
+) -> None:
+    broken, other = str(uuid.uuid4()), str(uuid.uuid4())
+    _publish_broken(broken, "this is not an envelope")
+    _publish_broken(other, "neither is this")
+    stack.wait_until(lambda: broken in _dead_letters() and other in _dead_letters(), "both to be dead-lettered")
+
+    listing = _dead_letters()
+
+    assert f"payments.payment-requests message_id={broken} not a message envelope attempts=1" in listing
+    assert "error=" in listing
+    # Looking did not take them off the queue: a second look finds them again.
+    assert broken in _dead_letters()
+    sent_back = stack.compose("exec", "-T", "payments", "python", "-m", "app.dlq", "requeue", broken)
+    assert broken in sent_back
+    # It fails again, is dead-lettered again, and the other message was not touched meanwhile.
+    stack.wait_until(lambda: broken in _dead_letters() and other in _dead_letters(), "the message to fail again")
+
+
+def test_sending_back_an_unknown_message_id_sends_nothing_and_fails(stack_restored: None) -> None:
+    unknown = str(uuid.uuid4())
+
+    result = subprocess.run(
+        ["docker", "compose", "exec", "-T", "payments", "python", "-m", "app.dlq", "requeue", unknown],
+        cwd=stack.COMPOSE_DIR,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "nothing was sent back" in result.stderr

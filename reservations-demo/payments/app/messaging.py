@@ -161,10 +161,16 @@ def _copy(message: AbstractIncomingMessage, headers: Mapping[str, object]) -> ai
 
 
 async def _fail(
-    channel: aio_pika.abc.AbstractChannel, queue_name: str, message: AbstractIncomingMessage, error: str
+    channel: aio_pika.abc.AbstractChannel,
+    queue_name: str,
+    message: AbstractIncomingMessage,
+    error: str,
+    *,
+    retry: bool = True,
 ) -> None:
     """Handling failed: send the message to wait for its next try, or to the dead-letter queue when it has had
-    `MAX_RETRIES` retries. Either way it leaves the work queue, so a message that keeps failing blocks no other."""
+    `MAX_RETRIES` retries, or at once when `retry` is False (a retry cannot help). Either way it leaves the work
+    queue, so a message that keeps failing blocks no other."""
     raw = (message.headers or {}).get(RETRIES_HEADER, 0)
     attempt = raw if isinstance(raw, int) else 0
     # `x-death` is the broker's own record of each pass through a retry queue; it is not carried on.
@@ -173,7 +179,7 @@ async def _fail(
         ERROR_HEADER: error[:500],
         RETRIES_HEADER: attempt + 1,
     }
-    if attempt < config.MAX_RETRIES:
+    if retry and attempt < config.MAX_RETRIES:
         delay = retry_delay_seconds(attempt)
         logger.warning("Handling a message failed, retrying in %ss", delay, extra={"attempt": attempt + 1})
         await channel.default_exchange.publish(
@@ -186,10 +192,15 @@ async def _fail(
 
 
 async def _fail_or_put_back(
-    channel: aio_pika.abc.AbstractChannel, queue_name: str, message: AbstractIncomingMessage, error: str
+    channel: aio_pika.abc.AbstractChannel,
+    queue_name: str,
+    message: AbstractIncomingMessage,
+    error: str,
+    *,
+    retry: bool = True,
 ) -> None:
     try:
-        await _fail(channel, queue_name, message, error)
+        await _fail(channel, queue_name, message, error, retry=retry)
     except Exception:
         logger.exception("Could not move a failed message, putting it back")
         await asyncio.sleep(1)
@@ -203,8 +214,9 @@ async def start_consumer(
     handle: Callable[[Envelope], Awaitable[None]],
 ) -> None:
     """Declare the durable queue, bind it to `routing_key` and call `handle` for each message, under the request id
-    the message carries. A message no contract describes is dropped. Any other failure is retried with a growing
-    delay, up to `MAX_RETRIES` times, then the message lands in the dead-letter queue."""
+    the message carries. A message no contract describes goes straight to the dead-letter queue, without retries.
+    Any other failure is retried with a growing delay, up to `MAX_RETRIES` times, then the message lands in the
+    dead-letter queue."""
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=10)
     exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
@@ -219,9 +231,9 @@ async def start_consumer(
                 current_request_id.set(incoming.request_id)
                 await handle(incoming)
                 logger.info("Handled a message", extra={"message_type": incoming.type, "queue": queue_name})
-            except UnknownContract:
-                logger.exception("Dropping a message no contract describes")
-                await message.reject(requeue=False)
+            except UnknownContract as error:
+                logger.exception("A message no contract describes, dead-lettering it")
+                await _fail_or_put_back(channel, queue_name, message, repr(error), retry=False)
             except Exception as error:
                 logger.exception("Handling a message failed")
                 await _fail_or_put_back(channel, queue_name, message, repr(error))
