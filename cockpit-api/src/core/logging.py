@@ -23,7 +23,7 @@ def current_request_id() -> str | None:
 class JsonFormatter(logging.Formatter):
     """Formats a record as one JSON line: time, level, logger, message, the request ID and any `extra` fields.
 
-    An exception, with its whole stack trace, is one string field `exception`, masked like MCP error messages so
+    The message is masked after its arguments are filled in; `extra` fields are not. An exception, with its whole stack trace, is one string field `exception`, masked like MCP error messages so
     an exception message echoing an email, a token or SQL parameters doesn't reach the log.
     """
 
@@ -33,7 +33,7 @@ class JsonFormatter(logging.Formatter):
             "time": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            "message": mask(record.getMessage()),
         }
         request_id = current_request_id()
         if request_id:
