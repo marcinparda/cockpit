@@ -133,14 +133,15 @@
     "vitest": "5.1.2"
   },
   "overrides": {
+    "@isaacs/nonrecursive-glob-match": "1.1.14",
     "@tailwindcss/oxide": {
       "tar": "8.2.3"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
-      "glob": "15.0.0"
+      "glob": "15.0.20"
     },
     "@swc/cli": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.31"
     },
     "dompurify": "3.5.1",
     "jsdom": {
@@ -149,7 +150,7 @@
     "katex": "0.19.1",
     "semver@^6.0.0": "6.3.2",
     "semver@^7.0.0": "7.8.6",
-    "minimatch@^11.0.0": "11.0.25",
+    "minimatch@^11.0.0": "11.0.31",
     "postcss-selector-parser": "7.2.1"
   }
 }
