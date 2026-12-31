@@ -51,6 +51,35 @@ describe('MonthPage', () => {
     expect(screen.getByText('Nothing to fill in')).toBeInTheDocument();
   });
 
+  it('shows a counter total and a month amount without floating-point noise', () => {
+    mockGoals([
+      createGoalMock({
+        name: 'Saved',
+        target: 1,
+        total: 0.1 + 0.2,
+        months: [{ month: 3, amount: 0.1 + 0.2 }],
+      }),
+    ]);
+    renderPage();
+
+    expect(screen.getByText('0.3 of 1')).toBeVisible();
+    expect(screen.getByLabelText('Amount Saved')).toHaveValue('0.3');
+  });
+
+  it('raises an amount by one without floating-point noise', () => {
+    mockGoals([
+      createGoalMock({
+        name: 'Saved',
+        months: [{ month: 3, amount: 0.1 + 0.2 }],
+      }),
+    ]);
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Raise Saved' }));
+
+    expect(screen.getByLabelText('Amount Saved')).toHaveValue('1.3');
+  });
+
   it('leaves out dropped goals', () => {
     mockGoals([
       createGoalMock({ name: 'Films' }),

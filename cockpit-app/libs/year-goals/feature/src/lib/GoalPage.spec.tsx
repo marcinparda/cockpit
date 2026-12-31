@@ -58,6 +58,23 @@ describe('GoalPage', () => {
     vi.setSystemTime(new Date(2026, 3, 15));
   });
 
+  it('shows the best month, the table and the starting amount without floating-point noise', () => {
+    renderPage(
+      createGoalMock({
+        months: [{ month: 1, amount: 0.1 + 0.2 }],
+        total: 0.1 + 0.2,
+        target: 1,
+        starting_amount: 0.1 + 0.2,
+        best_month: 1,
+      }),
+    );
+
+    expect(screen.getByText(/Best month: January with 0\.3$/)).toBeVisible();
+    expect(screen.getByText(/0\.3 of 1/)).toBeVisible();
+    expect(screen.getByText(/Starting amount: 0\.3/)).toBeVisible();
+    expect(screen.getByRole('cell', { name: '0.3 (best)' })).toBeVisible();
+  });
+
   it('charts every month up to the current one, telling a missing month from zero', () => {
     renderPage(
       createGoalMock({

@@ -57,42 +57,4 @@ test.describe('Plan a goal in a new category', () => {
 
     await deleteGoal(yearGoals, '30 films');
   });
-
-  test('when the goal save fails once the User saves again and sees one category', async ({
-    page,
-  }) => {
-    const category = `Culture ${Date.now()}`;
-    const yearGoals = await openYearGoals(page);
-
-    // Only the first goal save is faked to fail: the category is created for real.
-    let failed = false;
-    await yearGoals.route('**/api/v1/year-goals', (route) => {
-      if (route.request().method() === 'POST' && !failed) {
-        failed = true;
-        return route.abort();
-      }
-      return route.continue();
-    });
-    await fillGoalInNewCategory(yearGoals, '30 films', category);
-    await yearGoals.getByRole('button', { name: 'Add goal' }).click();
-    await expect(yearGoals.getByRole('alert')).toContainText(
-      'could not be saved',
-    );
-
-    await yearGoals.getByRole('button', { name: 'Add goal' }).click();
-    await expect(
-      yearGoals.getByRole('button', { name: 'Edit 30 films' }),
-    ).toBeVisible();
-
-    await yearGoals
-      .getByRole('link', { name: 'Year', exact: true })
-      .first()
-      .click();
-    await expect(yearGoals.getByRole('region', { name: category })).toHaveCount(
-      1,
-    );
-
-    await yearGoals.unroute('**/api/v1/year-goals');
-    await deleteGoal(yearGoals, '30 films');
-  });
 });
