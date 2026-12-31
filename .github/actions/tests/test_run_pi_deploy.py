@@ -27,6 +27,7 @@ cd "$FAKE_PI/home" && HOME="$FAKE_PI/home" exec bash -c "$1"
 FAKE_SCP = """#!/usr/bin/env bash
 # fake scp: scp -q src host:dest; dest is relative to the fake Pi's home, as with real scp.
 [ "$1" = -q ] && shift
+while [ "$1" = -o ]; do shift 2; done
 cp "$1" "$FAKE_PI/home/${2#*:}"
 """
 
@@ -207,12 +208,32 @@ class RunPiDeployTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, out)
         self.assertIn("unreachable", out)
 
-    def test_invalid_variable_name_and_unset_variable_fail(self) -> None:
-        for names in ("BAD;NAME", "NOT_SET"):
-            with self.subTest(names=names):
-                result = self.run_deploy(PI_VARIABLES=names)
-                self.assertEqual(result.returncode, 1)
+    def test_invalid_variable_name_fails_before_anything_reaches_the_pi(self) -> None:
+        result = self.run_deploy(PI_VARIABLES="BAD;NAME")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Invalid variable name: BAD;NAME", result.stdout)
+        self.assertFalse((self.home / ".deploy").exists())
 
+    def test_unset_variable_fails_before_anything_reaches_the_pi(self) -> None:
+        result = self.run_deploy(PI_VARIABLES="NOT_SET")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Variable NOT_SET is not set", result.stdout)
+        self.assertFalse((self.home / ".deploy").exists())
+
+    def test_a_daemon_left_behind_by_the_script_does_not_hold_the_lock(self) -> None:
+        (self.home / "deployment-scripts" / "deploy.sh").write_text(
+            "#!/usr/bin/env bash\n(sleep 30 &)\nexit 0\n"
+        )
+        result = self.run_deploy()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(
+            subprocess.run(["flock", "-n", str(self.home / ".deploy" / "lock"), "true"]).returncode, 0
+        )
+
+    def test_an_existing_deploy_directory_is_made_private(self) -> None:
+        (self.home / ".deploy").mkdir(mode=0o755)
+        self.assertEqual(self.run_deploy().returncode, 0)
+        self.assertEqual((self.home / ".deploy").stat().st_mode & 0o777, 0o700)
 
 if __name__ == "__main__":
     unittest.main()

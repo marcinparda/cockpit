@@ -20,6 +20,8 @@ interval=${PI_POLL_INTERVAL:-10}
 timeout=${PI_TIMEOUT:-1800}
 run_id="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$-$RANDOM"
 dir='.deploy' # relative to the Pi user's home
+# A hung tunnel must not block a call past the wait: every ssh and scp gives up on its own.
+ssh_opts=(-o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
 env_file=$(mktemp)
 launched=false
@@ -28,9 +30,9 @@ finished=false
 cleanup() {
   rm -f "$env_file"
   if [ "$finished" = true ]; then
-    ssh -o ConnectTimeout=10 "$PI_HOST" "rm -f $dir/$run_id.env $dir/$run_id.state $dir/$run_id.log $dir/$run_id.exit" >/dev/null 2>&1 || true
+    ssh "${ssh_opts[@]}" "$PI_HOST" "rm -f $dir/$run_id.env $dir/$run_id.sh $dir/$run_id.state $dir/$run_id.log $dir/$run_id.exit" >/dev/null 2>&1 || true
   elif [ "$launched" = false ]; then
-    ssh -o ConnectTimeout=10 "$PI_HOST" "rm -f $dir/$run_id.env" >/dev/null 2>&1 || true
+    ssh "${ssh_opts[@]}" "$PI_HOST" "rm -f $dir/$run_id.env" >/dev/null 2>&1 || true
   fi
 }
 trap cleanup EXIT
@@ -50,24 +52,14 @@ for name in $PI_VARIABLES; do
 done
 
 # 700 on the directory, 600 on the file: copied files keep the source's mode.
-ssh "$PI_HOST" "umask 077; mkdir -p ~/$dir; find ~/$dir -type f ! -name lock -mtime +2 -delete"
-scp -q "$env_file" "$PI_HOST:$dir/$run_id.env"
+ssh "${ssh_opts[@]}" "$PI_HOST" "umask 077; mkdir -p ~/$dir; chmod 700 ~/$dir; find ~/$dir -type f ! -name lock -mtime +2 -delete"
+scp -q "${ssh_opts[@]}" "$env_file" "$PI_HOST:$dir/$run_id.env"
 rm -f "$env_file"
 
-# Detached: waits for the lock, runs the script with the env file's variables, records its exit
-# code, removes the env file. The lock is held on fd 9 and released whenever this shell ends.
-remote_body='
-d=$HOME/'"$dir"'; id=$1; script=$HOME/$2
-trap "rm -f $d/$id.env" EXIT
-echo waiting >"$d/$id.state"
-exec 9>"$d/lock"
-flock 9
-echo running >"$d/$id.state"
-( set -a; . "$d/$id.env"; set +a; exec "$script" ) >"$d/$id.log" 2>&1
-echo $? >"$d/$id.exit.tmp"
-mv "$d/$id.exit.tmp" "$d/$id.exit"
-'
-ssh "$PI_HOST" "nohup bash -c $(printf %q "$remote_body") _ $(printf %q "$run_id") $(printf %q "$PI_SCRIPT") </dev/null >/dev/null 2>&1 &"
+# Detached (nohup), so the deploy outlives a dropped SSH connection: pi-side.sh waits for the
+# lock, runs the script and records its exit code.
+scp -q "${ssh_opts[@]}" "$(dirname "${BASH_SOURCE[0]}")/pi-side.sh" "$PI_HOST:$dir/$run_id.sh"
+ssh "${ssh_opts[@]}" "$PI_HOST" "nohup bash $dir/$run_id.sh $run_id $(printf %q "$PI_SCRIPT") </dev/null >/dev/null 2>&1 &"
 launched=true
 echo "Deploy launched (run $run_id)"
 
@@ -75,7 +67,7 @@ state=unreachable
 last_known=unreachable
 while [ "$SECONDS" -lt "$timeout" ]; do
   # The Pi answers done:<exit code>, running or waiting; no answer means unreachable, and the wait goes on.
-  state=$(ssh -o ConnectTimeout=10 "$PI_HOST" \
+  state=$(ssh "${ssh_opts[@]}" "$PI_HOST" \
     "if [ -f $dir/$run_id.exit ]; then echo done:\$(cat $dir/$run_id.exit); else cat $dir/$run_id.state 2>/dev/null || echo waiting; fi" 2>/dev/null) || state=unreachable
   echo "[${SECONDS}s] $state"
   case "$state" in waiting | running) last_known=$state ;; esac
@@ -88,7 +80,7 @@ while [ "$SECONDS" -lt "$timeout" ]; do
     done:*)
       finished=true
       echo "Deploy failed (exit ${state#done:}) — last 50 lines of log:"
-      ssh "$PI_HOST" "tail -n 50 $dir/$run_id.log" 2>/dev/null || true
+      ssh "${ssh_opts[@]}" "$PI_HOST" "tail -n 50 $dir/$run_id.log" 2>/dev/null || true
       exit 1
       ;;
   esac
