@@ -32,9 +32,9 @@ Developer pushes to master
                             ▼
                    SSH via Cloudflare Tunnel
                    Copy deployment-scripts/*.sh to Pi
-                   Write secrets to /tmp/deploy.env
-                   Run deploy-*.sh on Pi (nohup background)
-                   Poll /tmp/deploy.exit for result
+                   run-pi-deploy action: write secrets to ~/.deploy/<run>.env
+                   Run deploy-*.sh on Pi (nohup background, one at a time under a lock)
+                   Poll ~/.deploy/<run>.exit for result
                             │
                             ▼
                    Containers running on Raspberry Pi
@@ -122,42 +122,21 @@ scp deployment-scripts/*.sh pi:~/deployment-scripts/
 
 All scripts from `deployment-scripts/` in the repo are copied to the Pi before each deploy. This keeps the scripts version-controlled and always in sync with the repo state at deploy time.
 
-### 3. Write Secrets to `/tmp/deploy.env`
+### 3. Run the Deploy with `run-pi-deploy`
 
-GitHub secrets are written to `/tmp/deploy.env` on the Pi (chmod 600). The env file is deleted after the script finishes:
+The API, App, Extras and Observability deploy workflows all run their script through one local action, `.github/actions/run-pi-deploy` (inputs `host`, `script`, `variables`), after `setup-pi-ssh`. The calling step passes each value in its own `env:` and names them in `variables`, so no value is an input or printed. The action does the rest:
 
-```bash
-# API pipeline format (uses export):
-export DB_USER='...'
-export JWT_SECRET_KEY='...'
+1. Writes `export NAME=<value>` lines, each value quoted with `printf %q` so any character (`'`, `"`, `$`, backticks, `\`, spaces, newlines) reaches the script unchanged, to a private file on the runner and copies it to `~/.deploy/<run id>.env` on the Pi (`~/.deploy` is mode 700, the file 600). Both copies are removed when no longer needed, on failure too.
+2. Launches the script detached (`nohup`) so an SSH disconnect doesn't kill it. It waits for the lock, runs the script with the env file's variables, and writes its output to `<run id>.log` and its exit code to `<run id>.exit`.
+3. Polls every 10 seconds for up to 30 minutes, lock wait included. A failed poll is retried.
 
-# App pipeline format (plain key=value, sourced with set -a):
-GITHUB_TOKEN=...
-GITHUB_ACTOR=...
-```
+Every run has its own `<run id>.{env,state,log,exit}` files, so a run reads only its own result. Files of a run that never finished are deleted by the next deploy once they are two days old.
 
-### 4. Launch Deploy in Background
-
-```bash
-nohup bash -c 'source /tmp/deploy.env && ~/deployment-scripts/deploy-api.sh \
-  > /tmp/deploy.log 2>&1; \
-  echo $? > /tmp/deploy.exit; \
-  rm -f /tmp/deploy.env' &
-```
-
-The deploy runs detached (`nohup`, `disown`) so SSH disconnect doesn't kill it.
-
-### 5. Poll for Result
-
-GitHub Actions polls every 10 seconds for up to 30 minutes:
-
-```bash
-[ -f /tmp/deploy.exit ] && echo done:$(cat /tmp/deploy.exit) || echo running
-```
+**The lock.** Deploys run one at a time on the Pi: `flock` on `~/.deploy/lock`. A deploy that finds it taken waits (state `waiting`) and then runs; none is dropped. The lock is released when the deploy ends, also when its script fails or is killed. A GitHub `concurrency` group is not used: it keeps one pending run and cancels the others.
 
 - `done:0` → success
-- `done:non-zero` → failure (prints last 50 lines of `/tmp/deploy.log`)
-- Timeout → workflow fails
+- `done:<non-zero>` → failure (prints last 50 lines of the run's log)
+- Timeout → workflow fails, naming whether the deploy was still waiting for the lock or running
 
 ---
 

@@ -32,87 +32,49 @@ jobs:
           ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod +x ~/deployment-scripts/*.sh"
         shell: bash
 
-      - name: Write deploy env file on Pi
-        run: |
-          cat > /tmp/deploy.env << 'EOF'
-          export GITHUB_TOKEN='${{ secrets.GITHUB_TOKEN }}'
-          export GITHUB_ACTOR='${{ github.actor }}'
-          export DB_USER='${{ secrets.DB_USER }}'
-          export DB_PASSWORD='${{ secrets.DB_PASSWORD }}'
-          export DB_HOST='${{ secrets.DB_HOST }}'
-          export DB_NAME='${{ secrets.DB_NAME }}'
-          export DB_PORT='${{ secrets.DB_PORT }}'
-          export CORS_ORIGINS='${{ secrets.CORS_ORIGINS }}'
-          export JWT_SECRET_KEY='${{ secrets.JWT_SECRET_KEY }}'
-          export JWT_ALGORITHM='${{ secrets.JWT_ALGORITHM }}'
-          export JWT_EXPIRE_HOURS='${{ secrets.JWT_EXPIRE_HOURS }}'
-          export BCRYPT_ROUNDS='${{ secrets.BCRYPT_ROUNDS }}'
-          export COOKIE_DOMAIN='${{ secrets.COOKIE_DOMAIN }}'
-          export COOKIE_SECURE=True
-          export ENVIRONMENT=production
-          export REDIS_PASSWORD='${{ secrets.REDIS_PASSWORD }}'
-          export VIKUNJA_USERNAME='${{ secrets.VIKUNJA_USERNAME }}'
-          export VIKUNJA_PASSWORD='${{ secrets.VIKUNJA_PASSWORD }}'
-          export ACTUAL_HTTP_API_KEY='${{ secrets.ACTUAL_HTTP_API_KEY }}'
-          export ACTUAL_BUDGET_SYNC_ID='${{ secrets.ACTUAL_BUDGET_SYNC_ID }}'
-          export SERPER_API_KEY='${{ secrets.SERPER_API_KEY }}'
-          export LANGFUSE_PUBLIC_KEY='${{ secrets.COCKPIT_API_LANGFUSE_PUBLIC_KEY }}'
-          export LANGFUSE_SECRET_KEY='${{ secrets.COCKPIT_API_LANGFUSE_SECRET_KEY }}'
-          export LANGFUSE_HOST='${{ secrets.LANGFUSE_HOST }}'
-          export SMTP_HOST='${{ secrets.SMTP_HOST }}'
-          export SMTP_PORT='${{ secrets.SMTP_PORT }}'
-          export SMTP_USERNAME='${{ secrets.SMTP_USERNAME }}'
-          export SMTP_PASSWORD='${{ secrets.SMTP_PASSWORD }}'
-          export SMTP_FROM='${{ secrets.SMTP_FROM }}'
-          export BRAIN_NOTES_PATH='${{ secrets.BRAIN_NOTES_PATH }}'
-          export BRAIN_GIT_REMOTE='${{ secrets.BRAIN_GIT_REMOTE }}'
-          export OAUTH_SERVER_URL='${{ secrets.OAUTH_SERVER_URL }}'
-          export VAPID_PRIVATE_KEY='${{ secrets.VAPID_PRIVATE_KEY }}'
-          export VAPID_PUBLIC_KEY='${{ secrets.VAPID_PUBLIC_KEY }}'
-          export VAPID_CONTACT='${{ secrets.VAPID_CONTACT }}'
-          EOF
-          chmod 600 /tmp/deploy.env
-          scp /tmp/deploy.env ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:/tmp/deploy.env
-          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod 600 /tmp/deploy.env"
-          rm /tmp/deploy.env
-        shell: bash
-
-      - name: Launch deploy on Pi
-        run: |
-          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "
-          rm -f /tmp/deploy.log /tmp/deploy.exit
-          nohup bash -c 'source /tmp/deploy.env && ~/deployment-scripts/deploy-api.sh > /tmp/deploy.log 2>&1; echo \$? > /tmp/deploy.exit; rm -f /tmp/deploy.env' > /dev/null 2>&1 &
-          disown
-          sleep 2
-          echo 'Deploy launched'
-          "
-        shell: bash
-
-      - name: Wait for deployment
-        timeout-minutes: 30
-        run: |
-          HOST="${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}"
-          echo "Polling deploy status every 10s (max 30 min)..."
-          for i in $(seq 1 180); do
-            result=$(ssh -o ConnectTimeout=10 "$HOST" \
-              "[ -f /tmp/deploy.exit ] && echo done:\$(cat /tmp/deploy.exit) || echo running" 2>/dev/null || echo unreachable)
-            echo "[$i/180] $result"
-            case "$result" in
-              done:0)
-                echo "Deploy succeeded"
-                exit 0
-                ;;
-              done:*)
-                echo "Deploy failed — last 50 lines of log:"
-                ssh "$HOST" "tail -50 /tmp/deploy.log" 2>/dev/null || true
-                exit 1
-                ;;
-            esac
-            sleep 10
-          done
-          echo "Timed out after 30 minutes"
-          exit 1
-        shell: bash
+      - name: Deploy on the Pi and wait for it
+        uses: ./.github/actions/run-pi-deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          JWT_ALGORITHM: ${{ secrets.JWT_ALGORITHM }}
+          JWT_EXPIRE_HOURS: ${{ secrets.JWT_EXPIRE_HOURS }}
+          BCRYPT_ROUNDS: ${{ secrets.BCRYPT_ROUNDS }}
+          COOKIE_DOMAIN: ${{ secrets.COOKIE_DOMAIN }}
+          COOKIE_SECURE: "True"
+          ENVIRONMENT: production
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          VIKUNJA_USERNAME: ${{ secrets.VIKUNJA_USERNAME }}
+          VIKUNJA_PASSWORD: ${{ secrets.VIKUNJA_PASSWORD }}
+          ACTUAL_HTTP_API_KEY: ${{ secrets.ACTUAL_HTTP_API_KEY }}
+          ACTUAL_BUDGET_SYNC_ID: ${{ secrets.ACTUAL_BUDGET_SYNC_ID }}
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.COCKPIT_API_LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.COCKPIT_API_LANGFUSE_SECRET_KEY }}
+          LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          BRAIN_NOTES_PATH: ${{ secrets.BRAIN_NOTES_PATH }}
+          BRAIN_GIT_REMOTE: ${{ secrets.BRAIN_GIT_REMOTE }}
+          OAUTH_SERVER_URL: ${{ secrets.OAUTH_SERVER_URL }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_CONTACT: ${{ secrets.VAPID_CONTACT }}
+        with:
+          host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
+          script: deployment-scripts/deploy-api.sh
+          variables: >-
+            GITHUB_TOKEN GITHUB_ACTOR DB_USER DB_PASSWORD DB_HOST DB_NAME DB_PORT CORS_ORIGINS JWT_SECRET_KEY JWT_ALGORITHM JWT_EXPIRE_HOURS BCRYPT_ROUNDS COOKIE_DOMAIN COOKIE_SECURE ENVIRONMENT REDIS_PASSWORD VIKUNJA_USERNAME VIKUNJA_PASSWORD ACTUAL_HTTP_API_KEY ACTUAL_BUDGET_SYNC_ID SERPER_API_KEY LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_FROM BRAIN_NOTES_PATH BRAIN_GIT_REMOTE OAUTH_SERVER_URL VAPID_PRIVATE_KEY VAPID_PUBLIC_KEY VAPID_CONTACT
 
       - name: Generate deployment summary
         run: |

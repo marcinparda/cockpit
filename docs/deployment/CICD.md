@@ -47,4 +47,4 @@ Every job that reads a deploy or production secret declares `environment: produc
 
 Action versions follow [`standards/global/containers.md`](../standards/global/containers.md#same-major-on-node-24-for-github-actions).
 
-Deploy scripts on Pi: `~/deployment-scripts/*.sh`. Env vars passed via `/tmp/deploy.env`.
+Deploy scripts on Pi: `~/deployment-scripts/*.sh`. Env vars passed through a per-run env file in `~/.deploy/` by the `run-pi-deploy` action, which also takes the deploy lock ([overview](OVERVIEW.md#3-run-the-deploy-with-run-pi-deploy)).

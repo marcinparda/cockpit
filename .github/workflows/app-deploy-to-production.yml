@@ -35,43 +35,19 @@ jobs:
           scp deployment-scripts/*.sh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}:~/deployment-scripts/
           ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "chmod +x ~/deployment-scripts/*.sh"
 
-      - name: Write deploy env file on Pi
-        run: |
-          {
-            echo "GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}"
-            echo "GITHUB_ACTOR=${{ github.actor }}"
-            echo "OWNER=${{ github.repository_owner }}"
-            echo "REPO=cockpit"
-          } | ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "cat > /tmp/deploy.env && chmod 600 /tmp/deploy.env"
-
-      - name: Launch deploy on Pi
-        run: |
-          ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} \
-            "rm -f /tmp/deploy.exit /tmp/deploy.log && \
-            nohup bash -c \
-            'set -a; source /tmp/deploy.env; set +a; \
-            ~/deployment-scripts/deploy-apps.sh > /tmp/deploy.log 2>&1; \
-            echo \$? > /tmp/deploy.exit; rm -f /tmp/deploy.env' \
-            </dev/null > /dev/null 2>&1 &"
-
-      - name: Wait for deployment
+      - name: Deploy on the Pi and wait for it
         id: wait
-        timeout-minutes: 30
-        run: |
-          for i in $(seq 1 180); do
-            result=$(ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} \
-              "[ -f /tmp/deploy.exit ] && echo done:\$(cat /tmp/deploy.exit) || echo running" 2>/dev/null || echo unreachable)
-            echo "[$i] $result"
-            case "$result" in
-              done:0) echo "Deploy succeeded"; exit 0 ;;
-              done:*)
-                echo "Deploy failed. Last log:"
-                ssh ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }} "tail -30 /tmp/deploy.log" 2>/dev/null || true
-                exit 1 ;;
-            esac
-            sleep 10
-          done
-          echo "Timed out waiting"; exit 1
+        uses: ./.github/actions/run-pi-deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: cockpit
+        with:
+          host: ${{ secrets.CLOUDFLARE_TUNNEL_DOMAIN }}
+          script: deployment-scripts/deploy-apps.sh
+          variables: >-
+            GITHUB_TOKEN GITHUB_ACTOR OWNER REPO
 
       - name: Cleanup SSH
         if: always()

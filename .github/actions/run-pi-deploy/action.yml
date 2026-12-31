@@ -1,0 +1,25 @@
+name: Run a deploy script on the Raspberry Pi
+description: Writes the given variables to a per-run env file on the Pi, runs the deploy script there detached, under a lock that lets one deploy run at a time, and waits for its exit code. Runs after setup-pi-ssh. Needs actions/checkout first.
+
+inputs:
+  host:
+    description: Tunnel hostname of the Pi (the CLOUDFLARE_TUNNEL_DOMAIN secret); the Host setup-pi-ssh wrote the config for.
+    required: true
+  script:
+    description: Deploy script to run, as a path relative to the Pi user's home, for example deployment-scripts/deploy-api.sh.
+    required: true
+  variables:
+    description: Names of the variables to export to the script, separated by spaces or newlines. The calling step passes each value in its own env, so no value is an input and none is printed in the job log.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Run the deploy on the Pi and wait for it
+      shell: bash
+      env:
+        PI_HOST: ${{ inputs.host }}
+        PI_SCRIPT: ${{ inputs.script }}
+        PI_VARIABLES: ${{ inputs.variables }}
+      run: bash "$GITHUB_ACTION_PATH/run-pi-deploy.sh"
