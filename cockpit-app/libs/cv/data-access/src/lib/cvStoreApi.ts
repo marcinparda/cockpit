@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { baseApi } from '@cockpit-app/common-shared-data-access';
+import { baseApi, HttpError } from '@cockpit-app/common-shared-data-access';
 import { CVData } from '@cockpit-app/cv-util';
 import { CV_ENDPOINTS } from './endpoints';
 
@@ -49,14 +49,14 @@ function getEndpoints(prefix: string) {
   } as const;
 }
 
-// fetchSection already returns null on 404 (when error.message includes 'HTTP 404')
+// fetchSection already returns null on 404 (when the error is an HttpError with status 404)
 // rather than throwing, so callers are protected from missing-section errors.
 async function fetchSection<T>(endpoint: string): Promise<T | null> {
   try {
     const envelope = await baseApi.getRequest(endpoint, storeEnvelopeSchema);
     return envelope.data as T;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('HTTP 404')) {
+    if (error instanceof HttpError && error.status === 404) {
       return null;
     }
     throw error;

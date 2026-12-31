@@ -1,3 +1,4 @@
+import { HttpError } from '@cockpit-app/common-shared-data-access';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { getCVData, putCVData } from './cvStoreApi';
 import { createEnvelopeMock } from './envelope.mock';
@@ -7,7 +8,10 @@ const { mockGetRequest, mockPutRequest } = vi.hoisted(() => ({
   mockPutRequest: vi.fn(),
 }));
 
-vi.mock('@cockpit-app/common-shared-data-access', () => ({
+vi.mock('@cockpit-app/common-shared-data-access', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@cockpit-app/common-shared-data-access')
+  >()),
   baseApi: {
     getRequest: mockGetRequest,
     putRequest: mockPutRequest,
@@ -31,7 +35,7 @@ describe('cvStoreApi', () => {
   });
 
   it('should return null when all sections return 404', async () => {
-    mockGetRequest.mockRejectedValue(new Error('HTTP 404: Not Found'));
+    mockGetRequest.mockRejectedValue(new HttpError(404, 'Not Found', ''));
     const result = await getCVData('base');
     expect(result).toBeNull();
   });
@@ -40,7 +44,7 @@ describe('cvStoreApi', () => {
     mockGetRequest.mockImplementation((endpoint: string) =>
       endpoint.endsWith('/summary')
         ? Promise.resolve(createEnvelopeMock({ data: ['Hello'] }))
-        : Promise.reject(new Error('HTTP 404: Not Found')),
+        : Promise.reject(new HttpError(404, 'Not Found', '')),
     );
     const result = await getCVData('base');
     expect(result).toEqual({

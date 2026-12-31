@@ -19,6 +19,22 @@ interface FetcherArgs<ResponseData> {
   withRefresh?: boolean;
 }
 
+/**
+ * The error `fetcher` throws for a failed response. The message reads
+ * `HTTP <status>: <statusText> - <body>`; code that reacts to a failure reads `status` and `body`.
+ */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    statusText: string,
+    /** The response body as text, empty when there was none. */
+    readonly body: string,
+  ) {
+    super(`HTTP ${status}: ${statusText}${body ? ` - ${body}` : ''}`);
+    this.name = 'HttpError';
+  }
+}
+
 let refreshPromise: Promise<unknown> | null = null;
 
 /**
@@ -67,9 +83,7 @@ export async function fetcher<ResponseData>({
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(
-      `HTTP ${response.status}: ${response.statusText}${errorText ? ` - ${errorText}` : ''}`,
-    );
+    throw new HttpError(response.status, response.statusText, errorText);
   }
 
   // Handle 204 No Content responses

@@ -1,7 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { UserInfoResponse } from '@cockpit-app/api-types';
-import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
+import {
+  HttpError,
+  logoutAndRedirect,
+} from '@cockpit-app/common-shared-data-access';
 import { useUser } from '@cockpit-app/shared-react-data-access';
 
 type MeepleUser = Pick<UserInfoResponse, 'email'>;
@@ -32,9 +35,9 @@ function remember(email: string | null): void {
   }
 }
 
-/** `fetcher` throws `HTTP 401: ...` once a refresh failed too: the session is gone. */
+/** `fetcher` throws an `HttpError` with status 401 once a refresh failed too: the session is gone. */
 function isSessionGone(error: Error | null): boolean {
-  return error?.message.startsWith('HTTP 401') ?? false;
+  return error instanceof HttpError && error.status === 401;
 }
 
 /**
