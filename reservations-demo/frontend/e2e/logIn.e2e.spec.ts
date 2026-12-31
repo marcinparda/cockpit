@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const uniqueName = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+import { uniqueName } from "./support";
 
 test.describe("Log in as an artificial user", () => {
   test("creates users, picks one and sees the events with their seats", async ({ page }) => {
