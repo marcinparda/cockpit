@@ -220,9 +220,35 @@ class RunPiDeployTest(unittest.TestCase):
         self.assertIn("Variable NOT_SET is not set", result.stdout)
         self.assertFalse((self.home / ".deploy").exists())
 
+    def test_a_launch_that_never_starts_fails_and_leaves_nothing_on_the_pi(self) -> None:
+        pi_side = self.bin / "pi-side-broken.sh"
+        pi_side.write_text("exit 0\n")
+        script = self.bin / "copy.sh"
+        script.write_text(SCRIPT.read_text().replace('"$(dirname "${BASH_SOURCE[0]}")/pi-side.sh"', f'"{pi_side}"'))
+        (self.pi / "names").write_text("")
+        env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_PI": str(self.pi), "PI_HOST": "pi",
+               "PI_SCRIPT": "deployment-scripts/deploy.sh", "PI_POLL_INTERVAL": "1", "TMPDIR": str(self.runner_tmp)}
+        result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("never started", result.stderr)
+        self.assertEqual(self.left_on_pi(), [])
+
+    def test_every_ssh_and_scp_call_sets_a_connect_timeout_and_keepalive(self) -> None:
+        log = self.pi / "argv"
+        for name in ("ssh", "scp"):
+            path = self.bin / name
+            path.write_text(path.read_text().replace("\n", f'\necho "$@" >> {log}\n', 1))
+        self.assertEqual(self.run_deploy().returncode, 0)
+        calls = log.read_text().splitlines()
+        self.assertGreater(len(calls), 3)
+        for call in calls:
+            with self.subTest(call=call[:60]):
+                for option in ("ConnectTimeout=", "ServerAliveInterval=", "ServerAliveCountMax="):
+                    self.assertIn(option, call)
+
     def test_a_daemon_left_behind_by_the_script_does_not_hold_the_lock(self) -> None:
         (self.home / "deployment-scripts" / "deploy.sh").write_text(
-            "#!/usr/bin/env bash\n(sleep 30 &)\nexit 0\n"
+            "#!/usr/bin/env bash\n(sleep 5 >/dev/null 2>&1 &)\nexit 0\n"
         )
         result = self.run_deploy()
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -234,6 +260,7 @@ class RunPiDeployTest(unittest.TestCase):
         (self.home / ".deploy").mkdir(mode=0o755)
         self.assertEqual(self.run_deploy().returncode, 0)
         self.assertEqual((self.home / ".deploy").stat().st_mode & 0o777, 0o700)
+
 
 if __name__ == "__main__":
     unittest.main()

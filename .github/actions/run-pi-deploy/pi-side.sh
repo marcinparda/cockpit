@@ -7,6 +7,7 @@ run_id=$1
 script=$HOME/$2
 d=$HOME/.deploy
 
+trap 'exit 143' TERM INT HUP
 trap 'rm -f "$d/$run_id.env" "$d/$run_id.sh"' EXIT
 echo waiting >"$d/$run_id.state"
 exec 9>"$d/lock"

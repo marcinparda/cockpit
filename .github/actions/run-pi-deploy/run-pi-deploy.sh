@@ -19,6 +19,8 @@ umask 077
 interval=${PI_POLL_INTERVAL:-10}
 timeout=${PI_TIMEOUT:-1800}
 run_id="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$-$RANDOM"
+[[ $run_id =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Invalid run id: $run_id" >&2; exit 1; }
+start_grace=30 # seconds the Pi gets to write the run's state file after launch
 dir='.deploy' # relative to the Pi user's home
 # A hung tunnel must not block a call past the wait: every ssh and scp gives up on its own.
 ssh_opts=(-o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
@@ -32,14 +34,14 @@ cleanup() {
   if [ "$finished" = true ]; then
     ssh "${ssh_opts[@]}" "$PI_HOST" "rm -f $dir/$run_id.env $dir/$run_id.sh $dir/$run_id.state $dir/$run_id.log $dir/$run_id.exit" >/dev/null 2>&1 || true
   elif [ "$launched" = false ]; then
-    ssh "${ssh_opts[@]}" "$PI_HOST" "rm -f $dir/$run_id.env" >/dev/null 2>&1 || true
+    ssh "${ssh_opts[@]}" "$PI_HOST" "rm -f $dir/$run_id.env $dir/$run_id.sh" >/dev/null 2>&1 || true
   fi
 }
 trap cleanup EXIT
 
 # The env file: one `export NAME=<value quoted for the Pi's shell>` per variable. %q quotes any
 # value, newlines included.
-for name in $PI_VARIABLES; do
+for name in ${PI_VARIABLES:-}; do
   if ! [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
     echo "Invalid variable name: $name" >&2
     exit 1
@@ -68,9 +70,14 @@ last_known=unreachable
 while [ "$SECONDS" -lt "$timeout" ]; do
   # The Pi answers done:<exit code>, running or waiting; no answer means unreachable, and the wait goes on.
   state=$(ssh "${ssh_opts[@]}" "$PI_HOST" \
-    "if [ -f $dir/$run_id.exit ]; then echo done:\$(cat $dir/$run_id.exit); else cat $dir/$run_id.state 2>/dev/null || echo waiting; fi" 2>/dev/null) || state=unreachable
+    "if [ -f $dir/$run_id.exit ]; then echo done:\$(cat $dir/$run_id.exit); else cat $dir/$run_id.state 2>/dev/null || echo missing; fi" 2>/dev/null) || state=unreachable
   echo "[${SECONDS}s] $state"
   case "$state" in waiting | running) last_known=$state ;; esac
+  if [ "$state" = missing ] && [ "$SECONDS" -ge "$start_grace" ]; then
+    echo "The deploy never started on the Pi: no state file after ${start_grace}s" >&2
+    finished=true
+    exit 1
+  fi
   case "$state" in
     done:0)
       finished=true
