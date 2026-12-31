@@ -6,7 +6,8 @@ Blocks (exit 2) what the run must not do, whatever the prompt says:
 - `gh issue edit|close|reopen|comment|delete|lock|unlock|transfer|pin|unpin` on an issue that is not a weekly issue
   (title starting "Weekly follow-up triage", created by the run's bot, WEEKLY_AUTHOR); `gh issue create` is always allowed;
 - a command it cannot read (open quote, `$'...'`), whose command word it cannot work out (a variable, a glob), that
-  runs a shell, `xargs`, `eval` or `source` (it cannot see what they run), or that runs `gh issue <verb>` through a
+  runs a shell, `xargs`, `eval`, `source` or an interpreter other than the marking script (it cannot see what
+  they run), names `gh` or a shell as an argument of another command, or that runs `gh issue <verb>` through a
   command substitution. The command word is worked out after leading redirects, assignments, wrappers (`timeout`,
   `time`, `nohup`, `env`, ...) with their options, and flags of `gh` (`-R`); `gh issue` allows only
   `create|list|view|status` and the guarded verbs on weekly issues, and no `GH_*` variable or other `--repo`.
@@ -27,7 +28,13 @@ TITLE_PREFIX = "Weekly follow-up triage"
 # How `gh` names the author of an issue created with the workflow's GITHUB_TOKEN.
 WEEKLY_AUTHOR = "app/github-actions"
 # Shells and things that run text or a file the guard cannot read.
-SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "csh", "tcsh", "fish", "xargs", "eval", "source", "."}
+SHELLS = {
+    "bash", "sh", "zsh", "dash", "ksh", "csh", "tcsh", "fish", "busybox", "xargs", "eval", "source", ".",
+    "function", "trap", "alias", "coproc", "export", "declare", "typeset", "readonly",
+}
+# Interpreters run code the guard cannot read; only the marking script is allowed.
+INTERPRETERS = {"python", "python3", "perl", "node", "ruby", "php", "awk", "gawk"}
+MARK_SCRIPT = ".github/actions/mark-item/mark_item.py"
 # Wrappers that run the next command, with the options that take a value.
 TRANSPARENT = {
     "timeout": {"-k", "-s", "--kill-after", "--signal"},
@@ -43,6 +50,8 @@ TRANSPARENT = {
     "exec": {"-a"},
     "sudo": {"-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U"},
 }
+# Options of the wrappers that take no value.
+NO_VALUE = {"-p", "-i", "-E", "-H", "-n", "-v", "--", "--foreground", "--preserve-status"}
 READ_OR_CREATE = {"create", "list", "view", "status"}
 UNPARSABLE = "the command could not be parsed"
 SHELL_KEYWORDS = {"{", "}", "!", "if", "then", "elif", "else", "do", "while", "until"}
@@ -143,7 +152,12 @@ def unwrap(words: list[str]) -> tuple[list[str], bool]:
         name, takes_value = os.path.basename(words[0]), TRANSPARENT[os.path.basename(words[0])]
         rest, index = words[1:], 0
         while index < len(rest) and rest[index].startswith("-") and rest[index] != "-":
-            index += 2 if rest[index] in takes_value else 1
+            if rest[index] in takes_value:
+                index += 2
+            elif rest[index] in NO_VALUE:
+                index += 1
+            else:
+                raise ValueError(f"option {rest[index]} of {name} is not known to the guard")
         rest = rest[index:]
         if name == "timeout":
             rest = rest[1:]  # the duration
@@ -168,7 +182,11 @@ def check_gh(words: list[str]) -> str | None:
     index = skip_gh_flags(words, 1)
     if index is None:
         return "a flag of gh is not known to the guard"
-    if index >= len(words) or words[index] != "issue":
+    if index >= len(words):
+        return None
+    if words[index] in ("alias", "extension"):
+        return f"gh {words[index]} is not allowed"
+    if words[index] != "issue":
         return None
     index = skip_gh_flags(words, index + 1)
     if index is None:
@@ -182,6 +200,8 @@ def check_gh(words: list[str]) -> str | None:
         return f"gh issue {verb} is not allowed"
     if any(w in ("-R", "--repo") or w.startswith("--repo=") for w in words):
         return f"gh issue {verb} must not name another repository"
+    if any(re.search(r"://|\S#\d|^\d+\D", w) for w in args):
+        return f"gh issue {verb}: name issues by plain number"
     numbers = [w for w in args if re.fullmatch(r"#?\d+", w)]
     if not numbers or not all(weekly_issue(n.lstrip("#")) for n in numbers):
         return f"gh issue {verb} is allowed only on the weekly issues ('{TITLE_PREFIX} ...')"
@@ -195,15 +215,13 @@ def check_bash(command: str) -> str | None:
     segments, substitution = scanned
     if substitution:
         plain = re.sub(r"['\"\\]", "", command)
-        if re.search(rf"\bgh\b[\s\S]*\bissue\b[\s\S]*\b({'|'.join(GUARDED)})\b", plain) or re.search(
-            rf"\bissue\b[\s\S]*\b({'|'.join(GUARDED)})\b", plain
-        ):
+        if re.search(rf"\bissue\b[\s\S]*\b({'|'.join(GUARDED)})\b", plain):
             return "gh issue commands on an issue must be plain: no command substitution"
     for segment in segments:
         try:
             words, wrapped = unwrap(command_words(segment))
-        except ValueError:
-            return UNPARSABLE
+        except ValueError as error:
+            return f"{UNPARSABLE}: {error}"
         if not words:
             continue
         name = os.path.basename(words[0])
@@ -214,8 +232,10 @@ def check_bash(command: str) -> str | None:
         if name != "gh":
             if "/" in words[0]:
                 return f"{words[0]} is not allowed: run commands by name"
-            if wrapped and any(os.path.basename(w) == "gh" for w in words[1:]):
-                return "gh must be run plainly, not through another command"
+            if name in INTERPRETERS and words[:2] != ["python3", MARK_SCRIPT]:
+                return f"{name} is not allowed: the guard cannot see what it runs"
+            if any(os.path.basename(w) == "gh" or os.path.basename(w) in SHELLS for w in words[1:]):
+                return "gh and shells must be run plainly, not as an argument of another command"
             continue
         reason = check_gh(words)
         if reason:

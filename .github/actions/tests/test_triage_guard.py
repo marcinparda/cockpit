@@ -76,7 +76,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("bash -c 'gh issue close 6'"), 2)
         self.assertEqual(self.bash("gh issue create --title 'fix bash `eval`' --body-file $RUNNER_TEMP/f"), 0)
         self.assertEqual(self.bash("gh issue list --search eval"), 0)
-        self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
+        self.assertEqual(self.bash(MARK + "'run `gh issue` in bash'"), 0)
 
     def test_separators_inside_quotes_are_text(self) -> None:
         mark = MARK
@@ -142,6 +142,21 @@ class GuardTest(unittest.TestCase):
             "$RUNNER_TEMP/close.sh",
             "gh issue",
             "gh issue develop 6",
+            "env -S 'gh issue close 6'",
+            "find . -exec gh issue close 6 \\;",
+            "find . -exec sh -c 'gh issue close 6' \\;",
+            "busybox sh -c 'gh issue close 6'",
+            "flock /tmp/x gh issue close 6",
+            "watch gh issue close 6",
+            "python3 -c \"import os; os.system('gh issue close 6')\"",
+            "python3 close.py",
+            "perl -e 'system(q(gh issue close 6))'",
+            "function f { gh issue close 6; }; f",
+            "trap 'gh issue close 6' EXIT",
+            "gh alias set x 'issue close 6'",
+            "export GH_REPO=other/repo",
+            "gh issue edit 5 https://github.com/marcinparda/cockpit/issues/6 --add-label x",
+            "gh issue edit 5 other/repo#6",
         ):
             self.assertEqual(self.bash(command), 2, command)
 
