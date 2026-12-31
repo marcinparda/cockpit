@@ -121,7 +121,7 @@
 }
 
 /* The "On the table" palette, named by material or role, the same in light and dark mode.
-   Static, so the variables exist for the SVG art and gradients that read them by name. */
+ * Static, so the variables exist for the SVG art and gradients that read them by name. */
 @theme static {
   /* The play mat */
   --color-felt: #113b3f;
