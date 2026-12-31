@@ -16,6 +16,7 @@ import {
   validateGoalForm,
   type GoalFormErrors,
 } from './goals';
+import { hasMonths, hasStartingAmount, hasTarget } from './goalTypes';
 
 const NO_CATEGORY = '';
 const NEW_CATEGORY = '__new__';
@@ -57,7 +58,7 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
   const [errors, setErrors] = useState<GoalFormErrors>({});
   const [failed, setFailed] = useState(false);
   /** A goal with results keeps its type and format. */
-  const locked = !!goal && (goal.months.length > 0 || goal.type === 'steps');
+  const locked = !!goal && (goal.months.length > 0 || !hasMonths(goal.type));
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -80,7 +81,7 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
         const typed = newCategory.trim();
         category = typed ? (await createCategory.mutateAsync(typed)).id : null;
       }
-      const isSteps = type === 'steps';
+      const isSteps = !hasTarget(type);
       const payload = {
         name: name.trim(),
         type,
@@ -95,7 +96,7 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
         unit: isSteps ? null : unit.trim() || null,
         category_id: category,
         starting_amount:
-          type === 'counter' && startingAmount.trim()
+          hasStartingAmount(type) && startingAmount.trim()
             ? Number(startingAmount)
             : 0,
       };
@@ -194,7 +195,7 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
           />
         </Field>
       )}
-      {type !== 'steps' && (
+      {hasTarget(type) && (
         <div className="grid grid-cols-2 gap-3">
           <Field id="goal-target" label="Target" error={errors.target}>
             <Input
@@ -227,7 +228,7 @@ export function GoalForm({ year, goal, onDone }: GoalFormProps) {
           </Field>
         </div>
       )}
-      {type === 'counter' && (
+      {hasStartingAmount(type) && (
         <Field
           id="goal-starting"
           label="Starting amount (optional)"
