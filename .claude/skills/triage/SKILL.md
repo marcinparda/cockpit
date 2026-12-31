@@ -88,7 +88,6 @@ Show counts and a one-line summary per item. Let the maintainer pick.
      - **Rejected (bug)**: give a polite explanation, then close.
      - **Rejected (enhancement)**: write to `.out-of-scope/`, link to it from a comment, then close ([OUT-OF-SCOPE.md](OUT-OF-SCOPE.md)).
    - `needs-triage`: apply the role. Optional comment if there's partial progress.
-   - **Only waiting for other work** (an open PR or in-progress issue changes the same code, and nothing else is wrong): the issue is blocked, not unready. Record the blocker the way `/implement-issue` does (the issue the overlapping PR closes, or the in-progress issue itself, as a native `blocked_by` dependency; a PR that closes no issue goes on a `Blocked by` line at the end of the body), then give the label the issue would have without the wait: the one it had before, for an issue a pickup run handed back (read it from the issue's timeline), otherwise the role you would have applied.
 
 ## Quick state override
 

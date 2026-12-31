@@ -27,14 +27,7 @@ Closing an issue without a parent, or with sibling tickets still open, changes n
 
 ## Blocked by other work
 
-An issue that only waits for other open work (a PR or in-progress issue changing the same code) is **blocked**, not unready: it keeps its label and gets a blocker, and the [pickup run](pickup-run.md) skips it until the blocker closes.
-
-- The blocker is the issue the overlapping PR closes, or the in-progress issue itself, recorded as a native `blocked_by` dependency (recipe under Wayfinding operations below).
-- When the PR closes no issue, put the PR on a `Blocked by: #<pr>` line at the end of the issue's body.
-- A PR closed without merging leaves its issue open, so that issue keeps blocking.
-- `/to-tickets` links only real dependencies, not expected overlaps.
-
-In a pickup run, `hand-back.sh <issue> blocked '<reason>' --blocker <issue>` (or `--blocker-pr <pr>`) does this and unassigns the bot; a local `/implement-issue` and `/triage` record it by hand.
+A dependency comes only from a `Blocked by` link set while planning tickets (`/to-tickets`, `/wayfinder`): a native `blocked_by` dependency (recipe under Wayfinding operations below) or a `Blocked by: #<n>` line in the body. The [pickup run](pickup-run.md) skips an issue while such a blocker is open and takes it once it closes. Nothing adds a blocker during a run: an issue whose code overlaps an open PR or in-progress issue is built in parallel, and the PR body names the overlap. `/to-tickets` links only real dependencies, not expected overlaps.
 
 ## Pull requests as a triage surface
 

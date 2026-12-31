@@ -26,6 +26,6 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 `ready-for-human` also appears on a **PR**: the [resolve-conflicts run](resolve-conflicts.md) adds it to a PR whose merge conflict it could not resolve. Later checks skip a PR carrying it; removing the label allows another try. The [repair-checks run](repair-checks.md) adds it too, after two failed attempts to fix a PR's failed checks; both runs skip a PR carrying it, and removing it resets the count of attempts.
 
-There is no `blocked` label: an issue that waits for other work keeps its label and carries a [blocker](issue-tracker.md#blocked-by-other-work) instead.
+There is no `blocked` label: an issue that waits for other work keeps its label and carries a [blocker](issue-tracker.md#blocked-by-other-work) set while planning instead.
 
 Edit the right-hand column to match whatever vocabulary you actually use.

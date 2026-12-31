@@ -42,11 +42,6 @@ class PickIssueTest(unittest.TestCase):
     def pick(self, *pages: list[dict[str, object]]) -> subprocess.CompletedProcess[str]:
         return self.pick_raw(json.dumps(list(pages)))
 
-    def check_blocked(self, number: int, *items: dict[str, object]) -> str:
-        result = self.pick_raw(json.dumps([list(items)]), "--check-blocked", str(number))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        return result.stdout.strip()
-
     def pick_raw(self, stdin: str, *extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--label", LABEL, *extra],
@@ -200,31 +195,6 @@ class PickIssueTest(unittest.TestCase):
         parent = issue(1, "2026-11-01T00:00:00Z")
         ticket = issue(5, "2026-11-05T00:00:00Z", labels=[], body="## Parent\n\n#1\n")
         self.assertPicks(self.pick([parent, ticket]), 1)
-
-    def test_check_blocked_reports_an_unassigned_ready_issue_with_an_open_native_blocker(self) -> None:
-        blocked = issue(1, "2026-11-01T00:00:00Z", issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1})
-        self.assertEqual(self.check_blocked(1, blocked), "blocked")
-
-    def test_check_blocked_reports_an_open_pull_request_on_a_blocked_by_line(self) -> None:
-        blocked = issue(1, "2026-11-01T00:00:00Z", body="Blocked by: #40")
-        self.assertEqual(self.check_blocked(1, blocked, pull_request(40, "2026-12-01T00:00:00Z")), "blocked")
-
-    def test_check_blocked_is_silent_without_an_open_blocker_or_when_still_assigned(self) -> None:
-        free = issue(1, "2026-11-01T00:00:00Z")
-        closed_blocker = issue(1, "2026-11-01T00:00:00Z", body="Blocked by: #40")
-        assigned = issue(
-            1,
-            "2026-11-01T00:00:00Z",
-            assignees=[{"login": BOT}],
-            issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1},
-        )
-        no_label = issue(
-            1, "2026-11-01T00:00:00Z", labels=[], issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1}
-        )
-        for name, item in {"free": free, "closed": closed_blocker, "assigned": assigned, "no label": no_label}.items():
-            with self.subTest(case=name):
-                self.assertEqual(self.check_blocked(1, item), "")
-        self.assertEqual(self.check_blocked(1), "")
 
     def test_fails_on_input_that_is_not_the_paginated_listing(self) -> None:
         malformed = {
