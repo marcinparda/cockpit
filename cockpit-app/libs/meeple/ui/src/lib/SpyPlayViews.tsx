@@ -53,7 +53,7 @@ export function SpyRoleView({
         type="button"
         aria-label="Hold to see your role"
         aria-pressed={held}
-        className="flex min-h-48 touch-none items-center justify-center rounded-[10px] bg-[#6d2130] p-4 text-center text-3xl font-bold text-[#f6efdf] shadow-[0_5px_0_#3d1119] outline-none select-none focus-visible:ring-4 focus-visible:ring-[#2b231a]"
+        className="bg-wine text-paper shadow-spy-card focus-visible:ring-ink flex min-h-48 touch-none items-center justify-center rounded-[10px] p-4 text-center text-3xl font-bold outline-none select-none focus-visible:ring-4"
         onPointerDown={() => setHeld(true)}
         onPointerUp={hide}
         onPointerLeave={hide}

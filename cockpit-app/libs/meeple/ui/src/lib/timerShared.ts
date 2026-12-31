@@ -1,3 +1,5 @@
+import { PLAYER_COLORS } from './palette';
+
 export interface TimerPlayer {
   name: string;
   color: string;
@@ -13,16 +15,7 @@ export interface TimerSetup {
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 
-export const COLORS = [
-  '#e11d48',
-  '#2563eb',
-  '#16a34a',
-  '#d97706',
-  '#9333ea',
-  '#0891b2',
-  '#db2777',
-  '#65a30d',
-];
+export const COLORS = PLAYER_COLORS;
 
 export function defaultName(index: number): string {
   return `Player ${index + 1}`;

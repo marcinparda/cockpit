@@ -39,7 +39,7 @@ export function HelperTable({ helpers }: HelperTableProps) {
           >
             <Link
               to={to}
-              className="flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-[#f3ead7]"
+              className="focus-visible:ring-cream flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-4"
             >
               <span
                 aria-hidden

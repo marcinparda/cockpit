@@ -84,7 +84,7 @@ export function RecordingList({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ol className="flex flex-col border-t border-dashed border-[#b7a98c] pt-2">
+        <ol className="border-rule flex flex-col border-t border-dashed pt-2">
           {recordings.map((recording, index) => (
             <Row
               key={recording.id}
@@ -101,7 +101,7 @@ export function RecordingList({
                     type="button"
                     aria-current={index === current ? 'true' : undefined}
                     onClick={() => onPlay(index)}
-                    className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1 text-left text-lg outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130]/40"
+                    className="focus-visible:ring-wine/40 flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1 text-left text-lg outline-none focus-visible:ring-4"
                   >
                     <span className="truncate">{recording.name}</span>
                     {recording.durationSeconds !== null && (
@@ -123,7 +123,7 @@ export function RecordingList({
                     <IconButton
                       label={`Delete ${recording.name}`}
                       disabled={busy}
-                      className="text-[#6d2130]"
+                      className="text-wine"
                       onClick={() => {
                         if (window.confirm(`Delete "${recording.name}"?`))
                           onDelete(index);
@@ -168,8 +168,8 @@ function Row({ recording, playing, movable, locked, children }: RowProps) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         'flex items-center gap-1',
-        playing && 'font-bold text-[#6d2130]',
-        isDragging && 'relative z-10 rounded-md bg-[#efe5d0] shadow-md',
+        playing && 'text-wine font-bold',
+        isDragging && 'bg-paper-lifted relative z-10 rounded-md shadow-md',
       )}
     >
       {movable && (
@@ -180,7 +180,7 @@ function Row({ recording, playing, movable, locked, children }: RowProps) {
           disabled={locked}
           {...attributes}
           {...listeners}
-          className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-[#7a6c55] outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130]/40 active:cursor-grabbing disabled:cursor-default disabled:opacity-40"
+          className="text-ink-faint focus-visible:ring-wine/40 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-4 active:cursor-grabbing disabled:cursor-default disabled:opacity-40"
         >
           <GripVertical aria-hidden className="size-5" />
         </button>

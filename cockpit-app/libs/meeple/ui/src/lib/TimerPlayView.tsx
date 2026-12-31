@@ -110,7 +110,7 @@ export function TimerPlayView({
         type="button"
         aria-label="End turn"
         disabled={paused}
-        className="absolute inset-0 outline-none focus-visible:ring-4 focus-visible:ring-[#f3ead7] focus-visible:ring-inset"
+        className="focus-visible:ring-cream absolute inset-0 outline-none focus-visible:ring-4 focus-visible:ring-inset"
         onClick={onTap}
       />
       <ul
@@ -129,15 +129,13 @@ export function TimerPlayView({
               className={cn(
                 'flex flex-col items-center justify-center rounded-xl p-2 leading-tight transition-shadow motion-reduce:transition-none',
                 SIDE_CLASS[seats[i].side],
-                isActive
-                  ? 'shadow-[0_0_0_4px_#f3ead7,0_8px_16px_#0007]'
-                  : 'opacity-90',
+                isActive ? 'shadow-seat-active' : 'opacity-90',
               )}
               style={{
                 ...seats[i].style,
                 backgroundColor: isActive
                   ? card.color
-                  : `color-mix(in srgb, ${card.color} 45%, #0c2d30)`,
+                  : `color-mix(in srgb, ${card.color} 45%, var(--color-felt-deep))`,
               }}
             >
               <span className="truncate [max-inline-size:100%]">
@@ -161,10 +159,8 @@ export function TimerPlayView({
           role="timer"
           aria-label="Turn time"
           className={cn(
-            'relative grid aspect-square w-[min(100%,13.5rem)] place-items-center rounded-full bg-[radial-gradient(circle_at_35%_25%,#ecc794,#bd874c)] text-center font-bold text-[#33200c]',
-            overLimit
-              ? 'shadow-[0_0_0_6px_#e8563a,0_0_0_14px_#e8563a66]'
-              : 'shadow-[0_0_0_6px_#9a6835,0_14px_22px_#0007]',
+            'text-walnut relative grid aspect-square w-[min(100%,13.5rem)] place-items-center rounded-full bg-[radial-gradient(circle_at_35%_25%,var(--color-honey-light),var(--color-honey))] text-center font-bold',
+            overLimit ? 'shadow-dial-warning' : 'shadow-dial',
           )}
         >
           <span
@@ -193,7 +189,7 @@ export function TimerPlayView({
           </div>
         </div>
 
-        <div className="pointer-events-auto flex gap-0.5 [&_button]:grid [&_button]:size-11 [&_button]:place-items-center [&_button]:rounded-full [&_button]:bg-[#0c2d30] [&_button]:text-[#f3ead7] [&_button]:outline-none [&_button]:focus-visible:ring-4 [&_button]:focus-visible:ring-[#f3ead7] [&_button:disabled]:opacity-40">
+        <div className="[&_button]:bg-felt-deep [&_button]:text-cream [&_button]:focus-visible:ring-cream pointer-events-auto flex gap-0.5 [&_button]:grid [&_button]:size-11 [&_button]:place-items-center [&_button]:rounded-full [&_button]:outline-none [&_button]:focus-visible:ring-4 [&_button:disabled]:opacity-40">
           <button
             type="button"
             aria-label={paused ? 'Resume' : 'Pause'}

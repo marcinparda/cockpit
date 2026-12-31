@@ -11,9 +11,9 @@ interface PaperSheetProps {
 /** A sheet of paper lying on the mat, for a screen with forms or lists. */
 export function PaperSheet({ title, children }: PaperSheetProps) {
   return (
-    <section className="flex flex-col gap-4 rounded-[5px] bg-[#f6efdf] px-4 pt-5 pb-4 text-[#2b231a] shadow-[0_10px_20px_#0006,0_0_0_1px_#0002]">
+    <section className="bg-paper text-ink shadow-paper-sheet flex flex-col gap-4 rounded-[5px] px-4 pt-5 pb-4">
       {title && (
-        <h1 className="font-serif text-3xl leading-none font-bold text-[#6d2130]">
+        <h1 className="text-wine font-serif text-3xl leading-none font-bold">
           {title}
         </h1>
       )}

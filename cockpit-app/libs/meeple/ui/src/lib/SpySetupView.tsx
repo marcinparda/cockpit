@@ -128,7 +128,7 @@ export function SpySetupView({
         </label>
 
         {problem && (
-          <p role="alert" className="font-bold text-[#6d2130]">
+          <p role="alert" className="text-wine font-bold">
             {problem}
           </p>
         )}

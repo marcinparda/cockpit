@@ -115,7 +115,7 @@ export function NarratorGameView({
               <p>
                 Recording {shown + 1} of {recordings.length}
               </p>
-              <p className="font-serif text-4xl leading-tight font-bold break-words text-[#6d2130]">
+              <p className="text-wine font-serif text-4xl leading-tight font-bold break-words">
                 {recording.name}
               </p>
             </>
@@ -167,7 +167,7 @@ export function NarratorGameView({
               <label
                 className={cn(
                   woodClass,
-                  'cursor-pointer focus-within:ring-4 focus-within:ring-[#6d2130]/40',
+                  'focus-within:ring-wine/40 cursor-pointer focus-within:ring-4',
                   busy && 'pointer-events-none opacity-50',
                 )}
               >
@@ -213,7 +213,7 @@ export function NarratorGameView({
         )}
 
         {error && (
-          <p role="alert" className="font-bold text-[#6d2130]">
+          <p role="alert" className="text-wine font-bold">
             {error}
           </p>
         )}
@@ -229,7 +229,7 @@ interface SectionProps {
 /** The managing part of the sheet below the list, set off by a dashed line. */
 function Section({ children }: SectionProps) {
   return (
-    <div className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3">
+    <div className="border-rule flex flex-col gap-2 border-t border-dashed pt-3">
       {children}
     </div>
   );

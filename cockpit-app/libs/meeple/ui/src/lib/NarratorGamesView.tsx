@@ -63,7 +63,7 @@ export function NarratorGamesView({
         )}
         {canCreate && (
           <form
-            className="flex flex-col gap-2 border-t border-dashed border-[#b7a98c] pt-3"
+            className="border-rule flex flex-col gap-2 border-t border-dashed pt-3"
             onSubmit={(event) => {
               event.preventDefault();
               if (name.trim()) {
@@ -86,7 +86,7 @@ export function NarratorGamesView({
           </form>
         )}
         {error && (
-          <p role="alert" className="font-bold text-[#6d2130]">
+          <p role="alert" className="text-wine font-bold">
             {error}
           </p>
         )}
