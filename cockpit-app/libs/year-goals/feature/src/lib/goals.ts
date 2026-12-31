@@ -1,4 +1,5 @@
 import type { GoalFormat, YearGoal } from '@cockpit-app/year-goals-data-access';
+import { hasTarget } from './goalTypes';
 
 /** Ring colours, one per goal in turn. */
 const COLORS = [
@@ -74,7 +75,7 @@ export type GoalFormErrors = Partial<Record<keyof GoalFormValues, string>>;
 export function validateGoalForm(values: GoalFormValues): GoalFormErrors {
   const errors: GoalFormErrors = {};
   if (!values.name.trim()) errors.name = 'Name is required';
-  if (values.type === 'steps') {
+  if (values.type && !hasTarget(values.type)) {
     if (values.steps !== undefined && stepNames(values.steps).length === 0) {
       errors.steps = 'Add at least one step';
     }

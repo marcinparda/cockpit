@@ -7,6 +7,7 @@ import {
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
 import { formatValue, goalFormat, parseValue, targetText } from './goals';
+import { hasTarget } from './goalTypes';
 
 const SELECT_CLASS =
   'border-input bg-background focus-visible:ring-ring h-11 rounded-md border px-3 text-base focus-visible:ring-2 focus-visible:outline-none';
@@ -93,7 +94,7 @@ function CopyChoice({ from, to, existing }: CopyChoiceProps) {
     setCopied(null);
     const payload = [];
     for (const goal of chosen) {
-      if (goal.type === 'steps') {
+      if (!hasTarget(goal.type)) {
         payload.push({ goal_id: goal.id });
         continue;
       }
@@ -138,7 +139,7 @@ function CopyChoice({ from, to, existing }: CopyChoiceProps) {
                 {targetText(goal)}
               </span>
             </label>
-            {goal.type !== 'steps' && (
+            {hasTarget(goal.type) && (
               <input
                 aria-label={`Target of ${goal.name}`}
                 value={targetOf(goal)}
