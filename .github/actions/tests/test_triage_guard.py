@@ -111,6 +111,57 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("gh issue create --title t --body \"$(cat f)\""), 0)
         self.assertEqual(self.bash("gh issue view 6 2>&1"), 0)
 
+    def test_known_ways_around_the_guard_are_blocked(self) -> None:
+        for command in (
+            "gh -R marcinparda/cockpit issue close 6",
+            "gh --repo marcinparda/cockpit issue close 6",
+            "gh --hostname github.com issue close 6",
+            "/usr/bin/gh issue close 6",
+            ">/dev/null gh issue close 6",
+            "2>/dev/null gh issue close 6",
+            "> out.txt gh issue close 6",
+            "timeout 30 gh issue close 6",
+            "timeout -k 5 -s KILL 30 gh issue close 6",
+            "time gh issue close 6",
+            "nohup gh issue close 6",
+            "env -u FOO BAR=1 gh issue close 6",
+            "nice -n 5 timeout 3 gh issue close 6",
+            "g=gh; $g issue close 6",
+            "g=gh && ${g} issue close 6",
+            '"$g" issue close 6',
+            "GH_REPO=other/repo gh issue close 5",
+            "gh issue close 5 --repo other/repo",
+            "echo $(g''h issue close 6)",
+            "echo $(gh  -R x issue close 6)",
+            "echo 6 | xargs gh issue close",
+            "bash script.sh",
+            "bash $RUNNER_TEMP/close.sh",
+            "sh -c 'gh  issue close 6'",
+            "source close.sh",
+            "./close.sh",
+            "$RUNNER_TEMP/close.sh",
+            "gh issue",
+            "gh issue develop 6",
+        ):
+            self.assertEqual(self.bash(command), 2, command)
+
+    def test_what_a_normal_run_needs_passes(self) -> None:
+        for command in (
+            "gh pr list --state merged --base master --json number",
+            "gh pr view 3 --json body,comments",
+            "gh issue list --state all --search 'Weekly follow-up triage in:title'",
+            "gh issue view 6 --json body,comments",
+            "gh -R marcinparda/cockpit issue view 6",
+            "gh issue create --title t --body-file f",
+            "gh issue edit 5 --body-file f",
+            "gh issue close 5",
+            "timeout 30 gh issue view 5",
+            "gh issue view 6 2>/dev/null",
+            "git ls-files | head",
+            MARK + "'text'",
+        ):
+            self.assertEqual(self.bash(command), 0, command)
+
     def test_unbalanced_quotes_block(self) -> None:
         self.assertEqual(self.bash("echo 'abc"), 2)
         self.assertEqual(self.bash('echo "abc'), 2)
