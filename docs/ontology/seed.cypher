@@ -283,7 +283,7 @@ MERGE (:CIPipeline {id: 'ci:app_deploy_prod', name: 'Deploy App to Production', 
 
 // --- Registry & Target ---
 MERGE (:Registry {id: 'registry:ghcr', name: 'GitHub Container Registry', url: 'ghcr.io/marcinparda'});
-MERGE (:DeployTarget {id: 'target:pi', name: 'Raspberry Pi', architecture: 'arm64', accessMethod: 'SSH via Cloudflare Tunnel', deployMechanism: 'shell scripts run via nohup, result polled from /tmp/deploy.exit'});
+MERGE (:DeployTarget {id: 'target:pi', name: 'Raspberry Pi', architecture: 'arm64', accessMethod: 'SSH via Cloudflare Tunnel', deployMechanism: 'shell scripts run via the run-pi-deploy action: nohup, one deploy at a time under a flock lock, per-run env, log and exit files in ~/.deploy, result polled from ~/.deploy/<run id>.exit'});
 
 // ============================================================
 // RELATIONSHIPS
