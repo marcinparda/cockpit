@@ -3,7 +3,7 @@
 ### One JSON Object Per Line, on Stdout
 Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py)
 
-`configure_logging()` (`src/core/logging.py`, called from `main.py`) sends every log line to stdout as one JSON object with `time`, `level`, `logger` and `message`. `extra=` fields are added as keys, so never pass a name that clashes with a `LogRecord` field such as `name` (ruff G101 catches it). An exception goes into one `exception` string, stack trace included. uvicorn's own lines are JSON too; its access log is off, because it writes the raw URL with its query values. The API doesn't talk to a log store.
+`configure_logging()` (`src/core/logging.py`, called from `main.py`) sends every log line to stdout as one JSON object with `time`, `level`, `logger` and `message`. `extra=` fields are added as keys, so never pass a name that clashes with a `LogRecord` field such as `name` (ruff G101 catches it). The `message`, after its arguments are filled in, is masked (`src/common/redaction.py`); `extra` fields are not, so never put personal data in one. An exception goes into one `exception` string, stack trace included, masked too. Log a caught error by its class name (`type(error).__name__`), not its text. uvicorn's own lines are JSON too; its access log is off, because it writes the raw URL with its query values. The API doesn't talk to a log store.
 
 ### The Request ID Is the OpenTelemetry Trace ID
 Enforced by: test (cockpit-api/src/tests/common/test_request_logging.py)

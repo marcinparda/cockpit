@@ -201,3 +201,42 @@ def test_configure_logging_writes_json_for_the_web_servers_own_lines(capsys, res
     assert [line["message"] for line in lines] == ["Started server process [1]", "failed"]
     assert lines[0]["logger"] == "uvicorn.error"
     assert "Traceback" in lines[1]["exception"]
+
+
+def test_a_log_message_is_masked_after_its_arguments_are_filled_in(log_lines):
+    logger = logging.getLogger("probe.message")
+    logger.info("login of jane@example.com with Bearer tok-secret-value-123 [parameters: ('hunter2-password',)]")
+    logger.info("user %s sent %s", "jane@example.com", "Bearer tok-secret-value-123")
+    logger.info("params %s", "[parameters: ('hunter2-password',)]")
+
+    output = log_lines.getvalue()
+    for secret in SECRET_VALUES:
+        assert secret not in output
+    assert "[email]" in parsed(log_lines)[1]["message"]
+
+
+async def test_a_jwt_error_during_token_validation_is_logged_by_class_only(probe_client, log_lines, monkeypatch):
+    from jose import JWTError
+
+    from src.common.middleware import jwt_validation
+
+    class _Session:
+        async def __aenter__(self):
+            return object()
+
+        async def __aexit__(self, *exc):
+            return False
+
+    async def raise_jwt_error(*_args):
+        raise JWTError("bad token for hunter2-password")
+
+    monkeypatch.setattr(jwt_validation.jwt_codec, "extract_token_id", lambda _t: "jti")
+    monkeypatch.setattr(jwt_validation, "async_session_maker", lambda: _Session())
+    monkeypatch.setattr(jwt_validation.tokens_service, "is_access_token_valid", raise_jwt_error)
+
+    response = await probe_client.get("/probe/ok/1", cookies={"access_token": "whatever"})
+
+    assert response.status_code == 200
+    warnings = [line for line in parsed(log_lines) if line["level"] == "WARNING"]
+    assert [line["message"] for line in warnings] == ["JWT error during token validation: JWTError"]
+    assert "hunter2-password" not in log_lines.getvalue()

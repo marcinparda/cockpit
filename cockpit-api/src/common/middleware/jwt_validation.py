@@ -71,6 +71,6 @@ class JWTValidationMiddleware(BaseHTTPMiddleware):
             except DatabaseError:
                 logging.getLogger(__name__).exception("Database error during token validation")
             except JWTError as jwt_error:
-                logging.getLogger(__name__).warning(f"JWT error during token validation: {jwt_error!s}")
+                logging.getLogger(__name__).warning("JWT error during token validation: %s", type(jwt_error).__name__)
 
         return await call_next(request)
