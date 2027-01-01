@@ -1,6 +1,7 @@
 # The reservations demo stack. Only the gateway and the frontend publish ports; Reservations, Payments,
 # RabbitMQ and the databases are reachable from inside the compose network only.
-name: reservations-demo
+# `make check-reservations-demo` overrides the name and the ports (see check.sh) so it runs next to `make demo-up`.
+name: ${COMPOSE_PROJECT_NAME:-reservations-demo}
 
 x-python-healthcheck: &python-healthcheck
   test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -94,9 +95,9 @@ services:
       # A fixed development secret: the demo is local only and never deployed.
       SESSION_SECRET: reservations-demo-local-secret
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-3600}
-      FRONTEND_ORIGIN: http://localhost:4400
+      FRONTEND_ORIGIN: http://localhost:${FRONTEND_PORT:-4400}
     ports:
-      - "8400:8000"
+      - "${GATEWAY_PORT:-8400}:8000"
     depends_on:
       gateway-db:
         condition: service_healthy
@@ -110,9 +111,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_GATEWAY_URL: http://localhost:8400
+        VITE_GATEWAY_URL: http://localhost:${GATEWAY_PORT:-8400}
     ports:
-      - "4400:80"
+      - "${FRONTEND_PORT:-4400}:80"
     depends_on:
       gateway:
         condition: service_healthy

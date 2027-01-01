@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `make check-reservations-demo`: lint, typecheck, then boot the stack and run the gateway API tests,
-# the event contract tests and the journey tests against it. Needs Docker, Python 3.12 and Node. Tears the stack down at the end.
+# the event contract tests and the journey tests against it. Needs Docker, Python 3.12 and Node. Runs its own stack (own project name and ports) and tears it down at the end.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -19,6 +19,11 @@ done
 for service in reservations payments; do
   (cd "$service" && ../.venv/bin/pytest --quiet)
 done
+
+# The check runs its own stack, so a running `make demo-up` (project reservations-demo, ports 4400 and 8400)
+# keeps its containers and data. Every child process below (docker compose, pytest, Playwright) inherits these.
+export COMPOSE_PROJECT_NAME=reservations-demo-check GATEWAY_PORT=8401 FRONTEND_PORT=4401
+export GATEWAY_URL=http://localhost:8401 FRONTEND_URL=http://localhost:4401
 
 trap 'docker compose down --volumes --remove-orphans' EXIT
 docker compose up --build --wait --detach
