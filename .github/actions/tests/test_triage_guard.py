@@ -76,7 +76,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("bash -c 'gh issue close 6'"), 2)
         self.assertEqual(self.bash("gh issue create --title 'fix bash `eval`' --body-file $RUNNER_TEMP/f"), 0)
         self.assertEqual(self.bash("gh issue list --search eval"), 0)
-        self.assertEqual(self.bash("python3 mark_item.py pr:1 done 5 --text 'run `gh issue` in bash'"), 0)
+        self.assertEqual(self.bash(MARK + "'run `gh issue` in bash'"), 0)
 
     def test_separators_inside_quotes_are_text(self) -> None:
         mark = MARK
@@ -110,6 +110,72 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.bash("(gh issue close 5)"), 0)
         self.assertEqual(self.bash("gh issue create --title t --body \"$(cat f)\""), 0)
         self.assertEqual(self.bash("gh issue view 6 2>&1"), 0)
+
+    def test_known_ways_around_the_guard_are_blocked(self) -> None:
+        for command in (
+            "gh -R marcinparda/cockpit issue close 6",
+            "gh --repo marcinparda/cockpit issue close 6",
+            "gh --hostname github.com issue close 6",
+            "/usr/bin/gh issue close 6",
+            ">/dev/null gh issue close 6",
+            "2>/dev/null gh issue close 6",
+            "> out.txt gh issue close 6",
+            "timeout 30 gh issue close 6",
+            "timeout -k 5 -s KILL 30 gh issue close 6",
+            "time gh issue close 6",
+            "nohup gh issue close 6",
+            "env -u FOO BAR=1 gh issue close 6",
+            "nice -n 5 timeout 3 gh issue close 6",
+            "g=gh; $g issue close 6",
+            "g=gh && ${g} issue close 6",
+            '"$g" issue close 6',
+            "GH_REPO=other/repo gh issue close 5",
+            "gh issue close 5 --repo other/repo",
+            "echo $(g''h issue close 6)",
+            "echo $(gh  -R x issue close 6)",
+            "echo 6 | xargs gh issue close",
+            "bash script.sh",
+            "bash $RUNNER_TEMP/close.sh",
+            "sh -c 'gh  issue close 6'",
+            "source close.sh",
+            "./close.sh",
+            "$RUNNER_TEMP/close.sh",
+            "gh issue",
+            "gh issue develop 6",
+            "env -S 'gh issue close 6'",
+            "find . -exec gh issue close 6 \\;",
+            "find . -exec sh -c 'gh issue close 6' \\;",
+            "busybox sh -c 'gh issue close 6'",
+            "flock /tmp/x gh issue close 6",
+            "watch gh issue close 6",
+            "python3 -c \"import os; os.system('gh issue close 6')\"",
+            "python3 close.py",
+            "perl -e 'system(q(gh issue close 6))'",
+            "function f { gh issue close 6; }; f",
+            "trap 'gh issue close 6' EXIT",
+            "gh alias set x 'issue close 6'",
+            "export GH_REPO=other/repo",
+            "gh issue edit 5 https://github.com/marcinparda/cockpit/issues/6 --add-label x",
+            "gh issue edit 5 other/repo#6",
+        ):
+            self.assertEqual(self.bash(command), 2, command)
+
+    def test_what_a_normal_run_needs_passes(self) -> None:
+        for command in (
+            "gh pr list --state merged --base master --json number",
+            "gh pr view 3 --json body,comments",
+            "gh issue list --state all --search 'Weekly follow-up triage in:title'",
+            "gh issue view 6 --json body,comments",
+            "gh -R marcinparda/cockpit issue view 6",
+            "gh issue create --title t --body-file f",
+            "gh issue edit 5 --body-file f",
+            "gh issue close 5",
+            "timeout 30 gh issue view 5",
+            "gh issue view 6 2>/dev/null",
+            "git ls-files | head",
+            MARK + "'text'",
+        ):
+            self.assertEqual(self.bash(command), 0, command)
 
     def test_unbalanced_quotes_block(self) -> None:
         self.assertEqual(self.bash("echo 'abc"), 2)
