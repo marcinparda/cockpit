@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from pydantic import ValidationError
@@ -15,6 +16,8 @@ from app.events import (
     payment_succeeded,
 )
 from app.messaging import Envelope, UnknownContract, first_time
+
+logger = logging.getLogger(__name__)
 
 PAYMENT_REQUESTS_QUEUE = "payments.payment-requests"
 PAYMENT_REQUESTS_KEY = "payment.requested"
@@ -34,13 +37,15 @@ def parse(envelope: Envelope) -> PaymentRequestedV1:
 
 
 async def handle_payment_request(envelope: Envelope) -> None:
-    """Charge once and announce the result (succeeded or failed). Delivered twice, it charges once: the message is
-    recorded in the same transaction as the payment and its event, and a reservation can have only one payment row."""
+    """Charge once and announce the result (succeeded or failed). Asked twice for one reservation (the same message
+    redelivered, or a new message id), it charges once: the payment row is claimed before the provider is called, and
+    a reservation can have only one payment row."""
     request = parse(envelope)
     async with session_maker() as session:
         if not await first_time(session, envelope.message_id):
             return
-        accepted = provider.charge(request.payment_method, request.amount_cents)
+        # Claim the reservation first: the unique key makes a concurrent request for it wait for this transaction,
+        # then find the row and do nothing, so the provider is only called by the request that holds the claim.
         payment_id = await session.scalar(
             insert(Payment)
             .values(
@@ -50,12 +55,24 @@ async def handle_payment_request(envelope: Envelope) -> None:
                 amount_cents=request.amount_cents,
                 currency=request.currency,
                 method=request.payment_method,
-                status="succeeded" if accepted else "declined",
+                status="pending",
             )
             .on_conflict_do_nothing(index_elements=[Payment.reservation_id])
             .returning(Payment.id)
         )
         if payment_id is not None:
+            accepted = provider.charge(request.payment_method, request.amount_cents)
+            logger.info(
+                "Charged the payment provider",
+                extra={
+                    "reservation_id": str(request.reservation_id),
+                    "payment_id": str(payment_id),
+                    "accepted": accepted,
+                },
+            )
+            await session.execute(
+                update(Payment).where(Payment.id == payment_id).values(status="succeeded" if accepted else "declined")
+            )
             if accepted:
                 session.add(
                     payment_succeeded(PaymentSucceededV1(payment_id=payment_id, reservation_id=request.reservation_id))
