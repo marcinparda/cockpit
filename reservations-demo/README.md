@@ -29,7 +29,8 @@ Frontend: <http://localhost:4400>. Gateway: <http://localhost:8400> (`/docs` for
 ```bash
 make demo-record    # boots a fresh stack, plays the three scenarios, writes media/, tears the stack down
 make demo-logs      # follow the logs of every service
-make demo-dlq       # list dead-lettered messages; make demo-dlq-requeue sends them back
+make demo-dlq       # list dead-lettered messages (they stay on the queue)
+make demo-dlq-requeue [ID=<message id>]   # send all of them back, or only the one with that id
 make check-reservations-demo   # lint, typecheck, API and journey tests against a booted stack
 ```
 
@@ -95,6 +96,7 @@ flowchart TD
   expired -->|late payment.succeeded| refund[payment.refund_requested]
   refund --> refunded[payment refunded]
   msg[a handler raises] --> retry1[retry queue 1s] --> retry2[retry queue 2s] --> retry3[retry queue 4s] --> dlq[dead-letter queue<br/>make demo-dlq-requeue]
+  unknown[a message no contract describes] --> dlq
 ```
 
 ## Decisions and their trade-offs
@@ -111,7 +113,7 @@ flowchart TD
 
 **Simultaneous holds.** Holding is one `UPDATE seats SET status = 'held' WHERE id = ... AND status = 'free'`. Postgres locks the row, so of many requests exactly one updates it and the rest get 409, on any number of Reservations instances (Compose runs two). The price: the database is the point of agreement, so Reservations scales with its database, not beyond it. Holds expire in a loop that uses the same kind of conditional update.
 
-**Retries and a dead-letter queue.** A failing message is republished to retry queues whose TTL doubles each try, so it never blocks the queue; after the last retry it stays in a dead-letter queue for a person to inspect and send back. The price: messages can be reordered by retries, so handlers must not depend on order.
+**Retries and a dead-letter queue.** A failing message is republished to retry queues whose TTL doubles each try, so it never blocks the queue; after the last retry it stays in a dead-letter queue for a person to inspect and send back. A message no contract describes (unknown envelope, type, version or data) cannot succeed on a retry, so it goes to the dead-letter queue at once, with its error, instead of being lost. Listing the queue never drains it: each message is looked at one at a time and put back at the end, so they stay available to others; `requeue` takes an optional message id and sends back only that message, and an unknown id sends nothing and fails. The price: messages can be reordered by retries, so handlers must not depend on order.
 
 **One request identifier.** The gateway creates an id per request, passes it to services and puts it in every event, so `docker compose logs | grep <id>` follows one reservation across services. The price: every service must carry the id through its handlers and messages.
 

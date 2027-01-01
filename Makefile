@@ -159,12 +159,21 @@ demo-logs:
 demo-record:
 	@reservations-demo/record.sh
 
-# Messages that kept failing (after MAX_RETRIES retries) wait in a dead-letter queue: list them, or send them back.
+# Messages that kept failing (after MAX_RETRIES retries) and messages no contract describes wait in a dead-letter queue.
+# demo-dlq lists them without taking them off the queue; demo-dlq-requeue sends them all back, or one with ID=<message id>
+# (an unknown id sends nothing back and fails).
 demo-dlq:
 	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq list; done
 
 demo-dlq-requeue:
-	cd reservations-demo && for service in reservations payments; do docker compose exec -T $$service python -m app.dlq requeue; done
+	@cd reservations-demo && if [ -z "$(ID)" ]; then \
+		for service in reservations payments; do docker compose exec -T $$service python -m app.dlq requeue || exit 1; done; \
+	else \
+		sent=; for service in reservations payments; do \
+			docker compose exec -T $$service python -m app.dlq requeue "$(ID)" 2>/dev/null && sent=1; \
+		done; \
+		[ -n "$$sent" ] || { echo "No dead-lettered message with id $(ID); nothing was sent back" >&2; exit 1; }; \
+	fi
 
 # ── Journey tests (docs/standards/testing/test-writing.md#test-tiers) ────────
 # Boots a fresh API dev stack (API, Postgres, Redis; data volumes reset), runs the migrations (they
