@@ -1,3 +1,4 @@
+import { HttpError } from '@cockpit-app/common-shared-data-access';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import {
   fetchRegistry,
@@ -14,7 +15,10 @@ const { mockGetRequest, mockPutRequest } = vi.hoisted(() => ({
   mockPutRequest: vi.fn(),
 }));
 
-vi.mock('@cockpit-app/common-shared-data-access', () => ({
+vi.mock('@cockpit-app/common-shared-data-access', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@cockpit-app/common-shared-data-access')
+  >()),
   baseApi: {
     getRequest: mockGetRequest,
     putRequest: mockPutRequest,
@@ -46,7 +50,7 @@ describe('presetApi', () => {
   });
 
   it('should return empty array when registry returns 404', async () => {
-    mockGetRequest.mockRejectedValue(new Error('HTTP 404: Not Found'));
+    mockGetRequest.mockRejectedValue(new HttpError(404, 'Not Found', ''));
     const result = await fetchRegistry();
     expect(result).toEqual([]);
   });
@@ -81,17 +85,17 @@ describe('presetApi', () => {
   });
 
   it('rethrows registry errors other than 404', async () => {
-    mockGetRequest.mockRejectedValue(new Error('HTTP 500: Server Error'));
+    mockGetRequest.mockRejectedValue(new HttpError(500, 'Server Error', ''));
     await expect(fetchRegistry()).rejects.toThrow('HTTP 500');
   });
 
   it('returns null for a preset section that is not stored (404)', async () => {
-    mockGetRequest.mockRejectedValue(new Error('HTTP 404: Not Found'));
+    mockGetRequest.mockRejectedValue(new HttpError(404, 'Not Found', ''));
     await expect(fetchPresetSection('my-preset', 'header')).resolves.toBeNull();
   });
 
   it('rethrows preset section errors other than 404', async () => {
-    mockGetRequest.mockRejectedValue(new Error('HTTP 500: Server Error'));
+    mockGetRequest.mockRejectedValue(new HttpError(500, 'Server Error', ''));
     await expect(fetchPresetSection('my-preset', 'header')).rejects.toThrow(
       'HTTP 500',
     );
@@ -102,7 +106,7 @@ describe('presetApi', () => {
       if (endpoint.endsWith('/header')) {
         return createEnvelopeMock({ data: { name: 'Me' } });
       }
-      throw new Error('HTTP 404: Not Found');
+      throw new HttpError(404, 'Not Found', '');
     });
     mockPutRequest.mockResolvedValue(mockEnvelope);
 

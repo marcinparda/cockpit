@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
-import { fetcher } from './fetcher';
+import { fetcher, HttpError } from './fetcher';
 
 const { mockRefreshAccessToken, mockLogout } = vi.hoisted(() => ({
   mockRefreshAccessToken: vi.fn(),
@@ -136,6 +136,30 @@ describe('fetcher', () => {
     await expect(
       fetcher({ url: '/api/test', responseDataSchema: schema }),
     ).rejects.toThrow('HTTP 500');
+  });
+
+  it('should throw an HttpError with the status and the body', async () => {
+    const schema = z.object({ id: z.number() });
+    const resp = {
+      status: 500,
+      ok: false,
+      statusText: 'Internal Server Error',
+      text: vi.fn().mockResolvedValue('server error'),
+      json: vi.fn(),
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(resp));
+
+    const error = await fetcher({
+      url: '/api/test',
+      responseDataSchema: schema,
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({ status: 500, body: 'server error' });
+    expect((error as Error).message).toBe(
+      'HTTP 500: Internal Server Error - server error',
+    );
   });
 
   it('should throw ZOD ERROR on Zod parse error', async () => {

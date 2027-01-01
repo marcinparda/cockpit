@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { baseApi } from '@cockpit-app/common-shared-data-access';
+import { baseApi, HttpError } from '@cockpit-app/common-shared-data-access';
 import { PresetRegistry, SectionKey } from '@cockpit-app/cv-util';
 import { CV_ENDPOINTS } from './endpoints';
 
@@ -23,7 +23,7 @@ export async function fetchRegistry(): Promise<PresetRegistry> {
     );
     return envelope.data as PresetRegistry;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('HTTP 404')) {
+    if (error instanceof HttpError && error.status === 404) {
       return [];
     }
     throw error;
@@ -47,7 +47,7 @@ export async function fetchPresetSection(
     const envelope = await baseApi.getRequest(endpoint, storeEnvelopeSchema);
     return envelope.data;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('HTTP 404')) {
+    if (error instanceof HttpError && error.status === 404) {
       return null;
     }
     throw error;

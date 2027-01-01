@@ -2,10 +2,16 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUser } from '@cockpit-app/shared-react-data-access';
-import { logoutAndRedirect } from '@cockpit-app/common-shared-data-access';
+import {
+  HttpError,
+  logoutAndRedirect,
+} from '@cockpit-app/common-shared-data-access';
 import { MeepleGate } from './MeepleGate';
 
-vi.mock('@cockpit-app/common-shared-data-access', () => ({
+vi.mock('@cockpit-app/common-shared-data-access', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@cockpit-app/common-shared-data-access')
+  >()),
   logoutAndRedirect: vi.fn(),
 }));
 vi.mock('@cockpit-app/shared-react-data-access', () => ({ useUser: vi.fn() }));
@@ -34,7 +40,7 @@ function renderGate(path = '/') {
   );
 }
 
-const expired = new Error('HTTP 401: Unauthorized');
+const expired = new HttpError(401, 'Unauthorized', '');
 const offline = new TypeError('Failed to fetch');
 
 describe('MeepleGate', () => {

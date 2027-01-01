@@ -1,3 +1,4 @@
+import { HttpError } from '@cockpit-app/common-shared-data-access';
 import {
   act,
   cleanup,
@@ -268,7 +269,7 @@ describe('NarratorPage', () => {
   it('shows the owner an error when an upload is rejected, and adds nothing', async () => {
     mocks.access = { create: true, update: true, delete: true };
     mocks.uploadRecording.mutateAsync.mockRejectedValue(
-      new Error('HTTP 415: x - {"detail":"Only audio files are accepted"}'),
+      new HttpError(415, 'x', '{"detail":"Only audio files are accepted"}'),
     );
     open();
 

@@ -4,7 +4,10 @@ import '@testing-library/jest-dom';
 import App from './app';
 import { useUser } from '@cockpit-app/shared-react-data-access';
 
-vi.mock('@cockpit-app/common-shared-data-access', () => ({
+vi.mock('@cockpit-app/common-shared-data-access', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@cockpit-app/common-shared-data-access')
+  >()),
   logoutAndRedirect: vi.fn(),
 }));
 vi.mock('@cockpit-app/shared-react-data-access', () => ({
