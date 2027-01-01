@@ -3,6 +3,7 @@ import {
   useYearGoalMutations,
   type YearGoal,
 } from '@cockpit-app/year-goals-data-access';
+import { tidyNumber } from '@cockpit-app/year-goals-ui';
 import {
   amountTextInMonth,
   draftProblem,
@@ -43,7 +44,7 @@ export function useMonthDrafts(goals: YearGoal[], month: number) {
   const step = (goal: YearGoal, by: 1 | -1) => {
     const value = parseValue(draftOf(goal).amount, 'number') ?? 0;
     const next = Math.max(0, value + by);
-    change(goal, { amount: next === 0 ? '' : String(next) });
+    change(goal, { amount: next === 0 ? '' : String(tidyNumber(next)) });
   };
 
   const reset = () => {

@@ -10,6 +10,7 @@ import {
   LazyGoalMonthsChart,
   ProgressPop,
   LINK_TAP,
+  tidyNumber,
 } from '@cockpit-app/year-goals-ui';
 import { StepsSection } from './StepsSection';
 import {
@@ -90,7 +91,7 @@ export function GoalPage() {
         ) : goal.type === 'counter' ? (
           <p className="text-muted-foreground text-sm">
             <ProgressPop value={goal.total ?? 0}>
-              {goal.total ?? 0} of {goal.target}
+              {tidyNumber(goal.total ?? 0)} of {tidyNumber(goal.target)}
               {unit} in {goal.year}
               {goal.achieved ? '. Achieved.' : '.'}
             </ProgressPop>
@@ -103,7 +104,7 @@ export function GoalPage() {
         )}
         {goal.starting_amount > 0 && (
           <p className="text-muted-foreground text-sm">
-            Starting amount: {goal.starting_amount}
+            Starting amount: {tidyNumber(goal.starting_amount)}
             {unit}, not part of any month.
           </p>
         )}

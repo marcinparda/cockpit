@@ -186,6 +186,70 @@ describe('PlanPage', () => {
     expect(createCategory.mutateAsync).toHaveBeenCalledWith('Culture');
   });
 
+  it('uses the category created by a failed save when saving again', async () => {
+    createGoal.mutateAsync.mockRejectedValueOnce(new Error('boom'));
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fill('Category', '__new__');
+    fill('New category name', 'Culture');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+    expect(await screen.findByText(/could not be saved/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledTimes(2),
+    );
+    expect(createGoal.mutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category_id: 'new-cat' }),
+    );
+    expect(createCategory.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses an existing category typed as a new one', async () => {
+    vi.mocked(dataAccess.useGoalCategories).mockReturnValue({
+      data: [createGoalCategoryMock({ id: 'c1', name: 'Culture' })],
+    } as never);
+    render(<PlanPage />);
+
+    fill('Name', '30 films');
+    fill('Target', '30');
+    fill('Category', '__new__');
+    fill('New category name', ' culture ');
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
+
+    await waitFor(() =>
+      expect(createGoal.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ category_id: 'c1' }),
+      ),
+    );
+    expect(createCategory.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('creates a category and reuses it when saving an edit fails once', async () => {
+    mockData([createGoalMock({ name: 'Films' })]);
+    updateGoal.mutateAsync.mockRejectedValueOnce(new Error('boom'));
+    render(<PlanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Films' }));
+    fill('Category', '__new__');
+    fill('New category name', 'Culture');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText(/could not be saved/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateGoal.mutateAsync).toHaveBeenCalledTimes(2),
+    );
+    expect(updateGoal.mutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category_id: 'new-cat' }),
+    );
+    expect(createCategory.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
   it('uses an existing category', async () => {
     vi.mocked(dataAccess.useGoalCategories).mockReturnValue({
       data: [createGoalCategoryMock({ id: 'c1', name: 'Culture' })],

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { usePrefersReducedMotion } from '@cockpit-app/shared-react-ui';
+import { tidyNumber } from './tidyNumber';
 
 interface ProgressPopProps {
   /** The progress this wraps; the animation plays each time it goes up. */
@@ -58,7 +59,7 @@ export function ProgressPop({ value, children, className }: ProgressPopProps) {
             style={{ animation: 'progress-fly 0.9s ease-out forwards' }}
             onAnimationEnd={() => setPop(null)}
           >
-            +{pop.delta}
+            +{tidyNumber(pop.delta)}
           </span>
           {BURST.map((angle) => (
             <span

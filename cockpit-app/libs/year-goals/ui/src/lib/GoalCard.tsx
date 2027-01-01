@@ -4,6 +4,7 @@ import { NoProgressMark } from './NoProgressMark';
 import { LINK_TAP } from './touch';
 import { ProgressPop } from './ProgressPop';
 import { ProgressRing } from './ProgressRing';
+import { tidyNumber } from './tidyNumber';
 
 interface CardPace {
   /** Ahead of the plan when positive, behind when negative. */
@@ -16,12 +17,12 @@ interface CardPace {
 function paceText(pace: CardPace, unit?: string | null): string {
   const suffix = unit ? ` ${unit}` : '';
   if (pace.difference > 0) {
-    return `${pace.difference}${suffix} ahead of the plan`;
+    return `${tidyNumber(pace.difference)}${suffix} ahead of the plan`;
   }
   if (pace.difference === 0) return 'Right on the plan';
-  const behind = `${-pace.difference}${suffix} behind the plan`;
+  const behind = `${tidyNumber(-pace.difference)}${suffix} behind the plan`;
   return pace.neededPerMonth
-    ? `${behind}. ${pace.neededPerMonth}${suffix} a month is enough to finish in time`
+    ? `${behind}. ${tidyNumber(pace.neededPerMonth)}${suffix} a month is enough to finish in time`
     : behind;
 }
 
@@ -64,7 +65,9 @@ export function GoalCard({
   onUndo,
   canUndo = false,
 }: GoalCardProps) {
-  const left = Math.max(0, target - total);
+  const left = tidyNumber(Math.max(0, target - total));
+  const shownTotal = tidyNumber(total);
+  const shownTarget = tidyNumber(target);
   return (
     <article
       aria-label={name}
@@ -73,12 +76,12 @@ export function GoalCard({
       <ProgressRing
         fraction={total / target}
         color={color}
-        label={`${total} of ${target}`}
+        label={`${shownTotal} of ${shownTarget}`}
       >
         <ProgressPop value={total}>
-          <span className="text-3xl leading-none font-bold">{total}</span>
+          <span className="text-3xl leading-none font-bold">{shownTotal}</span>
         </ProgressPop>
-        <span className="text-muted-foreground text-sm">of {target}</span>
+        <span className="text-muted-foreground text-sm">of {shownTarget}</span>
       </ProgressRing>
       <h3 className="text-center font-semibold">
         {detailTo ? (
