@@ -6,10 +6,6 @@ body. A `spec` issue is also skipped while any of its tickets is open: an open i
 `## Parent` section links it (or a native sub-issue not yet completed). The pickup run:
 docs/agents/pickup-run.md.
 
-With `--check-blocked <n>` it prints `blocked` instead when issue <n> is open, carries the pickup
-label, has no assignee and waits on an open blocker, the ending of a run that set an overlapping
-issue aside.
-
 Reads stdin: the output of `gh api --paginate --slurp "repos/<repo>/issues?state=open"`, a list
 of pages, each a list of open issues and pull requests. Closed issues are not in that listing,
 so a `Blocked by` reference missing from it counts as closed.
@@ -131,16 +127,6 @@ def pick(open_items: list[Issue], label: str) -> int | None:
     return min(pickable, key=lambda item: (item["created_at"], item["number"]))["number"]
 
 
-def is_set_aside(open_items: list[Issue], label: str, number: int) -> bool:
-    """Issue `number` is open, carries the pickup label, is unassigned and waits on an open blocker."""
-    open_numbers = {item["number"] for item in open_items}
-    for item in open_items:
-        if item["number"] == number and "pull_request" not in item:
-            names = {lbl["name"] for lbl in item["labels"]}
-            return label in names and not item["assignees"] and is_blocked(item, open_numbers)
-    return False
-
-
 def check_item(item: object) -> Issue:
     """The listing item as an Issue; ListingError when a field this script reads is wrong."""
     if not isinstance(item, dict):
@@ -195,7 +181,6 @@ def read_listing(raw: str) -> list[Issue]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--label", required=True, help="label that marks an issue ready for pickup")
-    parser.add_argument("--check-blocked", type=int, metavar="N", help="print `blocked` when issue N waits on an open blocker")
     args = parser.parse_args()
 
     try:
@@ -203,10 +188,6 @@ def main() -> int:
     except ValueError as error:
         print(f"pick_issue: stdin is not the open-issue listing: {error}", file=sys.stderr)
         return 2
-    if args.check_blocked is not None:
-        if is_set_aside(open_items, args.label, args.check_blocked):
-            print("blocked")
-        return 0
     number = pick(open_items, args.label)
     if number is not None:
         print(number)

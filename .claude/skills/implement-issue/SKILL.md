@@ -22,20 +22,13 @@ The **spec** comes from one of two sources:
 Then check for related work before building:
 
 - Read the parent spec and every ticket the issue links (`Blocked by`, `## Parent`, mentions).
-- List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`) and look for any, other than this issue and its own PR, touching the same files or area as the spec.
+- List open PRs (`gh pr list --state open`) and in-progress issues (`gh issue list --state open --assignee '*'`), and note each, other than this issue and its own PR, that touches the same files or area as the spec. Also look at recent merged PRs on the same area.
 
-Stop and report back instead of building on an **overlap** (an open PR or in-progress issue changes the same code) or a **conflict** (the parent or a linked ticket contradicts the spec, or already did the work). Name what overlaps and why.
+Stop and report back instead of building on a **conflict**: the parent or a linked ticket contradicts the spec, or other work, merged or open, already does the same job. Name what conflicts and why. The issue stays for /triage.
 
-An overlap alone is not a reason to re-triage: the issue is **blocked**, not wrong. Record the blocker and keep the issue's labels:
+An **overlap** (an open PR or in-progress issue changes the same code, without doing the same job) never stops the run. Build from `master` as usual; the PR body names each overlapping open PR and what both change. Record no dependency for an overlap: dependencies come only from `Blocked by` links set while planning tickets, and you add none during a run. Whichever PR merges second resolves the conflicts, usually through the resolve-conflicts run (`docs/agents/resolve-conflicts.md`).
 
-- The blocker is the issue the overlapping PR closes (`gh pr view <pr> --json closingIssuesReferences`), or the in-progress issue itself. Record it as a native `blocked_by` dependency (recipe: `docs/agents/issue-tracker.md`).
-- When the PR closes no issue, add a `Blocked by: #<pr>` line to the end of this issue's body instead.
-- A PR closed without merging leaves its issue open, so that issue keeps blocking.
-- When the blocker can't be recorded, say so in the report and point the user to /triage rather than leave the issue pickable.
-
-A conflict, or an overlap together with a conflict, is not a block: report back as before, the issue stays for /triage.
-
-Done when the acceptance criteria are listed, each maps to a seam you can test, and the related-work check found no overlap or conflict.
+Done when the acceptance criteria are listed, each maps to a seam you can test, and the related-work check found no conflict, with the overlaps noted for the PR body.
 
 ## 2. Branch
 
@@ -67,7 +60,7 @@ Right before opening the PR, bring the branch up to date: `git fetch origin mast
 
 Done when the branch holds `origin/master` and `make check` passes on it.
 
-Run /pr. When you resolved conflicts, ask /pr to add a `### Merge conflicts` section to the body's implementation review, naming each file and how it was resolved. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unchecked high** table, or a High row in **Needs a decision**, ask /pr to open the PR as a draft.
+Run /pr. Ask it to add a `### Overlapping work` section to the body's implementation review, naming each overlapping open PR and what both change (omit it when none overlaps). When you resolved conflicts, ask /pr to add a `### Merge conflicts` section to the body's implementation review, naming each file and how it was resolved. The body carries the implementation review, checked against the diff and the spec. When the report has an **Unchecked high** table, or a High row in **Needs a decision**, ask /pr to open the PR as a draft.
 
 Done when /pr has printed the PR URL, and the PR is a draft exactly when the report holds a High in either section.
 
