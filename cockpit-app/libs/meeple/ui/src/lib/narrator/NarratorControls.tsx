@@ -43,10 +43,10 @@ export function NarratorControls({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress)}
-        className="h-2 overflow-hidden rounded-full bg-[#d8cfbf]"
+        className="bg-track h-2 overflow-hidden rounded-full"
       >
         <div
-          className="h-full rounded-full bg-[#2b231a]"
+          className="bg-ink h-full rounded-full"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -67,7 +67,7 @@ export function NarratorControls({
           aria-label={playing ? 'Pause' : 'Play'}
           disabled={count === 0}
           onClick={onToggle}
-          className="flex size-20 items-center justify-center rounded-full bg-[#6d2130] text-[#f6efdf] shadow-[0_4px_10px_#0004] outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130]/40 active:translate-y-px disabled:opacity-50"
+          className="bg-wine text-paper shadow-record-button focus-visible:ring-wine/40 flex size-20 items-center justify-center rounded-full outline-none focus-visible:ring-4 active:translate-y-px disabled:opacity-50"
         >
           {playing ? (
             <Pause aria-hidden className="size-9 fill-current" />
@@ -97,7 +97,7 @@ export function IconButton({ label, className, ...props }: IconButtonProps) {
       type="button"
       aria-label={label}
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full text-[#2b231a] outline-none hover:bg-[#2b231a]/10 focus-visible:ring-4 focus-visible:ring-[#6d2130]/40 disabled:opacity-35',
+        'text-ink hover:bg-ink/10 focus-visible:ring-wine/40 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-4 disabled:opacity-35',
         className,
       )}
       {...props}

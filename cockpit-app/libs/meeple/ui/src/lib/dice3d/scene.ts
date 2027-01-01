@@ -26,6 +26,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { DiceRoll, DieStyle } from '../diceShared';
+import { SCENE } from '../palette';
 import { faceCanvas, type DieKind } from './faces';
 import {
   EVENT_FACES,
@@ -139,7 +140,7 @@ export class DiceScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     const env = new Scene();
-    env.background = new Color('#b9b4ac');
+    env.background = new Color(SCENE.background);
     for (const [x, y, z, w, h, l] of [
       [0, 9, 0, 6, 6, 9],
       [8, 4, 3, 3, 6, 5],
@@ -160,7 +161,7 @@ export class DiceScene {
     const target = pmrem.fromScene(env, 0.03);
     this.scene.environment = target.texture;
     this.resources.push(target, pmrem);
-    const sun = new DirectionalLight('#fff4e2', 2.4);
+    const sun = new DirectionalLight(SCENE.sun, 2.4);
     sun.position.set(-4, 9, 3);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -170,7 +171,7 @@ export class DiceScene {
       top: 7,
       bottom: -7,
     });
-    this.scene.add(sun, new AmbientLight('#fff', 0.5));
+    this.scene.add(sun, new AmbientLight(SCENE.ambient, 0.5));
     this.floor = new Mesh(
       new PlaneGeometry(40, 40),
       new ShadowMaterial({ opacity: 0.36 }),
@@ -225,7 +226,7 @@ export class DiceScene {
     if (style === 'ink') {
       const outline = new Mesh(
         roundedBox(radiusOf(kind, style) + 0.03),
-        new MeshBasicMaterial({ color: '#2b231a', side: BackSide }),
+        new MeshBasicMaterial({ color: SCENE.dieBack, side: BackSide }),
       );
       outline.scale.setScalar(1.075);
       group.add(outline);

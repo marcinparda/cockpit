@@ -19,7 +19,7 @@ export function SettingsView({
     <>
       <TableTab />
       <PaperSheet title="Settings">
-        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-[#b7a98c] pb-3">
+        <div className="border-rule flex min-h-11 items-center justify-between gap-3 border-b border-dashed pb-3">
           <span id="sound-label">Sound</span>
           <Switch
             checked={soundOn}

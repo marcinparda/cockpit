@@ -1,4 +1,5 @@
 import { EVENT_LABELS, type EventFace } from './diceShared';
+import { DIE, INK, PAPER, WHITE } from './palette';
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[2, 2]],
@@ -57,8 +58,8 @@ export function DieFace({ value, color, className = '' }: DieFaceProps) {
         width="88"
         height="88"
         rx={yellow ? 6 : 30}
-        fill={yellow ? '#f2c230' : '#d8402c'}
-        stroke="#2b231a"
+        fill={yellow ? DIE.yellow : DIE.red}
+        stroke={INK}
         strokeWidth="5"
       />
       {PIPS[value]?.map(([x, y]) => (
@@ -67,7 +68,7 @@ export function DieFace({ value, color, className = '' }: DieFaceProps) {
           cx={x * 25}
           cy={y * 25}
           r="8"
-          fill={yellow ? '#2b231a' : '#fff'}
+          fill={yellow ? INK : WHITE}
         />
       ))}
     </svg>
@@ -82,10 +83,10 @@ interface EventDieFaceProps {
 /** The event die: a ship, or a gate (an arch) in yellow, blue or green, with its name written on it. */
 export function EventDieFace({ face, className = '' }: EventDieFaceProps) {
   const fills: Record<EventFace, string> = {
-    ship: '#3b3b3b',
-    yellow: '#f2c230',
-    blue: '#3b7dd8',
-    green: '#3f9a4d',
+    ship: DIE.ship,
+    yellow: DIE.yellow,
+    blue: DIE.blue,
+    green: DIE.green,
   };
   return (
     <svg
@@ -100,8 +101,8 @@ export function EventDieFace({ face, className = '' }: EventDieFaceProps) {
         width="88"
         height="88"
         rx="14"
-        fill="#f6efdf"
-        stroke="#2b231a"
+        fill={PAPER}
+        stroke={INK}
         strokeWidth="5"
       />
       {face === 'ship' ? (
@@ -115,7 +116,7 @@ export function EventDieFace({ face, className = '' }: EventDieFaceProps) {
         <path
           d="M26 80V50a24 24 0 0 1 48 0v30H62V50a12 12 0 0 0-24 0v30z"
           fill={fills[face]}
-          stroke="#2b231a"
+          stroke={INK}
           strokeWidth="3"
         />
       )}
@@ -125,7 +126,7 @@ export function EventDieFace({ face, className = '' }: EventDieFaceProps) {
         textAnchor="middle"
         fontSize="11"
         fontWeight="700"
-        fill="#2b231a"
+        fill={INK}
         aria-hidden
       >
         {face === 'ship' ? 'SHIP' : `GATE ${face.toUpperCase()}`}

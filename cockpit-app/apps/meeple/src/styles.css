@@ -120,14 +120,68 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* The "On the table" palette, named by material or role, the same in light and dark mode.
+ * Static, so the variables exist for the SVG art and gradients that read them by name. */
+@theme static {
+  /* The play mat */
+  --color-felt: #113b3f;
+  --color-felt-light: #1f5a5d;
+  --color-felt-deep: #0c2d30;
+  --color-felt-shadow: #06262a;
+  --color-felt-line: #2a6a6b;
+  --color-cream: #f3ead7;
+
+  /* Paper and ink */
+  --color-paper: #f6efdf;
+  --color-paper-lifted: #efe5d0;
+  --color-paper-shade: #eadfc6;
+  --color-ink: #2b231a;
+  --color-ink-faint: #7a6c55;
+  --color-pencil: #b9a98c;
+  --color-rule: #b7a98c;
+  --color-track: #d8cfbf;
+  --color-wine: #6d2130;
+  --color-wine-deep: #3d1119;
+
+  /* Wood and brass */
+  --color-brass-light: #e6bd86;
+  --color-brass: #c69054;
+  --color-brass-edge: #8a5a2b;
+  --color-brass-shine: #f7dcb3;
+  --color-honey-light: #ecc794;
+  --color-honey: #bd874c;
+  --color-bronze: #9a6835;
+  --color-oak-light: #d9a468;
+  --color-oak: #a87440;
+  --color-walnut: #33200c;
+
+  /* Pieces */
+  --color-signal: #e8563a;
+  --color-ember: #d8402c;
+  --color-gold: #f2c230;
+  --color-glass: #7fb9b8;
+
+  --shadow-paper-sheet: 0 10px 20px #0006, 0 0 0 1px #0002;
+  --shadow-spy-card: 0 5px 0 var(--color-wine-deep);
+  --shadow-wood-button:
+    0 1px 0 var(--color-brass-shine) inset, 0 5px 0 var(--color-brass-edge),
+    0 9px 12px #0005;
+  --shadow-record-button: 0 4px 10px #0004;
+  --shadow-seat-active: 0 0 0 4px var(--color-cream), 0 8px 16px #0007;
+  --shadow-dial: 0 0 0 6px var(--color-bronze), 0 14px 22px #0007;
+  --shadow-dial-warning:
+    0 0 0 6px var(--color-signal),
+    0 0 0 14px color-mix(in srgb, var(--color-signal) 40%, transparent);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   /* One fixed set of colours, the same in light and dark mode: the play mat. */
   body {
-    background: #113b3f;
-    color: #f3ead7;
+    background: var(--color-felt);
+    color: var(--color-cream);
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {

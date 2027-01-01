@@ -23,7 +23,7 @@ export function DiceStyleButton({ value, onChange }: DiceStyleButtonProps) {
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-12 flex-1 px-2 font-bold outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130] focus-visible:ring-inset ${active ? 'bg-[#f6efdf] text-[#2b231a] shadow-inner' : 'bg-transparent'}`}
+            className={`focus-visible:ring-wine min-h-12 flex-1 px-2 font-bold outline-none focus-visible:ring-4 focus-visible:ring-inset ${active ? 'bg-paper text-ink shadow-inner' : 'bg-transparent'}`}
           >
             {label}
           </button>

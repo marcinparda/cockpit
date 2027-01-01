@@ -73,7 +73,7 @@ function Chart({ counts }: ChartProps) {
             <span>{count}</span>
             <span
               aria-hidden
-              className={`w-full rounded-t-sm ${total === 7 ? 'bg-[#6d2130]' : 'bg-[#8a5a2b]'}`}
+              className={`w-full rounded-t-sm ${total === 7 ? 'bg-wine' : 'bg-brass-edge'}`}
               style={{ height: `${4 + (count / max) * 56}px` }}
             />
             <span className={total === 7 ? 'font-extrabold' : ''}>{total}</span>
@@ -120,7 +120,7 @@ export function DiceRollView({
           onClick={() => {
             if (!rolling) onRoll();
           }}
-          className={`flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#b7a98c] p-3 outline-none focus-visible:ring-4 focus-visible:ring-[#6d2130] ${rolling ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+          className={`border-rule focus-visible:ring-wine flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-3 outline-none focus-visible:ring-4 ${rolling ? 'animate-pulse motion-reduce:animate-none' : ''}`}
         >
           {!flat ? (
             <>
@@ -145,7 +145,7 @@ export function DiceRollView({
               ) : current ? (
                 <output
                   aria-label="Sum"
-                  className={`font-serif text-7xl leading-none font-bold ${sum === 7 ? 'rounded-xl bg-[#6d2130] px-4 text-[#f6efdf]' : ''}`}
+                  className={`font-serif text-7xl leading-none font-bold ${sum === 7 ? 'bg-wine text-paper rounded-xl px-4' : ''}`}
                 >
                   {sum}
                   {sum === 7 && <span className="sr-only"> (seven)</span>}
@@ -177,7 +177,7 @@ export function DiceRollView({
               </span>
               <output
                 aria-label="Sum"
-                className={`font-serif text-7xl leading-none font-bold ${sum === 7 ? 'rounded-xl bg-[#6d2130] px-4 text-[#f6efdf]' : ''}`}
+                className={`font-serif text-7xl leading-none font-bold ${sum === 7 ? 'bg-wine text-paper rounded-xl px-4' : ''}`}
               >
                 {sum}
                 {sum === 7 && <span className="sr-only"> (seven)</span>}
@@ -208,7 +208,7 @@ export function DiceRollView({
               {history.map((roll, i) => (
                 <li
                   key={i}
-                  className={`rounded-md border px-2 py-0.5 text-sm ${sumOf(roll) === 7 ? 'bg-[#6d2130] font-extrabold text-[#f6efdf]' : 'border-[#b7a98c]'}`}
+                  className={`rounded-md border px-2 py-0.5 text-sm ${sumOf(roll) === 7 ? 'bg-wine text-paper font-extrabold' : 'border-rule'}`}
                 >
                   {roll.yellow}+{roll.red}={sumOf(roll)}
                   {roll.event &&

@@ -20,6 +20,8 @@ Reusable parts in `libs/meeple/ui/src/lib/table/`, for the helpers to come (Dice
 
 The fonts are the prototype's: Almendra for titles and the medal's time, Alegreya Sans for the rest. They come from `@fontsource` and are part of the build, so they work offline.
 
+Colours: the palette is defined once as theme tokens in `apps/meeple/src/styles.css` (`@theme static`), named by material or role (`felt`, `paper`, `ink`, `wine`, `brass`, `signal`), plus named shadows (`shadow-wood-button`). Components use the tokens as classes (`bg-wine`, `text-ink`) and the SVG art reads them as `var(--color-…)`; never write a raw hex colour in a component. Colours a CSS class cannot reach (the dice on a canvas and in 3D, the player colours, which are data) live in `libs/meeple/ui/src/lib/palette.ts`.
+
 Everything fits a 360 × 640 screen (a long form such as the setup with 8 players scrolls on the mat), and the medal's turning is switched off for reduced motion.
 
 ## Home screen and helpers

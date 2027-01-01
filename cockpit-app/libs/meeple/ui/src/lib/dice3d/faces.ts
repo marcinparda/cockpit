@@ -1,20 +1,20 @@
 import type { DieStyle, EventFace } from '../diceShared';
+import { BLACK, DIE, GRAIN, INK, PAPER, WHITE } from '../palette';
 
 export type DieKind = 'yellow' | 'red' | 'event';
 type Mode = 'color' | 'bump';
 
 const GATE: Record<Exclude<EventFace, 'ship'>, string> = {
-  yellow: '#f2c230',
-  blue: '#3b7dd8',
-  green: '#3f9a4d',
+  yellow: DIE.yellow,
+  blue: DIE.blue,
+  green: DIE.green,
 };
 /** The same colours as the 2D dice. */
 const DIE_COLOR: Record<DieKind, string> = {
-  yellow: '#f2c230',
-  red: '#d8402c',
-  event: '#f6efdf',
+  yellow: DIE.yellow,
+  red: DIE.red,
+  event: PAPER,
 };
-const INK = '#2b231a';
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[0, 0]],
@@ -119,7 +119,7 @@ function drawGate(g: Ctx, kind: Exclude<EventFace, 'ship'>) {
   g.arc(128, 182, 34, Math.PI, 0);
   g.lineTo(162, 214);
   g.fill();
-  g.fillStyle = '#fff';
+  g.fillStyle = WHITE;
   g.beginPath();
   g.arc(128, 112, 30, 0, 7);
   g.fill();
@@ -173,7 +173,7 @@ export function faceCanvas(
   const g = c.getContext('2d') as Ctx;
   const bump = mode === 'bump';
   if (bump) {
-    g.fillStyle = '#fff';
+    g.fillStyle = WHITE;
     g.fillRect(0, 0, 256, 256);
   } else {
     g.globalAlpha = style === 'resin' ? (kind === 'event' ? 0.94 : 0.82) : 1;
@@ -181,7 +181,7 @@ export function faceCanvas(
     g.fillRect(0, 0, 256, 256);
     if (style === 'wood')
       for (let i = 0; i < 46; i++) {
-        g.strokeStyle = i % 3 ? 'rgba(70,30,0,.07)' : 'rgba(255,255,255,.09)';
+        g.strokeStyle = i % 3 ? GRAIN.dark : GRAIN.light;
         g.lineWidth = 1 + (i % 4);
         const y = i * 5.8;
         g.beginPath();
@@ -209,7 +209,7 @@ export function faceCanvas(
     g.restore();
     return c;
   }
-  const mark = bump ? '#000' : kind === 'yellow' ? INK : '#fff';
+  const mark = bump ? BLACK : kind === 'yellow' ? INK : WHITE;
   g.fillStyle = mark;
   if (style === 'ink') {
     g.strokeStyle = mark;
