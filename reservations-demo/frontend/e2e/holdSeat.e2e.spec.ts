@@ -1,23 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { firstFreeSeat, logInAs, uniqueName } from "./support";
 
 const GATEWAY = process.env.GATEWAY_URL ?? "http://localhost:8400";
-const uniqueName = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
-
-async function logInAs(page: import("@playwright/test").Page, name: string) {
-  await page.goto("/");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Create user" }).click();
-  await page.getByRole("button", { name: `Log in as ${name}` }).click();
-  await expect(page.getByText(`Logged in as ${name}`)).toBeVisible();
-}
-
 test.describe("Hold a seat", () => {
   test("picks a free seat and sees the hold with its remaining time", async ({ page }) => {
     await logInAs(page, uniqueName("hana"));
-    await page.getByRole("button", { name: "Indie Night" }).click();
-    const seats = page.getByRole("region", { name: "Seats for Indie Night" });
-    const free = seats.getByRole("button", { name: /^Hold seat / }).first();
-    const label = (await free.getAttribute("aria-label"))!.replace("Hold seat ", "");
+    const { seats, free, label } = await firstFreeSeat(page);
 
     await free.click();
 
@@ -28,10 +16,7 @@ test.describe("Hold a seat", () => {
 
   test("a seat taken a moment earlier shows a message and the updated seats", async ({ page, request }) => {
     await logInAs(page, uniqueName("ivo"));
-    await page.getByRole("button", { name: "Midsummer Symphony" }).click();
-    const seats = page.getByRole("region", { name: "Seats for Midsummer Symphony" });
-    const free = seats.getByRole("button", { name: /^Hold seat / }).first();
-    const label = (await free.getAttribute("aria-label"))!.replace("Hold seat ", "");
+    const { seats, free, label } = await firstFreeSeat(page, "Midsummer Symphony");
 
     // Someone else takes the seat after the page loaded it as free.
     const other = await (await request.post(`${GATEWAY}/api/v1/users`, { data: { name: uniqueName("jan") } })).json();
@@ -51,7 +36,7 @@ test.describe("Hold a seat", () => {
   });
 
   /** Holds back the first hold request until the returned function is called; later ones pass through. */
-  async function delayFirstHold(page: import("@playwright/test").Page) {
+  async function delayFirstHold(page: Page) {
     let release = () => {};
     const released = new Promise<void>((resolve) => (release = resolve));
     let isFirst = true;
