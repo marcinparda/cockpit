@@ -60,6 +60,11 @@ class TestCategories:
         response = await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})
         assert response.status_code == 409
 
+    async def test_a_category_created_at_the_same_time_conflicts(self, api):
+        api.store.rival = "Culture"
+        response = await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})
+        assert response.status_code == 409
+
     async def test_a_goal_cannot_use_another_users_category(self, api):
         category = (await api.client.post(f"{GOALS}/categories", json={"name": "Culture"})).json()
         other = api.as_user()

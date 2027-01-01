@@ -2,7 +2,6 @@
 
 import json
 import uuid
-from datetime import date
 from unittest.mock import AsyncMock
 
 import pytest
@@ -11,17 +10,8 @@ from mcp.shared.memory import create_connected_server_and_client_session
 import src.main  # noqa: F401  registers every ORM model, so the mappers configure
 from src.services.authorization.permissions.enums import Actions, Features
 from src.services.mcp.server import mcp
-from src.services.year_goals import clock, service
+from src.services.year_goals import service
 from src.services.year_goals.schemas import YearGoalCreate
-from src.tests.year_goals.conftest import FakeStore
-
-
-@pytest.fixture
-def store(monkeypatch: pytest.MonkeyPatch) -> FakeStore:
-    fake = FakeStore()
-    fake.install(monkeypatch)
-    monkeypatch.setattr(clock, "today", lambda: date(2026, 3, 15))
-    return fake
 
 
 async def call(name: str, args: dict | None = None):
@@ -82,6 +72,14 @@ class TestGet:
 
 
 class TestAddAndSet:
+    async def test_updating_a_month_loads_the_goal_once(self, store, mcp_grants):
+        goal = await add_goal(mcp_grants)
+        store.goal_loads = 0
+
+        await call("year_goals_set_month", {"goal_id": goal["id"], "month": 2, "amount": 4})
+
+        assert store.goal_loads == 1
+
     async def test_add_adds_each_time(self, store, mcp_grants):
         goal = await add_goal(mcp_grants)
         args = {"goal_id": goal["id"], "month": 3, "amount": 3}
@@ -184,6 +182,15 @@ class TestCreate:
         assert (goal["name"], goal["target"], goal["total"], goal["achieved"]) == ("Films", 30, 33, True)
         assert goal["category_name"] == "Pop"
         assert goal["months"] == []
+
+    async def test_two_calls_naming_the_same_new_category_both_succeed(self, store, mcp_grants):
+        store.rival = "Pop"
+
+        result = await call("year_goals_create", {"year": 2026, "name": "Films", "target": 30, "category": "Pop"})
+
+        assert not result.isError
+        assert len(store.categories) == 1
+        assert data(result)["category_id"] == str(store.categories[0].id)
 
     async def test_reuses_a_category_of_the_same_name(self, store, mcp_grants):
         first = data(await call("year_goals_create", {"year": 2026, "name": "Films", "target": 30, "category": "Pop"}))

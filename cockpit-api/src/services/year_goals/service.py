@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.services.year_goals import clock, goal_types, progress, repository
@@ -127,18 +128,34 @@ async def list_categories(db: AsyncSession, user_id: UUID) -> Sequence[GoalCateg
 
 async def create_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
     if await repository.get_category_by_name(db, user_id, data.name) is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Category already exists")
-    return await _new_category(db, user_id, data)
+        raise _category_exists()
+    try:
+        return await _new_category(db, user_id, data)
+    except IntegrityError as error:
+        raise _category_exists() from error
+
+
+def _category_exists() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Category already exists")
+
+
+async def _new_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
+    return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
 
 
 async def category_named(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
     """The User's category of exactly that name, created when there is none yet."""
     category = await repository.get_category_by_name(db, user_id, data.name)
-    return category if category is not None else await _new_category(db, user_id, data)
-
-
-async def _new_category(db: AsyncSession, user_id: UUID, data: GoalCategoryCreate) -> GoalCategory:
-    return await repository.create_category(db, GoalCategory(user_id=user_id, name=data.name))
+    if category is not None:
+        return category
+    try:
+        return await _new_category(db, user_id, data)
+    except IntegrityError:
+        # A concurrent request created it first: use that one.
+        winner = await repository.get_category_by_name(db, user_id, data.name)
+        if winner is None:
+            raise
+        return winner
 
 
 async def list_goals(db: AsyncSession, user_id: UUID, year: int) -> list[YearGoalResponse]:
@@ -306,7 +323,10 @@ async def change_progress(db: AsyncSession, goal_id: UUID, user_id: UUID, delta:
 
 async def set_month(db: AsyncSession, goal_id: UUID, user_id: UUID, month: int, data: MonthChange) -> YearGoalResponse:
     """Replace what a month holds. No amount and no note clears the month. Future months are refused."""
-    goal = await _require_goal(db, goal_id, user_id)
+    return await _set_month(db, await _require_goal(db, goal_id, user_id), month, data)
+
+
+async def _set_month(db: AsyncSession, goal: YearGoal, month: int, data: MonthChange) -> YearGoalResponse:
     _require_months(goal)
     _require_not_future(goal, month)
     try:
@@ -346,7 +366,7 @@ async def update_month(
     if record is not None:
         amount = record.amount if amount is None else amount
         note = record.note if note is None else note
-    return await set_month(db, goal_id, user_id, month, MonthChange(amount=amount, note=note))
+    return await _set_month(db, goal, month, MonthChange(amount=amount, note=note))
 
 
 async def set_step_done(db: AsyncSession, goal_id: UUID, step_id: UUID, user_id: UUID, done: bool) -> YearGoalResponse:
