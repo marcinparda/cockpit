@@ -18,12 +18,12 @@ This document describes the technology choices and rationale for Cockpit — a p
 ## Frameworks
 
 ### Frontend
-- **React 19** — Cockpit dashboard, login, cv, store, and habits apps. Latest concurrent features, TanStack Query for server state, shadcn/ui + Tailwind CSS v4.
+- **React 19** — Cockpit dashboard, login, cv, store, habits, meeple and year-goals apps (parda-me uses React Router 7). Latest concurrent features, TanStack Query for server state, shadcn/ui + Tailwind CSS v4.
 - **Nx 24** — Monorepo orchestrator. Enforces module boundaries, manages build caching, runs affected targets.
 
 ### Backend
 - **FastAPI 0.110+** — REST API + MCP server. Async-first, OpenAPI auto-generation, dependency injection.
-- **SQLModel** — ORM combining SQLAlchemy + Pydantic. Type-safe DB models that double as API schemas.
+- **SQLAlchemy 2 (async)** — ORM with `Mapped[]` models; Pydantic schemas are separate from the database models.
 - **Alembic 1.15+** — Database migrations.
 - **APScheduler 3.11** — Background task scheduling (sync jobs, periodic data refresh).
 
@@ -37,7 +37,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 
 ### PostgreSQL (primary)
 - **Type**: Relational
-- **ORM/Client**: SQLModel (SQLAlchemy core)
+- **ORM/Client**: SQLAlchemy 2 (async)
 - **Rationale**: Reliable, full-featured relational DB; suits structured data (users, tasks, transactions)
 
 ### Redis 5.0+
@@ -63,7 +63,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 
 ### Containerization
 - **Docker** — Each app and the API deployed as separate containers
-- **Docker Compose** — Dev (`docker-compose.yml`) and prod (`docker-compose.prod.yml`) configurations
+- **Docker Compose** — Local dev and tests only (`cockpit-api/docker-compose.dev.yml`, `docker-compose.e2e.yml`); production containers run via `docker run` from the deployment scripts. `docker-compose.prod.yml` stays as a reference
 
 ### CI/CD
 - **GitHub Actions** — Separate workflows for API and App:
@@ -107,7 +107,7 @@ This document describes the technology choices and rationale for Cockpit — a p
 | Package | Version | Role |
 |---------|---------|------|
 | fastapi | 0.110+ | Web framework |
-| sqlmodel | latest | ORM |
+| sqlalchemy | 2.0.29+ | ORM |
 | alembic | 1.15+ | DB migrations |
 | python-jose | latest | JWT auth |
 | bcrypt | latest | Password hashing |

@@ -42,7 +42,7 @@ Questions this ontology must answer:
 - **Endpoint** — a single HTTP route (method + path)
 - **Service** — business logic layer (`service.py`) within a ServiceModule
 - **Repository** — data access layer (`repository.py`) within a ServiceModule
-- **DBModel** — SQLModel ORM class mapped to a DB table (User, Permission, UserPermission, UserRole, OAuthClient, OAuthAuthorizationCode, AccessToken, RefreshToken, OAuthAccessToken, Feature, Action)
+- **DBModel** — SQLAlchemy ORM class mapped to a DB table (User, Permission, UserPermission, UserRole, OAuthClient, OAuthAuthorizationCode, AccessToken, RefreshToken, OAuthAccessToken, Feature, Action)
 - **Permission** — named capability (e.g. `brain:read`, `vikunja:write`)
 - **Role** — named set of permissions (e.g. `admin`, `user`)
 

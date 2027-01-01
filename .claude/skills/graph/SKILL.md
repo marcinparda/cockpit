@@ -26,7 +26,7 @@ cd <repo root>
 | ServiceModule | A bounded module (authentication, brain, vikunja, etc.) |
 | Router | FastAPI APIRouter |
 | Endpoint | Single HTTP route (method + path) |
-| DBModel | SQLModel ORM class |
+| DBModel | SQLAlchemy ORM class |
 | Feature | Permission domain (brain, vikunja, redis_store, users, roles) |
 | Action | CRUD verb (create, read, update, delete) |
 | Permission | Feature × Action (e.g. brain:read) |

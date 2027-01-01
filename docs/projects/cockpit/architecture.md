@@ -18,20 +18,22 @@ The backend follows a strict 3-layer pattern per service. The frontend enforces 
   router.py  →  service.py  →  repository.py
   (HTTP)        (business)      (DB queries)
   ```
-- **Services**: `actual`, `authentication`, `authorization`, `brain`, `dashboard`, `habits`, `health`, `mcp`, `oauth`, `redis_store`, `users`, `vikunja`, `year_goals`
-- **Core Modules**: `core/config.py`, `core/database.py`, `core/scheduler.py`, `core/logging.py`
-- **Common**: `common/models/` (shared Pydantic schemas), `common/middleware/` (JWT, rate limiting)
+- **Services**: `actual`, `authentication`, `authorization`, `brain`, `dashboard`, `habits`, `health`, `mcp`, `meeple`, `oauth`, `redis_store`, `users`, `vikunja`, `year_goals`
+- **Core Modules**: `core/config.py`, `core/database.py`, `core/scheduler.py`, `core/logging.py`, `core/metrics.py`, `core/tracing.py`
+- **Common**: `common/models.py` (shared SQLAlchemy base mixins), `common/client_ip.py`, `common/login_throttle.py`, `common/mailer.py`, `common/redaction.py`, `common/middleware/` (`jwt_validation.py`, `rate_limit.py`, `request_context.py`)
 - **Key Files**: `src/main.py` (app entry), `alembic/` (migrations), `pyproject.toml`
 
 ### Frontend — `cockpit-app/`
 - **Location**: `cockpit-app/apps/` and `cockpit-app/libs/`
-- **Purpose**: Nx monorepo with 6 independent web apps sharing common libraries
+- **Purpose**: Nx monorepo with 8 independent web apps sharing common libraries
 - **Apps**:
   - `apps/cockpit/` — React 19: the Dashboard: the main entry point, showing Tiles that link to Apps and external services
   - `apps/login/` — React 19: authentication flow
   - `apps/cv/` — React 19: CV/portfolio site
   - `apps/store/` — React 19: key-value store browser (same pattern as cockpit — Vite + TanStack Query + shadcn/ui + Tailwind CSS v4)
   - `apps/habits/` — React 19: habit tracker (same pattern as cockpit, service worker for push notifications)
+  - `apps/meeple/` — React 19: helpers for board game nights on one phone, no shared `AppShell` ([meeple](../meeple/README.md))
+  - `apps/year-goals/` — React 19: goals of a year and their months ([year-goals](../year-goals/README.md))
   - `apps/parda-me/` — React Router 7, prerendered: the public App at `parda.me` (blog, newsletters, RSS); no API, no login ([ADR 0010](../../adr/0010-parda-me-prerendered-react-router.md))
 - **Lib Layer Hierarchy** (strict, enforced by ESLint):
   ```
@@ -90,7 +92,7 @@ Langfuse Cloud (observability)
 
 ## Database Schema
 - Managed via Alembic migrations in `cockpit-api/alembic/`
-- Models defined with SQLModel in `cockpit-api/src/services/*/` (co-located with service)
+- Models defined with SQLAlchemy in `cockpit-api/src/services/*/` (co-located with service); they are separate from the Pydantic schemas
 - All DB columns use `Mapped[]` type annotations (enforced convention)
 
 ## Configuration
@@ -111,6 +113,6 @@ GitHub Actions
 ```
 
 - Each app is an independent Docker container
-- Docker Compose manages container orchestration on Raspberry Pi
+- Production containers run via plain `docker run` from the deployment scripts; Docker Compose files are for local dev and tests ([production stack](../../deployment/PRODUCTION_STACK.md))
 - Data persisted via Docker volumes (PostgreSQL data, Actual Budget files)
 - Reverse proxy (Nginx or Traefik) assumed at Raspberry Pi for routing

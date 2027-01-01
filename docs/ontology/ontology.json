@@ -48,7 +48,7 @@
     },
     {
       "type": "DBModel",
-      "description": "SQLModel ORM class mapped to a PostgreSQL table",
+      "description": "SQLAlchemy ORM class mapped to a PostgreSQL table",
       "attributes": ["name", "tableName", "primaryKey", "path"]
     },
     {
