@@ -1392,6 +1392,8 @@ export interface paths {
         /**
          * Add Recording
          * @description Upload an audio file as the game's last recording, named after the file.
+         *
+         *     `duration_seconds` is the length the browser measured before uploading; it is optional.
          */
         post: operations["add_recording_api_v1_meeple_narrator_games__game_id__recordings_post"];
         delete?: never;
